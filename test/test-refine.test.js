@@ -98,6 +98,8 @@ describe( "test-refine", () => {
   // @proves s-7p1sk3@cadd098
   // @proves s-m8rxw7@5c5a36a
   // @proves s-ww297v@6d51471
+  // @proves s-lw15dh@bf1d503
+  // @proves s-tn5eaa@0adda60
   test( "returns one candidate with a continuation and an empty result when complete", () => {
     const aNext = fsRun( "--next" );
     expect( aNext.status ).toBe( 0 );
@@ -110,6 +112,7 @@ describe( "test-refine", () => {
       .toEqual([ "s-rf0001", "s-rf0002" ]);
     expect( aResult.candidate.candidate_test_units ).toHaveLength( 1 );
     expect( aResult.candidate.source ).toContain( "handleInputs" );
+    expect( aResult.candidate.scope ).toBe( "file-wide" );
     expect( aResult.checklist ).toEqual([
       "expected behavior for valid inputs",
       "expected failure or rejection",
@@ -123,6 +126,7 @@ describe( "test-refine", () => {
       "authorization, isolation, and security boundaries when behavior crosses a trust boundary"
     ]);
     expect( aResult.instructions ).toContain( "@proves link alone does not establish behavioral coverage" );
+    expect( aResult.instructions ).toContain( "first split the @implements groups into cohesive regions" );
     expect( aResult.next_command ).toBe( "concord spec-map && concord test-refine --next" );
 
     fWrite( "src/a.js", [

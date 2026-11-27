@@ -1,8 +1,9 @@
 --- a/package.json
 +++ b/package.json
-@@ -1,20 +1,27 @@
+@@ -1,20 +1,28 @@
  {
 +  @implements s-t99cvq@daf5b13
++  @tested-by test/concord-cli.test.js#tu-58ea4560
    "name": "@debonet/concord",
    "version": "0.0.5",
 +  @implements s-nur3h4@3793438

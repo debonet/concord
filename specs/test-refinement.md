@@ -24,6 +24,8 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#s-m8rxw7 <arch} `concord test-refine --next [--shard <index>/<fanout>]` prints one JSON object containing a review id, source file and line range, implementation region snippet, all statements implemented by that region, the subset that lacks a valid test-unit link, candidate parsed test units that prove one or more of those statements, the shard-local remaining count, file-completion information, a checklist, and review instructions.
 
+* {#s-lw15dh <arch,m-z2a132@26e4243} Each `--next` candidate identifies whether its implementation group is file-wide or source-region scoped.
+
 * {#s-dsl00i <arch} Candidate test units include their exact target, source snippet, line range, and the specification statements they prove. They are candidates for inspection, not proof that the region's behavior is tested.
 
 * {#s-t0cf5b <arch} A review id is deterministic for the implementation source path, effective region boundaries, and sorted implemented statement ids. A candidate belongs to exactly one shard, selected by hashing its review id and taking the digest value modulo the fanout plus one; shard indices are one-based.
@@ -51,6 +53,8 @@ Give an agent a repeatable process for each implementation region that lacks a s
 * {#g-guwa0x} If an existing test genuinely exercises the behavior, the agent ensures its proof links identify the implemented statements and adds a region-scoped `@tested-by <test-file>#tu-<id>` link to the implementation.
 
 * {#g-ardoie} If existing tests do not exercise the behavior, the agent adds or strengthens tests, links their test units to the appropriate specification statements, then adds the region-scoped `@tested-by` link to a test unit that actually verifies each implemented statement.
+
+* {#s-tn5eaa <arch,m-z2a132@26e4243} Before adding test-unit links, the agent narrows a file-wide or otherwise overbroad `@implements` group when it covers independent code behaviors that no single test unit verifies together. It splits that group into cohesive source regions, runs `spec-map`, and fetches fresh candidates before linking tests; it never closes an overbroad candidate with a test that verifies only part of the region.
 
 * {#g-w33h0o} The agent does not change specifications. If the specification does not make the required behavior clear enough to test, the agent stops on that candidate and reports the specific ambiguity for an architect or human to resolve.
 

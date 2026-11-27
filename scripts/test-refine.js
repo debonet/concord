@@ -115,6 +115,7 @@ const fvaCandidate = ( aModel ) => {
     const aCodeFile = aModel.vaCode.find(( aFile ) => aFile.sPath === sCodeFile );
     const aCandidate = {
       code_file: sCodeFile,
+      scope: aFirst.bFileWide ? "file-wide" : "source-region",
       first_line: aFirst.nSourceStartLine,
       last_line: Math.max( aFirst.nSourceStartLine,
         aFirst.nSourceEndLine - 1 ),
@@ -150,14 +151,17 @@ const fvaCandidate = ( aModel ) => {
 
 // @implements s-yvj3ha@a62a39a
 // @implements s-m8rxw7@5c5a36a
+// @implements s-lw15dh@bf1d503
+// @implements s-tn5eaa@0adda60
 // @implements s-tjult6@02ad82f
 // @implements s-yedf9w@42dd9c1
 // @implements s-dinlgw@7d6494c
 // @implements s-3hllks@3641715
 // @implements s-3ofgzv@6ed3ab0
 // @implements s-ww297v@6d51471
-// @tested-by test/test-refine.test.js#tu-7aaee434
-// @tested-by test/test-refine.test.js#tu-b76aa183
+// @tested-by test/test-refine.test.js#tu-31dc5a70
+// @tested-by test/test-refine.test.js#tu-76fd7ff3
+// @tested-by test/test-refine.test.js#tu-c479f971
 const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   const sShard = aShard === null ? "" : ` --shard ${aShard.sValue}`;
   const sNext = `${sConcord} test-refine --next${sShard}`;
@@ -176,6 +180,11 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
     checklist: vaChecklist,
     instructions: "Inspect the specification, code, and test bodies. "
       + "A matching @proves link alone does not establish behavioral coverage. "
+      + "Before adding test links, confirm that one unit verifies the whole "
+      + "implementation region. If the region spans independent functions or "
+      + "behaviors, first split the @implements groups into cohesive regions, "
+      + "run spec-map, and fetch fresh candidates. Never link a unit that "
+      + "verifies only part of a broader region. "
       + "Reuse a test only when it exercises the behavior; otherwise add or "
       + "strengthen tests, ensure their @proves links are accurate, and add "
       + "a region-scoped @tested-by link to each verifying test unit. Do not "
