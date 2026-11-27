@@ -1,4 +1,3 @@
-// @tested-by test/concord-cli.test.js
 "use strict";
 
 const { spawnSync } = require( "child_process" );
@@ -7,14 +6,17 @@ const path = require( "path" );
 // @implements s-mo4ncx@7fcbe1b
 // @implements s-48tk0i@7bc9472
 // @implements s-qwhv92@cc699b1
+// @implements s-4ebxr3@95b08ed
 // @implements s-4pq89a@7127ba0
+// @tested-by test/concord-cli.test.js#tu-89ee3528
+// @tested-by test/concord-cli.test.js#tu-26fe595f
 const asCommands = new Set([
-  "agents-sync", "concord-hook", "context", "link-propose", "link-refine", "migrate",
+  "agents-sync", "concord-hook", "context", "link-propose", "link-refine", "test-refine", "migrate",
   "spec-conflicts", "spec-coverage", "spec-map", "tree"
 ]);
 const sUsage = (
   "usage: concord <utility> [arguments]\n"
-  + "utilities: agents-sync, concord-hook, init, link-propose, link-refine, "
+  + "utilities: agents-sync, concord-hook, init, link-propose, link-refine, test-refine, "
   + "context, migrate, spec-conflicts, spec-coverage, spec-map, tree\n"
 );
 

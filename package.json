@@ -25,7 +25,8 @@
     "agents-sync": "bin/concord agents-sync",
     "hook-install": "bin/concord concord-hook install",
     "link-propose": "bin/concord link-propose",
-    "link-refine": "bin/concord link-refine"
+    "link-refine": "bin/concord link-refine",
+    "test-refine": "bin/concord test-refine"
   },
   "engines": {
     "node": ">=20"

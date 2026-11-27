@@ -6,12 +6,12 @@
    "name": "@debonet/concord",
    "version": "0.0.5",
 +  @implements s-nur3h4@3793438
-+  @tested-by test/concord-cli.test.js#tu-edcaa4a7
++  @tested-by test/concord-cli.test.js#tu-58ea4560
    "bin": {
      "concord": "bin/concord"
    },
 +  @implements s-s6e3j6@4aad693
-+  @tested-by test/concord-cli.test.js#tu-edcaa4a7
++  @tested-by test/concord-cli.test.js#tu-58ea4560
    "files": [
      "AGENTS.md",
      "README.md",

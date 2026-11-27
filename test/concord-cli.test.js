@@ -28,6 +28,7 @@ const fInit = ( sRoot, aResult = { status: 0, stdout: "already installed\n", std
 };
 
 // @proves s-39o0xv@51b819a
+// @proves s-4ebxr3@95b08ed
 test( "concord prints help and rejects unknown utilities", () => {
   let sOut = "";
   let sErr = "";
@@ -36,6 +37,7 @@ test( "concord prints help and rejects unknown utilities", () => {
     0
   );
   assert.match( sOut, /usage: concord <utility>/ );
+  assert.match( sOut, /test-refine/ );
   assert.strictEqual( sErr, "" );
 
   sOut = "";
@@ -45,6 +47,25 @@ test( "concord prints help and rejects unknown utilities", () => {
   );
   assert.strictEqual( sOut, "" );
   assert.match( sErr, /usage: concord <utility>/ );
+});
+
+// @proves s-4ebxr3@95b08ed
+test( "concord dispatches test-refine through the master command", () => {
+  let aSpawn = null;
+  const nExit = fzConcord(
+    [ "test-refine", "--next", "--shard", "1/2" ], "/project",
+    () => {}, () => {},
+    {
+      sDirBin: "/package/bin",
+      sNode: "/node",
+      spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 0 }; }
+    }
+  );
+  assert.strictEqual( nExit, 0 );
+  assert.deepStrictEqual( aSpawn, [
+    "/node", [ "/package/bin/test-refine", "--next", "--shard", "1/2" ],
+    { cwd: "/project", stdio: "inherit" }
+  ]);
 });
 
 // @proves s-ssquhw@5229772
@@ -153,6 +174,7 @@ test( "concord dispatches migrate through the master command", () => {
 // @proves s-nur3h4@3793438
 // @proves s-s6e3j6@4aad693
 // @proves s-qwhv92@cc699b1
+// @proves s-4ebxr3@95b08ed
 test( "the npm package exposes concord and routes helper scripts through it", () => {
   const aPackage = JSON.parse( fs.readFileSync(
     path.join( __dirname, "..", "package.json" ), "utf8"
@@ -161,7 +183,7 @@ test( "the npm package exposes concord and routes helper scripts through it", ()
   assert.strictEqual( aPackage.private, undefined );
   for( const sCommand of [
     "spec-map", "spec-coverage", "agents-sync", "hook-install", "link-propose",
-    "link-refine"
+    "link-refine", "test-refine"
   ]){
     assert.match( aPackage.scripts[ sCommand ], /^bin\/concord / );
   }

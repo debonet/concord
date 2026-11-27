@@ -112,6 +112,7 @@ Concord where it stands.
 * {#s-hp433f <m-yzk3ge@48080f7} `context` is a utility command that builds a role-specific, budgeted context pack from the project's Concord graph (`specs/context.md`).
 * {#s-48tk0i <m-r665b1@2823062} `tree` is a utility command that creates a self-contained HTML browser for the project's Concord relationship graph (`specs/concord-tree.md`).
 * {#s-qwhv92 <arch} `link-refine` is a utility command that helps agents review file-wide implementation, test-file and hand-check references for narrower source-region links (`specs/link-refinement.md`).
+* {#s-4ebxr3 <arch,m-1qg3ua@35f282e} `test-refine` is a utility command that helps agents review implementation regions without specific test-unit links, inspect existing test units, and add or strengthen tests where needed (`specs/test-refinement.md`).
 * {#s-t99cvq <arch,m-f9xsif@e917ff9} **npm package.** Publish Concord as the public npm package
   `@debonet/concord`, installable globally with `npm install --global
   @debonet/concord`.

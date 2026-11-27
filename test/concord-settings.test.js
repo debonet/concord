@@ -1050,6 +1050,7 @@ const sDirBin = path.join( sDirRepo, "bin" );
 // @proves s-c744tt@ebf0776
 // @proves s-4pq89a@7127ba0
 // @proves s-y7klju@10305b7
+// @proves s-4ebxr3@95b08ed
 test( "concord-settings — each command under bin is an executable file "
   + "with no extension opening with the node shebang", () => {
   const vsName = fs.readdirSync( sDirBin )
@@ -1057,7 +1058,7 @@ test( "concord-settings — each command under bin is an executable file "
   expect( vsName ).toEqual([
     "agents-sync", "concord", "concord-hook", "concord-init", "concord-migrate",
     "context", "link-propose", "link-refine", "spec-conflicts",
-    "spec-coverage", "spec-map", "tree"
+    "spec-coverage", "spec-map", "test-refine", "tree"
   ]);
   vsName.forEach(( sName ) => {
     const sPath = path.join( sDirBin, sName );

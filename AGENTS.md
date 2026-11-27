@@ -12,10 +12,13 @@ Concord keeps a project's specs and tests in step. Its specs are the authority o
 * `specs/spec-map.md` and `specs/spec-map-line-types.md` — markers, line types, links, the checker's lists and queries
 * `specs/spec-map-interactive.md` — hand checks
 * `specs/link-refinement.md` — reviewing file-wide code links for narrower regions
+* `specs/test-refinement.md` — reviewing implementation regions without specific test-unit links and the behavioral test checklist
 * `specs/spec-coverage.md` — coverage
 * `specs/spec-conflicts.md` — ranked lexical candidates for specification conflicts
+* `specs/test-refinement.md` — uncovered-region review command, agent process, and test checklist
 * `roles/conflict-reviewer.md` — read-only review of one conflict candidate per agent invocation
 * `roles/link-refiner.md` — reviews one hashed shard of file-wide code links through completion
+* `roles/test-refiner.md` — reviews one hashed shard of uncovered implementation regions and reuses or adds behavioral tests
 * `specs/concord-hook.md` — installing the commit gate
 * `specs/agents-sync.md` — generating agent-tool files from the roles
 * `specs/observations.md` — the observations file, observation ids, citations and retirement
@@ -40,6 +43,7 @@ Concord keeps a project's specs and tests in step. Its specs are the authority o
 12. **Refine file-wide links deliberately.** During a migration that offers link refinement, explain the scope and ask the user whether to run it; follow the applicable migration guide's yes/no steps. Outside a migration, use the generated `link-refiner` agent when the harness can launch agents. Choose a fanout and launch one agent for each unique `index/fanout` shard. Each agent reads the supplied spec or check, implementation and tests; narrows a valid link when evidence supports a region; keeps it file-wide only when it validly applies across the file; removes it when the relationship is false or unrelated; and runs `concord spec-map` after the last globally open candidate in each source file, as directed by `next_command`. Candidates are hashed independently, so one source file may be edited by different shards. Immediately before editing, reread the file and verify the directive is still at the reported location; if it shifted or changed, fetch a fresh candidate id. Make minimal patches against current contents. To rebalance, tell every active agent to finish its current candidate and stop before calling `--next`; wait for all to confirm they are paused; count each old shard with `concord link-refine --count --shard <index>/<old-fanout>`; then select the new fanout, stop the old assignments, and restart one agent per new shard. Completed decisions persist, and stable review ids redistribute open candidates under the new fanout. If agents cannot be launched, review one shard at a time with `concord link-refine --next --shard <index>/<fanout>`. Never edit `.concord/link-refinements.json` or `.concord/link-refinements/` manually. After integrating all shards, run a final `concord spec-map`.
 13. **Apply migrations when adopting or updating Concord.** Read `Concord migrations applied through: YYYY-MM-DD` in the project's root `AGENTS.md`. Use the dated migration index in the Concord README and apply every newer guide that applies to the project, in date order. If the record is absent, review all guides from the beginning. After all applicable migrations and their required checks are complete, add or update the line to today's date; it records that migrations through that date have been reviewed and applied or found inapplicable.
 14. **Show the Concord tree when asked.** From the project root, run `concord tree --output tmp/concord-tree.html`, then open that file in a browser and show the result.
+15. **Review uncovered implementation regions.** A missing specific test-unit link is a coverage gap in Concord's graph, not proof that the behavior lacks a test. Use the generated `test-refiner` agent and `concord test-refine`; inspect real test bodies, apply the checklist in `specs/test-refinement.md`, and add or strengthen tests when needed. Do not clear the queue with links that overstate behavioral coverage.
 
 ## Adopting Concord in a project
 
