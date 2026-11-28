@@ -19,5 +19,34 @@
       }
     ],
     "createdAt": "2026-11-16T19:42:32.553Z"
+  },
+  {
+    "id": "84b9ce5c7441bd3c1e1f1fc7153db03307b3d60078270c7b7fcbdb4c93b2582c",
+    "branchHash": "fb49ccdbe99d11e1b957acb3b50636ab19c29a32b14ab59b0341825395c746d0",
+    "title": "How should Concord report coverage for concurrent tests?",
+    "body": "Concord measures which source lines each test executes. In Jest, `test.concurrent` runs tests at overlapping times, and Concord’s current per-test snapshots can assign shared source execution to the wrong test. The current report may still claim test-level measurement even when no reliable per-test windows were captured. Which behavior should Concord use?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Use file-level coverage for any test file containing concurrent tests, and report that granularity clearly."
+      },
+      {
+        "key": "B",
+        "text": "Keep test-level coverage by adding attribution that can distinguish overlapping test executions."
+      },
+      {
+        "key": "C",
+        "text": "Fail coverage for a file containing concurrent tests until Concord can attribute it reliably."
+      },
+      {
+        "key": "N",
+        "text": "None of these. Let me explain:"
+      },
+      {
+        "key": "X",
+        "text": "None of the above are right. Let me explain:"
+      }
+    ],
+    "createdAt": "2026-11-28T20:16:05.899Z"
   }
 ]
