@@ -10,5 +10,12 @@
     "time": "2026-11-28T20:21:41.537Z",
     "revisionId": "328ac4ef-ed18-4dd0-bc10-b9ab5e96c71d",
     "parentRevisionIds": []
+  },
+  "13814ce741998b282344c3da85811e6b99d06890c10f3a6a99ada23df70b7175": {
+    "choice": "X",
+    "note": "The location of tests should be specified in the concord config. So if you want to put your tests in the root, then add\n\n`test_directories : [\"./\"]`\n\nif you want to support explicit listing of files, then that would be a separate parameter, e.g.:\n\n`test_files : [ \"./test.js\", \"foo/check_working.js\" ]`\n",
+    "time": "2026-11-29T16:38:57.374Z",
+    "revisionId": "46101039-bdda-4246-b02a-d6fad70a2f0e",
+    "parentRevisionIds": []
   }
 }
