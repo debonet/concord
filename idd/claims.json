@@ -1,1 +1,12 @@
-{}
+{
+  "answer:2c9bce346e7f6313f53a7e41629b08e88b62b83b75896eb28ad7e7fee394b22d": {
+    "sessionId": "codex-coverage-audit-20261129",
+    "claimedAt": "2026-11-29T18:57:39.682Z",
+    "heartbeatAt": "2026-11-29T18:57:39.682Z"
+  },
+  "answer:13814ce741998b282344c3da85811e6b99d06890c10f3a6a99ada23df70b7175": {
+    "sessionId": "codex-coverage-audit-20261129",
+    "claimedAt": "2026-11-29T18:57:39.704Z",
+    "heartbeatAt": "2026-11-29T18:57:39.704Z"
+  }
+}
