@@ -48,5 +48,47 @@
       }
     ],
     "createdAt": "2026-11-28T20:16:05.899Z"
+  },
+  {
+    "id": "13814ce741998b282344c3da85811e6b99d06890c10f3a6a99ada23df70b7175",
+    "branchHash": "fb49ccdbe99d11e1b957acb3b50636ab19c29a32b14ab59b0341825395c746d0",
+    "title": "How should concord init handle a file named test?",
+    "body": "When I run concord init in a Node project, it uses test/ as the default test directory. If the project root already has a regular file named test and no tests/ directory, the current setup reports that test exists but is not a directory and does not finish initialization. What should concord init do in this case?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Stop with a clear error and leave the project unchanged; I will rename the file or choose a directory explicitly."
+      },
+      {
+        "key": "B",
+        "text": "Fall back to tests/ and create it so initialization can continue."
+      },
+      {
+        "key": "X",
+        "text": "None of the above are right. Let me explain:"
+      }
+    ],
+    "createdAt": "2026-11-29T14:08:23.408Z"
+  },
+  {
+    "id": "2c9bce346e7f6313f53a7e41629b08e88b62b83b75896eb28ad7e7fee394b22d",
+    "branchHash": "fb49ccdbe99d11e1b957acb3b50636ab19c29a32b14ab59b0341825395c746d0",
+    "title": "How should Concord read Bash files with Windows line endings?",
+    "body": "Concord reads Bash files to find comments and Concord markers. In a file using Windows-style CRLF line endings, a here-document closing line can retain its carriage return; then Concord may treat later lines as here-document text and miss markers such as @implements or @proves. How should Concord handle a Bash file with CRLF endings?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Read CRLF as equivalent to LF throughout Bash parsing, including here-document closing lines and escaped line continuations."
+      },
+      {
+        "key": "B",
+        "text": "Reject CRLF Bash files with a clear diagnostic and require conversion to LF, rather than risk missing markers."
+      },
+      {
+        "key": "X",
+        "text": "None of the above are right. Let me explain:"
+      }
+    ],
+    "createdAt": "2026-11-29T14:08:33.106Z"
   }
 ]
