@@ -52,12 +52,12 @@ For an artifact without inline Concord comments, its `<artifact-path>.concord` s
 
 ## Start using Concord
 
-Install the public npm package, then initialize the project **from its root inside your coding harness**:
+From the project root inside your coding harness, run `concord init` and follow the setup instructions it prints. This is Concord's first setup step.
+
+If `concord` is not installed yet, install it globally and then rerun `concord init`:
 
 ```sh
 npm install --global @debonet/concord
-cd path/to/your-project
-concord init
 ```
 
 If the project needs Concord pinned as a local development dependency instead of using the global command, install it with:
