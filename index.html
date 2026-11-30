@@ -82,11 +82,16 @@
       backdrop-filter: blur(10px);
     }
     .agent-label { margin: 0 0 10px; color: var(--gold); font-size: .82rem; font-weight: 800; letter-spacing: .04em; }
-    .agent-prompt { margin: 0; color: #f6f9fb; font-size: 1rem; line-height: 1.65; }
-    .agent-prompt code { color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .94em; }
-    .agent-steps { margin: 0; padding-left: 1.6em; color: #f6f9fb; font-size: 1rem; line-height: 1.65; }
+    .agent-prompt-row { display: flex; align-items: flex-start; gap: 12px; }
+    .agent-steps { flex: 1; min-width: 0; margin: 0; padding: 13px 18px 13px 42px; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; color: #f6f9fb; background: rgba(5,17,29,.38); font-size: .98rem; line-height: 1.75; }
     .agent-steps li { padding-left: .25em; }
+    .agent-steps code { color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .94em; }
     .agent-steps a { color: #9edbd8; text-underline-offset: 3px; }
+    .copy-prompt { align-self: flex-start; flex: 0 0 auto; padding: 11px 15px; border: 1px solid rgba(158,219,216,.52); border-radius: 10px; color: #eaffff; background: rgba(8,126,139,.32); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+    .copy-prompt:hover, .copy-prompt:focus-visible { border-color: #9edbd8; background: rgba(8,126,139,.55); }
+    .copy-status { min-height: 1.4em; margin: 8px 0 0; color: #9edbd8; font-size: .86rem; }
+    .commit-condition { margin: 30px 0 0; padding: 18px 22px; border-left: 4px solid var(--teal); border-radius: 0 12px 12px 0; color: #174a57; background: #e8f4f3; font-size: 1.18rem; font-weight: 750; line-height: 1.4; }
+    .commit-condition strong { color: #0b626a; }
     .hero-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; color: #c1d2de; font-size: .94rem; }
     .hero-links a { text-decoration-color: rgba(193,210,222,.5); text-underline-offset: 4px; }
     .hero-links span { color: #6f899c; }
@@ -143,6 +148,8 @@
       .hero-title { --title-size: clamp(2rem, 7vw, 3.2rem); grid-template-columns: 2fr 1fr; gap: 8px; }
       .no-slop-mark { border-width: 15px; }
       .agent-card { padding: 20px; }
+      .agent-prompt-row { flex-direction: column; }
+      .copy-prompt { align-self: flex-start; }
       main section { padding: 66px 0; }
       .big-projects-grid { grid-template-columns: 1fr; gap: 26px; }
       .existing-card { padding: 24px; }
@@ -177,12 +184,15 @@
         <p class="hero-lede">Concord is an agentic engineering discipline that eliminates context breakdown by continuously aligning motives, specs, tests, and code.</p>
 
         <div class="agent-card" aria-label="Instructions for your coding agent">
-          <p class="agent-label">Tell your coding agent:</p>
-          <ol class="agent-steps">
-            <li>Install Concord (<code>npm install -g @debonet/concord</code>).</li>
-            <li>From the project root, run <code>concord init</code>.</li>
-            <li>Follow the <a href="https://github.com/debonet/concord/blob/main/AGENTS.md">instructions</a>.</li>
-          </ol>
+          <p class="agent-label">Copy this prompt into your coding agent:</p>
+          <div class="agent-prompt-row">
+            <ol class="agent-steps">
+              <li>Install Concord globally with <code>npm install -g @debonet/concord</code>.</li>
+              <li>Follow the setup instructions in <a href="https://github.com/debonet/concord#start-using-concord">README.md</a>.</li>
+            </ol>
+            <button class="copy-prompt" type="button" aria-label="Copy the Concord setup prompt">Copy prompt</button>
+          </div>
+          <p class="copy-status" aria-live="polite"></p>
         </div>
 
         <div class="hero-links" aria-label="Concord links">
@@ -208,6 +218,7 @@
           <img src="assets/concord-purpose-pillars.svg" alt="Four illustrated pillars: Preservation keeps human intent in durable specifications; Verification links tests and code to the claims they support; Comprehensiveness reveals untested specifications and unspecified code; Consistency keeps specifications and implementation aligned as the project changes.">
           <figcaption>Preservation · Verification · Comprehensiveness · Consistency</figcaption>
         </figure>
+        <p class="commit-condition">Alignment isn't an aspiration. <strong>It's a condition of every commit.</strong></p>
       </div>
     </section>
 
@@ -218,7 +229,7 @@
           <h2>Grow beyond the context window.</h2>
         </div>
         <div class="big-projects-copy">
-          <p>A model's context window is temporary. A project's motives, specifications, tests, links, and commit gate are durable. Concord gives each new agent a way to recover the important decisions, see what evidence supports them, and continue without rebuilding the project from a chat transcript.</p>
+          <p><strong>Code generation scales. Context doesn't.</strong> Agentic development makes producing code cheap, but it doesn't make keeping software coherent cheap. As projects grow beyond any one model's context window, untracked decisions and unverified changes compound. Concord gives each new agent a way to recover important decisions, see what evidence supports them, and continue without rebuilding the project from a chat transcript.</p>
           <p>That is how a project can grow beyond a convincing demo: keep intent, proof, and implementation connected as teams, packages, and codebases grow.</p>
         </div>
       </div>
@@ -227,7 +238,7 @@
     <section class="existing" id="existing-projects">
       <div class="wrap">
         <p class="section-kicker">Bringing Concord to an existing project</p>
-        <h2>Pay down old technical debt once.</h2>
+        <h2>Reconcile the past. Protect the future.</h2>
         <div class="existing-card">
           <p>Retroactively adopting Concord is recommended. The conversion can take substantial work: a mature codebase may contain conflicting specifications, inconsistent behavior, and gaps in test coverage.</p>
           <p>Treat that effort as the cost of paying down the project's existing technical debt. As the contract, tests, and code are reconciled, the project gains a reliable foundation for future changes.</p>
@@ -276,5 +287,29 @@
   <footer>
     <div class="wrap"><span>Concord — engineering discipline for agent-built software.</span><span><a href="https://github.com/debonet/concord">Open source on GitHub</a></span></div>
   </footer>
+<script>
+  const aCopyPrompt = document.querySelector( ".copy-prompt" );
+  const aPromptSteps = Array.from( document.querySelectorAll( ".agent-steps li" ));
+  const aCopyStatus = document.querySelector( ".copy-status" );
+  aCopyPrompt.addEventListener( "click", async() => {
+    const sPrompt = aPromptSteps.map(( aStep, iIndex ) => {
+      const aLink = aStep.querySelector( "a" );
+      return `${iIndex + 1}. ${aStep.textContent.trim()}${aLink ? ` (${aLink.href})` : ""}`;
+    }).join( "\n" );
+    try {
+      await navigator.clipboard.writeText( sPrompt );
+    } catch {
+      const aInput = document.createElement( "textarea" );
+      aInput.value = sPrompt;
+      aInput.style.position = "fixed";
+      aInput.style.opacity = "0";
+      document.body.append( aInput );
+      aInput.select();
+      document.execCommand( "copy" );
+      aInput.remove();
+    }
+    aCopyStatus.textContent = "Copied. Paste it into your coding agent.";
+  });
+</script>
 </body>
 </html>
