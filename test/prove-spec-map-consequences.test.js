@@ -85,7 +85,8 @@ afterAll(() => {
 
 describe( "spec-map — a guidance line's area is the spec holding it", () => {
   // @proves s-trjdbr@93aa3fd
-  test( "--guidance prints each g line under the spec holding it, and a "
+  // @proves s-6umdw1@f9827d2
+  /* {#t-0v53cu} */ test( "--guidance prints each g line under the spec holding it, and a "
     + "spec's lines for one audience are those whose audience list holds "
     + "that label", () => {
     fWriteTree({
@@ -120,7 +121,8 @@ describe( "spec-map — the checks a change touches", () => {
   const sTextCheck = "**Do:** open it. **Look for:** a box.";
 
   // @proves s-lgrhug@02a57ce
-  test( "the worklist resets checks linked from changed implementation "
+  // @proves s-d0p52k@7cbfb97
+  /* {#t-13lgpz} */ test( "the worklist resets checks linked from changed implementation "
     + "files, PAIRED with an untouched file and a reworded spec statement, "
     + "which do not reset the checks", () => {
     fWriteTree({

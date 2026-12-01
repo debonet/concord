@@ -1,5 +1,3 @@
-// @implements s-5rpo9u@633cf2e
-// @tested-by test/context.test.js
 "use strict";
 
 const { faContextModel } = require( "./spec-map.js" );
@@ -30,13 +28,14 @@ const asStopWord = new Set([
   "yourself", "yourselves"
 ]);
 
+// @implements s-em1ktd@4384a7c
+// @tested-by #t-jn56nh
 const fvsIntentTerms = ( sText ) => Array.from(new Set(
   Array.from(
     sText.toLowerCase().matchAll( /[\p{L}\p{N}]+/gu ), ( va ) => va[ 0 ]
   ).filter(( sTerm ) => sTerm.length >= 3 && !asStopWord.has( sTerm ))
 )).sort();
 
-// @implements s-em1ktd@4384a7c
 const fvaMotiveMatch = ( aModel, sIntent ) => {
   const vsIntentTerms = fvsIntentTerms( sIntent );
   if( vsIntentTerms.length === 0 ){
@@ -44,6 +43,7 @@ const fvaMotiveMatch = ( aModel, sIntent ) => {
   }
   const nRequired = Math.min( 2, vsIntentTerms.length );
   // @implements s-fy8szt@a15e79e
+  // @tested-by #t-jn56nh
   const vaMatch = aModel.vaMarker
     .filter(( aMarker ) => aMarker.sType === "m" && !aMarker.bMalformed )
     .map(( aMarker ) => {
@@ -61,14 +61,18 @@ const fvaMotiveMatch = ( aModel, sIntent ) => {
     .filter(( aMatch ) => aMatch.nMatch >= nRequired )
     .sort(( aA, aB ) => aB.nMatch - aA.nMatch
       || aA.aMarker.sId.localeCompare( aB.aMarker.sId ));
-  // @implements s-em1ktd@4384a7c
   return { vsIntentTerms, vaMatch };
 };
 
+// @implements s-hxpbqi@bda9cc2
+// @tested-by #t-4t2cyh
 const fnEstimateTokens = ( sText ) => Math.ceil(
   Buffer.byteLength( sText, "utf8" ) / nTokenBytes
 );
 
+// @implements s-64jr5f@c78e578
+// @implements s-gmkk0o@cb2b2b5
+// @tested-by #t-jtxnfz
 const fsIntentGuidance = () => (
   "Please generalize and elaborate it into 2–3 complete paragraphs describing "
   + "the underlying capability or domain, affected area, desired outcome, "
@@ -77,14 +81,18 @@ const fsIntentGuidance = () => (
   + "then retry concord context with the fuller description."
 );
 
+// @implements s-2mr2du@88ac91a
+// @tested-by #t-4t2cyh
 const fsFence = ( sText ) => {
   const vnRun = Array.from( sText.matchAll( /`+/g ), ( vs ) => vs[ 0 ].length );
   return "`".repeat( Math.max( 3, ...vnRun.map(( n ) => n + 1 )));
 };
 
+// @implements s-7bh252@2251185
+// @tested-by #t-4t2cyh
 const fsBody = ( aNode ) => {
   if( aNode.sType === "m" ){
-    return aNode.aMarker.sTextRaw.trim();
+    return aNode.aMarker.sTextRaw;
   }
   if( aNode.sType === "s" ){
     return aNode.aMarker.sToken + aNode.aMarker.sTextIncluded;
@@ -92,6 +100,8 @@ const fsBody = ( aNode ) => {
   return aNode.sContent;
 };
 
+// @implements s-5rpo9u@633cf2e
+// @tested-by #t-nxrhhz
 const faArgs = ( vsArg ) => {
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
     return { bHelp: true };
@@ -134,8 +144,19 @@ const faNodeMarker = ( aMarker ) => ({
 
 const fsNodeKey = ( sType, sKey ) => sType + ":" + sKey;
 
+// @implements s-qb1zch@03ac1b1
+// @tested-by #t-oehnv5
+const fsCodeRegionKey = ( aImpl, sPath ) => {
+  const nStart = aImpl.nSourceStartLine || 1;
+  const nEnd = ( aImpl.nSourceEndLine || nStart + 1 ) - 1;
+  const nGroup = aImpl.nRegionStart ?? aImpl.nScopeLine ?? aImpl.nLine;
+  return `${sPath}:L${nStart}-L${nEnd}@${nGroup}`;
+};
+
 // @implements s-7bh252@2251185
 // @implements s-hux5ev@ce910fd
+// @tested-by #t-39rpji
+// @tested-by #t-qn06ex
 const fsRegionDetail = ( aFile, aRef ) => {
   const nStart = aRef.nSourceStartLine || 1;
   const nEnd = aRef.nSourceEndLine || nStart + 1;
@@ -158,10 +179,23 @@ const fsRegionDetail = ( aFile, aRef ) => {
     .join( "\n" );
 };
 
+// @implements s-qb1zch@03ac1b1
+// @tested-by #t-oehnv5
+const fsFileDetail = ( aFile ) => {
+  const sText = aFile.bSide ? aFile.sTextTarget || "" : aFile.sText;
+  return sText.split( "\n" )
+    .map(( sLine, n ) => `${n + 1}: ${sLine}`)
+    .join( "\n" );
+};
+
 // @implements s-l7o3mk@ff8dad2
 // @implements s-1ig26d@fec8eec
-// @implements s-prordk@3a3312e
+// @implements s-prordk@e9ad752
+// @implements s-qb1zch@03ac1b1
 // @implements s-ixtkjn@9b9db2e
+// @tested-by #t-jn56nh
+// @tested-by #t-qn06ex
+// @tested-by #t-bhmf3m
 const faGraph = ( aModel, sIntent, sRole ) => {
   const maNode = new Map();
   const maDistance = new Map();
@@ -257,7 +291,7 @@ const faGraph = ( aModel, sIntent, sRole ) => {
   if( sRole === "fixer" ){
     const maTestNode = new Map();
     const faTestUnitNode = ( aTest, aCall ) => {
-      const sKey = `${aTest.sPath}#${aCall.sUnitId}`;
+      const sKey = aCall.sUnitId;
       let aNode = maTestNode.get( fsNodeKey( "t", sKey ));
       if( aNode === undefined ){
         aNode = {
@@ -309,39 +343,69 @@ const faGraph = ( aModel, sIntent, sRole ) => {
       }));
 
     const maCodeNode = new Map();
+    const maCodeRegionNode = new Map();
+    const maImplNode = new Map();
+    const fCodeFileNode = ( sPath ) => {
+      const sKey = fsNodeKey( "c", sPath );
+      let aNode = maCodeNode.get( sKey );
+      if( aNode === undefined ){
+        aNode = {
+          sType: "c", sKey: sPath, sGraphKey: sKey, sPath,
+          nDistance: Infinity, asVia: new Set(), vaLocation: [],
+          bPointerOnly: true
+        };
+        maCodeNode.set( sKey, aNode );
+      }
+      return aNode;
+    };
+    const fCodeRegionNode = ( aImpl, sPath, aFile ) => {
+      const nStart = aImpl.nSourceStartLine || 1;
+      const nEnd = ( aImpl.nSourceEndLine || nStart + 1 ) - 1;
+      const nGroup = aImpl.nRegionStart ?? aImpl.nScopeLine ?? aImpl.nLine;
+      const sRegionId = `${sPath}|${nGroup}|${nStart}-${nEnd}`;
+      const sGraphKey = fsNodeKey( "c", sRegionId );
+      let aNode = maCodeRegionNode.get( sGraphKey );
+      if( aNode === undefined ){
+        aNode = {
+          sType: "c", sKey: fsCodeRegionKey( aImpl, sPath ),
+          sGraphKey, sPath, nDistance: Infinity,
+          asVia: new Set(), vaLocation: [],
+          sContent: fsRegionDetail( aFile, aImpl )
+        };
+        maCodeRegionNode.set( sGraphKey, aNode );
+      }
+      return aNode;
+    };
     aModel.aLines.vaImplements.forEach(( aImpl ) => {
       if( !asSpec.has( aImpl.sId )){ return;}
       const sPath = aImpl.sPathCode || aImpl.sPath;
       const aFile = aModel.vaCode.find(( aEntry ) => aEntry.sPath === sPath );
       if( aFile === undefined ){ return;}
-      const sKey = fsNodeKey( "c", sPath );
-      let aNode = maCodeNode.get( sKey );
-      if( aNode === undefined ){
-        aNode = {
-          sType: "c", sKey: sPath, sPath, nDistance: Infinity,
-          asVia: new Set(), vaLocation: [], sContent: ""
-        };
-        maCodeNode.set( sKey, aNode );
-      }
+      const aFileNode = fCodeFileNode( sPath );
       const aSpecNode = maNode.get( fsNodeKey( "s", aImpl.sId ));
-      aNode.nDistance = Math.min(
-        aNode.nDistance, aSpecNode.nDistance + 1
-      );
-      aNode.asVia.add( aSpecNode.sGraphKey );
-      aNode.vaLocation.push({
+      const nDistance = aSpecNode.nDistance + 1;
+      aFileNode.nDistance = Math.min( aFileNode.nDistance, nDistance );
+      aFileNode.asVia.add( aSpecNode.sGraphKey );
+      const aLocation = {
         nLine: aImpl.nLine,
         nStartLine: aImpl.nSourceStartLine,
         nEndLine: aImpl.nSourceEndLine - 1,
         sId: aImpl.sId
-      });
-      aNode.sContent += ( aNode.sContent === "" ? "" : "\n\n" )
-        + `// ${sPath}:${aImpl.nSourceStartLine}-${aImpl.nSourceEndLine - 1}\n`
-        + fsRegionDetail( aFile, aImpl );
+      };
+      aFileNode.vaLocation.push( aLocation );
+      if( aImpl.bFileWide ){
+        aFileNode.sContent = fsFileDetail( aFile );
+        delete aFileNode.bPointerOnly;
+        maImplNode.set( aImpl, aFileNode );
+        return;
+      }
+      const aRegionNode = fCodeRegionNode( aImpl, sPath, aFile );
+      aRegionNode.nDistance = Math.min( aRegionNode.nDistance, nDistance );
+      aRegionNode.asVia.add( aSpecNode.sGraphKey );
+      aRegionNode.vaLocation.push( aLocation );
+      maImplNode.set( aImpl, aRegionNode );
     });
 
-    const maCodePath = new Map(
-      Array.from( maCodeNode.values()).map(( aNode ) => [ aNode.sPath, aNode ])
-    );
     ( aModel.aLines.vaTestedBy || aModel.vaCodeRef )
       .filter(( aRef ) => aRef.sKind === "tested-by" && aRef.sReason === null)
       .forEach(( aRef ) => {
@@ -355,15 +419,13 @@ const faGraph = ( aModel, sIntent, sRole ) => {
           && asSpec.has( aImpl.sId )
         ));
         if( vaImpl.length === 0 ){ return;}
-        const aCode = maCodePath.get( sPathCode );
+        const vaCode = Array.from(new Set( vaImpl.map(( aImpl ) => (
+          maImplNode.get( aImpl )
+        )).filter(( aNode ) => aNode !== undefined )));
         const aTest = aModel.vaTestParsed.find(( aEntry ) => (
           aEntry.sPath === ( aRef.sTestPath || aRef.sTarget )
         ));
-        if( aCode === undefined || aTest === undefined ){ return;}
-        const asImplId = new Set( vaImpl.map(( aImpl ) => aImpl.sId ));
-        if( aTest.vaLink !== undefined && !aTest.vaLink.some(( aLink ) => (
-          aLink.sReason === null && asImplId.has( aLink.sId )
-        ))){ return;}
+        if( vaCode.length === 0 || aTest === undefined ){ return;}
         const aCall = aRef.sTestUnitId === undefined ? null
           : aTest.vaCall.find(( aEntry ) => (
             aEntry.sUnitId === aRef.sTestUnitId
@@ -375,7 +437,9 @@ const faGraph = ( aModel, sIntent, sRole ) => {
             if( aLegacy === undefined ){
               aLegacy = {
                 sType: "t", sKey: aTest.sPath, sPath: aTest.sPath,
-                nDistance: aCode.nDistance + 1,
+                nDistance: Math.min(...vaCode.map(( aCode ) => (
+                  aCode.nDistance
+                ))) + 1,
                 asVia: new Set(), vaLocation: [],
                 sContent: aTest.sText === undefined ? ""
                   : `// ${aTest.sPath}\n${aTest.sText}`
@@ -385,11 +449,13 @@ const faGraph = ( aModel, sIntent, sRole ) => {
             return aLegacy;
           })()
           : faTestUnitNode( aTest, aCall );
-        aNode.nDistance = Math.min( aNode.nDistance, aCode.nDistance + 1 );
-        aNode.asVia.add( aCode.sKey );
-        aNode.vaLocation.push({
-          sPath: sPathCode, nLine: aRef.nLine,
-          sRelation: "@tested-by", sUnitId: aRef.sTestUnitId
+        vaCode.forEach(( aCode ) => {
+          aNode.nDistance = Math.min( aNode.nDistance, aCode.nDistance + 1 );
+          aNode.asVia.add( aCode.sGraphKey );
+          aNode.vaLocation.push({
+            sPath: sPathCode, nLine: aRef.nLine,
+            sRelation: "@tested-by", sUnitId: aRef.sTestUnitId
+          });
         });
       });
     ( aModel.aLines.vaChecks || [])
@@ -410,20 +476,25 @@ const faGraph = ( aModel, sIntent, sRole ) => {
         ));
         if( aMarker === undefined ){ return;}
         const aNode = fNodeForMarker( aMarker );
-        const aCode = maCodePath.get( sPathCode );
-        if( aCode === undefined ){ return;}
-        aNode.nDistance = Math.min( aNode.nDistance === null
-          ? Infinity : aNode.nDistance,
-          aCode.nDistance + 1 );
-        aNode.vsVia = Array.from(new Set([
-          ...( aNode.vsVia || [] ), aCode.sKey
-        ])).sort();
+        const vaCode = Array.from(new Set( vaImpl.map(( aImpl ) => (
+          maImplNode.get( aImpl )
+        )).filter(( aCode ) => aCode !== undefined )));
+        if( vaCode.length === 0 ){ return;}
+        vaCode.forEach(( aCode ) => {
+          aNode.nDistance = Math.min( aNode.nDistance === null
+            ? Infinity : aNode.nDistance,
+            aCode.nDistance + 1 );
+          aNode.vsVia = Array.from(new Set([
+            ...( aNode.vsVia || [] ), aCode.sGraphKey
+          ])).sort();
+        });
         aNode.sContent = aMarker.sTextIncluded || aMarker.sTextRaw || "";
       });
-    [ ...maTestNode.values(), ...maCodeNode.values() ].forEach(( aNode ) => {
+    [ ...maTestNode.values(), ...maCodeNode.values(),
+      ...maCodeRegionNode.values() ].forEach(( aNode ) => {
       aNode.vsVia = Array.from( aNode.asVia ).sort();
       delete aNode.asVia;
-      maNode.set( fsNodeKey( aNode.sType, aNode.sKey ), aNode );
+      maNode.set( aNode.sGraphKey || fsNodeKey( aNode.sType, aNode.sKey ), aNode );
     });
   }
   else{
@@ -451,7 +522,7 @@ const faGraph = ( aModel, sIntent, sRole ) => {
         .filter(( aStmt ) => asSpec.has( aStmt.sId ))
         .forEach(( aStmt ) => faAddPointer(
           "t", typeof aCall.sUnitId === "string"
-            ? `${aTest.sPath}#${aCall.sUnitId}` : aTest.sPath,
+            ? aCall.sUnitId : aTest.sPath,
           maNode.get( fsNodeKey( "s", aStmt.sId )),
           { nLine: aCall.nFirstLine || aCall.nLine + 1,
             nEndLine: aCall.nLastLine || aCall.nLine + 1,
@@ -460,9 +531,18 @@ const faGraph = ( aModel, sIntent, sRole ) => {
     aModel.aLines.vaImplements.forEach(( aImpl ) => {
       if( !asSpec.has( aImpl.sId )){ return;}
       const aFrom = maNode.get( fsNodeKey( "s", aImpl.sId ));
-      faAddPointer( "c", aImpl.sPathCode || aImpl.sPath, aFrom, {
+      const sPath = aImpl.sPathCode || aImpl.sPath;
+      faAddPointer( "c", sPath, aFrom, {
         nLine: aImpl.nLine, sId: aImpl.sId
       });
+      if( !aImpl.bFileWide ){
+        faAddPointer( "c", fsCodeRegionKey( aImpl, sPath ), aFrom, {
+          nLine: aImpl.nLine,
+          nStartLine: aImpl.nSourceStartLine,
+          nEndLine: aImpl.nSourceEndLine - 1,
+          sId: aImpl.sId
+        }, sPath );
+      }
     });
     ( aModel.aLines.vaTestedBy || aModel.vaCodeRef )
       .filter(( aRef ) => aRef.sKind === "tested-by" && aRef.sReason === null)
@@ -479,7 +559,7 @@ const faGraph = ( aModel, sIntent, sRole ) => {
           ));
         if( aRef.sTestUnitId !== undefined && aUnit === undefined ){ return;}
         const sTarget = aUnit === null ? aTest.sPath
-          : `${aTest.sPath}#${aUnit.sUnitId}`;
+          : aUnit.sUnitId;
         faAddPointer( "t", sTarget, aCode, {
           sPath: sPathCode, nLine: aRef.nLine, sRelation: "@tested-by"
         }, aTest.sPath );
@@ -500,6 +580,8 @@ const faGraph = ( aModel, sIntent, sRole ) => {
 };
 
 // @implements s-rq77hv@1f9748a
+// @tested-by #t-jtxnfz
+// @tested-by #t-4t2cyh
 const fsSourceLabel = ( aNode ) => (
   aNode.sPath + ( aNode.nLine === undefined ? "" : ":" + aNode.nLine )
 );
@@ -529,6 +611,7 @@ const fsVia = ( aNode ) => {
 };
 
 // @implements s-fy8szt@a15e79e
+// @tested-by #t-jtxnfz
 const fsIntentMatch = ( aNode ) => aNode.vsIntentMatch === undefined
   ? ""
   : `Intent match: ${aNode.nIntentMatch}/${aNode.nIntentTerms} terms `
@@ -539,6 +622,7 @@ const fsIntentMatch = ( aNode ) => aNode.vsIntentMatch === undefined
 // @implements s-rj5i3n@d325e54
 // @implements s-2mr2du@88ac91a
 // @implements s-iucepc@5e8c3e9
+// @tested-by #t-4t2cyh
 const fsPointer = ( aNode ) => (
   `- [${aNode.sType}] ${aNode.sKey}`
   + ( aNode.sKey === aNode.sPath ? "" : ` — ${fsSourceLabel( aNode )}` )
@@ -612,6 +696,7 @@ const faSelectDetails = ( aArgs, vaNode ) => {
     if( aArgs.sRole === "architect" && [ "t", "c" ].includes( aNode.sType )){
       continue;
     }
+    if( aNode.bPointerOnly ){ continue;}
     aNode.bDetail = true;
     const aCandidate = faRender( aArgs, vaNode );
     if( aCandidate.nEstimate <= aArgs.nBudget ){
@@ -624,7 +709,12 @@ const faSelectDetails = ( aArgs, vaNode ) => {
   return { sProblem: null, aPack: faRender( aArgs, vaNode ) };
 };
 
+// @implements s-5rpo9u@633cf2e
 // @implements s-y0zs35@09f15af
+// @tested-by #t-l4op7t
+// @tested-by #t-jtxnfz
+// @tested-by #t-56co0i
+// @tested-by #t-efwmlj
 const fzContext = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const aArgs = faArgs( vsArg );
   if( aArgs !== null && aArgs.bHelp ){

@@ -1,4 +1,3 @@
-// @tested-by test/concord-migrate.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -10,6 +9,12 @@ const sLegacyOptOut = "This project does not use ConcordSTC.";
 const sOptOut = "This project does not use Concord.";
 
 // @implements s-idlwf3@398beec
+// @tested-by #t-hmdmk5
+// @tested-by #t-iscma6
+// @tested-by #t-c9go7a
+// @tested-by #t-c65eze
+// @tested-by #t-3aznvc
+// @tested-by #t-3ky8xl
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const fExists = aDeps.existsSync || fs.existsSync;
   const fRead = aDeps.readFileSync || fs.readFileSync;

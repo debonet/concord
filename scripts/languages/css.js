@@ -1,9 +1,13 @@
+"use strict";
+
 // @implements s-3fzgrr@cc19c25
 // @implements s-rh750h@cc70238
-// @tested-by test/language-readings.test.js
-"use strict";
+// @tested-by #t-tybit5
 const fCreateJavaScript = require( "./javascript" );
 
+// @implements s-3fzgrr@cc19c25
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
 class CssClassifier {
   constructor( sText ){
     this.sText = sText;
@@ -56,6 +60,9 @@ class CssClassifier {
   }
 }
 
+// @implements s-3fzgrr@cc19c25
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
 const fvnCommentCss = ( sText ) => {
   const vsClass = new CssClassifier( sText ).fvsClass();
   return Array.from( sText, ( ch, n ) => n ).filter(( n ) => (
@@ -64,8 +71,27 @@ const fvnCommentCss = ( sText ) => {
   ));
 };
 
+// @implements s-3fzgrr@cc19c25
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
+const fvaCodeReferenceForCss = ( aFile, aJavaScript ) => {
+  const vsLine = aFile.sText.split( "\n" );
+  const snComment = new Set( fvnCommentCss( aFile.sText ));
+  let nStart = 0;
+  const sComments = vsLine.map(( sLine ) => {
+    const nText = sLine.search( /\S/ );
+    const bComment = nText >= 0 && snComment.has( nStart + nText );
+    nStart += sLine.length + 1;
+    return bComment ? sLine : " ".repeat( sLine.length );
+  }).join( "\n" );
+  return aJavaScript.fvaCodeReference({ ...aFile, sText: sComments });
+};
+
+// @implements s-3fzgrr@cc19c25
+// @implements s-rh750h@cc70238
+// @implements s-k9xdwy@0bf1515
 // @implements s-p54hx2@dfa5570
-// @implements s-k9xdwy@ccaee82
+// @tested-by #t-tybit5
 const fCreate = ( f ) => {
   const aJavaScript = fCreateJavaScript( f );
   return {
@@ -80,13 +106,18 @@ const fCreate = ( f ) => {
       sText, new CssClassifier( sText ).fvsClass()
     ),
     fvsClass: ( sPath, sText ) => new CssClassifier( sText ).fvsClass(),
-    fvaCodeReference: ( aFile ) => aJavaScript.fvaCodeReference( aFile ),
+    fvaCodeReference: ( aFile ) => fvaCodeReferenceForCss(
+      aFile, aJavaScript
+    ),
     fvaFollows: ( aFile ) => aJavaScript.fvaFollows( aFile ),
     ftComments: ( aFile ) => [ [], fvnCommentCss( aFile.sText ) ],
     freCallWrapper: () => null,
     fbDirectiveGapLine: () => false
   };
 };
+// @implements s-3fzgrr@cc19c25
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
 fCreate.sLanguageName = "css";
 fCreate.CssClassifier = CssClassifier;
 fCreate.fvnCommentCss = fvnCommentCss;

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="description" content="Concord stops AI slop by continuously aligning motives, specifications, tests, and code.">
+  <meta property="og:title" content="Concord — stop AI slop">
+  <meta property="og:description" content="An agentic engineering discipline that keeps motives, specifications, tests, and code aligned.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://inconcord.dev/">
+  <title>Concord — stop AI slop</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142d43;
+      --muted: #526a7d;
+      --paper: #f5f8fb;
+      --line: #dce6ed;
+      --teal: #087e8b;
+      --navy: #10243a;
+      --gold: #edc57f;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: #fff; line-height: 1.65; }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      color: #f7fbff;
+      background:
+        radial-gradient(ellipse at 80% 15%, rgba(8, 126, 139, .28), transparent 36%),
+        radial-gradient(ellipse at 8% 100%, rgba(237, 197, 127, .13), transparent 38%),
+        var(--navy);
+      padding: 28px 0 34px;
+    }
+    .hero::after {
+      position: absolute;
+      right: -140px;
+      bottom: -310px;
+      width: 580px;
+      height: 580px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 50%;
+      content: "";
+      pointer-events: none;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { color: #fff; font-size: 1.2rem; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+    .top-links { display: flex; gap: 22px; color: #d8e5ed; font-size: .92rem; }
+    .top-links a { text-decoration: none; }
+    .top-links a:hover, .top-links a:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+    .hero-content { position: relative; z-index: 1; width: 100%; padding: 102px 0 74px; }
+    .eyebrow { margin: 0 0 16px; color: #9edbd8; font-size: .77rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .hero-title { --title-size: clamp(4rem, 8.5vw, 7rem); display: grid; grid-template-columns: 35% 10% 55%; align-items: center; margin: 0; }
+    .hero-title-copy { grid-column: 1; display: grid; justify-items: end; gap: .08em; font-size: var(--title-size); line-height: 1.02; letter-spacing: -.075em; text-align: right; }
+    .hero-title-copy span { display: block; }
+    .no-slop-mark { position: relative; grid-column: 3; display: grid; align-content: center; justify-items: center; justify-self: start; width: calc(var(--title-size) * 3.7); height: calc(var(--title-size) * 3.7); color: #fff; font-weight: 850; }
+    .no-slop-copy { position: relative; z-index: 2; display: grid; justify-items: center; font-size: calc(var(--title-size) * 1.37); line-height: .86; letter-spacing: -.08em; transform: translateY(-.18em); }
+    .no-slop-copy > span { display: block; }
+    .no-slop-slash, .no-slop-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .no-slop-slash { z-index: 3; }
+    .no-slop-ring { z-index: 4; }
+    .no-slop-slash line, .no-slop-ring circle { fill: none; stroke: #ff665d; opacity: .85; }
+    .no-slop-slash line { stroke-width: 12; stroke-linecap: butt; }
+    .no-slop-ring circle { stroke-width: 10; }
+    .hero-lede { max-width: 740px; margin: 28px 0 38px; color: #d5e1e9; font-size: clamp(1.12rem, 2vw, 1.42rem); line-height: 1.55; }
+    .agent-card {
+      max-width: 790px;
+      padding: 24px 28px 26px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 18px;
+      background: rgba(255,255,255,.075);
+      box-shadow: 0 24px 70px rgba(0,0,0,.16);
+      backdrop-filter: blur(10px);
+    }
+    .agent-label { margin: 0 0 10px; color: var(--gold); font-size: .82rem; font-weight: 800; letter-spacing: .04em; }
+    .agent-prompt-row { display: flex; align-items: flex-start; gap: 12px; }
+    .agent-steps { flex: 1; min-width: 0; margin: 0; padding: 13px 18px 13px 42px; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; color: #f6f9fb; background: rgba(5,17,29,.38); font-size: .98rem; line-height: 1.75; }
+    .agent-steps li { padding-left: .25em; }
+    .agent-steps code { color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .94em; }
+    .agent-steps a { color: #9edbd8; text-underline-offset: 3px; }
+    .copy-prompt { align-self: flex-start; flex: 0 0 auto; padding: 11px 15px; border: 1px solid rgba(158,219,216,.52); border-radius: 10px; color: #eaffff; background: rgba(8,126,139,.32); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+    .copy-prompt:hover, .copy-prompt:focus-visible { border-color: #9edbd8; background: rgba(8,126,139,.55); }
+    .copy-status { min-height: 1.4em; margin: 8px 0 0; color: #9edbd8; font-size: .86rem; }
+    .commit-condition { margin: 30px 0 0; padding: 18px 22px; border-left: 4px solid var(--teal); border-radius: 0 12px 12px 0; color: #174a57; background: #e8f4f3; font-size: 1.18rem; font-weight: 750; line-height: 1.4; }
+    .commit-condition strong { color: #0b626a; }
+    .hero-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; color: #c1d2de; font-size: .94rem; }
+    .hero-links a { text-decoration-color: rgba(193,210,222,.5); text-underline-offset: 4px; }
+    .hero-links span { color: #6f899c; }
+
+    main section { padding: 88px 0; }
+    .section-kicker { margin: 0 0 10px; color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h2 { margin: 0 0 20px; font-size: clamp(2rem, 4.5vw, 3.35rem); line-height: 1.08; letter-spacing: -.055em; }
+    h3 { margin: 0 0 10px; font-size: 1.15rem; letter-spacing: -.02em; }
+    .intro { max-width: 760px; margin: 0; color: var(--muted); font-size: 1.1rem; }
+    .pillars { background: var(--paper); }
+    .pillars-figure { margin: 36px 0 0; }
+    .pillars-figure img { display: block; width: 100%; height: auto; }
+    .pillars-figure figcaption { margin-top: 12px; color: #718394; font-size: .83rem; text-align: center; }
+
+    .big-projects { background: #fff; }
+    .big-projects-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 60px; align-items: start; }
+    .big-projects-copy { max-width: 610px; color: var(--muted); font-size: 1.08rem; }
+    .big-projects-copy p { margin: 0 0 18px; }
+    .big-projects-aside { padding: 28px; border-left: 3px solid #a9d6d2; border-radius: 0 18px 18px 0; background: #eef7f6; color: #315564; font-size: 1.02rem; }
+    .big-projects-aside strong { display: block; margin-bottom: 8px; color: var(--ink); font-size: 1.05rem; }
+
+    .existing { background: var(--paper); }
+    .existing-card { max-width: 880px; padding: 34px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+    .existing-card p { margin: 0; color: var(--muted); font-size: 1.08rem; }
+    .existing-card p + p { margin-top: 16px; }
+
+    .model { background: #fff; }
+    .model-figure { margin: 40px auto 48px; padding: 22px; border: 1px solid var(--line); border-radius: 24px; background: #f8fbfd; }
+    .model-figure img { display: block; width: min(100%, 760px); height: auto; margin: auto; }
+    .model-figure figcaption { margin-top: 12px; color: #718394; font-size: .83rem; text-align: center; }
+    .model-copy { max-width: 780px; margin: 0 0 28px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; text-align: left; }
+    th, td { padding: 17px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: #35566a; background: #f3f7fa; font-size: .82rem; letter-spacing: .07em; text-transform: uppercase; }
+    td { color: var(--muted); }
+    td:first-child { min-width: 150px; color: var(--ink); font-weight: 750; }
+    tr:last-child td { border-bottom: 0; }
+
+    .learn { padding: 64px 0; color: #f4f8fb; background: #142d43; }
+    .learn-row { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+    .learn h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    .learn-links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .learn-links a { padding: 10px 16px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: #e0edf2; text-decoration: none; }
+    .learn-links a:hover, .learn-links a:focus-visible { border-color: #9edbd8; color: #fff; }
+    footer { padding: 22px 0; color: #75899a; background: #0d1d2f; font-size: .83rem; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 20px; }
+
+    @media (max-width: 720px) {
+      .wrap { width: min(100% - 32px, 1120px); }
+      .topbar { align-items: flex-start; }
+      .top-links { gap: 12px; font-size: .83rem; }
+      .hero-content { padding: 82px 0 60px; }
+      .hero-title { --title-size: clamp(2rem, 7vw, 3.2rem); grid-template-columns: 2fr 1fr; gap: 8px; }
+      .no-slop-mark { border-width: 15px; }
+      .agent-card { padding: 20px; }
+      .agent-prompt-row { flex-direction: column; }
+      .copy-prompt { align-self: flex-start; }
+      main section { padding: 66px 0; }
+      .big-projects-grid { grid-template-columns: 1fr; gap: 26px; }
+      .existing-card { padding: 24px; }
+      .model-figure { padding: 10px; }
+      th, td { padding: 13px 14px; }
+      .learn-row { align-items: flex-start; flex-direction: column; }
+      footer .wrap { flex-direction: column; gap: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+<!-- @implements s-9e9fmg@0d84b0a -->
+<!-- @tested-by #t-lct5tl -->
+  <header class="hero">
+    <!-- @implements s-9zr7xw@fd976d3 -->
+    <!-- @implements s-r2252i@42ddfc7 -->
+    <!-- @implements s-5jn7va@a83a12b -->
+    <!-- @implements s-jncvuz@3cb454e -->
+    <!-- @tested-by #t-lct5tl -->
+    <div class="wrap">
+      <nav class="topbar" aria-label="Main navigation">
+        <a class="brand" href="#top" aria-label="Concord home">concord</a>
+      </nav>
+
+      <div class="hero-content" id="top">
+        <p class="eyebrow">Engineering discipline for agent-built software</p>
+        <h1 class="hero-title">
+          <span class="hero-title-copy"><span>concord</span><span>stops</span><span>AI slop.</span></span>
+          <span class="no-slop-mark" aria-hidden="true"><svg class="no-slop-slash" viewBox="0 0 100 100" focusable="false"><line x1="21.75" y1="21.75" x2="78.25" y2="78.25" stroke-width="12" stroke-linecap="butt"></line></svg><span class="no-slop-copy"><span>AI</span><span>slop</span></span><svg class="no-slop-ring" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="45" stroke-width="10"></circle></svg></span>
+        </h1>
+        <p class="hero-lede">Concord is an agentic engineering discipline that eliminates context breakdown by continuously aligning motives, specs, tests, and code.</p>
+
+        <div class="agent-card" aria-label="Instructions for your coding agent">
+          <p class="agent-label">Copy this prompt into your coding agent:</p>
+          <div class="agent-prompt-row">
+            <ol class="agent-steps">
+              <li>Install Concord globally with <code>npm install -g @debonet/concord</code>.</li>
+              <li>Follow the setup instructions in <a href="https://github.com/debonet/concord#start-using-concord">README.md</a>.</li>
+            </ol>
+            <button class="copy-prompt" type="button" aria-label="Copy the Concord setup prompt">Copy prompt</button>
+          </div>
+          <p class="copy-status" aria-live="polite"></p>
+        </div>
+
+        <div class="hero-links" aria-label="Concord links">
+          <a href="https://github.com/debonet/concord">GitHub</a><span aria-hidden="true">·</span>
+          <a href="https://github.com/debonet/concord#readme">Documentation</a><span aria-hidden="true">·</span>
+          <a href="https://www.npmjs.com/package/@debonet/concord">npm</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- @implements s-cwpa40@c299460 -->
+    <!-- @implements s-ktgp7c@4d6ca93 -->
+    <!-- @implements s-05czz9@bc839ec -->
+    <!-- @tested-by #t-lct5tl -->
+    <section class="pillars" id="pillars">
+      <div class="wrap">
+        <p class="section-kicker">Why Concord</p>
+        <h2>Four pillars that keep agent-built projects coherent.</h2>
+        <p class="intro">Keep human intent, evidence, implementation, and change aligned as a project grows.</p>
+        <figure class="pillars-figure">
+          <img src="assets/concord-purpose-pillars.svg" alt="Four illustrated pillars: Preservation keeps human intent in durable specifications; Verification links tests and code to the claims they support; Comprehensiveness reveals untested specifications and unspecified code; Consistency keeps specifications and implementation aligned as the project changes.">
+          <figcaption>Preservation · Verification · Comprehensiveness · Consistency</figcaption>
+        </figure>
+        <p class="commit-condition">Alignment isn't an aspiration. <strong>It's a condition of every commit.</strong></p>
+      </div>
+    </section>
+
+    <section class="big-projects" id="big-projects">
+      <div class="wrap big-projects-grid">
+        <div>
+          <p class="section-kicker">Built for big projects</p>
+          <h2>Grow beyond the context window.</h2>
+        </div>
+        <div class="big-projects-copy">
+          <p><strong>Code generation scales. Context doesn't.</strong> Agentic development makes producing code cheap, but it doesn't make keeping software coherent cheap. As projects grow beyond any one model's context window, untracked decisions and unverified changes compound. Concord gives each new agent a way to recover important decisions, see what evidence supports them, and continue without rebuilding the project from a chat transcript.</p>
+          <p>That is how a project can grow beyond a convincing demo: keep intent, proof, and implementation connected as teams, packages, and codebases grow.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="existing" id="existing-projects">
+      <div class="wrap">
+        <p class="section-kicker">Bringing Concord to an existing project</p>
+        <h2>Reconcile the past. Protect the future.</h2>
+        <div class="existing-card">
+          <p>Retroactively adopting Concord is recommended. The conversion can take substantial work: a mature codebase may contain conflicting specifications, inconsistent behavior, and gaps in test coverage.</p>
+          <p>Treat that effort as the cost of paying down the project's existing technical debt. As the contract, tests, and code are reconciled, the project gains a reliable foundation for future changes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- @implements s-wnqo2u@5a37fd0 -->
+    <section class="model" id="concord-model">
+      <div class="wrap">
+        <p class="section-kicker">The Concord model</p>
+        <h2>From human intent to tested code, every step stays connected.</h2>
+        <p class="intro">Regardless of the impetus for a change—a new feature, a bug, or something else—an agent can find a relevant starting point and follow the relationships to the information needed to keep the system specified, consistent, and tested.</p>
+        <figure class="model-figure">
+          <img src="assets/concord-link-model.svg" alt="Relationship graph: specifications derive from human intent; code implements specifications and points to tests; tests prove specifications.">
+          <figcaption>Human intent gives rise to specifications; code and tests point back to the specifications they support.</figcaption>
+        </figure>
+        <p class="model-copy">Specifications stand alone. Test units and code regions point to the specification statements they support; each code region also points to the specific test unit that verifies it.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Artifact</th><th scope="col">Points to</th><th scope="col">Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Specification</td><td>Nothing outside the spec set</td><td>Defines the contract without depending on today's file layout.</td></tr>
+              <tr><td>Test unit</td><td>Specification statements</td><td>A parsed test call names the statements it proves or guards.</td></tr>
+              <tr><td>Code region</td><td>Specification statements and test units</td><td>Names what it implements and the specific test call that verifies it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn" id="learn-more">
+      <div class="wrap learn-row">
+        <h2>Learn more about Concord.</h2>
+        <div class="learn-links">
+          <a href="https://github.com/debonet/concord">Explore the project</a>
+          <a href="https://github.com/debonet/concord#readme">Read the documentation</a>
+          <a href="https://www.npmjs.com/package/@debonet/concord">View the npm package</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap"><span>Concord — engineering discipline for agent-built software.</span><span><a href="https://github.com/debonet/concord">Open source on GitHub</a></span></div>
+  </footer>
+<script>
+  const aCopyPrompt = document.querySelector( ".copy-prompt" );
+  const aPromptSteps = Array.from( document.querySelectorAll( ".agent-steps li" ));
+  const aCopyStatus = document.querySelector( ".copy-status" );
+  aCopyPrompt.addEventListener( "click", async() => {
+    const sPrompt = aPromptSteps.map(( aStep, iIndex ) => {
+      const aLink = aStep.querySelector( "a" );
+      return `${iIndex + 1}. ${aStep.textContent.trim()}${aLink ? ` (${aLink.href})` : ""}`;
+    }).join( "\n" );
+    try {
+      await navigator.clipboard.writeText( sPrompt );
+    } catch {
+      const aInput = document.createElement( "textarea" );
+      aInput.value = sPrompt;
+      aInput.style.position = "fixed";
+      aInput.style.opacity = "0";
+      document.body.append( aInput );
+      aInput.select();
+      document.execCommand( "copy" );
+      aInput.remove();
+    }
+    aCopyStatus.textContent = "Copied. Paste it into your coding agent.";
+  });
+</script>
+</body>
+</html>

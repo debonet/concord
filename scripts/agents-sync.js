@@ -1,7 +1,3 @@
-// @implements s-4jegoj@05acd9f
-// @implements s-pa182t@8008053
-// @implements s-gaewu5@b5462f6
-// @tested-by test/agents-sync.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -10,24 +6,32 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 
 // @implements s-z7h1uz@6f81274
+// @tested-by #t-n2ykcy
 const sDirRolesOwn = path.join( __dirname, "..", "roles" );
 const sExtText = ".md";
 const sExtClaude = ".claude-frontmatter";
 const sExtCodex = ".codex-frontmatter";
 // @implements s-utqlgq@59ec117
+// @tested-by #t-roqona
 const sFileRecord = ".concord-agents-sync.json";
 const reHash = /^[0-9a-f]{64}$/;
 // @implements s-n7q049@e6823a7
+// @tested-by #t-06im1x
+// @tested-by #t-iza0gx
 const acArgForFlag = { "--dir": 1, "--roles": 1, "--force": 0 };
 const sUsage = (
   "usage: concord agents-sync [--dir <path>] [--roles <path>] [--force]\n"
 );
 
+// @implements s-utqlgq@59ec117
+// @tested-by #t-roqona
 const fsSha = ( y ) => (
   crypto.createHash( "sha256" ).update( y ).digest( "hex" )
 );
 
 // @implements s-xszaj3@4653a38
+// @tested-by #t-06im1x
+// @tested-by #t-iza0gx
 const faArgsParsed = ( vsArg, aOption ) => {
   if( vsArg.length === 0 ){ return aOption;}
   const sFlag = vsArg[ 0 ];
@@ -42,6 +46,7 @@ const faArgsParsed = ( vsArg, aOption ) => {
 };
 
 // @implements s-z7h1uz@6f81274
+// @tested-by #t-n2ykcy
 const fvsStemForExt = ( vsName, sExt ) => vsName
   .filter(( sName ) => sName.endsWith( sExt ) && sName.length > sExt.length )
   .map(( sName ) => sName.slice( 0, -sExt.length ));
@@ -56,6 +61,8 @@ const fbDirectory = ( sPath ) => (
 
 // @implements s-z7h1uz@6f81274
 // @implements s-npmw3x@2ff75c0
+// @tested-by #t-n2ykcy
+// @tested-by #t-loonnd
 const faRolesFor = ( sDirRoles ) => {
   if( !fbDirectory( sDirRoles )){
     return { sProblem: "roles directory " + sDirRoles + " does not exist" };
@@ -79,8 +86,11 @@ const faRolesFor = ( sDirRoles ) => {
   return { vsRole: vsText.slice().sort(), sProblem: null };
 };
 
-// @implements s-utqlgq@59ec117
-// @implements s-0woned@b3f5245
+  // @implements s-utqlgq@59ec117
+  // @implements s-0woned@b3f5245
+  // @tested-by #t-roqona
+  // @tested-by #t-2hptmd
+  // @tested-by #t-rk8vjn
 const fbRecordWell = ( x ) => (
   x !== null && typeof x === "object" && !Array.isArray( x )
   && Object.values( x ).every(( s ) => (
@@ -88,6 +98,9 @@ const fbRecordWell = ( x ) => (
   ))
 );
 
+  // @implements s-0woned@b3f5245
+  // @tested-by #t-2hptmd
+  // @tested-by #t-rk8vjn
 const fxJsonParsed = ( sText ) => {
   try{ return JSON.parse( sText );}
   catch( xErr ){ return null;}
@@ -112,6 +125,9 @@ class AgentDir {
 
   // @implements s-7ul58j@7eae97c
   // @implements s-i1uuvg@f52fbd1
+  // @tested-by #t-ogmzhj
+  // @tested-by #t-3of9as
+  // @tested-by #t-35e6o1
   fbWritten( sName, y ){
     try{
       fs.writeFileSync( path.join( this.sDir, sName ), y );
@@ -130,6 +146,12 @@ class AgentDir {
   // @implements s-j4tine@a618915
   // @implements s-kn4es1@360bbdd
   // @implements s-0woned@b3f5245
+  // @tested-by #t-qanf9y
+  // @tested-by #t-ds1iuo
+  // @tested-by #t-h6cy45
+  // @tested-by #t-cajq6j
+  // @tested-by #t-2hptmd
+  // @tested-by #t-rk8vjn
   faRecord(){
     const yRecord = this.fyRead( sFileRecord );
     if( yRecord === null ){ return { aRecord: {}, bWell: true };}
@@ -140,7 +162,8 @@ class AgentDir {
   }
 }
 
-// @implements s-6yh3bx@ff3c0c2
+// @implements s-gaewu5@b5462f6
+// @tested-by #t-tpv6r7
 const faPlansForRole = ( sDirRoles, sRole, agentDirClaude, agentDirCodex ) => {
   const yText = fs.readFileSync( path.join( sDirRoles, sRole + sExtText ));
   // @implements s-jlo94e@7c8068c
@@ -169,6 +192,9 @@ const faPlansForRole = ( sDirRoles, sRole, agentDirClaude, agentDirCodex ) => {
 
 // @implements s-j4tine@a618915
 // @implements s-kn4es1@360bbdd
+// @tested-by #t-qanf9y
+// @tested-by #t-h6cy45
+// @tested-by #t-cajq6j
 const fbHandEdited = ( aPlan, aRecord ) => (
   aPlan.yOld !== null
   && !aPlan.yOld.equals( aPlan.yAgent )
@@ -178,15 +204,23 @@ const fbHandEdited = ( aPlan, aRecord ) => (
 // @implements s-sjq95s@3031d2d
 // @implements s-i062i7@696127c
 // @implements s-4gru26@be7ee15
+// @tested-by #t-8u3rxt
+// @tested-by #t-4hbwox
 const fbUnchanged = ( aPlan ) => (
   aPlan.yOld !== null && aPlan.yOld.equals( aPlan.yAgent )
 );
 
+// @implements s-cmdkv2@24d9372
+// @tested-by #t-cqjif3
+// @tested-by #t-qc3lm1
 const fzByKey = ([ sA ], [ sB ]) => ( sA < sB ? -1 : sA > sB ? 1 : 0 );
 
 // @implements s-cmdkv2@24d9372
 // @implements s-utqlgq@59ec117
 // @implements s-ct9wos@02f9aaf
+// @tested-by #t-roqona
+// @tested-by #t-cqjif3
+// @tested-by #t-qc3lm1
 const fsRecordText = ( aRecord ) => JSON.stringify(
   Object.fromEntries( Object.entries( aRecord ).sort( fzByKey )), null, 2
 ) + "\n";
@@ -204,6 +238,15 @@ const fsLine = ( aPlan ) => (
 // @implements s-cmdkv2@24d9372
 // @implements s-ct9wos@02f9aaf
 // @implements s-lx979r@8ac38af
+// @tested-by #t-8u3rxt
+// @tested-by #t-4hbwox
+// @tested-by #t-4wh7vn
+// @tested-by #t-alzfy5
+// @tested-by #t-jrae36
+// @tested-by #t-roqona
+// @tested-by #t-rk8vjn
+// @tested-by #t-cqjif3
+// @tested-by #t-qc3lm1
 const fvaWrite = ( vaPlan, aRecordBase, yRecordOld ) => {
   const sRecord = fsRecordText({
     ...aRecordBase,
@@ -221,13 +264,20 @@ const fvaWrite = ( vaPlan, aRecordBase, yRecordOld ) => {
 };
 
 // @implements s-i1uuvg@f52fbd1
+// @tested-by #t-fy3r2z
+// @tested-by #t-3of9as
+// @tested-by #t-35e6o1
 const fsFailedWrite = ( agentDir, sName ) => (
   "agents-sync: " + agentDir.fsShown( sName ) + " needed a write that could"
   + " not be made; run agents-sync where the target directory is writable\n"
 );
 
 // @implements s-h1qxdb@0e70fa9
+// @tested-by #t-qanf9y
+// @tested-by #t-h6cy45
+// @tested-by #t-cajq6j
 const fvsRefusal = ( vaPlan, aRecordRead, agentDir ) => {
+  // @tested-by #t-2hptmd
   // @implements s-0woned@b3f5245
   if( !aRecordRead.bWell ){
     return [
@@ -243,23 +293,29 @@ const fvsRefusal = ( vaPlan, aRecordRead, agentDir ) => {
     ));
 };
 
-// @implements s-048ffy@dc732cc
-// @implements s-6yh3bx@ff3c0c2
-// @implements s-yf8wyo@0128e34
-// @implements s-xszaj3@4653a38
-// @implements s-aqxbjg@5b401f4
 const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
+  // @implements s-xszaj3@4653a38
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-06im1x
+  // @tested-by #t-iza0gx
+  // @tested-by #t-tqvft1
   const aOption = faArgsParsed( vsArg, {});
   if( aOption === null ){
     fWriteErr( sUsage );
     return 2;
   }
   // @implements s-dvkjf9@2c46b39
+  // @tested-by #t-scczi1
+  // @tested-by #t-07wsa0
   const sDirRoles = path.resolve(
     sDirWork, aOption[ "--roles" ] || sDirRolesOwn
   );
-  const sHome = ( aEnv && aEnv.HOME ) || os.homedir();
   // @implements s-pite2d@c490345
+  const sHome = ( aEnv && aEnv.HOME ) || os.homedir();
+  // @tested-by #t-9e8n46
+  // @tested-by #t-owqeja
+  // @tested-by #t-sjudax
   const agentDirClaude = new AgentDir(
     aOption[ "--dir" ] || path.join( sHome, ".claude", "agents" ), sDirWork
   );
@@ -268,16 +324,26 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
   const agentDirCodex = new AgentDir(
     aOption[ "--dir" ] || path.join( sCodexHome, "agents" ), sDirWork
   );
+  // @implements s-yf8wyo@0128e34
+  // @tested-by #t-n2ykcy
+  // @tested-by #t-5b3khj
   const vaAgentDir = [ agentDirClaude ];
   if( agentDirCodex.sDir !== agentDirClaude.sDir ){
     vaAgentDir.push( agentDirCodex );
   }
   const aRoles = faRolesFor( sDirRoles );
   // @implements s-npmw3x@2ff75c0
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-loonnd
+  // @tested-by #t-tqvft1
   if( aRoles.sProblem !== null ){
     fWriteErr( "agents-sync: " + aRoles.sProblem + "\n" );
     return 2;
   }
+  // @implements s-yf8wyo@0128e34
+  // @tested-by #t-n2ykcy
+  // @tested-by #t-5b3khj
   const vaPlan = aRoles.vsRole.flatMap(( sRole ) => (
     faPlansForRole( sDirRoles, sRole, agentDirClaude, agentDirCodex )
   ));
@@ -285,19 +351,30 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
     agentDir, aRead: agentDir.faRecord(), yOld: agentDir.fyRead( sFileRecord ),
     vaPlan: vaPlan.filter(( aPlan ) => aPlan.agentDir.sDir === agentDir.sDir)
   }));
-  // @implements s-gim8db@1c2e9d7
+  // @implements s-gim8db@a62a57e
   // @implements s-lx979r@8ac38af
+  // @tested-by #t-rk8vjn
   const vsRefusal = aOption[ "--force" ] ? [] : vaRecord.flatMap(( a ) => (
     fvsRefusal( a.vaPlan, a.aRead, a.agentDir )
   ));
   // @implements s-0woned@b3f5245
   // @implements s-h1qxdb@0e70fa9
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-qanf9y
+  // @tested-by #t-2hptmd
+  // @tested-by #t-tqvft1
   if( vsRefusal.length > 0 ){
     fWriteErr( vsRefusal.map(( s ) => "agents-sync: " + s + "\n" ).join( "" ));
     return 2;
   }
   // @implements s-pite2d@c490345
   // @implements s-i1uuvg@f52fbd1
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-fy3r2z
+  // @tested-by #t-owqeja
+  // @tested-by #t-sjudax
   for( const { agentDir } of vaRecord ){
     try{
       if( !fs.existsSync( agentDir.sDir )){
@@ -311,6 +388,8 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
   }
   // @implements s-i062i7@696127c
   // @implements s-4gru26@be7ee15
+  // @tested-by #t-8u3rxt
+  // @tested-by #t-4hbwox
   const vaWriteByDir = vaRecord.map(( a ) => ({
     agentDir: a.agentDir,
     vaWrite: fvaWrite( a.vaPlan, a.aRead.aRecord, a.yOld )
@@ -320,7 +399,18 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
   // @implements s-d9mhcc@b3f38ff
   // @implements s-i1uuvg@f52fbd1
   // @implements s-tgbh92@04130f6
-  // @implements s-gim8db@1c2e9d7
+  // @implements s-gim8db@a62a57e
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-ogmzhj
+  // @tested-by #t-alzfy5
+  // @tested-by #t-jrae36
+  // @tested-by #t-ds1iuo
+  // @tested-by #t-i94glm
+  // @tested-by #t-u2fgqj
+  // @tested-by #t-w4a9s7
+  // @tested-by #t-3of9as
+  // @tested-by #t-35e6o1
   for( const a of vaWriteByDir ){
     const sNameFailed = a.agentDir.fsNameFailed(
       a.vaWrite.filter(( aWrite ) => aWrite.sName !== sFileRecord )
@@ -332,6 +422,11 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
   }
   // @implements s-7ul58j@7eae97c
   // @implements s-d9mhcc@b3f38ff
+  // @implements s-048ffy@dc732cc
+  // @implements s-aqxbjg@5b401f4
+  // @tested-by #t-ogmzhj
+  // @tested-by #t-u2fgqj
+  // @tested-by #t-w4a9s7
   for( const a of vaWriteByDir ){
     const sNameFailed = a.agentDir.fsNameFailed(
       a.vaWrite.filter(( aWrite ) => aWrite.sName === sFileRecord )
@@ -343,6 +438,10 @@ const fzMain = ( vsArg, sDirWork, fWrite, fWriteErr, aEnv ) => {
   }
   // @implements s-jmhct4@e503ded
   // @implements s-i062i7@696127c
+  // @tested-by #t-ogmzhj
+  // @tested-by #t-1nka1f
+  // @tested-by #t-8u3rxt
+  // @tested-by #t-4hbwox
   fWrite( vaPlan.map(( aPlan ) => fsLine( aPlan ) + "\n" ).join( "" ));
   return 0;
 };

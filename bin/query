@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzMain } = require( "../scripts/query.js" );
+
+// @implements s-p0iqya@4911b1b
+// @tested-by #t-q610zp
+process.exitCode = fzMain(
+  process.argv.slice( 2 ), process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

@@ -1,4 +1,3 @@
-// @tested-by test/spec-coverage.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -22,8 +21,11 @@ class SpecCoverageReporter {
   }
 
   // @implements s-3dd31f@d5db4b0
-  // @implements s-f728ge@f8c69ea
+  // @implements s-f728ge@d0bf2e9
   // @implements s-ujk1xp@559fff0
+  // @tested-by #t-un3j77
+  // @tested-by #t-68lgdx
+  // @tested-by #t-l2m58j
   onTestResult( aTest, aResult ){
     const sPathWindow = fsPathWindow( this.sDirRun, aResult.testFilePath );
     const aRecord = faRecordForResult({
@@ -42,6 +44,7 @@ class SpecCoverageReporter {
   }
 
   // @implements s-6qaxu0@d176234
+  // @tested-by #t-wde2ol
   onRunComplete( setContext, aResults ){
     fs.writeFileSync(
       path.join( this.sDirRun, sFileSummary ),

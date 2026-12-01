@@ -7,7 +7,8 @@ const {
   SuiteRunner,
   faMeasurementForRecords,
   fvaRecordForRun,
-  fvsPathSourceInScope
+  fvsPathSourceInScope,
+  fzMeasure
 } = require( "../scripts/spec-coverage-measure.js" );
 const { fvnLineExecutable } = require( "../scripts/spec-coverage-measure.js" );
 
@@ -27,17 +28,20 @@ const sTextSource = [
   "run_it",
   ""
 ].join( "\n" );
+const sTextChild = "echo child\n";
 
 beforeAll(() => {
   fs.mkdirSync( path.dirname( sPathSource ), { recursive: true });
   fs.mkdirSync( path.dirname( sPathTest ), { recursive: true });
   fs.mkdirSync( sDirRun, { recursive: true });
   fs.writeFileSync( sPathSource, sTextSource );
+  fs.writeFileSync( path.join( sDirFixture, "src", "child.sh" ), sTextChild );
   fs.writeFileSync( sPathCli, "#!/usr/bin/env bash\necho cli\n" );
   fs.chmodSync( sPathCli, 0o755 );
   fs.writeFileSync( sPathTest, [
     "#!/usr/bin/env bash",
     "source ../src/main.sh",
+    "env -i bash ../src/child.sh",
     "run_it",
     ""
   ].join( "\n" ));
@@ -57,13 +61,27 @@ beforeAll(() => {
   }, null, 2 ));
 });
 
+// @proves s-ddknwk@bad1045
+/* {#t-qxbc8x} */ test( "a Bash descendant that drops the trace settings is unmeasured", () => {
+  const runner = new SuiteRunner( sDirFixture, () => {} );
+  runner.faRunSuite({
+    sSuite: "bash", sDirRel: "test", sRunner: "bash"
+  }, sDirRun );
+  const vaRecord = fvaRecordForRun( sDirRun, sDirFixture );
+  expect( vaRecord[ 0 ].vaUnmeasured ).toContainEqual({
+    sKind: "bash",
+    sText: "env -i bash ../src/child.sh",
+    vnUnit: [ -1 ]
+  });
+});
+
 afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 
 // @proves s-tn2pd8@020e25c
 // @proves s-1cabsl@c392ae5
 // @proves s-qqyciz@cfdb477
 // @proves s-k3nfhj@45aa33f
-test( "Bash coverage attributes traced source lines and reports unexecuted commands", () => {
+/* {#t-l4pi5d} */ test( "Bash coverage attributes traced source lines and reports unexecuted commands", () => {
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
     sSuite: "bash", sDirRel: "test", sRunner: "bash"
@@ -83,7 +101,7 @@ test( "Bash coverage attributes traced source lines and reports unexecuted comma
   ]));
   expect( fvsPathSourceInScope(
     sDirFixture, [ "src" ]
-  )).toEqual([ "src/main.sh", "src/tool" ]);
+  )).toEqual([ "src/child.sh", "src/main.sh", "src/tool" ]);
   expect( fvnLineExecutable( sTextSource, "src/main.sh" )).toEqual([ 2, 3, 4, 7 ]);
   expect( fvnLineExecutable(
     "if\nthen\ncase value in\nesac\n", "src/syntax.sh"
@@ -91,7 +109,7 @@ test( "Bash coverage attributes traced source lines and reports unexecuted comma
 });
 
 // @proves s-1cabsl@c392ae5
-test( "Bash coverage counts a failing script and continues with remaining scripts", () => {
+/* {#t-7ne5ex} */ test( "Bash coverage counts a failing script and continues with remaining scripts", () => {
   fs.writeFileSync( path.join( sDirFixture, "test", "second.test.sh" ), "exit 4\n" );
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
@@ -100,8 +118,28 @@ test( "Bash coverage counts a failing script and continues with remaining script
   expect( aRun.aSummary ).toMatchObject({ cPassed: 1, cFailed: 1, cSuiteRuntimeError: 0 });
 });
 
+// @proves s-1cabsl@c392ae5
+/* {#t-dyyqf7} */ test( "Bash coverage records a runner spawn failure as a suite runtime error", () => {
+  fs.rmSync( path.join( sDirFixture, "test", "second.test.sh" ), {
+    force: true
+  });
+  const runner = new SuiteRunner( sDirFixture, () => {}, () => ({
+    status: null,
+    error: new Error( "Bash runner could not start" ),
+    stdout: "",
+    stderr: ""
+  }));
+  const aRun = runner.faRunSuite({
+    sSuite: "bash", sDirRel: "test", sRunner: "bash"
+  }, sDirRun );
+  expect( aRun.aSummary ).toMatchObject({
+    cFailed: 1, cSuiteRuntimeError: 1,
+    vsPathSuiteError: [ sPathTest ]
+  });
+});
+
 // @proves s-ghfwp5@412ccc7
-test( "a Bash coverage run with no scripts is incomplete", () => {
+/* {#t-t1q9sg} */ test( "a Bash coverage run with no scripts is incomplete", () => {
   fs.mkdirSync( path.join( sDirFixture, "empty" ), { recursive: true });
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
@@ -111,4 +149,38 @@ test( "a Bash coverage run with no scripts is incomplete", () => {
     cPassed: 0, cFailed: 0, cSuiteRuntimeError: 1,
     vsPathSuiteError: [ path.join( sDirFixture, "empty" ) ]
   });
+});
+
+// @proves s-ghfwp5@412ccc7
+/* {#t-3tkhfx} */ test( "a missing Bash suite directory is named and preserves the previous measurement", () => {
+  const sPathMeasurement = path.join(
+    sDirFixture, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasurement ), { recursive: true });
+  fs.writeFileSync( sPathMeasurement, "previous measurement" );
+  const vsError = [];
+  const xStatus = fzMeasure({
+    sDirRoot: sDirFixture,
+    aCoverage: {
+      vaRun: [{
+        sName: "missing",
+        sDirRun: "missing-test-directory",
+        sRunner: "bash"
+      }],
+      vsCommandBefore: [],
+      vsDirSource: [ "src" ]
+    },
+    runner: new SuiteRunner( sDirFixture, ( s ) => vsError.push( s )),
+    fWriteErr: ( s ) => vsError.push( s ),
+    fsTime: () => "fixture"
+  });
+  expect( xStatus ).toBe( 1 );
+  expect( vsError.join( "" )).toContain(
+    "the missing suite did not run to completion"
+  );
+  expect( vsError.join( "" )).toContain(
+    path.join( sDirFixture, "missing-test-directory" )
+  );
+  expect( fs.readFileSync( sPathMeasurement, "utf8" ))
+    .toBe( "previous measurement" );
 });

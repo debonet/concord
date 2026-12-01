@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzMain } = require( "../scripts/spec-map.js" );
+const vsArg = process.argv.slice( 2 );
+const vsAllowed = [ "--assign", "--split-parts" ];
+
+if( vsArg.some(( sArg ) => !vsAllowed.includes( sArg ))
+  || ( vsArg.includes( "--split-parts" ) && vsArg.length !== 1 )){
+  process.stderr.write( "usage: concord reamp [--split-parts]\n" );
+  process.exitCode = 2;
+} else {
+  process.exitCode = fzMain(
+    vsArg.length === 0 ? [ "--assign" ] : vsArg,
+    process.cwd(),
+    ( s ) => process.stdout.write( s ),
+    ( s ) => process.stderr.write( s )
+  );
+}

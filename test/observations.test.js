@@ -6,6 +6,10 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
 const { sPathSpecMap, fWriteConcord } = require( "./concord-fixture.js" );
+const {
+  fzMain: fzSpecMap, fvnLineStart, fnLineAt
+} = require( "../scripts/spec-map.js" );
+const { faObservations } = require( "../scripts/spec-map-observations.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -28,10 +32,24 @@ const fsHash = ( sText ) => (
     .slice( 0, 7 )
 );
 
+const fsWithTestIds = ( sPath, sBody ) => {
+  if( !/^test\/.*\.test\.js$/.test( sPath )){ return sBody;}
+  const sPrefix = crypto.createHash( "sha1" ).update( sPath ).digest( "hex" )
+    .slice( 0, 3 );
+  let nId = 0;
+  return sBody.split( "\n" ).map(( sLine ) => sLine.replace(
+    /^(\s*)(?=(?:test|it)\s*\()/g,
+    ( sMatch ) => {
+      nId++;
+      return sMatch + `/* {#t-${sPrefix}${nId.toString( 36 ).padStart( 3, "0" )}} */ `;
+    }
+  )).join( "\n" );
+};
+
 const fWriteFile = ( sPathRel, sBody ) => {
   const sPath = path.join( sDirFixture, sPathRel );
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });
-  fs.writeFileSync( sPath, sBody );
+  fs.writeFileSync( sPath, fsWithTestIds( sPathRel, sBody ));
 };
 
 const fWriteTree = ( asBodyForPath, aSettings ) => {
@@ -59,6 +77,17 @@ const faRun = ( vsArg ) => {
     sStdout: aResult.stdout,
     sStderr: aResult.stderr
   };
+};
+
+const faRunInProcess = ( vsArg ) => {
+  let sStdout = "";
+  let sStderr = "";
+  const cExit = fzSpecMap(
+    [ "--cache-checksum" ].concat( vsArg ), sDirFixture,
+    ( sText ) => { sStdout += sText; },
+    ( sText ) => { sStderr += sText; }
+  );
+  return { cExit, sStdout, sStderr };
 };
 
 const fvsLineInSection = ( sOut, sTitle ) => {
@@ -179,6 +208,7 @@ const fWriteFull = () => fWriteTree({
   ]),
   "test/a.test.js": sTestA,
   "scripts/x.js": sScriptX,
+  "scripts/without-citation.js": "const value = 1;\n",
   "scripts/notes.md": "A note citing [o-zzz006].\n",
   "other/y.js": "// outside every read directory [o-zzz007]\n",
   "docs/notes.md": "A document citing [o-zzz003].\n",
@@ -218,12 +248,14 @@ afterAll(() => {
 // @proves s-kb9hwp@50a3569
 // @proves s-iuf0wy@b03ea00
 describe( "observations — the list of observations (36)", () => {
-  test( "names each entry's line, id or placeholder, title, status and "
+  /* {#t-4exioy} */ test( "names each entry's line, id or placeholder, title, status and "
     + "citation count, each pending target and why, and ends with the "
     + "count line", () => {
     fWriteFull();
+    const aRunInProcess = faRunInProcess([]);
     const aRun = faRun([]);
     expect( aRun.cExit ).toBe( 0 );
+    expect( aRunInProcess.sStdout ).toBe( aRun.sStdout );
     expect( fvsLineInSection( aRun.sStdout, sTitleObs )).toEqual( vsObsFull );
     expect( aRun.sStdout ).toContain( "observations (6):\n" );
     expect( fsLineCount( aRun.sStdout )).toBe( "Observations: 6, 1 retirable" );
@@ -231,7 +263,7 @@ describe( "observations — the list of observations (36)", () => {
   });
 
   // @proves s-comu8t@df1f762
-  test( "PAIRED: once the hand check passes, the entry a spec cites is "
+  /* {#t-5ihk05} */ test( "PAIRED: once the hand check passes, the entry a spec cites is "
     + "retirable and the one a rules file cites stays pending", () => {
     fWriteFull();
     expect( faRun([ "--pass", "i-obs003" ]).cExit ).toBe( 0 );
@@ -247,7 +279,7 @@ describe( "observations — the list of observations (36)", () => {
       .toBe( "Observations: 6, 2 retirable" );
   });
 
-  test( "PAIRED: a test that proves the unproved rule and current stamps "
+  /* {#t-6oen6t} */ test( "PAIRED: a test that proves the unproved rule and current stamps "
     + "make the pending entry retirable", () => {
     fWriteFull();
     fWriteFile( "observations.md", sObsFull.replace(
@@ -271,9 +303,10 @@ describe( "observations — the list of observations (36)", () => {
 // @proves s-h01tkj@3b9540e
 // @proves s-f8jiyg@08812ac
 // @proves s-gk0bmt@68c8bf5
+// @proves s-lko4ia@a30051b
 // @proves s-m4ejnc@74e55a0
 describe( "observations — citations and dangling citations (35)", () => {
-  test( "reads citations in specs, rules files, the observations file and "
+  /* {#t-v28gdm} */ test( "reads citations in specs, rules files, the observations file and "
     + "code comments, outside spans, fences and literals, and names each "
     + "dangling one", () => {
     fWriteFull();
@@ -283,9 +316,25 @@ describe( "observations — citations and dangling citations (35)", () => {
     ]);
     [ "zzz001", "zzz002", "zzz003", "zzz004", "zzz005", "zzz006", "zzz007",
       "zzz008" ].forEach(( sBody ) => expect( sOut ).not.toContain( sBody ));
+
+    const sCode = "// [o-cod001]\nconst sLiteral = \"[o-lit001]\";\n";
+    const vcClass = Array.from( sCode, () => "c" );
+    for( let n = 0; n < sCode.indexOf( "\n" ); n++ ){
+      vcClass[ n ] = "m";
+    }
+    const aObservations = faObservations({
+      vaSpec: [], vaRules: [], sTextObs: null,
+      vaCode: [{ sPath: "scripts/x.js", sText: sCode }]
+    }, {
+      fvsClassForFile: () => vcClass,
+      fvnLineStart,
+      fnLineAt
+    });
+    expect( aObservations.vaCitation.map(( aCitation ) => aCitation.sId ))
+      .toEqual([ "o-cod001" ]);
   });
 
-  test( "PAIRED: the same text outside a span, a fence or a literal, and a "
+  /* {#t-c67w6t} */ test( "PAIRED: the same text outside a span, a fence or a literal, and a "
     + "deleted entry, are dangling", () => {
     fWriteFull();
     fWriteFile( "AGENTS.md", sAgentsFull
@@ -323,6 +372,7 @@ const sObsMalformed = [
   "## {#o-dup001} Second of two",
   "## {#o-obs002} A body a spec marker holds",
   "## {#o-ABC123} An uppercase id",
+  "## {#o-fuzz01X} An extended malformed id",
   "## {#o-ok0001} A well-formed entry",
   ""
 ].join( "\n" );
@@ -332,7 +382,7 @@ const fWriteMalformed = () => fWriteTree({
   "test/a.test.js": sTestA.replace( "// cites [o-opn001]\n", "" ),
   "scripts/x.js": sScriptX.replace( "// a comment citing [o-ret001]\n", "" ),
   "observations.md": sObsMalformed,
-  "AGENTS.md": "# Rules\n\n* [o-mal004] [o-dup001] [o-nosuch]\n"
+  "AGENTS.md": "# Rules\n\n* [o-mal004] [o-dup001] [o-nosuch] [o-fuzz01]\n"
 });
 
 // @proves s-5kiaml@3612f06
@@ -340,12 +390,21 @@ const fWriteMalformed = () => fWriteTree({
 // @proves s-99gqqj@edc33c6
 // @proves s-lko4ia@a30051b
 describe( "observations — malformed entries (34)", () => {
-  test( "names the file, line, heading words and what is wrong of each, "
+  /* {#t-gr3ze5} */ test( "names the file, line, heading words and what is wrong of each, "
     + "lists only the well-formed one in (36), and a citation of a "
     + "malformed entry's id resolves", () => {
     fWriteMalformed();
     const aRun = faRun([]);
     expect( aRun.cExit ).toBe( 0 );
+    expect( faRunInProcess([]).sStdout ).toBe( aRun.sStdout );
+    expect( faRunInProcess([ "--sid", "o-mal001" ]).sStdout ).toBe([
+      "observations.md:5  o-mal001  {#o-mal001}",
+      "status: malformed (empty title)",
+      ""
+    ].join( "\n" ));
+    expect( faRunInProcess([ "--sid", "o-mal002" ]).sStdout ).toContain(
+      "status: malformed (target list in another form)"
+    );
     expect( fvsLineInSection( aRun.sStdout, sTitleBad )).toEqual([
       "observations.md:3  No marker here  (heading does not open with an "
         + "observation marker)",
@@ -367,14 +426,17 @@ describe( "observations — malformed entries (34)", () => {
       "observations.md:12  {#o-obs002} A body a spec marker holds  (id body "
         + "held by a spec marker)",
       "observations.md:13  {#o-ABC123} An uppercase id  (heading does not "
-        + "open with an observation marker)"
+        + "open with an observation marker)",
+      "observations.md:14  {#o-fuzz01X} An extended malformed id  (heading "
+        + "does not open with an observation marker)"
     ]);
     expect( fvsLineInSection( aRun.sStdout, sTitleObs )).toEqual([
-      "observations.md:14  o-ok0001  A well-formed entry  open  cited 0"
+      "observations.md:15  o-ok0001  A well-formed entry  open  cited 0"
     ]);
     expect( fvsLineInSection( aRun.sStdout, sTitleDangling )).toEqual([
       "AGENTS.md:3  o-dup001",
-      "AGENTS.md:3  o-nosuch"
+      "AGENTS.md:3  o-nosuch",
+      "AGENTS.md:3  o-fuzz01"
     ]);
   });
 });
@@ -383,7 +445,7 @@ describe( "observations — malformed entries (34)", () => {
 // @proves s-k7m8d0@3483032
 // @proves s-b6pwed@2075d0b
 describe( "observations — observation-like text in rules files (37)", () => {
-  test( "names each line of a rules file outside fences holding a date or "
+  /* {#t-70hbx1} */ test( "names each line of a rules file outside fences holding a date or "
     + "an observation word, not a ruling's line, and a missing rules file",
   () => {
     fWriteFull();
@@ -397,7 +459,7 @@ describe( "observations — observation-like text in rules files (37)", () => {
 
 // @proves s-l0wfl7@c6ad1b2
 describe( "observations — when the lists are reported", () => {
-  test( "a run with no argument reports (34) to (37) and exits 0; a run "
+  /* {#t-meszez} */ test( "a run with no argument reports (34) to (37) and exits 0; a run "
     + "with a spec path reports none and its exit code is unchanged", () => {
     fWriteMalformed();
     const aRunTree = faRun([]);
@@ -435,7 +497,7 @@ const sObsGated = [
 
 // @proves s-ug5kvq@0033049
 describe( "observations — the gate", () => {
-  test( "refuses on each malformed entry (34) and dangling citation (35)",
+  /* {#t-xz9t7y} */ test( "refuses on each malformed entry (34) and dangling citation (35)",
   () => {
     fWriteGated(
       sObsGated + "## No marker\n",
@@ -452,7 +514,7 @@ describe( "observations — the gate", () => {
     ].join( "\n" ));
   });
 
-  test( "PAIRED: pending and open entries and observation-like text pass",
+  /* {#t-wpnn8p} */ test( "PAIRED: pending and open entries and observation-like text pass",
   () => {
     fWriteGated(
       sObsGated,
@@ -470,10 +532,12 @@ describe( "observations — the gate", () => {
 // @proves s-p79bim@05302e1
 // @proves s-l4dvnu@b9d5559
 describe( "observations — the observation query", () => {
-  test( "--sid prints the entry's place, title, status, each target's "
+  /* {#t-cqme54} */ test( "--sid prints the entry's place, title, status, each target's "
     + "state and each citation, and exits 0", () => {
     fWriteFull();
+    const aRunInProcess = faRunInProcess([ "--sid", "o-pen001" ]);
     const aRun = faRun([ "--sid", "o-pen001" ]);
+    expect( aRunInProcess ).toEqual( aRun );
     expect( aRun.sStderr ).toBe( "" );
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStdout ).toBe([
@@ -494,15 +558,18 @@ describe( "observations — the observation query", () => {
       "cited specs/a.md:11",
       ""
     ].join( "\n" ));
+    expect( faRunInProcess([ "--sid", "o-ret001" ]).sStdout )
+      .toBe( faRun([ "--sid", "o-ret001" ]).sStdout );
   });
 
-  test.each([
+  /* {#t-4w83tv} */ test.each([
     [ "no entry holds", "o-zzz010" ],
     [ "two entries hold", "o-dup001" ]
   ])( "PAIRED: an id %s names the problem on stderr, prints nothing and "
     + "exits non-zero", ( sWhat, sId ) => {
     fWriteMalformed();
     const aRun = faRun([ "--sid", sId ]);
+    expect( faRunInProcess([ "--sid", sId ])).toEqual( aRun );
     expect( aRun.sStdout ).toBe( "" );
     expect( aRun.sStderr ).toContain( sId );
     expect( aRun.cExit ).not.toBe( 0 );
@@ -516,6 +583,7 @@ const sObsAssign = [
   "## {#o-ok0002 >s-obs001} An entry with an unstamped target",
   "## {#o-? >s-zzz999} A malformed placeholder",
   "## {#o-ok0003 >s-obs001@0000000} A stale stamp stays",
+  "## {#o-?} A placeholder without targets",
   "",
   "Body text [o-ok0002] stays.",
   ""
@@ -526,29 +594,34 @@ const sObsAssign = [
 // @proves s-nt6vob@a2a69ea
 // @proves s-q1vbs8@5ebd909
 // @proves s-q0hqdv@b9d77ff
-// @proves s-yurmkw@ee703cc
+// @proves s-yurmkw@b5486a6
 describe( "observations — --assign", () => {
-  test( "mints each placeholder's id, stamps each unstamped target, "
+  /* {#t-scg6kw} */ test( "mints each placeholder's id, stamps each unstamped target, "
     + "changes nothing else, and prints a line for each, PAIRED with a "
     + "second run, which does nothing", () => {
     fWriteTree({
       "specs/a.md": fsSpecA([ "* {#s-?} A spec placeholder." ]),
       "observations.md": sObsAssign
     });
-    const aRun = faRun([ "--assign" ]);
+    const aRun = faRunInProcess([ "--assign" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsLine = aRun.sStdout.trim().split( "\n" ).sort();
-    expect( vsLine ).toHaveLength( 4 );
+    expect( vsLine ).toHaveLength( 5 );
     const vsMint = vsLine[ 0 ].match(
       /^observations\.md:3 {2}(o-[a-z0-9]{6}) {2}A placeholder with targets$/
     );
     expect( vsMint ).not.toBeNull();
     const sIdNew = vsMint[ 1 ];
+    const vsMintNoTargets = vsLine[ 3 ].match(
+      /^observations\.md:7 {2}(o-[a-z0-9]{6}) {2}A placeholder without targets$/
+    );
+    expect( vsMintNoTargets ).not.toBeNull();
+    const sIdNoTargets = vsMintNoTargets[ 1 ];
     expect( vsLine.slice( 1, 3 )).toEqual([
       "observations.md:3  " + sIdNew + "  s-obs001@" + asHash.ruleProved,
       "observations.md:4  o-ok0002  s-obs001@" + asHash.ruleProved
     ].sort());
-    const vsSpec = vsLine[ 3 ].match(
+    const vsSpec = vsLine[ 4 ].match(
       /^specs\/a\.md:11 {2}(s-[a-z0-9]{6}) {2}A spec placeholder\.$/
     );
     expect( vsSpec ).not.toBeNull();
@@ -567,6 +640,10 @@ describe( "observations — --assign", () => {
       .replace(
         "{#o-ok0002 >s-obs001}",
         "{#o-ok0002 >s-obs001@" + asHash.ruleProved + "}"
+      )
+      .replace(
+        "## {#o-?} A placeholder without targets",
+        "## {#" + sIdNoTargets + "} A placeholder without targets"
       );
     expect( fsRead( "observations.md" )).toBe( sAfter );
     const aRunAgain = faRun([ "--assign" ]);
@@ -577,9 +654,9 @@ describe( "observations — --assign", () => {
 });
 
 // @proves s-u1vl7x@393921b
-// @proves s-yurmkw@ee703cc
+// @proves s-yurmkw@b5486a6
 describe( "observations — no command retires", () => {
-  test( "the report, the gate, the queries and an --assign with nothing to "
+  /* {#t-d207sp} */ test( "the report, the gate, the queries and an --assign with nothing to "
     + "assign leave the observations file and every citing file as they "
     + "were", () => {
     fWriteFull();
@@ -599,7 +676,7 @@ describe( "observations — no command retires", () => {
 
 // @proves s-8782no@e762d56
 describe( "observations — retirement deletes", () => {
-  test( "once the entry and its citations are deleted, nothing names it; a "
+  /* {#t-08fu61} */ test( "once the entry and its citations are deleted, nothing names it; a "
     + "later citation of its id is dangling", () => {
     fWriteFull();
     expect( fvsLineInSection( faRun([]).sStdout, sTitleDangling ))
@@ -621,7 +698,7 @@ describe( "observations — retirement deletes", () => {
 
 // @proves s-89dowx@1de93c2
 describe( "observations — a declared file that does not exist", () => {
-  test( "holds no observations, and no command fails for it", () => {
+  /* {#t-xaz16r} */ test( "holds no observations, and no command fails for it", () => {
     fWriteTree({
       "specs/a.md": fsSpecA(),
       "test/a.test.js": sTestA.replace( "// cites [o-opn001]\n", "" ),
@@ -632,6 +709,7 @@ describe( "observations — a declared file that does not exist", () => {
     });
     const aRun = faRun([]);
     expect( aRun.cExit ).toBe( 0 );
+    expect( faRunInProcess([]).sStdout ).toBe( aRun.sStdout );
     expect( fsLineCount( aRun.sStdout )).toBe( "Observations: 0, 0 retirable" );
     expect( faRun([ "--gate" ]).sStdout ).toBe( "Gate: pass\n" );
     expect( faRun([ "--assign" ]).cExit ).toBe( 0 );
@@ -643,7 +721,7 @@ describe( "observations — a declared file that does not exist", () => {
 // @proves s-jt2a2g@6926fb1
 // @proves s-bf7qnq@a4202a9
 describe( "observations — which file holds them", () => {
-  test( "only the declared file is read for entries", () => {
+  /* {#t-xaasei} */ test( "only the declared file is read for entries", () => {
     fWriteTree({
       "specs/a.md": fsSpecA([ "* Cites [o-dec001] and [o-oth001]." ]),
       "notes/obs.md": "# O\n\n## {#o-dec001} A declared entry\n",
@@ -654,7 +732,7 @@ describe( "observations — which file holds them", () => {
     ]);
   });
 
-  test( "PAIRED: with no observations file declared, every citation is "
+  /* {#t-aqt1mm} */ test( "PAIRED: with no observations file declared, every citation is "
     + "dangling", () => {
     fWriteTree({
       "specs/a.md": fsSpecA([ "* Cites [o-dec001] and [o-oth001]." ]),
@@ -671,7 +749,7 @@ describe( "observations — which file holds them", () => {
 
 // @proves s-0w4rbg@75d948e
 describe( "observations — a project that declares no rules files", () => {
-  test( "has none: no line is named in (37) and no rules file is read for "
+  /* {#t-6444m5} */ test( "has none: no line is named in (37) and no rules file is read for "
     + "citations", () => {
     fWriteTree({
       "specs/a.md": fsSpecA(),
@@ -685,7 +763,7 @@ describe( "observations — a project that declares no rules files", () => {
 
 // @proves s-jpfy1o@af3aa2b
 describe( "observations — the file is not a spec", () => {
-  test( "no list names a line of it, and no query answers for a marker in "
+  /* {#t-6bm7k4} */ test( "no list names a line of it, and no query answers for a marker in "
     + "it", () => {
     fWriteTree({
       "specs/a.md": fsSpecA(),
@@ -696,7 +774,7 @@ describe( "observations — the file is not a spec", () => {
     expect( faRun([ "--hash", "s-obs999" ]).cExit ).not.toBe( 0 );
   });
 
-  test( "PAIRED: a settings file placing it under specs/ is a bad settings "
+  /* {#t-fhmrdb} */ test( "PAIRED: a settings file placing it under specs/ is a bad settings "
     + "file", () => {
     fWriteTree({
       "specs/a.md": fsSpecA(),
@@ -708,7 +786,7 @@ describe( "observations — the file is not a spec", () => {
     expect( aRun.sStderr ).toContain( "observations_file" );
   });
 
-  test( "PAIRED: the legacy alias of the observations file under specs/ "
+  /* {#t-yfj0f2} */ test( "PAIRED: the legacy alias of the observations file under specs/ "
     + "is a bad settings file too", () => {
     fWriteTree({
       "specs/a.md": fsSpecA(),

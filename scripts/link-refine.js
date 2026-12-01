@@ -1,4 +1,3 @@
-// @tested-by test/link-refine.test.js
 "use strict";
 
 const crypto = require( "crypto" );
@@ -8,10 +7,38 @@ const { faContextModel } = require( "./spec-map.js" );
 
 const sLedger = ".concord/link-refinements.json";
 // @implements s-ezrc0k@88a09f8
-const fsInstructions = ( bFileComplete ) => bFileComplete
-  ? "This is the last open link in this file. For a legacy @tested-by, replace the file-only target with the one supported test-unit target and scope it to that code region; retain it only if no specific test unit accurately covers the whole region. After the edit, run `next_command`; it runs `concord spec-map` before requesting another candidate."
-  : "Review the linked specification or interactive check, source, and tests. For a legacy @tested-by, select a supplied test unit only when its proof statements overlap the implementation statements for this region; replace the file-only target with that test-unit target and scope the group to the code region. Retain a file-only target only when its whole-file claim is accurate and cannot be refined. Narrow other valid links when evidence supports it; remove the directive if a relationship is false or unrelated; keep valid file-wide @implements or @checks with --mark. Then run `next_command`. Do not guess a boundary.";
+// @tested-by #t-9nj65t
+const fsInstructions = ( aRef, bFileComplete ) => {
+  if( aRef.sKind === "tested-by" && aRef.sReason !== null ){
+    return bFileComplete
+      ? "This is the last open link in this file. Correct or remove this "
+        + "invalid @tested-by directive; do not mark it keep. After the edit, "
+        + "run `next_command`; it runs `concord diagnostics` before requesting "
+        + "another candidate."
+      : "This @tested-by directive is invalid. Correct its target or scope "
+        + "using the supplied test context, or remove it if the relationship "
+        + "is false. Do not mark it keep. Then run `next_command`.";
+  }
+  return bFileComplete
+    ? "This is the last open link in this file. For a legacy @tested-by, "
+      + "replace the file-only target with the one supported test-unit target "
+      + "and scope it to that code region; retain it only if no specific test "
+      + "unit accurately covers the whole region. After the edit, run "
+      + "`next_command`; it runs `concord diagnostics` before requesting "
+      + "another candidate."
+    : "Review the linked specification or interactive check, source, and "
+      + "tests. For a legacy @tested-by, select a supplied test unit only "
+      + "when its proof statements overlap the implementation statements for "
+      + "this region; replace the file-only target with that test-unit target "
+      + "and scope the group to the code region. Retain a file-only target "
+      + "only when its whole-file claim is accurate and cannot be refined. "
+      + "Narrow other valid links when evidence supports it; remove the "
+      + "directive if a relationship is false or unrelated; keep valid "
+      + "file-wide @implements or @checks with --mark. Then run "
+      + "`next_command`. Do not guess a boundary.";
+};
 // @implements s-b0zh9k@818eaad
+// @tested-by #t-xquemh
 const fsReviewId = ( aRef, nOccurrence ) => "link-" + crypto.createHash( "sha256" )
   .update(JSON.stringify([
     aRef.sKind,
@@ -28,6 +55,7 @@ const fsLegacyReviewId = ( aRef ) => "link-" + crypto.createHash( "sha256" )
   ]), "utf8" ).digest( "hex" ).slice( 0, 16 );
 
 // @implements s-vnyh3u@a87256c
+// @tested-by #t-ygrkfw
 const fnShardForReview = ( sReviewId, nFanout ) => {
   const sHash = crypto.createHash( "sha256" )
     .update( sReviewId, "utf8" ).digest( "hex" );
@@ -51,9 +79,11 @@ const fbInShard = ( aRef, aShard ) => aShard === null
   || fnShardForReview( aRef.sReviewId, aShard.nFanout )
     === aShard.nIndex;
 
-// @implements s-xubr7e@1089dda
-// @implements s-ofjnmo@28fc5fc
+// @implements s-xubr7e@b84b95c
+// @implements s-ofjnmo@0fc5b3b
 // @implements s-sqvdh9@886fac3
+// @tested-by #t-9nj65t
+// @tested-by #t-lu6h6d
 const fsConcordCommand = ( sDirRoot ) => {
   try{
     const aPackage = JSON.parse( fs.readFileSync(
@@ -68,18 +98,20 @@ const fsConcordCommand = ( sDirRoot ) => {
 
 const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   const sShard = aShard === null ? "" : ` --shard ${aShard.sValue}`;
-  const sNext = `${sConcord} link-refine --next${sShard}`;
-  return bFileComplete ? `${sConcord} spec-map && ${sNext}` : sNext;
+  const sNext = `${sConcord} migrate link-refine --next${sShard}`;
+  return bFileComplete ? `${sConcord} diagnostics && ${sNext}` : sNext;
 };
 
 // @implements s-dsknnx@5e2e77c
 // @implements s-5ep1ix@351e0bf
+// @implements s-zikeka@eadf8f9
+// @tested-by #t-p5yma8
+// @tested-by #t-ygrkfw
+// @tested-by #t-3tk5hi
 const fvaCandidate = ( aModel ) => {
   const vaRef = aModel.aLines.vaCodeRef
     .filter(( aRef ) => aRef.sKind === "tested-by"
-      ? aRef.bLegacyTestFile && [ null,
-        "test proves no statement implemented in this region"
-      ].includes( aRef.sReason )
+      ? aRef.bFileWide || aRef.sReason !== null
       : aRef.sReason === null && aRef.bFileWide
         && [ "implements", "checks" ].includes( aRef.sKind )
     )
@@ -103,6 +135,9 @@ const fvaCandidate = ( aModel ) => {
 };
 
 // @implements s-qz1b03@62ed634
+// @tested-by #t-ib5c9j
+// @tested-by #t-i6gi9h
+// @tested-by #t-zz862h
 const faLedger = ( sDirRoot ) => {
   const sPathLegacy = path.join( sDirRoot, sLedger );
   const sDirRecords = path.join( sDirRoot, ".concord", "link-refinements" );
@@ -186,13 +221,19 @@ const fsMarkerText = ( aModel, sId ) => {
 };
 
 // @implements s-x0ovxt@2274600
-// @implements s-huxyy0@2eb1861
+// @implements s-huxyy0@1cd40d0
+// @tested-by #t-3tk5hi
+// @tested-by #t-c41xhe
+// @tested-by #t-9nj65t
 const faReviewContext = ( aModel, aRef, bFileComplete ) => {
   const sPathCode = aRef.sPathCode || aRef.sPath;
   const aFile = aModel.vaCode.find(( aEntry ) => aEntry.sPath === sPathCode );
-  const aTest = aRef.sKind === "tested-by"
-    ? aModel.vaTestParsed.find(( aEntry ) => aEntry.sPath === aRef.sTarget)
-    : null;
+  const aTest = aRef.sKind !== "tested-by" ? null
+    : aRef.bLegacyTestFile
+      ? aModel.vaTestParsed.find(( aEntry ) => aEntry.sPath === aRef.sTarget)
+      : aModel.vaTestParsed.find(( aEntry ) => aEntry.vaCall.some(( aCall ) => (
+        aCall.sKind === "test" && aCall.sUnitId === aRef.sTestUnitId
+      ))) || null;
   const vaImplemented = aModel.aLines.vaImplements
     .filter(( aImpl ) => ( aImpl.sPathCode || aImpl.sPath ) === sPathCode
       && aImpl.nSourceStartLine < aRef.nSourceEndLine
@@ -210,13 +251,14 @@ const faReviewContext = ( aModel, aRef, bFileComplete ) => {
     source: aFile === undefined ? "" : aFile.sText,
     test_file: aTest === null ? null : aTest.sPath,
     test_source: aTest === null ? null : aTest.sText,
-    implemented_statements: aTest === null ? [] : Array.from(
+    implemented_statements: Array.from(
       new Set( vaImplemented )
     ).map(( sId ) => ({ sId, sText: fsMarkerText( aModel, sId) })),
     test_units: aTest === null ? [] : aTest.vaCall
-      .filter(( aCall ) => aCall.sKind === "test")
+      .filter(( aCall ) => aCall.sKind === "test"
+        && ( aRef.bLegacyTestFile || aCall.sUnitId === aRef.sTestUnitId ))
       .map(( aCall ) => ({
-        target: `${aTest.sPath}#${aCall.sUnitId}`,
+        target: `#${aCall.sUnitId}`,
         first_line: aCall.nFirstLine,
         last_line: aCall.nLastLine,
         name: aCall.sName,
@@ -227,14 +269,15 @@ const faReviewContext = ( aModel, aRef, bFileComplete ) => {
     test_proves: aTest === null ? [] : aTest.vaLink
       .filter(( aLink ) => aLink.sReason === null)
       .map(( aLink ) => ({ sId: aLink.sId, sText: fsMarkerText( aModel, aLink.sId) })),
-    instructions: fsInstructions( bFileComplete )
+    instructions: fsInstructions( aRef, bFileComplete )
   };
 };
 
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const sConcord = fsConcordCommand( sDirRoot );
   // @implements s-7q4zt1@592d734
-  const sUsage = "usage: concord link-refine --count [--shard <index>/<fanout>]"
+  // @tested-by #t-ka0k58
+  const sUsage = "usage: concord migrate link-refine --count [--shard <index>/<fanout>]"
     + " | --next [--shard <index>/<fanout>]"
     + " | --mark <review_id> keep [--shard <index>/<fanout>]\n";
   const sAction = vsArg[ 0 ];
@@ -259,15 +302,18 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   }
   const aContext = faContextModel( sDirRoot );
   if( aContext.sProblem !== null ){
-    fWriteErr( `concord link-refine: ${aContext.sProblem}\n` ); return 1;
+    // @implements s-w8ivpb@ffb0e3a
+    // @tested-by #t-cutbt9
+    fWriteErr( `concord migrate link-refine: ${aContext.sProblem}\n` ); return 2;
   }
   let aLedger;
   try { aLedger = faLedger( sDirRoot ); }
   catch( e ){
-    fWriteErr( `concord link-refine: ${e.message}\n` ); return 1;
+    fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;
   }
   const vaCandidateAll = fvaCandidate( aContext.aModel );
   // @implements s-syibma@cf748af
+  // @tested-by #t-ygrkfw
   const vaCandidate = vaCandidateAll.filter(( aEntry ) => fbInShard(
     aEntry, aShard
   ));
@@ -292,31 +338,38 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const vaOpen = vaCandidate.filter(( aEntry ) => (
     !asReviewed.has( aEntry.sReviewId )
   ));
-  // @implements s-0ueftg@3e85fb1
+  // @implements s-0ueftg@99306dc
   // @implements s-6bdb49@d9c69ef
   if( sAction === "--count" ){
     fWrite( String( vaOpen.length ) + "\n" ); return 0;
   }
   if( sAction === "--mark" ){
-    // @implements s-ggr18u@d344c59
+    // @implements s-ggr18u@4828ae1
     const aCandidate = vaCandidateAll.find(( aEntry ) => (
       aEntry.sReviewId === vsArg[ 1 ]
       || aEntry.sLegacyReviewId === vsArg[ 1 ]
     ));
     if( aCandidate === undefined ){
-      fWriteErr( `concord link-refine: no current candidate ${vsArg[ 1 ]}\n` );
+      fWriteErr( `concord migrate link-refine: no current candidate ${vsArg[ 1 ]}\n` );
+      return 1;
+    }
+    if( !aCandidate.bFileWide || aCandidate.sReason !== null ){
+      const sRelationship = aCandidate.sKind === "tested-by"
+        ? "an invalid tested-by" : "an invalid or scoped";
+      fWriteErr( `concord migrate link-refine: cannot keep ${sRelationship}`
+        + " relationship; correct or remove it first\n" );
       return 1;
     }
     // @implements s-wvxc6z@b523800
     if( !fbInShard( aCandidate, aShard )){
-      fWriteErr( `concord link-refine: candidate ${vsArg[ 1 ]}`
+      fWriteErr( `concord migrate link-refine: candidate ${vsArg[ 1 ]}`
         + ` is not assigned to shard ${aShard.sValue}\n` );
       return 1;
     }
     if( !asReviewed.has( aCandidate.sReviewId )){
       try { fWriteReviewed( aLedger, aCandidate.sReviewId ); }
       catch( e ){
-        fWriteErr( `concord link-refine: ${e.message}\n` ); return 1;
+        fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;
       }
     }
     const vaRemaining = vaOpen.filter(( aEntry ) => (
@@ -337,7 +390,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
       file_complete: bFileComplete,
       next_command: fsNextCommand( sConcord, aShard, bFileComplete ),
       instructions: bFileComplete
-        ? "This is the last open link in this file. Run `next_command`; it runs `concord spec-map` before requesting another candidate."
+        ? "This is the last open link in this file. Run `next_command`; it runs `concord diagnostics` before requesting another candidate."
         : "This candidate remains file-wide. Run `next_command` to continue reviewing the queue."
     }) + "\n" );
     return 0;
@@ -346,8 +399,8 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   if( vaOpen.length === 0 ){
     fWrite( JSON.stringify({ available: false,
       message: aShard === null
-        ? "No unreviewed file-wide code links remain."
-        : `No unreviewed file-wide code links remain in shard ${aShard.sValue}.`,
+        ? "No unreviewed eligible code links remain."
+        : `No unreviewed eligible code links remain in shard ${aShard.sValue}.`,
       shard: aShard === null ? null : aShard.sValue,
       remaining_count: 0,
       next_command: null,
@@ -361,7 +414,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
       && ( aEntry.sPathCode || aEntry.sPath ) === sPathCandidate
     )).length;
   const bFileComplete = nFileRemaining === 0;
-  // @implements s-huxyy0@2eb1861
+  // @implements s-huxyy0@1cd40d0
   fWrite( JSON.stringify({ available: true,
     shard: aShard === null ? null : aShard.sValue,
     remaining_count: vaOpen.length - 1,

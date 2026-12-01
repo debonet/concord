@@ -36,7 +36,7 @@ shows exactly which lines its tests touch."
   measurement under the output directory, the command says so on stderr,
   prints nothing on stdout and exits non-zero.
 * {#s-aw1u7o <arch} No other command runs it: `npm test`, its `pretest`, the web
-  suite run and `npm run spec-map` never invoke it.
+  suite run and `concord diagnostics` never invoke it.
 * {#s-tn2pd8 <m-84wkyp@31d83f9} A coverage run whose `runner` is `bash` runs the Bash test scripts
   found under its configured directory, each as one test unit represented by
   its project-relative test path. A run with no `runner` keeps the existing
@@ -46,17 +46,39 @@ shows exactly which lines its tests touch."
 
 ### Measurement
 
-* {#s-qpkoc3 <m-hcwpy6@a59d7de} Each Jest run in a measurement runs over the same
-  test files and with the same preconditions as its ordinary run, with code
-  coverage collected, except the default time limit of a test.
+* {#s-qpkoc3 <m-hcwpy6@a59d7de} Each Jest run in a measurement uses the suite's
+  ordinary test files, preconditions, worker count and test-concurrency
+  settings, with code coverage collected, except the default time limit of a
+  test.
+* {#s-b2m4a7 <arch} When a configured Jest transformer exposes `processAsync` or
+  `getCacheKeyAsync`, the measurement uses that asynchronous entry point and
+  its cache key as the ordinary Jest run does.
+* {#s-qxdm0w <arch} A Jest suite reads its configuration from `jest.config.js` when
+  that file exists; otherwise it uses the `jest` property of `package.json`,
+  or an empty configuration when neither supplies one.
+* {#s-t0k0n2 <arch} A suite record without an unmeasured-execution list contributes
+  no unmeasured executions to the measurement.
 * {#s-xoq4ak <arch} Under measurement, a test that sets no time limit of its own
   runs with six times its suite's ordinary default limit; a test that sets
   its own limit keeps that limit unchanged.
 * {#s-l38b55 <m-hcwpy6@a59d7de} It attributes every executed source line to the test file
-  whose run executed it. {#s-yzz1r5 <arch} When it can attribute a line to the
-  individual `test` or `it` that executed it, it does; a line executed while
+  whose run executed it. {#s-yzz1r5 <arch} A line executed during an individual
+  `test` or `it` invocation is attributed to that invocation's source test
+  unit, even when other tests execute at the same time; a line executed while
   a file loads or in a hook, outside any one test, is attributed to every
-  test in that file.
+  test in that file. {#s-wnf4e0 <arch} Every runtime invocation maps to its source
+  test unit by the test call's source location, independently of its runtime
+  title, parameter values, execution order, or scheduling. Each expansion of
+  `test.each` or `it.each` maps to the source test unit at the shared call site.
+* {#s-sb9jpz <arch} If a runtime test invocation cannot be resolved to exactly one
+  source test unit, the run is incomplete: the command names the suite and
+  invocation on stderr, keeps the previous completed measurement and exits
+  non-zero.
+* {#s-ztq1ar <arch} Execution solely in the coverage recorder or in files
+  outside the configured source scope, including test files, does not make an
+  identified invocation incomplete. Recorder-only lines contribute to
+  aggregate test-file coverage. Any other source execution without per-test
+  hits makes the measurement incomplete.
 * {#s-exgipl <m-hcwpy6@a59d7de} A source line executed by a process a test
   starts, or by any process that process starts in turn, is attributed as
   if the test's own process had executed it: to the test running when the
@@ -72,18 +94,35 @@ shows exactly which lines its tests touch."
 * {#s-ifdflw <arch} If the measurement cannot rewrite a spawned process's arguments to carry its collection settings, it starts the process with the original arguments; if it collects no execution, the process appears under Unmeasured execution.
 * {#s-bfp0se <arch} When the wrapped Jest environment defines `handleTestEvent`, the measurement forwards each event to it as well as to its own event handler.
 * {#s-1lktaq <arch} A test environment name that resolves neither as `jest-environment-<name>` nor as `<name>` is passed to Jest unchanged.
-* {#s-3afft9 <arch} A V8 coverage entry with a malformed file URL is skipped; it contributes no source execution to the measurement.
+* {#s-3afft9 <arch} A V8 coverage entry with a malformed file URL or a valid
+  file URL whose source file is unavailable when collected is skipped; it
+  contributes no source execution to the measurement.
+* {#s-2hdwqq <arch} A V8 dump without a `result` array and a script entry without a
+  `functions` array contribute no executed source lines.
+* {#s-l8hvhd <arch} For each source statement, coverage uses the execution count of
+  its innermost containing V8 function range; a statement with no containing
+  range has count zero.
 * {#s-ficxlp <arch} The measurement records its granularity, `file` or `test`,
   and every output of the command states it, so a reader knows that at
   `file` granularity a line is attributed to every test in each file that
   executed it.
 * {#s-pmq9t1 <arch} The source in scope is every JavaScript source file under
-  `src/`, `packages/*/src/`, `scripts/` and `eval/`, excluding test files,
-  `node_modules` and build output. {#s-ii54an <arch} Every file in scope appears in
+  the project's declared coverage source directories, excluding test files,
+  `node_modules` and build output. {#s-29p08w <arch} An extensionless file in scope
+  is JavaScript when it is executable and begins with a Node.js shebang.
+  {#s-ii54an <arch} Every file in scope appears in
   the measurement, including a file no test loads, whose executable lines
   are all uncovered.
 * {#s-m3tqg6 <arch} Lines are reported in the source file's own line numbering,
   whatever transform the suite applied to load it.
+* {#s-poh5ca <arch} A Jest transformer that changes source line positions supplies
+  a source map from transformed lines to the source file. If the measurement
+  cannot map transformed lines to source lines, it names the suite on stderr,
+  keeps the previous completed measurement and exits non-zero.
+  {#s-u50lci <arch} An executed generated source location with a valid source-map
+  entry is attributed to the executable source line named by that entry,
+  regardless of whether its original column equals a recorded statement-start
+  column.
 * {#s-igoasz <arch} A line executed in a built bundle is attributed to the source
   line the bundle's source map maps it to, so a source file reached only
   through a bundle is credited to the tests that executed the bundle.
@@ -95,7 +134,8 @@ shows exactly which lines its tests touch."
   was dirty, the time it was taken, and each suite's passed, failed and
   skipped test counts. {#s-vhve0l <arch} A failing test's executed lines still
   count; the report states the failing count so a measurement taken on a red
-  tree is visible as one.
+  tree is visible.
+* {#s-2bk6kc <arch} The measurement records a content hash for every test file run.
 * {#s-mrpnyc <arch probe} A real jest run of a fixture suite, started as a child
   process under the measurement's setup, completes and leaves the per-test
   coverage record that every other statement of this section is read from;
@@ -131,7 +171,7 @@ shows exactly which lines its tests touch."
 
 ### The map
 
-* {#s-1ysu8b <m-hcwpy6@a59d7de} A test proves a statement exactly when `npm run spec-map`
+* {#s-1ysu8b <m-hcwpy6@a59d7de} A test proves a statement exactly when `concord diagnostics`
   says it does (`specs/spec-map.md`, Test links and What a link covers), read
   from the specs and test files at the moment the command reports, not at
   the moment it measured.
@@ -143,9 +183,9 @@ shows exactly which lines its tests touch."
 * {#s-4ppmq1 <arch} The full map is written as one JSON file under
   `tmp/spec-coverage/` holding, per region, the fields above, with the
   measurement's granularity, revision and time.
-* {#s-5d2c66 <arch} When a source file's current contents differ from the
-  contents measured, every output that names that file says its measurement
-  is stale.
+* {#s-5d2c66 <arch} When a source or test file's current contents differ from
+  the contents measured, every output that names that file or a region
+  attributed to a test in that file says its measurement is stale.
 
 ### The report
 
@@ -154,9 +194,12 @@ shows exactly which lines its tests touch."
 * {#s-3dd31f <m-hcwpy6@a59d7de} (a) **Uncovered**: each region executed by no test, naming
   the file and line range, grouped by its classification: unclassified
   first, then `missing-test`, then `unspecified`.
-* {#s-f728ge <m-hcwpy6@a59d7de} (b) **Covered but unspecified**: each region executed only
-  by tests that prove no statement, naming the file, the line range, those
-  tests and their owner specs.
+* {#s-f728ge <m-hcwpy6@a59d7de} (b) **Covered but unspecified**: each region executed by
+  at least one test and only by tests that prove no statement, naming the file,
+  the line range, those tests and their owner specs.
+* {#s-pbndjp <arch} A region appears in **Uncovered** only when no test executes it;
+  a region executed by one or more tests that prove no statement appears in
+  **Covered but unspecified**, not in **Uncovered**.
 * {#s-knvuxk <arch} (c) **Review file problems**: each malformed, stale or
   discharged review entry (Classification, below).
 * {#s-ujk1xp <arch} (d) **Unmeasured execution**: each process a test started
@@ -198,9 +241,9 @@ shows exactly which lines its tests touch."
   proves a statement executes it.
 * {#s-ba6b5c <arch} An entry applies to the region whose text hashes to its
   recorded hash, at its recorded range or, when the code has moved, at the
-  range in the same file where that text now lies. {#s-jr9fxe <arch} An entry whose
-  text is found nowhere in its file is stale, and its region is reported
-  unclassified again.
+  range in the same file where that text now lies. {#s-jr9fxe <arch} An entry
+  whose text is found nowhere in its file, or whose range matches no measured
+  source region, is stale.
 * {#s-2ggdsa <arch} An entry whose region a test now executes is discharged and
   is listed as removable.
 * {#s-xk9tq1 <arch} There is no verdict that exempts a region from the report,
@@ -213,7 +256,7 @@ shows exactly which lines its tests touch."
 
 ## Dependencies
 
-* `npm run spec-map` (`specs/spec-map.md`): which statements each test
+* `concord diagnostics` (`specs/spec-map.md`): which statements each test
   proves and its owner specs.
 * The jest runs, the commands before them, the source in scope and the
   review file the project declares (`specs/concord-process.md`, The

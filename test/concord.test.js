@@ -12,6 +12,7 @@ const { sPathSpecMap: sPathScript, fWriteConcord } = require(
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "concord-" + process.pid );
+const sPathConcord = path.join( sDirRepo, "bin", "concord" );
 
 const sTitleMarker = "malformed markers and duplicate ids";
 const sTitleUnproved = "statements no test proves";
@@ -35,97 +36,13 @@ const reHash = /^[0-9a-f]{7}$/;
 const fWriteFile = ( sPathRel, sBody ) => {
   const sPath = path.join( sDirFixture, sPathRel );
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });
-  if( fs.existsSync( sPath )){
-    const vsChecks = fs.readFileSync( sPath, "utf8" ).split( "\n" )
-      .filter(( sLine ) => /@checks\s+i-[a-z0-9]{6}@[0-9a-f]{7}/.test( sLine ));
-    const vsNew = sBody.split( "\n" );
-    const vsMissing = vsChecks.filter(( sLine ) => !vsNew.includes( sLine ));
-    if( vsMissing.length > 0 ){
-      sBody = vsMissing.concat( vsNew ).join( "\n" );
-    }
-  }
-  if( sPathRel.startsWith( "specs/" ) && sPathRel.endsWith( ".md" )){
-    const asBody = {};
-    const fvsFiles = ( sDir ) => fs.readdirSync( sDir, { withFileTypes: true })
-      .flatMap(( aEntry ) => {
-        const sFull = path.join( sDir, aEntry.name );
-        return aEntry.isDirectory() ? fvsFiles( sFull )
-          : aEntry.isFile() ? [ sFull ] : [];
-      });
-    fvsFiles( sDirFixture ).forEach(( sFull ) => {
-      const sRel = path.relative( sDirFixture, sFull ).split( path.sep ).join( "/" );
-      if( /\.(?:js|mjs|cjs|ts|tsx|css|rs)$/.test( sRel )){
-        asBody[ sRel ] = fs.readFileSync( sFull, "utf8" );
-      }
-    });
-    asBody[ sPathRel ] = sBody;
-    const asMigrated = faTreeWithReverseCheckLinks( asBody );
-    Object.entries( asMigrated ).forEach(([ sRel, sText ]) => {
-      const sFull = path.join( sDirFixture, sRel );
-      fs.mkdirSync( path.dirname( sFull ), { recursive: true });
-      fs.writeFileSync( sFull, sText );
-    });
-    return;
-  }
   fs.writeFileSync( sPath, sBody );
 };
 
-const faTreeWithReverseCheckLinks = ( asBodyForPath ) => {
-  const asBody = { ...asBodyForPath };
-  const amChecksForFile = new Map();
-  Object.entries( asBody )
-    .filter(([ sPath ]) => sPath.startsWith( "specs/" ) && sPath.endsWith( ".md" ))
-    .forEach(([ sPath, sText ]) => {
-      const vsLine = sText.split( "\n" ).map(( sLine ) => {
-        const vsMarker = sLine.match(
-          /^(\s*\*\s+\{#(i-[a-z0-9]{6})([^}]*)\})(.*)$/
-        );
-        if( vsMarker === null ){ return sLine;}
-        const vsTargets = vsMarker[ 3 ].match( /\s+>([^\s}]+)/ );
-        if( vsTargets === null ){ return sLine;}
-        const sHash = fsHash( vsMarker[ 4 ].trim().replace( /\s+/g, " " ));
-        vsTargets[ 1 ].split( "," ).forEach(( sTarget ) => {
-          const sPathTarget = sTarget.split( "#" )[ 0 ].replace( /\/$/, "" );
-          const vsFile = Object.keys( asBody ).filter(( sFile ) => (
-            /\.(?:js|mjs|cjs|ts|tsx|css|rs)$/.test( sFile )
-            && !/(?:^|\/)test\//.test( sFile )
-            && ( sFile === sPathTarget
-              || sFile.startsWith( sPathTarget + "/" ))
-          ));
-          vsFile.forEach(( sFile ) => {
-            const vsRef = amChecksForFile.get( sFile ) || [];
-            amChecksForFile.set( sFile, vsRef.concat(
-              "@checks " + vsMarker[ 2 ] + "@" + sHash
-            ));
-          });
-        });
-        const sAttrs = vsMarker[ 3 ].replace( /\s+>[^\s}]+/, "" );
-        return vsMarker[ 1 ].replace( vsMarker[ 3 ], sAttrs ) + vsMarker[ 4 ];
-      });
-      asBody[ sPath ] = vsLine.join( "\n" );
-    });
-  amChecksForFile.forEach(( vsRef, sPath ) => {
-    const vsId = vsRef.map(( sRef ) => (
-      sRef.match( /@checks (i-[a-z0-9]{6})@/ )[ 1 ]
-    ));
-    const sBody = asBody[ sPath ].split( "\n" ).filter(( sLine ) => (
-      !vsId.some(( sId ) => sLine.includes( "@checks " + sId + "@" ))
-    )).join( "\n" );
-    const sPrefix = sPath.endsWith( ".css" )
-      ? vsRef.map(( sRef ) => "/* " + sRef + " */").join( "\n" )
-      : vsRef.map(( sRef ) => "// " + sRef ).join( "\n" );
-    asBody[ sPath ] = sPrefix + "\n" + sBody;
-  });
-  return asBody;
-};
-
-const fWriteTree = ( asBodyForPath, bMigrateInteractiveLinks = true ) => {
+const fWriteTree = ( asBodyForPath ) => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
   fWriteConcord( sDirFixture );
-  const asBodyToWrite = bMigrateInteractiveLinks
-    ? faTreeWithReverseCheckLinks( asBodyForPath )
-    : asBodyForPath;
-  Object.entries( asBodyToWrite ).forEach(( [ sPathRel, sBody ] ) => (
+  Object.entries( asBodyForPath ).forEach(( [ sPathRel, sBody ] ) => (
     fWriteFile( sPathRel, sBody )
   ));
 };
@@ -142,6 +59,19 @@ const faRun = ( vsArg ) => {
   const aResult = spawnSync(
     process.execPath,
     [ sPathScript, "--cache-checksum" ].concat( vsArg ),
+    { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+  );
+  return {
+    cExit: aResult.status,
+    sOut: aResult.stdout + aResult.stderr,
+    sStdout: aResult.stdout,
+    sStderr: aResult.stderr
+  };
+};
+
+const faRunConcord = ( vsArg ) => {
+  const aResult = spawnSync(
+    process.execPath, [ sPathConcord, ...vsArg ],
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
@@ -201,9 +131,18 @@ const fvsCardId = ( sPage ) => Array.from(
 
 const fPass = ( sId ) => expect( faRun( [ "--pass", sId ]).cExit ).toBe( 0 );
 
-const fsCheck = ( sId, sTargets, sDo, sLook ) => (
-  "* {#" + sId + " >" + sTargets + "} **Do:** " + sDo + " **Look for:** "
+const fsCheck = ( sId, sDo, sLook ) => (
+  "* {#" + sId + "} **Do:** " + sDo + " **Look for:** "
   + sLook
+);
+
+const fsCheckLink = ( sId, sText ) => (
+  "// @checks " + sId + "@" + fsHash( sText )
+);
+
+const fsCodeWithChecks = ( sBody, vaChecks ) => (
+  vaChecks.map(( [ sId, sText ]) => fsCheckLink( sId, sText )).join( "\n" )
+  + "\n" + sBody
 );
 
 afterAll(() => {
@@ -233,8 +172,7 @@ describe( "concord-markers-every-type — markers of all six types", () => {
   // @proves s-eab7vh@300a074
   // @proves s-7llevg@6c2799e
   // @proves s-n10cb0@01b16a4
-  // @proves s-l9g0ah@33e01a9
-  test( "are read well formed with their placeholders, PAIRED with an "
+  /* {#t-h2qwih} */ test( "are read well formed with their placeholders, PAIRED with an "
     + "unknown letter, a part list on a pointer, a definition opening a "
     + "required bullet and a body shared by two types", () => {
     fWriteTree({ "specs/a.md": fsSpec( "A", vsBodyEveryType ) });
@@ -267,12 +205,16 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     expect( aRunBad.sOut ).not.toMatch( /alpha-beta-gamma/ );
   });
 
-  // @proves s-i63o6a@6dbc87e
+  // @proves s-i63o6a@4a83502
   // @proves s-2deigh@58b055c
-  test( "--assign gives every placeholder an id of its own type whose "
+  // @proves s-2srfew@814c560
+  // @proves s-zvfzhc@6d61098
+  // @proves s-34nedm@2605ed2
+  // @proves s-4pq89a@7127ba0
+  /* {#t-zcq4qb} */ test( "reamp gives every placeholder an id of its own type whose "
     + "body no other marker holds", () => {
     fWriteTree({ "specs/a.md": fsSpec( "A", vsBodyEveryType ) });
-    const aRun = faRun( [ "--assign" ]);
+    const aRun = faRunConcord([ "reamp" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsOut = aRun.sStdout.trim().split( "\n" );
     expect( vsOut.filter(( s ) => (
@@ -298,6 +240,19 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     const aRunMap = faRun( [] );
     expect( fvsLineInSection( aRunMap.sOut, sTitleMarker )).toEqual( [] );
     expect( fvsLineInSection( aRunMap.sOut, sTitlePlaceholder )).toEqual( [] );
+    const sAfterAssignment = fsRead( "specs/a.md" );
+    const aInvalidReamp = faRunConcord([ "reamp", "--hashes" ]);
+    expect( aInvalidReamp.cExit ).toBe( 2 );
+    expect( aInvalidReamp.sStderr ).toMatch( /^usage: / );
+    expect( fsRead( "specs/a.md" )).toBe( sAfterAssignment );
+  });
+
+  // @proves s-konb0m@551a705
+  /* {#t-jsvwln} */ test( "spec-map remains available for reports and diagnostic queries", () => {
+    fWriteTree({ "specs/a.md": fsSpec( "A", [ "* {#s-gatq01} A rule." ]) });
+    expect( faRun([]).cExit ).toBe( 0 );
+    expect( faRun([ "--sid", "s-gatq01" ]).sOut )
+      .toContain( "A rule." );
   });
 });
 
@@ -305,9 +260,11 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
   // @proves s-41v1mp@51d6eb2
   // @proves s-rmpj20@c3531c2
   // @proves s-psysjj@03eca21
-  // @proves s-j8bplx@3ec574d
+  // @proves s-j8bplx@f9fb24d
+  // @proves s-taoc14@8ec548c
+  // @proves s-pe5j7a@bcf13b4
   // @proves s-xt2qjj@ce601a5
-  test( "keeps its hash and its references are named retyped, PAIRED with "
+  /* {#t-h7r3l6} */ test( "keeps its hash and its references are named retyped, PAIRED with "
     + "--assign, which re-aims them and then does nothing", () => {
     const sTextRoot = "The root rule.";
     const sHashRoot = fsHash( sTextRoot );
@@ -338,9 +295,13 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
     ]);
     const aRunAssign = faRun( [ "--assign" ]);
     expect( aRunAssign.cExit ).toBe( 0 );
-    expect( aRunAssign.sStdout ).toBe(
-      "specs/a.md:6  s-ret001 -> m-ret001\n"
-      + "specs/a.md:7  s-ret001 -> m-ret001\n"
+    const vsAssignOut = aRunAssign.sStdout.trim().split( "\n" );
+    expect( vsAssignOut.slice( 0, 2 )).toEqual([
+      "specs/a.md:6  s-ret001 -> m-ret001",
+      "specs/a.md:7  s-ret001 -> m-ret001"
+    ]);
+    expect( vsAssignOut[ 2 ]).toMatch(
+      /^test\/one\.test\.js:3  t-[a-z0-9]{6}$/
     );
     const sSpecAfter = fsSpec( "A", [
       "* {#m-ret001} " + sTextRoot,
@@ -348,7 +309,10 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
       "* {#p-ret003 >m-ret001} A pointer at the root."
     ]);
     expect( fsRead( "specs/a.md" )).toBe( sSpecAfter );
-    expect( fsRead( "test/one.test.js" )).toBe( sTest );
+    const sTestAfter = fsRead( "test/one.test.js" );
+    expect( sTestAfter ).toMatch(
+      /^\/\/ @spec specs\/a\.md\n\/\/ @proves s-ret001@[0-9a-f]{7}\n\/\* .*\} \*\/ test\( "root", \(\) => \{\} \);\n$/
+    );
     const aRunAgain = faRun( [ "--assign" ]);
     expect( aRunAgain.sStdout ).toBe( "" );
     expect( fsRead( "specs/a.md" )).toBe( sSpecAfter );
@@ -367,7 +331,7 @@ describe( "concord-pointer-dangling-fails — a pointer's targets", () => {
   // @proves s-6ls2oh@b278617
   // @proves s-kz8d46@36aef0d
   // @proves s-w75973@e58d191
-  test( "that all resolve report nothing and keep the hash, PAIRED with "
+  /* {#t-hwfuk6} */ test( "that all resolve report nothing and keep the hash, PAIRED with "
     + "dangling targets, a pointer with no targets and targets on a "
     + "statement", () => {
     const asBase = {
@@ -393,18 +357,22 @@ describe( "concord-pointer-dangling-fails — a pointer's targets", () => {
         "* {#p-pnt002 >specs/missing.md,specs/b.md#no-such-heading,s-nomrk1} "
           + "The pointer.",
         "* {#p-pnt005 >src} A code pointer.",
+        "* {#p-pnt006 >outside.md#thing} A heading outside the spec set.",
         "* {#p-pnt003} A pointer with no targets.",
         "* {#s-pnt004 >src} A statement with targets."
       ])
     });
     const aRunBad = faRun( [ "specs/a.md" ]);
     const vsDangling = fvsLineInSection( aRunBad.sOut, sTitleDangling );
-    expect( vsDangling ).toHaveLength( 4 );
+    expect( vsDangling ).toHaveLength( 5 );
     [ "specs/missing.md", "specs/b.md#no-such-heading", "s-nomrk1" ]
       .forEach(( sTarget ) => expect(
         vsDangling.filter(( s ) => s.includes( " " + sTarget + " " ))
       ).toHaveLength( 1 ));
     expect( vsDangling.some(( s ) => s.includes( "p-pnt005" ))).toBe( true );
+    expect( vsDangling.some(( s ) => s.includes(
+      "outside.md#thing  (pointer target is outside specs)"
+    ))).toBe( true );
     expect( aRunBad.cExit ).not.toBe( 0 );
     expect( faRun( [] ).cExit ).toBe( 0 );
     const vsBad = fvsLineInSection( aRunBad.sOut, sTitleMarker );
@@ -419,7 +387,7 @@ describe( "concord-definition-term-checks — a definition's term", () => {
   // @proves s-atk0wi@ffaf3bb
   // @proves s-m5k9wy@4aaa864
   // @proves s-ly5nn3@190736f
-  test( "used by another spec with a trailing s is reported nowhere, "
+  /* {#t-snokg5} */ test( "used by another spec with a trailing s is reported nowhere, "
     + "PAIRED with an unused term, a duplicate term and a definition with "
     + "no bold span", () => {
     const sSpecB = fsSpec( "B", [ "Two Widgets sit here." ]);
@@ -457,7 +425,7 @@ describe( "concord-definition-term-checks — a definition's term", () => {
   });
 
   // @proves s-xuw25u@ed827df
-  test( "unused in a complete spec fails its run, PAIRED with the term "
+  /* {#t-btyqry} */ test( "unused in a complete spec fails its run, PAIRED with the term "
     + "used, which passes", () => {
     const fWrite = ( vsBody ) => fWriteTree({
       "specs/a.md": fsSpec( "A", vsBody, true ),
@@ -490,7 +458,7 @@ describe( "concord-definition-article-duplicate — a leading article", () => {
   };
 
   // @proves s-atk0wi@ffaf3bb
-  test( "The, A or An is dropped when terms are compared, PAIRED with "
+  /* {#t-gj65ap} */ test( "The, A or An is dropped when terms are compared, PAIRED with "
     + "those letters opening a longer word, which are kept", () => {
     const vsBad = fvsBadForTerms(
       [ "The worklist", "An answer" ], [ "worklist", "answer" ]
@@ -516,7 +484,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
   // @proves s-xuw25u@ed827df
   // @proves s-3k6zj0@6b700e3
   // @proves s-je03s2@6b1aa0b
-  test( "whose derived lines are satisfied is covered and never unproved, "
+  /* {#t-93ufpm} */ test( "whose derived lines are satisfied is covered and never unproved, "
     + "PAIRED with an underived motive, bad root lists and a quote marked "
     + "as a statement", () => {
     const sTextMotive = "The CEO wants widgets.";
@@ -615,7 +583,7 @@ describe( "concord-ruling-midline-listed — a ruling outside a motive", () => {
   // @proves s-263wnp@68719c6
   // @proves s-dila0o@c18103b
   // @proves s-jmslkk@be3cc50
-  test( "is named mid-line, opening or unmarked, an architect motive "
+  /* {#t-u09qph} */ test( "is named mid-line, opening or unmarked, an architect motive "
     + "without arch is named, PAIRED with motives, a mid-line code span "
     + "and a non-label, which are not, and the exit is unchanged", () => {
     const sPathSpec = path.join( "specs", "r.md" );
@@ -637,14 +605,14 @@ describe( "concord-ruling-midline-listed — a ruling outside a motive", () => {
 
 describe( "concord-interactive-pass-recorded — an interactive check", () => {
   const sTextCheck = "**Do:** open the page. **Look for:** a green box.";
-  const fWriteCheck = ( sMarker, sText, asExtra, bMigrate = true ) => fWriteTree({
+  const fWriteCheck = ( sMarker, sText, asExtra ) => fWriteTree({
     "src/x.js": "const n = 1;\n",
     "specs/a.md": fsSpec( "A", [
       "* {#s-aaaaaa} A marked rule.",
       "* " + sMarker + " " + sText
     ]),
     ...( asExtra || {})
-  }, bMigrate );
+  });
   const fsStatus = () => {
     const aRun = faRun( [ "--interactive" ]);
     expect( aRun.cExit ).toBe( 0 );
@@ -653,14 +621,19 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
 
   // @proves s-0eydbi@db338e8
   // @proves s-vhci8f@cf04778
-  // @proves s-khw3hm@18fc4f5
+  // @proves s-w0n91e@0bcc824
+  // @proves s-g8vx0p@f7be3c5
+  // @proves s-5maqkz@2b0d042
+  // @proves s-khw3hm@17f7170
   // @proves s-j0u6oi@c752acc
   // @proves s-oy6kxo@4b8acb4
-  // @proves s-rypq7c@adb23df
+  // @proves s-rypq7c@33242b2
   // @proves s-32o5r7@1ced769
-  test( "is listed unchecked, then passed once recorded, PAIRED with a "
+  /* {#t-sge4pr} */ test( "is listed unchecked, then passed once recorded, PAIRED with a "
     + "changed text, a fail, a pass on a statement and a test link", () => {
-    fWriteCheck( "{#i-int001 <arch >s-aaaaaa,src}", sTextCheck );
+    fWriteCheck( "{#i-int001 <arch}", sTextCheck, {
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [[ "i-int001", sTextCheck ]] )
+    });
     const sList = fsStatus();
     expect( sList ).toMatch(
       /6 {2}i-int001 {2}unchecked .*open the page\..*a green box\./
@@ -691,9 +664,15 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
     expect( fsStatus()).toMatch( /^Interactive checks: 1 passed of 1$/m );
     const sRecord = fsRead( sPathRecord );
     fWriteCheck(
-      "{#i-int001 <arch >s-aaaaaa,src}",
+      "{#i-int001 <arch}",
       "**Do:** open the page. **Look for:** a red box.",
-      { [ sPathRecord ]: sRecord }
+      {
+        [ sPathRecord ]: sRecord,
+        "src/x.js": fsCodeWithChecks(
+          "const n = 1;\n",
+          [[ "i-int001", "**Do:** open the page. **Look for:** a red box." ]]
+        )
+      }
     );
     expect( fsStatus()).toMatch( /i-int001 {2}stale / );
     expect( faRun( [ "--fail", "i-int001" ]).cExit ).toBe( 0 );
@@ -703,7 +682,8 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
     expect( aRunStmt.cExit ).not.toBe( 0 );
     expect( aRunStmt.sStderr ).not.toBe( "" );
     expect( fsRead( sPathRecord )).toBe( sBefore );
-    fWriteCheck( "{#i-int001 <arch >s-aaaaaa,src}", sTextCheck, {
+    fWriteCheck( "{#i-int001 <arch}", sTextCheck, {
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [[ "i-int001", sTextCheck ]] ),
       "test/one.test.js": [
         "// @spec specs/a.md",
         fsLink( "i-int001", fsHash( sTextCheck )),
@@ -718,14 +698,17 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
 
   // @proves s-m544u1@462f4f1
   // @proves s-zac0m4@4b07675
-  test( "with Look for before Do, no target list or a missing target is "
-    + "reported, PAIRED with no record file written by a map run", () => {
+  // @proves s-wmc3ut@c68ae07
+  // @proves s-bxs0rr@4c0a68e
+  // @proves s-ocpfpw@c6adf07
+  /* {#t-frhmea} */ test( "with Look for before Do or no implementation link is "
+    + "reported, and a map run writes no record file", () => {
     fWriteCheck(
-      "{#i-int001 >src}", "**Look for:** a box. **Do:** open the page.",
-      null, false
+      "{#i-int001 >src}", "**Look for:** a box. **Do:** open the page."
     );
     expect( fvsLineInSection( faRun( [] ).sOut, sTitleMarker )).toEqual([
-      expect.stringMatching( /^specs\/a\.md:6 .*i-int001/ )
+      expect.stringMatching( /^specs\/a\.md:6 .*target list/ ),
+      expect.stringMatching( /^specs\/a\.md:6 .*Look for:\*\* before \*\*Do:/ )
     ]);
     fWriteCheck( "{#i-int001 <arch}", sTextCheck );
     expect( fvsLineInSection( faRun( [] ).sOut, sTitleNoCode )).toEqual([
@@ -742,10 +725,9 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
 });
 
 describe( "spec-map — queries across line types", () => {
-  // @proves s-6umdw1@f9827d2
   // @proves s-ukzm8a@7dde6e2
   // @proves s-1jdhhf@941303a
-  test( "--sid on a pointer names its type and targets, --candidates on "
+  /* {#t-32bm1c} */ test( "--sid on a pointer names its type and targets, --candidates on "
     + "it fails, and a spec path beside --interactive is refused", () => {
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
@@ -798,8 +780,8 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
   // @proves s-bmkxya@6780e68
   // @proves s-mbcxy1@de2395f
   // @proves s-1xpgsb@4b63213
-  // @proves s-z28ucn@585ecdf
-  test( "naming a g line at its hash are listed and pass, PAIRED with the "
+  // @proves s-8xfzz3@6999bd7
+  /* {#t-rf1p53} */ test( "naming a g line at its hash are listed and pass, PAIRED with the "
     + "line changed, a reference to a statement, a short hash and an "
     + "uncited line", () => {
     fWriteGuide( "for=fixer,architect", sTextGuide );
@@ -848,23 +830,44 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     expect( aRunUncited.cExit ).toBe( 0 );
   });
 
+  // @proves s-j8ahje@91cc810
+  /* {#t-gchild} */ test( "a child project's guidance id does not resolve in its parent", () => {
+    const sChildText = "Child-only guidance.";
+    fWriteTree({
+      "specs/a.md": fsSpec( "A", [
+        "* {#p-parent1 >packages/*/specs/} Child project specs."
+      ]),
+      "packages/child/concord.json": require( "./concord-fixture.js" )
+        .fsConcordJson(),
+      "packages/child/specs/child.md": fsSpec( "Child", [
+        "* {#g-child1 for=fixer} " + sChildText
+      ]),
+      "src/x.js": "// @follows g-child1@" + fsHash( sChildText ) + "\n"
+    });
+    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleFollowsBad );
+    expect( vsBad ).toEqual([
+      expect.stringMatching( /^src\/x\.js:1 .*g-child1.*no such guidance/ )
+    ]);
+  });
+
   // @proves s-johg6m@f4b11b4
-  test( "a g marker with no audience, a label twice or a label in another "
+  /* {#t-8znvj6} */ test( "a g marker with no audience, an empty or repeated label, or a label in another "
     + "form is malformed, PAIRED with a reference in a string, which is "
     + "not read", () => {
     fWriteGuide( "for=fixer,architect", sTextGuide, [
       "* {#g-gui004} No audience.",
       "* {#g-gui005 for=fixer,fixer} Twice.",
-      "* {#g-gui006 for=Fixer} Capital."
+      "* {#g-gui006 for=Fixer} Capital.",
+      "* {#g-gui007 for=fixer,,architect} Empty."
     ], {
       "src/w.js": "const s = \"// @follows g-gui001@0000000\";\n"
     });
     const aRun = faRun( [] );
     const vsBad = fvsLineInSection( aRun.sOut, sTitleMarker );
-    [ "g-gui004", "g-gui005", "g-gui006" ].forEach(( sId ) => expect(
+    [ "g-gui004", "g-gui005", "g-gui006", "g-gui007" ].forEach(( sId ) => expect(
       vsBad.filter(( s ) => s.includes( sId ))
     ).toHaveLength( 1 ));
-    expect( vsBad ).toHaveLength( 3 );
+    expect( vsBad ).toHaveLength( 4 );
     expect( fvsLineInSection( aRun.sOut, sTitleFollowsBad )).toEqual( [] );
   });
 });
@@ -881,7 +884,8 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
   // @proves s-y1fknl@991055d
   // @proves s-v5vfac@ccc50fe
   // @proves s-bmkxya@6780e68
-  test( "uncited is not named in (27) and is listed with its flag, PAIRED "
+  // @proves s-8xfzz3@6999bd7
+  /* {#t-g64rwx} */ test( "uncited is not named in (27) and is listed with its flag, PAIRED "
     + "with the flag removed, after which it is named", () => {
     fWriteVia( " via=prompt" );
     const aRun = faRun( [] );
@@ -898,8 +902,8 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
     expect( fsHashRun( "g-via001" )).toBe( fsHash( sTextBrief ));
   });
 
-  // @proves s-i63o6a@6dbc87e
-  test( "--assign keeps the flag on a minted g line and arch's place in a "
+  // @proves s-zvfzhc@6d61098
+  /* {#t-59fuwc} */ test( "--assign keeps the flag on a minted g line and arch's place in a "
     + "root list whose label it stamps", () => {
     fWriteTree({
       "specs/v.md": fsSpec( "V", [
@@ -919,7 +923,7 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
   });
 
   // @proves s-5ljuu2@60dd002
-  test( "on a statement, with another value or before the audience list "
+  /* {#t-lkces1} */ test( "on a statement, with another value or before the audience list "
     + "is malformed", () => {
     fWriteVia( " via=prompt", [
       "* {#s-via002 via=prompt} A rule.",
@@ -936,7 +940,7 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
 
 describe( "spec-map — line type edge rules", () => {
   // @proves s-wakfil@7deeb77
-  test( "a label reference resolves only to the placeholder of its own "
+  /* {#t-wt9ns0} */ test( "a label reference resolves only to the placeholder of its own "
     + "letter and label", () => {
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
@@ -958,7 +962,7 @@ describe( "spec-map — line type edge rules", () => {
   // @proves s-w75973@e58d191
   // @proves s-en1xk7@b19ecef
   // @proves s-j8ahje@91cc810
-  test( "a target in no known form or empty is malformed, PAIRED with "
+  /* {#t-wuv5kc} */ test( "a target in no known form or empty is malformed, PAIRED with "
     + "targets of each form, which are not", () => {
     fWriteTree({
       "specs/b.md": "# B\n\n## Build and Test\n\nProse.\n",
@@ -981,7 +985,7 @@ describe( "spec-map — line type edge rules", () => {
 
   // @proves s-irjox3@ac44757
   // @proves s-fgmj0s@836cdf0
-  test( "a definition with an empty term or meaning is malformed, and its "
+  /* {#t-m1svk6} */ test( "a definition with an empty term or meaning is malformed, and its "
     + "term loses one trailing dot or colon", () => {
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
@@ -1002,7 +1006,7 @@ describe( "spec-map — line type edge rules", () => {
   });
 
   // @proves s-ly5nn3@190736f
-  test( "a term inside a code span, or as part of a longer word, or in "
+  /* {#t-i3crtv} */ test( "a term inside a code span, or as part of a longer word, or in "
     + "its own definition is not used", () => {
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
@@ -1026,7 +1030,7 @@ describe( "spec-map — line type edge rules", () => {
 
   // @proves s-3k6zj0@6b700e3
   // @proves s-c05xna@89aded1
-  test( "an invalid definition leaves its motive unsatisfied, PAIRED with "
+  /* {#t-n4gabt} */ test( "an invalid definition leaves its motive unsatisfied, PAIRED with "
     + "guidance and a passed check, which satisfy it", () => {
     const sTextCheck = "**Do:** open it. **Look for:** a box.";
     const fWriteSat = ( bUnused ) => fWriteTree({
@@ -1052,9 +1056,9 @@ describe( "spec-map — line type edge rules", () => {
 
   // @proves s-f1np35@35d6720
   // @proves s-je03s2@6b1aa0b
-  test( "an underived motive is listed over the whole tree without "
-    + "failing the run, and a root list naming a definition or check is "
-    + "malformed", () => {
+  /* {#t-rolihq} */ test( "an underived motive is listed over the whole tree and only "
+    + "under its own spec path, and a root list naming a definition or "
+    + "check is malformed", () => {
     fWriteTree({
       "src/x.js": "const n = 1;\n",
       "specs/a.md": fsSpec( "A", [
@@ -1064,45 +1068,53 @@ describe( "spec-map — line type edge rules", () => {
         "* {#s-und004 <d-und002} A rule rooted in a definition.",
         "* {#s-und005 <i-und003} A rule rooted in a check.",
         "Widget names a part."
-      ])
+      ]),
+      "specs/b.md": fsSpec( "B", [ "* {#m-und006} Another idle motive." ])
     });
     const aRun = faRun( [] );
     expect( aRun.cExit ).toBe( 0 );
-    expect( fvsLineInSection( aRun.sOut, sTitleUnderived )).toEqual([
-      expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ )
+    const vsUnderived = fvsLineInSection( aRun.sOut, sTitleUnderived );
+    expect( vsUnderived[ 0 ]).toContain( "An idle motive." );
+    expect( vsUnderived ).toEqual([
+      expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ ),
+      expect.stringMatching( /^specs\/b\.md:5 .*m-und006/ )
     ]);
+    expect( fvsLineInSection(
+      faRun([ "specs/a.md" ]).sOut, sTitleUnderived
+    )).toEqual([ expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ ) ]);
     const vsRoot = fvsLineInSection( aRun.sOut, sTitleRootBad );
     expect( vsRoot.filter(( s ) => s.includes( "s-und004" ))).toHaveLength( 1 );
     expect( vsRoot.filter(( s ) => s.includes( "s-und005" ))).toHaveLength( 1 );
   });
 
   // @proves s-zac0m4@4b07675
-  test( "an interactive check lacking a label or its text is malformed", () => {
+  /* {#t-ww4d3w} */ test( "an interactive check lacking a label or its text is malformed", () => {
     fWriteTree({
       "src/x.js": "const n = 1;\n",
       "specs/a.md": fsSpec( "A", [
-        "* {#i-chk001 >src} **Do:** open it.",
-        "* {#i-chk002 >src} **Look for:** a box.",
-        "* {#i-chk003 >src} **Do:** **Look for:** a box.",
-        "* {#i-chk004 >src} **Do:** open it. **Look for:**"
+        "* {#i-chk001} **Do:** open it.",
+        "* {#i-chk002} **Look for:** a box.",
+        "* {#i-chk003} **Do:** **Look for:** a box.",
+        "* {#i-chk004} **Do:** open it. **Look for:**"
       ])
     });
     const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleMarker );
     [ "i-chk001", "i-chk002", "i-chk003", "i-chk004" ].forEach(( sId ) => (
-      expect( vsBad.filter(( s ) => s.includes( sId ))).toHaveLength( 1 )
+        expect( vsBad.filter(( s ) => s.includes( sId ))).toHaveLength( 1 )
     ));
   });
 
   // @proves s-31cdr2@9bb914f
   // @proves s-khy3o7@2aa742c
-  test( "no check's status changes an exit code, and --interactive writes "
+  // @proves s-6umdw1@f9827d2
+  /* {#t-fni8s5} */ test( "no check's status changes an exit code, and --interactive writes "
     + "nothing", () => {
     const sTextCheck = "**Do:** open it. **Look for:** a box.";
     fWriteTree({
-      "src/x.js": "const n = 1;\n",
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [[ "i-chk001", sTextCheck ]] ),
       "specs/a.md": fsSpec( "A", [
         "* {#s-chk000} A marked rule.",
-        "* {#i-chk001 >s-chk000,src} " + sTextCheck
+        fsCheck( "i-chk001", "open it.", "a box." )
       ])
     });
     expect( faRun( [ "specs/a.md" ]).cExit ).toBe( 0 );
@@ -1119,17 +1131,42 @@ describe( "spec-map — line type edge rules", () => {
     expect( fsRead( sPathRecord )).toBe( sRecord );
   });
 
+  // @proves s-rypq7c@33242b2
+  /* {#t-ceal7z} */ test( "--interactive groups checks and prints each row's fields", () => {
+    const sTextA = "**Do:** open page. **Look for:** green box.";
+    const sTextB = "**Do:** inspect menu. **Look for:** menu opens.";
+    fWriteTree({
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [
+        [ "i-qry001", sTextA ], [ "i-qry002", sTextB ]
+      ]),
+      "specs/a.md": fsSpec( "A", [
+        "* {#s-qry000} A marked rule.", fsCheck( "i-qry001", "open page.", "green box." )
+      ]),
+      "specs/b.md": fsSpec( "B", [
+        "* {#s-qry010} B marked rule.", fsCheck( "i-qry002", "inspect menu.", "menu opens." )
+      ])
+    });
+    expect( faRun( [ "--pass", "i-qry001" ]).cExit ).toBe( 0 );
+    const aRun = faRun( [ "--interactive" ]);
+    expect( aRun.cExit ).toBe( 0 );
+    expect( aRun.sStdout ).toMatch(
+      /^specs\/a\.md\n  6  i-qry001  passed  \d{4}-\d{2}-\d{2}  Do: open page\.  Look for: green box\.\nspecs\/b\.md\n  6  i-qry002  unchecked  -  Do: inspect menu\.  Look for: menu opens\./m
+    );
+    expect( aRun.sStdout ).toMatch( /^Interactive checks: 1 passed of 2$/m );
+  });
+
   // @proves s-1igmuk@d454589
   // @proves s-kz8d46@36aef0d
-  test( "--sid and --hash answer for a definition, a motive, an "
+  /* {#t-uzny75} */ test( "--sid and --hash answer for a definition, a motive, an "
     + "interactive check and guidance", () => {
     const sTextCheck = "**Do:** open it. **Look for:** a box.";
     fWriteTree({
-      "src/x.js": "// @follows g-sid004@" + fsHash( "A guide." ) + "\n",
+      "src/x.js": fsCheckLink( "i-sid003", sTextCheck ) + "\n"
+        + "// @follows g-sid004@" + fsHash( "A guide." ) + "\nconst n = 1;\n",
       "specs/a.md": fsSpec( "A", [
         "* {#d-sid001} **Widget** — a part.",
         "* {#m-sid002} A motive.",
-        "* {#i-sid003 >src} " + sTextCheck,
+        fsCheck( "i-sid003", "open it.", "a box." ),
         "* {#g-sid004 for=fixer} A guide.",
         "* {#s-sid005 <m-sid002} A rule."
       ]),
@@ -1160,9 +1197,8 @@ describe( "spec-map — line type edge rules", () => {
   });
 
   // @proves s-z28ucn@585ecdf
-  // @proves s-8xfzz3@6999bd7
   // @proves s-3g9qus@2aa742c
-  test( "guidance references are read in every script file kind outside "
+  /* {#t-73m8gf} */ test( "guidance references are read in every script file kind outside "
     + "node_modules, and the no-argument run and --guidance never fail or "
     + "write", () => {
     const sTextGuide = "Write plain code.";
@@ -1199,7 +1235,7 @@ describe( "spec-map — line type edge rules", () => {
   });
 
   // @proves s-rmpj20@c3531c2
-  test( "a guidance reference to a retyped line is named retyped", () => {
+  /* {#t-lcd56m} */ test( "a guidance reference to a retyped line is named retyped", () => {
     const sTextGuide = "Write plain code.";
     fWriteTree({
       "specs/g.md": fsSpec( "G", [ "* {#s-rty001} " + sTextGuide ]),
@@ -1216,16 +1252,20 @@ describe( "spec-map — line type edge rules", () => {
 });
 
 describe( "concord-reword-resets-check — a reworded check", () => {
-  const fWriteReword = ( sLook ) => fWriteFile( "specs/a.md", fsSpec( "A", [
-    fsCheck( "i-rwd001", "src/x.js", "open the page.", sLook )
-  ]));
+  const fWriteReword = ( sLook ) => {
+    const sCheck = "**Do:** open the page. **Look for:** " + sLook;
+    fWriteFile( "specs/a.md", fsSpec( "A", [ fsCheck( "i-rwd001", "open the page.", sLook ) ]));
+    fWriteFile( "src/x.js", fsCodeWithChecks( "const n = 1;\n", [[ "i-rwd001", sCheck ]] ));
+  };
 
   // @proves s-32o5r7@1ced769
-  // @proves s-d0p52k@8a9d95e
+  // @proves s-d0p52k@7cbfb97
   // @proves s-g8h2jz@c4623dc
-  // @proves s-ikjpbw@fc0cb7c
+  // @proves s-ikjpbw@b2ae770
+  // @proves s-zunww7@88d20d8
+  // @proves s-ipidyd@e8fe250
   // @proves s-oy6kxo@4b8acb4
-  test( "passed is listed passed, PAIRED with one word changed, after which "
+  /* {#t-x5zo05} */ test( "passed is listed passed, PAIRED with one word changed, after which "
     + "it is stale, --worklist resets it as reworded and its card says "
     + "so", () => {
     fWriteTree({ "src/x.js": "const n = 1;\n" });
@@ -1257,11 +1297,14 @@ describe( "concord-reword-resets-check — a reworded check", () => {
 
 describe( "concord-code-change-resets-check — a check's code changes", () => {
   const sFileA = "const fnSum = ( a, b ) => a + b;\n";
+  const sTextCheckB = "**Do:** count. **Look for:** one more.";
+  const sCheckB = "// @checks i-cod002@" + fsHash( sTextCheckB );
   const sFileB = [
     "function fnOther( n ){",
     "  return n * 2;",
     "}",
     "",
+    sCheckB,
     "const fnTarget = ( n ) => {",
     "  return n + 1;",
     "};",
@@ -1277,51 +1320,66 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
   // @proves s-wp3dpp@040ef82
   // @proves s-lgrhug@02a57ce
   // @proves s-tclcd8@3d6d619
-  test( "comments and whitespace leave linked checks passed, PAIRED with "
+  // @proves s-ipidyd@e8fe250
+  /* {#t-j45ymk} */ test( "comments and whitespace leave linked checks passed, PAIRED with "
     + "code changes and a deleted implementation file", () => {
     fWriteTree({
-      "src/a.js": sFileA,
-      "src/b.js": sFileB,
-      "lib/one.js": sFileLib,
+      "src/a.js": fsCodeWithChecks( sFileA, [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ),
+      "src/b.js": [
+        "function fnOther( n ){",
+        "  return n * 2;",
+        "}",
+        "",
+        sCheckB,
+        "const fnTarget = ( n ) => {",
+        "  return n + 1;",
+        "};",
+        ""
+      ].join( "\n" ),
+      "src/lib.js": fsCodeWithChecks( sFileLib, [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]] ),
       "specs/a.md": fsSpec( "A", [
-        fsCheck( "i-cod001", "src/a.js", "add.", "a sum." ),
-        fsCheck( "i-cod002", "src/b.js#fnTarget", "count.", "one more." ),
-        fsCheck( "i-cod003", "lib", "load.", "the lib." )
+        fsCheck( "i-cod001", "add.", "a sum." ),
+        fsCheck( "i-cod002", "count.", "one more." ),
+        fsCheck( "i-cod003", "load.", "the lib." )
       ])
     });
     vsId.forEach(( sId ) => fPass( sId ));
     expect( fvsStatus()).toEqual( vsPassed );
-    fWriteFile( "src/a.js", "// adds\n" + sFileA );
+    fWriteFile( "src/a.js", fsCodeWithChecks( "// adds\n" + sFileA, [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ));
     fWriteFile( "src/b.js", "/* counts */\n" + sFileB.replace(
       "n + 1;", "n + 1; // one"
     ));
-    fWriteFile( "lib/one.js", "// lib\n" + sFileLib );
+    fWriteFile( "src/lib.js", fsCodeWithChecks( "// lib\n" + sFileLib, [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]] ));
     expect( fvsStatus()).toEqual( vsPassed );
-    fWriteFile( "src/a.js", "// sums\n" + sFileA );
+    fWriteFile( "src/a.js", fsCodeWithChecks( "// sums\n" + sFileA, [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ));
     fWriteFile( "src/b.js", "/* tallies */\n" + sFileB.replace(
       "n + 1;", "n + 1; // more"
     ));
-    fWriteFile( "lib/one.js", "// library\n" + sFileLib );
+    fWriteFile( "src/lib.js", fsCodeWithChecks( "// library\n" + sFileLib, [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]] ));
     expect( fvsStatus()).toEqual( vsPassed );
-    fWriteFile( "src/a.js", "const fnSum = (a,b) =>\n    a + b;\n" );
+    fWriteFile( "src/a.js", fsCodeWithChecks( "const fnSum = (a,b) =>\n    a + b;\n", [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ));
     fWriteFile( "src/b.js", sFileB.replace( /\n {2}/g, "\n\t\t" ));
-    fWriteFile( "lib/one.js", "  const s =   \"x\" ;\n" );
+    fWriteFile( "src/lib.js", fsCodeWithChecks( "  const s =   \"x\" ;\n", [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]] ));
     expect( fvsStatus()).toEqual( vsPassed );
-    fWriteFile( "src/a.js", "const fnSum = ( a, b ) => a+b;\n" );
+    fWriteFile( "src/a.js", fsCodeWithChecks( "const fnSum = ( a, b ) => a+b;\n", [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ));
     fWriteFile( "src/b.js", sFileB );
-    fWriteFile( "lib/one.js", sFileLib );
+    fWriteFile( "src/lib.js", fsCodeWithChecks( sFileLib, [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]] ));
     expect( fvsStatus()).toEqual( vsPassed );
-    fWriteFile( "src/a.js", "const fnSum = ( a, b ) => a - b;\n" );
+    fWriteFile( "src/a.js", fsCodeWithChecks( "const fnSum = ( a, b ) => a - b;\n", [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]] ));
     expect( fvsStatus()).toEqual([ "stale", "passed", "passed" ]);
     fWriteFile( "src/b.js", sFileB.replace( "n * 2", "n * 3" ));
-    expect( fvsStatus()).toEqual([ "stale", "stale", "passed" ]);
+    expect( fvsStatus()).toEqual([ "stale", "passed", "passed" ]);
     fWriteFile( "src/b.js", sFileB.replace( "n + 1", "n + 2" ));
     expect( fvsStatus()).toEqual([ "stale", "stale", "passed" ]);
-    fWriteFile( "lib/two.js", "const t = 2;\n" );
+    fWriteFile( "src/lib2.js", "const t = 2;\n" );
     expect( fvsStatus()).toEqual([ "stale", "stale", "passed" ]);
-    fWriteFile( "lib/one.js", "const s = \"y\";\n" );
+    fWriteFile( "src/lib.js", fsCodeWithChecks(
+      "const s = \"y\";\n", [[ "i-cod003", "**Do:** load. **Look for:** the lib." ]]
+    ));
     expect( fvsStatus()).toEqual([ "stale", "stale", "stale" ]);
-    fWriteFile( "src/a.js", sFileA );
+    fWriteFile( "src/a.js", fsCodeWithChecks(
+      sFileA, [[ "i-cod001", "**Do:** add. **Look for:** a sum." ]]
+    ));
     expect( fsStatusOf( "i-cod001" )).toBe( "passed" );
     fs.rmSync( path.join( sDirFixture, "src", "a.js" ));
     expect( fsStatusOf( "i-cod001" )).toBe( "stale" );
@@ -1331,51 +1389,59 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
   });
 
   // @proves s-zcb6gq@fdaa5bb
-  test( "inside a string or regular expression, whitespace is kept, and a "
+  /* {#t-spowq6} */ test( "inside a string or regular expression, whitespace is kept, and a "
     + "word changed in linked code changes its hash, PAIRED with a CSS "
     + "comment and code whitespace, which do not", () => {
-    const sFileS = "const s = \"a  b\"; const r = /x  y/;\n";
+    const sTextS = "**Do:** read. **Look for:** text.";
+    const sCheckS = "// @checks i-lit001@" + fsHash( sTextS );
+    const sFileS = sCheckS + "\nconst s = \"a  b\"; const r = /x  y/;\n";
+    const sCheckCss = "/* @checks i-lit002@" + fsHash( "**Do:** look. **Look for:** red." ) + " */";
+    const sCheckPlain = "**Do:** note. **Look for:** notes.";
     fWriteTree({
       "src/s.js": sFileS,
-      "web/x.css": ".a { color: red; }\n",
-      "src/plain.js": "const n = 1;\n",
+      "web/x.css": sCheckCss + "\n.a { color: red; }\n",
+      "src/plain.js": fsCodeWithChecks( "const n = 1;\n", [[ "i-lit003", sCheckPlain ]] ),
       "specs/a.md": fsSpec( "A", [
-        fsCheck( "i-lit001", "src/s.js", "read.", "text." ),
-        fsCheck( "i-lit002", "web/x.css", "look.", "red." ),
-        fsCheck( "i-lit003", "src/plain.js", "note.", "notes." )
+        fsCheck( "i-lit001", "read.", "text." ),
+        fsCheck( "i-lit002", "look.", "red." ),
+        fsCheck( "i-lit003", "note.", "notes." )
       ])
     });
     const vsLit = [ "i-lit001", "i-lit002", "i-lit003" ];
     vsLit.forEach(( sId ) => fPass( sId ));
-    fWriteFile( "web/x.css", "/* theme */\n.a {\n  color : red ;\n}\n" );
-    fWriteFile( "src/plain.js", "  const   n=1 ;\n" );
+    fWriteFile( "web/x.css", sCheckCss + "\n/* theme */\n.a {\n  color : red ;\n}\n" );
+    fWriteFile( "src/plain.js", fsCodeWithChecks( "  const   n=1 ;\n", [[ "i-lit003", sCheckPlain ]] ));
     expect( vsLit.map( fsStatusOf )).toEqual( vsPassed );
-    fWriteFile( "src/s.js", "const s = \"a b\"; const r = /x  y/;\n" );
+    fWriteFile( "src/s.js", sCheckS + "\nconst s = \"a b\"; const r = /x  y/;\n" );
     expect( fsStatusOf( "i-lit001" )).toBe( "stale" );
-    fWriteFile( "src/s.js", "const s = \"a  b\"; const r = /x y/;\n" );
+    fWriteFile( "src/s.js", sCheckS + "\nconst s = \"a  b\"; const r = /x y/;\n" );
     expect( fsStatusOf( "i-lit001" )).toBe( "stale" );
     fWriteFile( "src/s.js", sFileS );
     expect( fsStatusOf( "i-lit001" )).toBe( "passed" );
-    fWriteFile( "web/x.css", ".a { color: blue; }\n" );
-    fWriteFile( "src/plain.js", "const n = 2;\n" );
+    fWriteFile( "web/x.css", sCheckCss + "\n.a { color: blue; }\n" );
+    fWriteFile( "src/plain.js", fsCodeWithChecks( "const n = 2;\n", [[ "i-lit003", sCheckPlain ]] ));
     expect( vsLit.map( fsStatusOf )).toEqual([ "passed", "stale", "stale" ]);
   });
 
   // @proves s-g8r0ur@f2d68ec
   // @proves s-m5inu7@1c00f9a
   // @proves s-lgrhug@02a57ce
-  test( "a check tracks its linked implementation file, not spec lines", () => {
+  /* {#t-7rxirq} */ test( "a check tracks its linked implementation file, not spec lines", () => {
     const fWriteSpecs = ( sRule, sSub, sOther ) => {
       fWriteFile( "specs/a.md", fsSpec( "A", [
         "* {#s-sec001} " + sRule,
-        fsCheck( "i-sec002", "src/check.js", "look.", "a part." )
+        fsCheck( "i-sec002", "look.", "a part." )
       ]));
       fWriteFile( "specs/b.md", [
         "# B", "", "## Part", "", "Part text.", "", "### Sub", "", sSub, "",
         "## Other", "", sOther, ""
       ].join( "\n" ));
     };
-    fWriteTree({ "src/check.js": "const x = 1;\n" });
+    fWriteTree({
+      "src/check.js": fsCodeWithChecks(
+        "const x = 1;\n", [[ "i-sec002", "**Do:** look. **Look for:** a part." ]]
+      )
+    });
     fWriteSpecs( "A rule.", "Sub text.", "Other text." );
     expect( faRun( [ "--pass", "i-sec002" ]).cExit ).toBe( 0 );
     fWriteSpecs( "A rule.", "Sub text.", "Other words." );
@@ -1389,13 +1455,43 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
   });
 
   // @proves s-g8r0ur@f2d68ec
-  test( "a scoped @checks link hashes only its owned source region", () => {
+  // @proves s-bqioq5@e78161a
+  // @proves s-5un01z@b74caaa
+  /* {#t-dw9zix} */ test( "a file-wide and a body @checks reference merge their hash ranges", () => {
+    const sText = "**Do:** open page. **Look for:** target shown.";
+    const sHash = fsHash( sText );
+    fWriteTree({
+      "specs/a.md": fsSpec( "A", [
+        fsCheck( "i-mrg001", "open page.", "target shown." )
+      ]),
+      "src/checks.js": [
+        "// @checks i-mrg001@" + sHash,
+        "const first = 1;",
+        "",
+        "// @checks i-mrg001@" + sHash,
+        "const second = 2;",
+        ""
+      ].join( "\n" )
+    });
+    expect( faRun([ "--pass", "i-mrg001" ]).cExit ).toBe( 0 );
+    expect( fsStatusOf( "i-mrg001" )).toBe( "passed" );
+  });
+
+  // @proves s-g8r0ur@f2d68ec
+  // @proves s-bqioq5@e78161a
+  // @proves s-5un01z@b74caaa
+  // @proves s-3m6dwj@e7b4c8e
+  // @proves s-m544u1@462f4f1
+  // @proves s-fbqdbv@b0ce6dc
+  // @proves s-lm68rf@a7ce036
+  // @proves s-lgrhug@02a57ce
+  /* {#t-gwlwsx} */ test( "a scoped @checks link hashes only its owned source region", () => {
     const sCheckOne = "**Do:** open page. **Look for:** target shown.";
     const sCheckTwo = "**Do:** open page. **Look for:** other shown.";
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
-        "* {#i-scp001 >src/x.js} " + sCheckOne,
-        "* {#i-scp002 >src/x.js} " + sCheckTwo
+        "* {#i-scp001} " + sCheckOne,
+        "* {#i-scp002} " + sCheckTwo
       ]),
       "src/x.js": [
         "const outside = 0;",
@@ -1407,7 +1503,7 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
         "function other(){ return 2; }",
         ""
       ].join( "\n" )
-    }, false );
+    });
     expect( faRun([ "--pass", "i-scp001" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-scp001" )).toBe( "passed" );
     fWriteFile( "src/x.js", fsRead( "src/x.js" ).replace(
@@ -1448,7 +1544,7 @@ describe( "concord-function-target-resolution — pointers stay in specs", () =>
   });
 
   // @proves s-vjgnay@5c0f583
-  test( "code function targets are invalid, PAIRED with other code "
+  /* {#t-eamwn2} */ test( "code function targets are invalid, PAIRED with other code "
     + "function names that are also invalid", () => {
     fWritePointer([ "fnDecl", "fnArrow", "fnMethod", "fnProp" ]);
     const aRun = faRun( [ "specs/a.md" ]);
@@ -1463,42 +1559,47 @@ describe( "concord-function-target-resolution — pointers stay in specs", () =>
 });
 
 describe( "concord-no-code-target-flagged — a check without code", () => {
-  const fWriteTargets = ( sTargets ) => fWriteTree({
+  const fWriteTargetList = ( sTargets ) => fWriteTree({
     "src/x.js": "const n = 1;\n",
     "specs/b.md": "# B\n\n## Part\n\nText.\n",
     "specs/a.md": fsSpec( "A", [
       "* {#s-ncd001} A marked rule.",
-      fsCheck( "i-ncd002", sTargets, "open.", "a box." )
+      "* {#i-ncd002 >" + sTargets + "} **Do:** open. **Look for:** a box."
+    ])
+  });
+  const fWriteLinkedCheck = () => fWriteTree({
+    "src/x.js": fsCodeWithChecks( "const n = 1;\n", [
+      [ "i-ncd002", "**Do:** open. **Look for:** a box." ]
+    ]),
+    "specs/b.md": "# B\n\n## Part\n\nText.\n",
+    "specs/a.md": fsSpec( "A", [
+      "* {#s-ncd001} A marked rule.", fsCheck( "i-ncd002", "open.", "a box." )
     ])
   });
 
   // @proves s-m5inu7@1c00f9a
   // @proves s-ocpfpw@c6adf07
   // @proves s-bxs0rr@4c0a68e
-  // @proves s-ol2dmr@37d4979
-  test( "targeting only a statement and specs is named in (28) and fails "
-    + "its spec's run, PAIRED with a file target added, after which it "
-    + "passes", () => {
-    fWriteTargets( "s-ncd001,specs/b.md,specs/b.md#part,specs" );
+  /* {#t-y4bnx6} */ test( "a target list on an interactive check is malformed, and its "
+    + "implementation link replaces that obsolete targeting mechanism", () => {
+    fWriteTargetList( "s-ncd001,specs/b.md,specs/b.md#part,specs" );
     const aRun = faRun( [ "specs/a.md" ]);
-    const vsEntry = [ expect.stringMatching( /^specs\/a\.md:6 .*i-ncd002/ ) ];
-    expect( fvsLineInSection( aRun.sOut, sTitleNoCode )).toEqual( vsEntry );
+    expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual([
+      expect.stringMatching( /^specs\/a\.md:6 .*target list/ )
+    ]);
     expect( aRun.cExit ).not.toBe( 0 );
-    const aRunAll = faRun( [] );
-    expect( fvsLineInSection( aRunAll.sOut, sTitleNoCode )).toEqual( vsEntry );
-    expect( aRunAll.cExit ).toBe( 0 );
-    fWriteTargets( "s-ncd001,src/x.js" );
-    const aRunCode = faRun( [ "specs/a.md" ]);
-    expect( fvsLineInSection( aRunCode.sOut, sTitleNoCode )).toEqual( [] );
-    expect( aRunCode.cExit ).toBe( 0 );
+    fWriteLinkedCheck();
+    const aRunLinked = faRun( [ "specs/a.md" ]);
+    expect( fvsLineInSection( aRunLinked.sOut, sTitleNoCode )).toEqual( [] );
+    expect( aRunLinked.cExit ).toBe( 0 );
   });
 });
 
 describe( "concord-implementation-links — code references", () => {
   // @proves s-5i9gec@d5e5ed3
   // @proves s-50dzy6@3c05a41
-  // @proves s-yyl1i0@0abeae1
-  test( "resolves a stamped implementation reference and its tested-by link", () => {
+  // @proves s-yyl1i0@21f1603
+  /* {#t-urq0ev} */ test( "resolves a stamped implementation reference and its tested-by link", () => {
     const sHash = fsHash( "A code rule." );
     fWriteTree({
       "specs/a.md": fsSpec( "A", [ "* {#s-cod001} A code rule." ] ),
@@ -1514,24 +1615,31 @@ describe( "concord-implementation-links — code references", () => {
 });
 
 describe( "concord-unable-reopen-problems — unable, fail and reopen", () => {
-  const fWriteLook = ( sLook ) => fWriteFile( "specs/a.md", fsSpec( "A", [
-    "* {#s-unb000} A marked rule.",
-    fsCheck( "i-unb001", "src/x.js", "open.", sLook )
-  ]));
+  const fWriteLook = ( sLook ) => {
+    const sCheck = "**Do:** open. **Look for:** " + sLook;
+    fWriteFile( "specs/a.md", fsSpec( "A", [
+      "* {#s-unb000} A marked rule.", fsCheck( "i-unb001", "open.", sLook )
+    ]));
+    fWriteFile( "src/x.js", fsCodeWithChecks( "const n = 1;\n", [[ "i-unb001", sCheck ]] ));
+  };
   const fvsProblem = () => fvsLineInSection( faRun( [] ).sOut, sTitleProblem );
   const fbOnPage = () => {
     expect( faRun( [ "--worklist", "page.html" ]).cExit ).toBe( 0 );
     return fvsCardId( fsRead( "page.html" )).includes( "i-unb001" );
   };
 
-  // @proves s-ggobif@5312bb8
+  // @proves s-ggobif@adc40c2
   // @proves s-ddsepn@99dbc98
   // @proves s-s8an6z@bb4aac8
-  // @proves s-xsbw7s@7a18f8e
-  // @proves s-ikjpbw@fc0cb7c
+  // @proves s-xsbw7s@e51f4fd
+  // @proves s-ikjpbw@b2ae770
   // @proves s-oy6kxo@4b8acb4
   // @proves s-j0u6oi@c752acc
-  test( "unable with a note is unchecked and a problem, a fail stays off "
+  // @proves s-zunww7@88d20d8
+  // @proves s-6umdw1@f9827d2
+  // @proves s-rzwovs@5b76e45
+  // @proves s-yurmkw@b5486a6
+  /* {#t-c0gq7z} */ test( "unable with a note is unchecked and a problem, a fail stays off "
     + "the page, a reopen closes it and puts it back, PAIRED with a noted "
     + "pass reworded and unable on a statement", () => {
     fWriteTree({ "src/x.js": "const n = 1;\n" });
@@ -1587,10 +1695,13 @@ describe( "concord-worklist-page-written — the worklist page", () => {
   const sLookFirst = "the box **closes** and no <dialog> stays.";
   const sLookShown = "the box closes and no <dialog> stays.";
   const fWritePage = () => fWriteTree({
-    "src/x.js": "const n = 1;\n",
+    "src/x.js": fsCodeWithChecks( "const n = 1;\n", [
+      [ "i-pag001", "**Do:** open `the page`. **Look for:** " + sLookFirst ],
+      [ "i-pag002", "**Do:** press Esc. **Look for:** nothing moves." ]
+    ]),
     "specs/a.md": fsSpec( "A", [
-      fsCheck( "i-pag001", "src/x.js", "open `the page`.", sLookFirst ),
-      fsCheck( "i-pag002", "src/x.js", "press Esc.", "nothing moves." )
+      fsCheck( "i-pag001", "open `the page`.", sLookFirst ),
+      fsCheck( "i-pag002", "press Esc.", "nothing moves." )
     ])
   });
 
@@ -1600,7 +1711,7 @@ describe( "concord-worklist-page-written — the worklist page", () => {
   // @proves s-b0mknl@02d4cb5
   // @proves s-pclybh@b87b7b1
   // @proves s-ezm2c1@86313be
-  test( "holds one card per unchecked check with its do and look-for text "
+  /* {#t-23hvam} */ test( "holds one card per unchecked check with its do and look-for text "
     + "as plain text, three options and a note box, PAIRED with a second "
     + "run, which changes nothing, and a run with nothing to check", () => {
     fWritePage();
@@ -1725,14 +1836,17 @@ describe( "concord-worklist-page-answer-comment — answering a card", () => {
 
   // @proves s-6zslo8@0373285
   // @proves s-kglaz5@2c93058
-  test( "choosing Fail with a note saves the answer, folds the card into "
+  /* {#t-c94c2q} */ test( "choosing Fail with a note saves the answer, folds the card into "
     + "Already answered and sends one comment a few seconds later, PAIRED "
     + "with a second answer, whose comment holds only it", async () => {
     fWriteTree({
-      "src/x.js": "const n = 1;\n",
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [
+        [ "i-ans001", "**Do:** open. **Look for:** a box." ],
+        [ "i-ans002", "**Do:** press. **Look for:** a line." ]
+      ]),
       "specs/a.md": fsSpec( "A", [
-        fsCheck( "i-ans001", "src/x.js", "open.", "a box." ),
-        fsCheck( "i-ans002", "src/x.js", "press.", "a line." )
+        fsCheck( "i-ans001", "open.", "a box." ),
+        fsCheck( "i-ans002", "press.", "a line." )
       ])
     });
     expect( faRun( [ "--worklist", "page.html" ]).cExit ).toBe( 0 );
@@ -1796,11 +1910,11 @@ describe( "concord-worklist-order-work-first — the worklist's order", () => {
   });
 
   // @proves s-yu6zet@bb44414
-  // @proves s-z7gbzu@ab3b738
+  // @proves s-z7gbzu@035ccff
   // @proves s-97jgxt@53268fc
   // @proves s-5406e5@0bad222
   // @proves s-g8h2jz@c4623dc
-  test( "runs oldest reset first, PAIRED with --work naming an "
+  /* {#t-pusi5e} */ test( "runs oldest reset first, PAIRED with --work naming an "
     + "implementation file, which puts its check first, and two checks "
     + "reset by one change, which get a card each", () => {
     fWriteTree({
@@ -1836,10 +1950,13 @@ describe( "concord-worklist-order-work-first — the worklist's order", () => {
       [ "i-ord002", "i-ord003", "i-ord001" ]
     );
     fWriteTree({
-      "src/t.js": "const t = 1;\n",
+      "src/t.js": fsCodeWithChecks( "const t = 1;\n", [
+        [ "i-two001", "**Do:** t. **Look for:** t." ],
+        [ "i-two002", "**Do:** u. **Look for:** u." ]
+      ]),
       "specs/a.md": fsSpec( "A", [
-        fsCheck( "i-two001", "src/t.js", "t.", "t." ),
-        fsCheck( "i-two002", "src/t.js", "u.", "u." )
+        fsCheck( "i-two001", "t.", "t." ),
+        fsCheck( "i-two002", "u.", "u." )
       ])
     });
     [ "i-two001", "i-two002" ].forEach(( sId ) => fPass( sId ));
@@ -1859,11 +1976,13 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
   const sTextTwo = "**Do:** press. **Look for:** a line.";
   const asHashForTarget = { "src/x.js": fsHash( "const n=1;" ) };
   const fWriteAnswers = ( sAnswers ) => fWriteTree({
-    "src/x.js": "const n = 1;\n",
+      "src/x.js": fsCodeWithChecks( "const n = 1;\n", [
+        [ "i-anw001", sTextOne ], [ "i-anw002", sTextTwo ]
+      ]),
     "specs/a.md": fsSpec( "A", [
       "* {#s-anw000} A marked rule.",
-      "* {#i-anw001 >src/x.js} " + sTextOne,
-      "* {#i-anw002 >src/x.js} " + sTextTwo
+      fsCheck( "i-anw001", "open.", "a box." ),
+      fsCheck( "i-anw002", "press.", "a line." )
     ]),
     "answers.json": sAnswers
   });
@@ -1871,12 +1990,13 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
     sId, sHash: fsHash( sText ), asHashForTarget, sKey, sNote
   });
 
-  // @proves s-hiu3ve@27db7b5
+  // @proves s-hiu3ve@1cbaacb
   // @proves s-1r46le@6aec157
   // @proves s-21250a@9a79a7a
   // @proves s-rzwovs@5b76e45
   // @proves s-6zo013@7dde6e2
-  test( "a pass at current hashes and a noted unable are appended in "
+  // @proves s-yurmkw@b5486a6
+  /* {#t-uujzoq} */ test( "a pass at current hashes and a noted unable are appended in "
     + "order, PAIRED with a pass at an old hash, an answer naming a "
     + "statement, a file that is no array and a spec path beside the "
     + "flags", () => {

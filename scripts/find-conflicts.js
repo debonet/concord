@@ -1,4 +1,3 @@
-// @tested-by test/spec-conflicts.test.js
 "use strict";
 
 const crypto = require( "crypto" );
@@ -7,35 +6,50 @@ const fs = require( "fs" );
 const path = require( "path" );
 
 // @implements s-o7y7jj@8aa8ddb
+// @tested-by #t-mu1aqy
 const asStatus = new Set([ "new", "open", "resolved", "incorrect" ]);
 const asReportableStatus = new Set([ "new", "open" ]);
 // @implements s-rh8mff@322b7f7
 // @implements s-iixdd3@05f8734
 // @implements s-b97pxb@a56c6b2
+// @tested-by #t-ivpli6
 const cClaimTokenFrequencyMax = 64;
 // @implements s-rh8mff@322b7f7
 // @implements s-b97pxb@a56c6b2
 const cPairForClaimMax = 8;
 const cReportDefault = 100;
 // @implements s-o3lq0h@8b8de27
+// @tested-by #t-mu1aqy
+// @tested-by #t-wykgy4
 const cReportMax = 1000;
+
+// @implements s-432gno@de4d68a
+// @tested-by #t-scat3g
 const cSharedTermMax = 8;
+
 // @implements s-auhz9l@5187048
+// @tested-by #t-mu1aqy
+// @tested-by #t-p2cqkz
 const sReviewFile = "spec-conflicts.json";
-const sReviewMessage = "The following is a list of potential specification conflicts. Examine each pair in depth, compare its scope, conditions, and required outcomes, and raise any likely conflict with the human operator.";
+
+// @implements s-oacf60@4479a31
+// @tested-by #t-3lkcz8
+const sReviewMessage = "The following is a list of potential conflicts among specifications, motives, and guidance. Examine each pair in depth, compare its scope, conditions, and required outcomes, and raise any likely conflict with the human operator. Mark a candidate incorrect only after establishing that it is not a conflict.";
 // @implements s-y6b91m@5d7f2ee
-const sReviewInstructions = "Use `review_dispatch` as a coordinator loop: while `concord spec-conflicts --count` is greater than zero, launch as many conflict-reviewer agents in parallel as the harness allows, then wait for their results, record verdicts with --mark, and repeat. Each reviewer must get its candidate by running `concord spec-conflicts --nextreview` as its first review action. Unanswered candidates become available again after the --since cooldown. The score ranks shared wording and does not establish a contradiction.";
+const sReviewInstructions = "Use `review_dispatch` as a coordinator loop: while `concord find-conflicts --count` is greater than zero, launch as many conflict-reviewer agents in parallel as the harness allows, then wait for their results, record verdicts with --mark, and repeat. Each reviewer must get its candidate by running `concord find-conflicts --nextreview` as its first review action. Unanswered candidates become available again after the --since cooldown. The score ranks shared wording and does not establish a contradiction.";
 const sNextReviewInstructions = "This candidate was handed out to you. Examine it in the current project context and return one verdict to the coordinator. Do not mark it or request another candidate. If you do not return, the candidate becomes available again after the --since cooldown.";
 // @implements s-8utq9p@2aa3077
-const sNextOpenInstructions = "Run the named `conflict-reviewer` agent for this candidate using the harness in a fresh context and branch. If it confirms a conflict, start the architect/fixer process to correct the owning specifications and mark it resolved only after the correction is integrated. If review establishes that there is no conflict, mark it incorrect. If it remains unresolved, mark it open again to record that review, raise it with the human operator, and then run the response's `next_command` to review the next open conflict.";
-// @implements s-6zq3hc@6004ec4
+// @tested-by #t-1pueon
+const sNextOpenInstructions = "The candidate in this response is assigned to the `conflict-reviewer`. Launch that agent in a fresh context and branch with this candidate included in its assignment; it must review this candidate directly and must not run `--nextreview`. If it confirms a conflict, start the architect/fixer process to correct the owning specifications and mark it resolved only after the correction is integrated. If review establishes that there is no conflict, mark it incorrect. If it remains unresolved, mark it open again to record that review, raise it with the human operator, and then run the response's `next_command` to review the next open conflict.";
+// @implements s-6zq3hc@b978d3c
 // @implements s-v7ca4r@403c0f3
-// @implements s-1oc3uc@ccf72fb
+// @implements s-1oc3uc@2ccf138
+// @implements s-hr7p9x@ac3b457
 const aReviewDispatch = {
   required: true,
   agent: "conflict-reviewer",
-  count_command: "concord spec-conflicts --count",
-  reviewer_start_command: "concord spec-conflicts --nextreview",
+  count_command: "concord find-conflicts --count",
+  reviewer_start_command: "concord find-conflicts --nextreview",
   remaining_count_field: "remaining_count",
   since_default: "1h",
   since_option: "--since <duration>",
@@ -43,17 +57,30 @@ const aReviewDispatch = {
   unit_of_work: "One conflict-reviewer agent receives exactly one candidate at startup and reviews it in its own fresh context and branch.",
   parallelism: "Launch as many reviewers concurrently as the harness allows while count_command is greater than zero, then wait for all launched reviewers. Reviewers do not edit project files or the review ledger.",
   loop: [
-    "Run concord spec-conflicts --count.",
+    "Run concord find-conflicts --count.",
     "While the count is greater than zero, launch up to the harness parallel limit of conflict-reviewer agents concurrently.",
-    "Each reviewer runs concord spec-conflicts --nextreview at startup, receives one candidate, reviews it and returns its verdict.",
-    "Wait for all launched reviewers; record completed verdicts with concord spec-conflicts --mark <id> <status>.",
+    "Each reviewer runs concord find-conflicts --nextreview at startup, receives one candidate, reviews it and returns its verdict.",
+    "Wait for all launched reviewers; record completed verdicts with concord find-conflicts --mark <id> <status>.",
     "For failed or inconclusive reviews, leave the candidate unchanged; its timestamp makes it available again after the selected --since duration.",
     "When a reviewer returns a positive remaining_count, launch another reviewer if harness capacity is available. Wait for all active reviewers before finishing; a reviewer that gets no candidate reports that no work is available now."
   ],
   recovery: "A candidate with no returned review becomes available again after the --since duration; the default cooldown is one hour.",
   parallelism_note: "The harness owns agent creation and its concurrency limit; Concord timestamps each handout to prevent duplicate assignments during the cooldown.",
-  worker_report: [ "candidate_id", "verdict", "reason", "evidence", "recommended_next_step" ],
+  worker_report: [
+    "candidate_id", "verdict", "remaining_count", "reason", "evidence",
+    "recommended_next_step"
+  ],
   coordination: "Workers do not edit project files or update spec-conflicts.json. The coordinator checks that each result still matches its claimed candidate and records verdicts with --mark."
+};
+const aOpenReviewDispatch = {
+  required: true,
+  agent: "conflict-reviewer",
+  candidate_field: "candidate",
+  reviewer_start_command: null,
+  instructions: "Pass the returned candidate directly in the conflict-reviewer assignment. The reviewer examines that exact candidate and does not run --nextreview. After recording the verdict, follow next_command for the next open candidate.",
+  unit_of_work: "One conflict-reviewer receives the candidate in its assignment and reviews that candidate in its own fresh context and branch.",
+  worker_report: [ "candidate_id", "verdict", "reason", "evidence", "recommended_next_step" ],
+  coordination: "The coordinator checks that the review result matches the candidate id, records the verdict with concord find-conflicts --mark, then follows next_command."
 };
 const reCamelBoundary = /([a-z0-9])([A-Z])/g;
 const reToken = /[\p{L}\p{N}]+/gu;
@@ -72,6 +99,7 @@ const fnCompareIdentity = ( aA, aB ) => (
 );
 
 // @implements s-g0vx2v@a2e1989
+// @tested-by #t-ivpli6
 const fvsToken = ( sText ) => Array.from(
   new Set(
     sText.replace( reCamelBoundary, "$1 $2" )
@@ -80,9 +108,11 @@ const fvsToken = ( sText ) => Array.from(
   )
 );
 
+// @implements s-run5j3@cf92ada
+// @tested-by #t-scat3g
 const fsPairKey = ( nFirst, nSecond ) => nFirst + ":" + nSecond;
 
-// @implements s-vf9dot@ee01a4a
+// @implements s-vf9dot@ceef407
 const fnComparePair = ( aA, aB ) => (
   aB.nScore - aA.nScore
   || fnCompareClaim( aA.aFirst, aB.aFirst )
@@ -92,9 +122,12 @@ const fnComparePair = ( aA, aB ) => (
 // @implements s-490dus@bed4927
 // @implements s-9zm2bs@bb16fa3
 // @implements s-of7uc3@d1614af
-// @implements s-run5j3@4f313fd
-// @implements s-x5iowz@1df7600
+// @implements s-run5j3@cf92ada
+// @implements s-x5iowz@596734d
 // @implements s-rh8mff@322b7f7
+// @tested-by #t-scat3g
+// @tested-by #t-ivpli6
+// @tested-by #t-dkeoca
 const faCandidatePairs = ( vaClaimInput ) => {
   const vaClaim = vaClaimInput.map(( aClaim ) => ({
     ...aClaim,
@@ -180,10 +213,14 @@ const faCandidatePairs = ( vaClaimInput ) => {
     .sort( fnComparePair );
 };
 
-// @implements s-3qdzw2@f9d8f24
-// @implements s-5holqh@f911567
+// @implements s-3qdzw2@23e83f2
+// @implements s-5holqh@246e2d5
 // @implements s-w3u13c@1f1013b
-// @implements s-xrmdr0@5803a25
+// @implements s-ij58ip@35a9fa8
+// @implements s-xno68n@59c8bd6
+// @tested-by #t-mu1aqy
+// @tested-by #t-1pueon
+// @tested-by #t-cgjphc
 const faOptions = ( vsArg ) => {
   if([ "--nextreview", "--nextopen", "--count" ].includes( vsArg[ 0 ])){
     if( vsArg[ 0 ] === "--nextopen" ){ return vsArg.length === 1 ? { sNext: "open" } : null; }
@@ -235,36 +272,91 @@ const fsClaimForMarker = ( aMarker ) => (
     ? aMarker.sText : aMarker.sTextIncluded
 );
 
-// @implements s-q61vzh@596af51
-// @implements s-mdie6i@630e05a
-// @implements s-l1ejuq@74290c0
-// @implements s-iib1an@2174339
-// @implements s-432gno@4a3e738
-const fvaClaimForModel = ( aModel ) => aModel.vaMarker
-  .filter(( aMarker ) => aMarker.sType === "s" )
-  .map(( aMarker ) => ({
-    sPath: aMarker.sPath,
-    nLine: aMarker.nLine,
-    sId: aMarker.sId === null ? aMarker.sIdPart : aMarker.sId,
-    sText: fsClaimForMarker( aMarker ),
-    asAnchor: []
-  })).map(( aClaim ) => {
-    aClaim.asAnchor = aModel.aLines.vaImplements
-      .filter(( aRef ) => aRef.sId === aClaim.sId && !aRef.bTest )
+// @implements s-q61vzh@fe0e1ba
+// @implements s-mdie6i@36eaf6e
+// @implements s-l1ejuq@1deedca
+// @implements s-iib1an@f2c34dd
+// @implements s-432gno@de4d68a
+// @implements s-x8rqkl@cfb11c0
+// @implements s-jd1hx6@ff5337c
+// @tested-by #t-scat3g
+// @tested-by #t-042u4c
+const fvaClaimForModel = ( aModel, faRoots ) => {
+  const vaSpec = aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "s" );
+  const maAnchorForSpec = new Map();
+  vaSpec.forEach(( aMarker ) => {
+    const sId = aMarker.sId === null ? aMarker.sIdPart : aMarker.sId;
+    const asAnchor = aModel.aLines.vaImplements
+      .filter(( aRef ) => aRef.sId === sId && !aRef.bTest )
       .map(( aRef ) => "code:" + ( aRef.sPathCode || aRef.sPath ));
     aModel.vaTestParsed.forEach(( aTest ) => {
       aTest.vaCall.filter(( aCall ) => aCall.sKind === "test"
-        && aCall.vaStmtLinked.some(( aStmt ) => aStmt.sId === aClaim.sId ))
-        .forEach(( aCall ) => aClaim.asAnchor.push(
+        && aCall.vaStmtLinked.some(( aStmt ) => aStmt.sId === sId ))
+        .forEach(( aCall ) => asAnchor.push(
           "test:" + aTest.sPath + ":" + ( aCall.nLine + 1 )
         ));
     });
-    aClaim.asAnchor = Array.from( new Set( aClaim.asAnchor )).sort();
-    return aClaim;
-  }).filter(( aClaim ) => aClaim.asAnchor.length > 0 );
+    maAnchorForSpec.set( sId, Array.from( new Set( asAnchor )).sort());
+  });
+
+  const vaClaim = vaSpec.map(( aMarker ) => ({
+    sType: "s", aMarker, asAnchor: maAnchorForSpec.get(
+      aMarker.sId === null ? aMarker.sIdPart : aMarker.sId
+    )
+  }));
+  const aRoot = faRoots( aModel, new Set()).vaRoot;
+  aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "m" ).forEach(( aMarker ) => {
+    const aFound = aRoot.find(( aEntry ) => aEntry.aMarker === aMarker );
+    const asAnchor = aFound === undefined ? [] : aFound.vaConclusion
+      .filter(( aConclusion ) => aConclusion.aMarker.sType === "s" )
+      .flatMap(( aConclusion ) => maAnchorForSpec.get( aConclusion.aMarker.sId ) || []);
+    vaClaim.push({ sType: "m", aMarker, asAnchor: Array.from( new Set( asAnchor )).sort() });
+  });
+
+  aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "g" ).forEach(( aMarker ) => {
+    const sId = aMarker.sId === null ? aMarker.sIdPart : aMarker.sId;
+    const asAnchor = [];
+    aModel.aLines.vaFollows.filter(( aRef ) => (
+      aRef.sId === sId && aRef.sReason === null && !aRef.bStale
+    )).forEach(( aRef ) => {
+      const aTest = aModel.vaTestParsed.find(( aEntry ) => (
+        aEntry.sPath === ( aRef.sPathCode || aRef.sPath )
+      ));
+      if( aTest !== undefined ){
+        const vnLineStart = [ 0 ];
+        aTest.sText.split( "\n" ).forEach(( sLine ) => {
+          vnLineStart.push( vnLineStart[ vnLineStart.length - 1 ] + sLine.length + 1 );
+        });
+        const nRefOffset = vnLineStart[ Math.max( 0, aRef.nLine - 1 )] || 0;
+        const vaCall = aTest.vaCall.filter(( aCall ) => aCall.sKind === "test" );
+        const vaOwningCall = vaCall.filter(( aCall ) => (
+          nRefOffset >= aCall.nStart && nRefOffset < aCall.nEnd
+        ));
+        ( vaOwningCall.length === 0 ? vaCall : vaOwningCall ).forEach(( aCall ) => (
+          asAnchor.push( "test:" + aTest.sPath + ":" + ( aCall.nLine + 1 ))
+        ));
+      } else {
+        asAnchor.push( "code:" + aRef.sPath );
+      }
+    });
+    vaClaim.push({ sType: "g", aMarker, asAnchor: Array.from( new Set( asAnchor )).sort() });
+  });
+
+  return vaClaim.map(( aClaim ) => ({
+    sType: aClaim.sType,
+    sPath: aClaim.aMarker.sPath,
+    nLine: aClaim.aMarker.nLine,
+    sId: aClaim.aMarker.sId === null
+      ? aClaim.aMarker.sIdPart : aClaim.aMarker.sId,
+    sText: fsClaimForMarker( aClaim.aMarker ),
+    asAnchor: aClaim.asAnchor
+  })).filter(( aClaim ) => aClaim.asAnchor.length > 0 );
+};
 
 // @implements s-j84nl9@3646653
 // @implements s-32qvc5@b756ab8
+// @tested-by #t-scat3g
+// @tested-by #t-dkeoca
 const fsConflictId = ( aPair ) => {
   const vaIdentity = [ aPair.aFirst, aPair.aSecond ]
     .slice().sort( fnCompareIdentity )
@@ -274,7 +366,11 @@ const fsConflictId = ( aPair ) => {
   return "conflict-" + sHash;
 };
 
+// @implements s-vf9dot@ceef407
+// @tested-by #t-3lkcz8
 const faPublicClaim = ( aClaim ) => ({
+  claim_type: aClaim.sType || "s",
+  claim_id: aClaim.sId,
   statement_id: aClaim.sId,
   path: aClaim.sPath,
   line: aClaim.nLine,
@@ -282,15 +378,17 @@ const faPublicClaim = ( aClaim ) => ({
 });
 
 // @implements s-y6b91m@5d7f2ee
-// @implements s-vf9dot@ee01a4a
+// @implements s-vf9dot@ceef407
+// @tested-by #t-3lkcz8
 const fsPossibleIssue = ( aPair ) => (
   `The claims share implementation or test anchors (${aPair.asAnchor.join( ", " )}) `
   + `and indexed terms (${aPair.asSharedTerms.join( ", " )}). Compare scope and `
   + "conditions to determine whether both claims can be true."
 );
 
-// @implements s-432gno@4a3e738
-// @implements s-vf9dot@ee01a4a
+// @implements s-432gno@de4d68a
+// @implements s-vf9dot@ceef407
+// @tested-by #t-3lkcz8
 const faPublicAnchors = ( aPair ) => ({
   implementation_files: aPair.asAnchor.filter(( sAnchor ) => sAnchor.startsWith( "code:" ))
     .map(( sAnchor ) => sAnchor.slice( 5 )),
@@ -302,7 +400,7 @@ const faPublicAnchors = ( aPair ) => ({
     })
 });
 
-// @implements s-vf9dot@ee01a4a
+// @implements s-vf9dot@ceef407
 const faRecordFromPair = ( aPair, sStatus = "new" ) => ({
   id: fsConflictId( aPair ),
   status: sStatus,
@@ -334,6 +432,7 @@ const fnCompareLastReviewed = ( aA, aB ) => {
 const bARecordScore = ( aRecord ) => Number( aRecord.score ) || 0;
 
 // @implements s-namloz@75976c7
+// @tested-by #t-1pueon
 const fbValidRecord = ( aRecord ) => (
   aRecord !== null && typeof aRecord === "object"
   && reConflictId.test( aRecord.id ) && asStatus.has( aRecord.status )
@@ -369,6 +468,8 @@ const fbValidRecord = ( aRecord ) => (
 
 // @implements s-5mgaed@94f4323
 // @implements s-auhz9l@5187048
+// @tested-by #t-mu1aqy
+// @tested-by #t-p2cqkz
 const faReadReview = ( sDirRoot ) => {
   const sPath = path.join( sDirRoot, sReviewFile );
   if( !fs.existsSync( sPath )){ return { sProblem: null, aReview: { version: 1, conflicts: [] }};}
@@ -408,6 +509,12 @@ const fzWriteReview = ( sDirRoot, aReview ) => {
 // @implements s-5mgaed@94f4323
 // @implements s-s1tiy9@c8cf9e3
 // @implements s-jorvck@057c853
+// @implements s-o3lq0h@8b8de27
+// @tested-by #t-mu1aqy
+// @tested-by #t-1pueon
+// @tested-by #t-cgjphc
+// @tested-by #t-p2cqkz
+// @tested-by #t-wykgy4
 const faMergeCandidates = ( aReview, vaPair ) => {
   const maRecord = new Map( aReview.conflicts.map(( aRecord ) => [ aRecord.id, aRecord ]));
   const vaDetected = vaPair.slice( 0, cReportMax );
@@ -432,14 +539,17 @@ const faMergeCandidates = ( aReview, vaPair ) => {
   return { aUpdated, vaReport, nDetected: vaDetected.length };
 };
 
-// @implements s-vf9dot@ee01a4a
-// @implements s-k28ggu@d0b23b6
+// @implements s-vf9dot@ceef407
+// @implements s-k28ggu@edbcbce
+// @implements s-4we0bz@682a97c
 // @implements s-jizeit@d73f506
 // @implements s-490dus@bed4927
-// @implements s-5holqh@f911567
-// @implements s-xrmdr0@5803a25
+// @implements s-5holqh@246e2d5
 // @implements s-oacf60@4479a31
-// @implements s-rh8mff@322b7f7
+// @implements s-jizeit@d73f506
+// @implements s-490dus@bed4927
+// @tested-by #t-3lkcz8
+// @tested-by #t-mu1aqy
 const fsReportHuman = ( vaRecord, nLimit, aSummary = {} ) => {
   const vaReport = vaRecord.slice( 0, nLimit );
   const sHeader = sReviewMessage + "\n" + sReviewInstructions + "\n"
@@ -463,16 +573,21 @@ const fsReportHuman = ( vaRecord, nLimit, aSummary = {} ) => {
 
 // @implements s-a5663z@b17746a
 // @implements s-j5m8r0@d0d3d6c
-// @implements s-xrmdr0@5803a25
+// @implements s-xrmdr0@df4c1f4
+// @implements s-0e4cgz@1fe3e66
+// @tested-by #t-3lkcz8
+// @tested-by #t-scat3g
+// @tested-by #t-1pueon
 const fsReportCount = ( nAvailable ) => String( nAvailable ) + "\n";
 
-// @implements s-vf9dot@ee01a4a
-// @implements s-szig7f@2053627
-// @implements s-w1y11l@e42db74
+// @implements s-vf9dot@ceef407
+// @implements s-szig7f@a0fba79
+// @implements s-w1y11l@a8a530c
 // @implements s-tiu5mc@5061d9b
-// @implements s-7kf4xq@50a7265
+// @implements s-7kf4xq@3f2e32f
 // @implements s-nz8p2n@bcf0bd3
-// @implements s-xrmdr0@5803a25
+// @implements s-xno68n@59c8bd6
+// @implements s-mwj2lx@8ec1364
 const fsNextJson = ( aReview, sStatus ) => {
   const aCandidate = aReview.conflicts.filter(( aRecord ) => aRecord.status === sStatus )
     .sort( sStatus === "open" ? fnCompareLastReviewed : fnCompareRecord )[ 0 ] || null;
@@ -480,11 +595,13 @@ const fsNextJson = ( aReview, sStatus ) => {
     instructions: aCandidate
       ? sStatus === "new" ? sNextReviewInstructions : sNextOpenInstructions
       : sStatus === "new"
-        ? "No unreviewed candidates remain in the stored review set. Run `concord spec-conflicts` to refresh it after the project changes."
+        ? "No unreviewed candidates remain in the stored review set. Run `concord find-conflicts` to refresh it after the project changes."
         : "No confirmed unresolved conflicts remain in the stored review set.",
-    review_dispatch: aCandidate ? aReviewDispatch : null,
+    review_dispatch: aCandidate
+      ? sStatus === "new" ? aReviewDispatch : aOpenReviewDispatch
+      : null,
     next_command: aCandidate
-      ? `concord spec-conflicts --${sStatus === "new" ? "nextreview" : "nextopen"}`
+      ? `concord find-conflicts --${sStatus === "new" ? "nextreview" : "nextopen"}`
       : null,
     candidate: aCandidate
   }, null, 2 ) + "\n";
@@ -538,17 +655,19 @@ const fzWriteClaims = ( sPath, aClaims ) => {
   fs.renameSync( sTempPath, sPath );
 };
 
-// @implements s-szig7f@2053627
+// @implements s-szig7f@a0fba79
 // @implements s-tiu5mc@5061d9b
-// @implements s-7kf4xq@50a7265
+// @implements s-7kf4xq@3f2e32f
 // @implements s-vh5m1r@2739781
 // @implements s-hp3m8v@bfec02c
+// @implements s-l6tk8o@84909c8
+// @implements s-ij58ip@35a9fa8
 // @implements s-u5605f@d947cd4
-// @implements s-xrmdr0@5803a25
-// @implements s-k4z0bs@e3c8f5e
+// @implements s-k4z0bs@aa030fb
 // @implements s-uw4f3x@b5190fe
-// @implements s-c6h4x1@77b4ace
+// @implements s-c6h4x1@cb8325c
 // @implements s-9a4t7g@7ad74c8
+// @tested-by #t-1pueon
 const fzClaimNext = ( sDirRoot, aReview, nSince, fWrite, fWriteErr ) => {
   const sClaimPath = fsClaimStorePath( sDirRoot );
   try {
@@ -582,28 +701,31 @@ const fzClaimNext = ( sDirRoot, aReview, nSince, fWrite, fWriteErr ) => {
     }, null, 2 ) + "\n" );
     return 0;
   } catch( e ){
-    fWriteErr( "spec-conflicts: could not hand out candidate: " + e.message + "\n" );
+    fWriteErr( "find-conflicts: could not hand out candidate: " + e.message + "\n" );
     return 2;
   }
 };
 
 // @implements s-a5663z@b17746a
-// @implements s-9tz7a2@cb492ec
-// @implements s-6j3n2p@f716218
-// @implements s-xrmdr0@5803a25
+// @implements s-9tz7a2@99d9da5
+// @implements s-6j3n2p@deb46d2
+// @implements s-0e4cgz@1fe3e66
+// @implements s-ij58ip@35a9fa8
+// @tested-by #t-3lkcz8
+// @tested-by #t-1pueon
 const fzCount = ( sDirRoot, aReview, nSince, fWrite, fWriteErr ) => {
   try {
     const cAvailable = fnCountAvailable( sDirRoot, aReview, nSince );
     fWrite( String( cAvailable ) + "\n" );
     return 0;
   } catch( e ){
-    fWriteErr( "spec-conflicts: could not read claim queue: " + e.message + "\n" );
+    fWriteErr( "find-conflicts: could not read claim queue: " + e.message + "\n" );
     return 2;
   }
 };
 
 // @implements s-4phc2k@abbaaf8
-// @implements s-xrmdr0@5803a25
+// @implements s-ij58ip@35a9fa8
 const fnCountAvailable = ( sDirRoot, aReview, nSince ) => {
   const sClaimPath = fsClaimStorePath( sDirRoot );
   return fzWithClaimLock( sClaimPath, () => {
@@ -614,41 +736,44 @@ const fnCountAvailable = ( sDirRoot, aReview, nSince ) => {
   });
 };
 
-const sUsage = "usage: concord spec-conflicts [--human] [--limit <n>]\n"
-  + "       concord spec-conflicts --count [--since <duration>]\n"
-  + "       concord spec-conflicts --nextreview [--since <duration>]\n"
-  + "       concord spec-conflicts --nextopen\n"
+const sUsage = "usage: concord find-conflicts [--human] [--limit <n>]\n"
+  + "       concord find-conflicts --count [--since <duration>]\n"
+  + "       concord find-conflicts --nextreview [--since <duration>]\n"
+  + "       concord find-conflicts --nextopen\n"
   + "       duration: nonnegative integer with s, m, h or d suffix; default 1h\n"
-  + "       concord spec-conflicts --mark <id> <new|open|resolved|incorrect>\n";
+  + "       concord find-conflicts --mark <id> <new|open|resolved|incorrect>\n";
 
-// @implements s-3qdzw2@f9d8f24
+// @implements s-3qdzw2@23e83f2
 // @implements s-e0aj7e@393ccd5
-// @implements s-xrmdr0@5803a25
+// @implements s-58tw54@9aab637
 // @implements s-adm6xl@3131120
+// @tested-by #t-mu1aqy
+// @tested-by #t-cgjphc
+// @tested-by #t-1pueon
 const fzMark = ( aMark, sDirRoot, fWrite, fWriteErr ) => {
   if( !reConflictId.test( aMark.sId )){
-    fWriteErr( "spec-conflicts: invalid conflict id\n" );
+    fWriteErr( "find-conflicts: invalid conflict id\n" );
     return 2;
   }
   if( !asStatus.has( aMark.sStatus )){
-    fWriteErr( "spec-conflicts: invalid status\n" );
+    fWriteErr( "find-conflicts: invalid status\n" );
     return 2;
   }
   const aRead = faReadReview( sDirRoot );
   if( aRead.sProblem !== null ){
-    fWriteErr( "spec-conflicts: " + aRead.sProblem + "\n" );
+    fWriteErr( "find-conflicts: " + aRead.sProblem + "\n" );
     return 2;
   }
   const aRecord = aRead.aReview.conflicts.find(( aItem ) => aItem.id === aMark.sId );
   if( !aRecord ){
-    fWriteErr( "spec-conflicts: unknown conflict id " + aMark.sId + "\n" );
+    fWriteErr( "find-conflicts: unknown conflict id " + aMark.sId + "\n" );
     return 2;
   }
   aRecord.status = aMark.sStatus;
   aRecord.last_reviewed_at = new Date().toISOString();
   const sProblem = fzWriteReview( sDirRoot, aRead.aReview );
   if( sProblem !== null ){
-    fWriteErr( "spec-conflicts: " + sProblem + "\n" );
+    fWriteErr( "find-conflicts: " + sProblem + "\n" );
     return 2;
   }
   fWrite( "Marked " + aMark.sId + " as " + aMark.sStatus + ".\n" );
@@ -657,11 +782,18 @@ const fzMark = ( aMark, sDirRoot, fWrite, fWriteErr ) => {
 
 // @implements s-w3u13c@1f1013b
 // @implements s-wroxli@a1038eb
-// @implements s-k28ggu@d0b23b6
-// @implements s-6j3n2p@f716218
+// @implements s-k28ggu@edbcbce
+// @implements s-6j3n2p@deb46d2
 // @implements s-a7d2ke@9dbc467
-// @implements s-1o8t4f@0a2987d
-// @implements s-xrmdr0@5803a25
+// @implements s-1o8t4f@8aa8457
+// @implements s-xrmdr0@df4c1f4
+// @implements s-4we0bz@682a97c
+// @tested-by #t-unk6hz
+// @tested-by #t-3lkcz8
+// @tested-by #t-scat3g
+// @tested-by #t-1pueon
+// @tested-by #t-dkeoca
+// @tested-by #t-p2cqkz
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const fWriteError = fWriteErr || fWrite;
   const aOptions = faOptions( vsArg );
@@ -675,7 +807,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
 
   const aReviewRead = faReadReview( sDirRoot );
   if( aReviewRead.sProblem !== null ){
-  fWriteError( "spec-conflicts: " + aReviewRead.sProblem + "\n" );
+  fWriteError( "find-conflicts: " + aReviewRead.sProblem + "\n" );
     return 2;
   }
   if( aOptions.sNext ){
@@ -689,10 +821,10 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     return fzCount( sDirRoot, aReviewRead.aReview, aOptions.nSince, fWrite, fWriteError );
   }
   const { ConfigReader } = require( "./concord-config.js" );
-  const { TreeReader, faModel } = require( "./spec-map.js" );
+  const { TreeReader, faModel, faRoots } = require( "./spec-map.js" );
   const aRead = new ConfigReader( sDirRoot ).faConfig();
   if( aRead.sProblem !== null ){
-    fWriteError( "spec-conflicts: " + aRead.sProblem + "\n" );
+    fWriteError( "find-conflicts: " + aRead.sProblem + "\n" );
     return 2;
   }
   const reader = new TreeReader( sDirRoot, aRead.aConfig, undefined );
@@ -706,8 +838,10 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     aObsInput: reader.faObservationInput(),
     aParseCache: reader.aParseCache
   });
-  const vaClaim = aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "s");
-  const vaAnchoredClaim = fvaClaimForModel( aModel );
+  const vaClaim = aModel.vaMarker.filter(( aMarker ) => (
+    [ "s", "m", "g" ].includes( aMarker.sType )
+  ));
+  const vaAnchoredClaim = fvaClaimForModel( aModel, faRoots );
   const vaPair = faCandidatePairs( vaAnchoredClaim );
   const { aUpdated, vaReport, nDetected } = faMergeCandidates( aReviewRead.aReview, vaPair );
   const aSummary = {
@@ -718,7 +852,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   };
   const sProblem = fzWriteReview( sDirRoot, aUpdated );
   if( sProblem !== null ){
-    fWriteError( "spec-conflicts: " + sProblem + "\n" );
+    fWriteError( "find-conflicts: " + sProblem + "\n" );
     return 2;
   }
   if( aOptions.bHuman ){
@@ -727,7 +861,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     try {
       fWrite( fsReportCount( fnCountAvailable( sDirRoot, aUpdated, 3600000 )));
     } catch( e ){
-      fWriteError( "spec-conflicts: could not count eligible candidates: " + e.message + "\n" );
+      fWriteError( "find-conflicts: could not count eligible candidates: " + e.message + "\n" );
       return 2;
     }
   }

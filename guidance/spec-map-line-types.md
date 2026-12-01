@@ -2,7 +2,8 @@
 
 * {#g-8luxyf <m-k55xs4@88cd8e4 for=architect via=prompt} Guidance that binds one module's tests or code is a `g`
   line in that module's spec; guidance that holds across modules is a `g`
-  line in a spec under `specs/guidance/`, one spec per subject.
+  line in a guidance file under one of the project's configured
+  `guidance_directories`, one file per subject.
 
 * {#g-1uwei4 <arch for=architect via=prompt} A retyping batch takes one spec, or a few, and gives every line in them
 its type. Follow these lines when doing the batch.
@@ -66,7 +67,7 @@ its type. Follow these lines when doing the batch.
 
 * {#g-qm3hj7 <arch for=main via=prompt} **Every batch ends with `--assign`.** When
   a batch's architect has handed back and no architect is running, the
-  main thread runs `npm run spec-map -- --assign` once: it gives the
+  main thread runs `concord reamp` once: it gives the
   batch's placeholders their ids and re-aims retyped root references and
   pointer targets in every spec (Retyped references), whichever batch ran
   first. It then launches one fixer for the batch to re-stamp the test

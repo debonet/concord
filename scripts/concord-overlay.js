@@ -1,11 +1,11 @@
-// @implements s-n6yjkn@cfe625d
-// @tested-by test/side-files.test.js
 "use strict";
 
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 
 // @implements s-yecw0i@c83eff2
 // @implements s-i13kgq@b2a9854
+// @implements s-n6yjkn@cfe625d
+// @tested-by #t-0e7gjp
 const faLegacy = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => {
   const vsDirective = sSidecarText.split( /\r?\n/ )
     .map(( sLine, n ) => ({ sLine, nSidecarLine: n + 1 }))
@@ -32,8 +32,12 @@ const faLegacy = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => {
   };
 };
 
-// @implements s-fh39a3@e943bea
-// @implements s-wt7bpq@73556cf
+// @implements s-fh39a3@ac85fd8
+// @implements s-wt7bpq@0641ffa
+// @implements s-n6yjkn@cfe625d
+// @tested-by #t-knl4op
+// @tested-by #t-ma9qjw
+// @tested-by #t-al12f3
 const faUnified = (
   sTarget, sTargetPath, sSidecarPath, sPatch, bLegacy = false
 ) => {
@@ -54,8 +58,9 @@ const faUnified = (
   let nTarget = 0;
   let nPatch = 2;
   let cDirective = 0;
+  let nMarkedNoFinalNewline = null;
   const reHunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:.*)$/;
-  const reDirective = /^\s*@(implements|tested-by|checks|follows)\b/;
+  const reDirective = /^\s*(?:@(implements|tested-by|checks|follows)\b|\{#t-[a-z0-9?]{6}\})/;
   while( nPatch < vsPatch.length ){
     if( vsPatch[ nPatch ] === "" && nPatch === vsPatch.length - 1 ){ break; }
     const vsHunk = vsPatch[ nPatch ].match( reHunk );
@@ -78,13 +83,26 @@ const faUnified = (
       vsOutput.push( vsTarget[ nTarget ] ); vnLineMap.push( nTarget + 1 ); nTarget++;
     }
     let cOld = 0, cNew = 0;
+    let bPreviousLineMayHaveNoNewline = false;
     while( nPatch < vsPatch.length && !vsPatch[ nPatch ].startsWith( "@@ " )){
       if( vsPatch[ nPatch ] === "" && nPatch === vsPatch.length - 1 ){
         nPatch++;
         break;
       }
       const sLine = vsPatch[ nPatch++ ];
-      if( sLine === "\\ No newline at end of file" ){ continue; }
+      if( sLine === "\\ No newline at end of file" ){
+        const sNext = vsPatch[ nPatch ];
+        if( !bPreviousLineMayHaveNoNewline
+          || nMarkedNoFinalNewline !== null
+          || ( sNext !== undefined && !sNext.startsWith( "@@ " )
+            && !( sNext === "" && nPatch === vsPatch.length - 1 ))
+        ){
+          return { bOk: false, sReason: "malformed unified diff line" };
+        }
+        nMarkedNoFinalNewline = vsOutput.length;
+        bPreviousLineMayHaveNoNewline = false;
+        continue;
+      }
       const ch = sLine[ 0 ];
       const sContent = sLine.slice( 1 );
       if( ch === "-" ){
@@ -97,11 +115,13 @@ const faUnified = (
         vsOutput.push( sContent ); vnLineMap.push( null ); cNew++;
         cDirective++;
         vaDirective.push({ sText: sContent, nSidecarLine: nPatch, nVirtualLine: vsOutput.length });
+        bPreviousLineMayHaveNoNewline = true;
       } else if( ch === " " ){
         if( nTarget >= vsTarget.length || vsTarget[ nTarget ] !== sContent ){
           return { bOk: false, sReason: "diff context does not match target exactly" };
         }
         vsOutput.push( vsTarget[ nTarget ] ); vnLineMap.push( nTarget + 1 ); nTarget++; cOld++; cNew++;
+        bPreviousLineMayHaveNoNewline = true;
       } else {
         return { bOk: false, sReason: "malformed unified diff line" };
       }
@@ -112,6 +132,11 @@ const faUnified = (
   }
   while( nTarget < vsTarget.length ){
     vsOutput.push( vsTarget[ nTarget ] ); vnLineMap.push( nTarget + 1 ); nTarget++;
+  }
+  if( nMarkedNoFinalNewline !== null
+    && ( bFinalNewline || nMarkedNoFinalNewline !== vsOutput.length )
+  ){
+    return { bOk: false, sReason: "malformed unified diff line" };
   }
   if( cDirective === 0 && !bLegacy ){
     return { bOk: false, sReason: "diff sidecar adds no Concord directives" };
@@ -128,10 +153,49 @@ const faUnified = (
 };
 
 // @implements s-yecw0i@c83eff2
+// @implements s-n6yjkn@cfe625d
+// @tested-by #t-0e7gjp
+// @tested-by #t-knl4op
 const faOverlay = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => (
   /^---/.test( sSidecarText )
     ? faUnified( sTarget, sTargetPath, sSidecarPath, sSidecarText )
     : faLegacy( sTarget, sTargetPath, sSidecarPath, sSidecarText )
 );
 
-module.exports = { faOverlay };
+// @implements s-n6yjkn@cfe625d
+// @implements s-wt7bpq@0641ffa
+// @tested-by #t-knl4op
+// @tested-by #t-ma9qjw
+const fsDiffForOverlay = ( sTarget, sTargetPath, sVirtual, vnLineMap ) => {
+  const sPath = fsPosix( sTargetPath );
+  const vsTarget = sTarget.split( /\r?\n/ );
+  if( /(?:\r?\n)$/.test( sTarget )){ vsTarget.pop();}
+  const vsVirtual = sVirtual.split( /\r?\n/ );
+  if( /(?:\r?\n)$/.test( sVirtual )){ vsVirtual.pop();}
+  const vaHunk = [];
+  let nOriginal = 0;
+  let nVirtual = 0;
+  while( nVirtual < vsVirtual.length ){
+    if( vnLineMap[ nVirtual ] !== null ){
+      nOriginal++;
+      nVirtual++;
+      continue;
+    }
+    const nAt = nOriginal;
+    const nBefore = nVirtual;
+    const vsAdded = [];
+    while( nVirtual < vsVirtual.length && vnLineMap[ nVirtual ] === null ){
+      vsAdded.push( vsVirtual[ nVirtual++ ]);
+    }
+    vaHunk.push(
+      `@@ -${nAt},0 +${nBefore + 1},${vsAdded.length} @@`,
+      ...vsAdded.map(( sLine ) => "+" + sLine)
+    );
+  }
+  if( nOriginal !== vsTarget.length ){
+    throw new Error( "sidecar line map does not cover the target" );
+  }
+  return [ "--- a/" + sPath, "+++ b/" + sPath, ...vaHunk, "" ].join( "\n" );
+};
+
+module.exports = { faOverlay, fsDiffForOverlay };

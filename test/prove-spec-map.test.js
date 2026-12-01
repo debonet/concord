@@ -61,8 +61,8 @@ afterAll(() => {
 const sTestPlain = "test( \"plain words\", () => {} );\n";
 
 describe( "spec-map — which files are test files", () => {
-  // @proves s-te9wza@59881f7
-  test( "a file named *.test.js at any depth under test/, "
+  // @proves s-te9wza@d51bfa2
+  /* {#t-ck5b46} */ test( "a file named *.test.js at any depth under test/, "
     + "packages/web-client/test/ or packages/remote-pacts/test/ is a test "
     + "file; PAIRED with a .test.js outside those directories, which is "
     + "not, and a .js in them without .test, which is not", () => {
@@ -95,8 +95,7 @@ describe( "spec-map — which files are test files", () => {
 });
 
 describe( "spec-map — --assign leaves every existing id alone", () => {
-  // @proves s-taoc14@2518951
-  test( "--assign never changes or removes an existing id, a malformed one "
+  /* {#t-uf2iye} */ test( "--assign never changes or removes an existing id, a malformed one "
     + "included, and never hands out one already marked in the tree",
   () => {
     const sSpec = [
@@ -128,7 +127,7 @@ describe( "spec-map — --assign leaves every existing id alone", () => {
 
 describe( "spec-map — the statement a marker covers", () => {
   // @proves s-ilmml1@de70889
-  test( "a marker covers the text of its block from just after the marker "
+  /* {#t-ugczvo} */ test( "a marker covers the text of its block from just after the marker "
     + "to the block's next marker or its end: a bullet through its "
     + "continuation lines up to the next blank line, bullet or heading, a "
     + "paragraph, a table row, a numbered item and a blockquote line by "
@@ -178,6 +177,35 @@ describe( "spec-map — the statement a marker covers", () => {
     expect( fsHashRun( "s-bbbb09" )).toBe( fsHash( "Second marker." ));
     expect( fsHashRun( "s-bbbb08" )).not.toBe( fsHash(
       "Lead words tail words."
+    ));
+  });
+});
+
+describe( "spec-map — --hashes", () => {
+  // @proves s-kyro7r@3064fa5
+  /* {#t-pjudtx} */ test(
+    "prints every uniquely marked line type in path and line order", () => {
+    fWriteTree({
+      [ path.join( "specs", "a.md" ) ]: [
+        "# A",
+        "",
+        "* {#s-aa0001} Statement S.",
+        "* {#g-aa0002 for=fixer} Guidance G.",
+        "* {#m-aa0003} Motive M.",
+        "* {#p-aa0004 >specs/child.md} Pointer P.",
+        "* {#d-aa0005} **Term D.** Definition.",
+        "* {#i-aa0006} **Do:** Check. **Look for:** It works.",
+        ""
+      ].join( "\n" )
+    });
+    const asId = [
+      "s-aa0001", "g-aa0002", "m-aa0003", "p-aa0004", "d-aa0005",
+      "i-aa0006"
+    ];
+    const aRun = faRun([ "--hashes" ]);
+    expect( aRun.cExit ).toBe( 0 );
+    expect( aRun.sStdout.trim().split( "\n" )).toEqual( asId.map(
+      ( sId ) => sId + " " + fsHashRun( sId ) + " specs/a.md"
     ));
   });
 });

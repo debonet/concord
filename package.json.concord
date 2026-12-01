@@ -1,31 +1,31 @@
 --- a/package.json
 +++ b/package.json
-@@ -1,20 +1,28 @@
- {
-+  @implements s-t99cvq@daf5b13
-+  @tested-by test/concord-cli.test.js#tu-58ea4560
-   "name": "@debonet/concord",
-   "version": "0.0.5",
-+  @implements s-nur3h4@3793438
-+  @tested-by test/concord-cli.test.js#tu-58ea4560
-   "bin": {
-     "concord": "bin/concord"
-   },
-+  @implements s-s6e3j6@4aad693
-+  @tested-by test/concord-cli.test.js#tu-58ea4560
-   "files": [
-     "AGENTS.md",
-     "README.md",
-     "observations.md",
-     "orchestration.md",
-     "bin/",
-     "docs/",
-     "intent/",
-     "guidance/",
-     "roles/",
-     "scripts/",
-     "specs/"
-   ],
-+  @implements s-aw1u7o@b1c984b
-+  @tested-by test/spec-coverage.test.js#tu-126a12da
-   "scripts": {
+@@ -1,0 +2,2 @@
++@implements s-t99cvq@daf5b13
++@tested-by #t-izv4ut
+@@ -3,0 +6,2 @@
++@implements s-nur3h4@3793438
++@tested-by #t-izv4ut
+@@ -6,0 +11,4 @@
++@implements s-s6e3j6@ffd07d5
++@implements s-4h3884@71b72e1
++@tested-by #t-izv4ut
++@tested-by #t-qqt0v8
+@@ -16,0 +25,2 @@
++@implements s-hlhd1s@b9aaa2f
++@tested-by #t-qqt0v8
+@@ -20,0 +31,2 @@
++@implements s-197fll@2fa5e5b
++@tested-by #t-gcnx5o
+@@ -21,0 +34,2 @@
++@implements s-wkn4ht@e2eb501
++@tested-by #t-nx07q4
+@@ -24,0 +39,2 @@
++@implements s-p5xc9h@0df203d
++@tested-by #t-te4xor
+@@ -32,0 +49,2 @@
++@implements s-aw1u7o@cc445d2
++@tested-by #t-8u9o1m
+@@ -39,0 +58,2 @@
++@implements s-zrgt7e@a066ef0
++@tested-by #t-u82moq

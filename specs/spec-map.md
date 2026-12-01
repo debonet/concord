@@ -5,7 +5,7 @@ Statement ids: complete
 ## Purpose
 
 Concord links specs, tests and code:
-`npm run spec-map` reports which statements tests prove, which statements
+`concord diagnostics` reports which statements tests prove, which statements
 code implements, which tests are declared to verify each implementation
 file, which spec owns each test, and how every other type of spec line
 (`specs/spec-map-line-types.md`) is satisfied.
@@ -16,22 +16,27 @@ file, which spec owns each test, and how every other type of spec line
 
 ## API
 
-* {#d-hdecyv <arch} **Spec map** — the Concord command that maps marked statements
+* {#d-hdecyv <arch} **Spec map** — the internal checker model that maps marked statements
   to the tests that prove them, and tests to the specs that own them,
-  across every test file (Test files, below); it also accepts the query and
-  assignment forms described here.
-  `npm run spec-map [-- <spec path>]` at the root runs it.
-  `npm run spec-map -- --hash <id>`, `-- --sid <id>` and
-  `-- --candidates <id>` answer one statement id each (Query forms, below),
+  across every test file (Test files, below). `concord diagnostics [<spec path>]`
+  prints its project-wide report or one spec's report. Targeted lookup forms
+  live under `concord query`, including
+  `--hash <id>`, `--sid <id>`, `--candidates <id>`, `--root <id>`,
+  `--cross-suite`, `--hashes`, `--probes`, `--interactive` and `--guidance`.
+  `concord migrate --split-parts` is the canonical split migration; `concord
+  reamp` assigns IDs; `concord validate` is the gate. The deprecated
+  `concord spec-map` alias preserves former checker options with a warning.
+  `concord query --hash <id>`, `--sid <id>` and
+  `--candidates <id>` answer one statement id each (Query forms, below),
   `-- --root <id>` lists the conclusions under a root (Statement roots,
-  below), `-- --cross-suite` lists statements linked from more than
-  one suite (Derived statements, below), `-- --split-parts` splits each
+  below), `concord query --cross-suite` lists statements linked from more than
+  one suite (Derived statements, below), `concord migrate --split-parts` splits each
   statement carrying a part list into derived statements (Splitting part
-  lists, below), and `-- --assign` gives every
-  placeholder an id (Assigning ids, below). `-- --hashes` prints every
-  id's current hash (Query forms, below). `-- --gate` decides whether a
+  lists, below), and `concord reamp` gives every
+  placeholder an id (Assigning ids, below). `concord query --hashes` prints every
+  id's current hash (Query forms, below). `concord validate` decides whether a
   commit may proceed (`specs/concord-process.md`, What stops a commit).
-  {#s-mp16u6 <arch} `-- --probes` lists
+  {#s-mp16u6 <arch} `concord query --probes` lists
   every probe statement and the tests that prove it (Probe flags, below).
 * {#s-1fwxnq <arch} A path naming no spec produces no report and exits non-zero.
 * {#s-rkzefi <arch} **At most one spec path.** A run given a second positional
@@ -50,9 +55,10 @@ file, which spec owns each test, and how every other type of spec line
   path beside any of these four, a run maps nothing, prints its usage line
   to stderr and exits 2.
 * {#s-yurmkw <arch} It reads the project's declared spec directories
-  (`specs/concord-process.md`, The settings file), and writes it and the project's
-  observations file (`specs/observations.md`) only under `--assign`, writes
-  specs and test files under `--split-parts` and no other form, writes the
+  (`specs/concord-process.md`, The settings file). Under `--assign` it may
+  write spec files, implementation files, test files and the project's
+  observations file (`specs/observations.md`); under `--split-parts` it may
+  write spec and test files. No other form writes these files. It writes the
   project's record file (`specs/concord-process.md`, The settings file)
   only under `--pass`, `--fail`, `--unable`, `--reopen`, `--answers` and
   `--worklist`, and writes the worklist page only under `--worklist`, at
@@ -68,17 +74,19 @@ file, which spec owns each test, and how every other type of spec line
 
 * {#s-gw6o7i <m-r7qm94@16a88ce} **Cache reuse.** `spec-map` retains parsed file data and statement hashes between separate invocations, and reuses them when their inputs remain current.
 * {#s-etnggy <arch,m-r7qm94@16a88ce} **Current inputs.** Every invocation discovers the current files and reads the current project settings; a cached parse is reusable only when the file's recorded size and modification time, the applicable language reading and the checker's parsing rules match those used to create it. In the default fast check, size and modification time are assumed to establish that the contents are unchanged.
+* {#s-7tvl91 <arch} A cached parse of a file with a `.concord` sidecar also depends on the sidecar's contents and normalized directive locations; changing that sidecar invalidates the cached parse even when the target file's size and modification time are unchanged.
 * {#s-w83alg <m-01zr2l@026620d} **Content check option.** The `spec-map --cache-checksum` option reads and hashes every current input file before reusing a cached parse, so same-size content changes with an unchanged modification time are detected.
 * {#s-pcodyd <m-01zr2l@026620d} **Fast check limitation.** Without `--cache-checksum`, a content change that preserves both file size and modification time may reuse stale parsed data.
 * {#s-n7r3dl <arch,m-r7qm94@16a88ce} A newly added file is parsed, a removed file contributes no cached data, and a renamed file is mapped only at its current project-relative path.
+* {#s-y9wiwd <arch} When `.git` is a directory, the parsing cache is stored under `.git/spec-map/cache`; otherwise it is stored under `tmp/spec-map/cache`.
 * {#s-zhg7ac <arch,m-r7qm94@16a88ce} The checker recomputes a statement hash when its normalized text or a resolved inclusion's current hash changes, and may reuse it when both remain unchanged.
 * {#s-akhzjv <m-r7qm94@16a88ce} A cached invocation produces the same reports, standard output, standard error, exit status and writes to project specifications, tests and settings as a fresh computation over the inputs recognized as current by the selected cache check.
 * {#s-7wq05d <arch,m-r7qm94@16a88ce} A missing, unreadable, corrupt or incompatible cache entry is discarded and recomputed; cache read or write failure does not change the checker's result or add cache diagnostics to its output.
 * {#s-opw47h <arch,m-r7qm94@16a88ce} Concurrent invocations never read a partially written cache entry, and each produces the same result it would produce from a fresh computation over the inputs recognized as current by the selected cache check.
 * {#s-gb47zx <m-r7qm94@16a88ce} An unchanged invocation reuses the parsed data for every unchanged file, and an invocation after one input file's size or modification time changes does not parse unchanged files again.
-* {#s-4kencv <m-sjv9gw@a638aed} **Clear command.** A standalone `spec-map --clear-cache` removes all cached data for the current project, including entries from older checker fingerprints, and leaves all project data outside that cache unchanged.
-* {#s-69o630 <m-sjv9gw@a638aed} `spec-map --clear-cache` can run when the project's settings file is malformed.
-* {#s-tot8yl <m-sjv9gw@a638aed} `spec-map --clear-cache` writes `spec-map: cache cleared\n` to standard output and exits 0 whether or not the project already has cached data.
+* {#s-4kencv <m-sjv9gw@a638aed} **Clear command.** `concord clean` removes all cached data for the current project, including entries from older checker fingerprints, and leaves all project data outside that cache unchanged; `spec-map --clear-cache` remains its compatibility form.
+* {#s-69o630 <m-sjv9gw@a638aed} `concord clean` can run when the project's settings file is malformed.
+* {#s-tot8yl <m-sjv9gw@a638aed} `concord clean` writes `spec-map: cache cleared\n` to standard output and exits 0 whether or not the project already has cached data.
 * {#s-8ydtei <m-sjv9gw@a638aed} A cache-clearing filesystem error writes `spec-map: unable to clear cache: <reason>\n` to standard error and exits 1.
 * {#s-h8i6xs <m-sjv9gw@a638aed} `--clear-cache` combined with any other argument prints the command's usage line to standard error and exits 2 without clearing the cache.
 
@@ -90,9 +98,12 @@ file, which spec owns each test, and how every other type of spec line
   its output and to match terms in `--candidates`, and no list, count or
   exit code of any run depends on what a name holds, whatever kebab-case
   token, backtick span or comma-separated run it opens with.
-* {#s-l9g0ah <s-62b8ec@2fda7eb} **No name lists.** No run's output holds a list or a count
-  about test names: none of ids no test carries, of orphan names, or of
-  unlisted kebab-case names.
+* {#s-l9g0ah <s-62b8ec@2fda7eb} **No name-based inventories.** No run's output holds a
+  list or count whose entries are selected by test-name content or naming
+  form, including ids no test carries, orphan names, or unlisted kebab-case
+  names. A report selected on other grounds may display a test name as its
+  label; the name's wording does not affect whether or how often the test
+  appears.
 * {#s-dpoj4a <arch} **How a name is read.** A name is read as written in the
   source: a `.each` name with its placeholders unexpanded, and a name
   written as string literals joined by `+` as their join.
@@ -119,9 +130,10 @@ file, which spec owns each test, and how every other type of spec line
 
 ## Test files and owner lines
 
-* {#s-te9wza <arch} **Test files.** A test file is a file whose name ends in
-  `.test.js`, at any depth under the tree's `test/`,
-  `packages/web-client/test/` or `packages/remote-pacts/test/`.
+* {#s-te9wza <arch} **Test files.** A test file is one the configured language
+  reading recognizes under a configured test directory, or one explicitly
+  listed by the project in `test_files` (`specs/concord-process.md`, The
+  settings file).
   {#s-0abyvp <arch} Every other file there, a helper module or a fixture, is no
   test file: the command reads no owner, link or wrapper line in it,
   counts none of its calls as tests, and names it in no list.
@@ -276,6 +288,9 @@ file, which spec owns each test, and how every other type of spec line
   test and implementation entries for a `not-yet-implemented` statement
   are identified as such in (7) and (31). {#s-e287lm}
   With no argument it reports all lists over the whole tree and exits 0.
+* {#s-eboekv <arch} The report ends with `<proved> of <total> statements proved by a test`,
+  where `proved` counts statements with at least one test proof and `total`
+  counts every statement in the report's scope; the line ends with a newline.
   {#s-b8vvpd} With a spec path it reports (6), (7), (10) and (12) for that
   spec, (8) and (11) over that spec's test files, and (9) for links
   naming that spec's statements wherever they sit. It exits non-zero
@@ -291,14 +306,23 @@ file, which spec owns each test, and how every other type of spec line
   range, the id, the spec marking it and both hashes.
   {#s-nudxy0 <arch} (19) never changes the exit code, so a stale link fails
   only the run with the path of the spec whose statement it names.
-* {#s-i6rjuw <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} The command reports (31) each statement with no resolving `@implements` region or file-wide reference, (32) each implementation file with no resolving implementation reference or no resolving `@tested-by` reference, and (33) each malformed, unresolved or stale code reference, naming its implementation file, target line range where applicable, directive location and target. A (31) entry for a `not-yet-implemented` statement is identified as intentional.
+* {#s-i6rjuw <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} The command reports (31) each statement with no resolving `@implements` region or file-wide reference. A (31) entry for a `not-yet-implemented` statement is identified as intentional.
+* {#s-sw5amm <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} The command reports (32) each implementation file with no resolving implementation reference or no resolving `@tested-by` reference.
+* {#s-e6klm5 <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} The command reports (33) each malformed, unresolved or stale code reference, naming its implementation file, target line range where applicable, directive location and target.
+* {#s-qsqazd <m-gd4p2n@a6899de,m-crpm38@dfb3e45} List (40) reports each malformed, duplicate, orphaned, multiply-associated or missing test identity marker, naming the test file, declaration line and marker or test-unit name where available. A nonempty (40) refuses the commit gate. With no argument it reports (40) across the project; a spec-path run also reports it for test files owned by that spec.
+* {#s-35xfrz <m-gd4p2n@a6899de,m-crpm38@dfb3e45} List (41) reports each resolving legacy path-and-location `@tested-by <path>#tu-<hash>` link, naming its code file, directive line, owned source range and resolved test unit. It is informational and never changes the exit code. `concord reamp` removes an entry by rewriting the reference to its stable `#t-` identity; `spec-map --assign` remains a compatibility form.
+* {#s-0pez47 <arch} With a spec-path argument, list (41) includes only resolving legacy test-unit links whose test file is owned by that spec; without an argument, it includes links across the whole project.
 * {#s-22a0wo <m-sjwtwk@fe2b2dc} A file read through an eligible `.concord` sidecar is an implementation file for (31), (32), statement queries and implementation coverage; the implementation target is the file beside the sidecar, and the sidecar path and line locate its directives.
-* {#s-8qhv2d <m-sjwtwk@fe2b2dc} List (38) reports each discovered `.concord` sidecar that is not read because its target is absent, not a regular file, recognized as a comment-capable implementation file or test file, is itself a sidecar, or has a malformed, stale, ambiguous or modifying diff. It names the sidecar and reason. With no argument it reports all such sidecars; a run with a spec path does not report (38).
+* {#s-8qhv2d <m-sjwtwk@fe2b2dc} List (38) reports each discovered `.concord` sidecar that is not read because its target is absent, not a regular file, recognized as a comment-capable implementation file, a test file whose reading supports inline test identity markers, is itself a sidecar, or has a malformed, stale, ambiguous or modifying diff. It names the sidecar and reason. With no argument it reports all such sidecars; a run with a spec path does not report (38).
 * {#s-r95w4f <m-sjwtwk@fe2b2dc} A nonempty (38) refuses the commit gate.
 * {#s-tdw4gj <arch,m-6pxcni@29fc8b1} With no argument it reports (31), (32), (33) and (36) over the whole tree and exits 0; with a spec path it reports (31) and (36) for that spec's statements, (32) over implementation files naming those statements and (33) for references naming that spec's statements, exiting non-zero on (33) or (36), on (31) when the spec is complete and the statement is not marked `not-yet-implemented`, and on (32) when the implementation file names a statement in a complete spec.
-* {#s-yyl1i0 <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} A legacy path-only `@tested-by` reference resolves only when its test file has a resolving `@proves` region for at least one statement implemented by the reference's effective source region. A test-unit reference resolves only when that exact test call's effective `@proves` links prove at least one statement implemented by the reference's effective source region.
+* {#s-yyl1i0 <arch,m-6pxcni@29fc8b1,m-2xr2e6@7e323df} A legacy path-only `@tested-by` reference resolves only when its test file has a resolving `@proves` region for at least one statement implemented by the reference's effective source region. A stable `#t-` reference resolves only when that exact test unit's effective `@proves` links prove at least one statement implemented by the reference's effective source region. A legacy path-and-location `#tu-` reference remains readable during migration and resolves only when it identifies exactly one current test unit.
 * {#s-s5f1o3 <arch,m-z2a132@26e4243} The report includes an informational `legacy file-only tested-by links` section for every resolving path-only `@tested-by` reference, naming its code file, directive line, owned source range and test file. This section never changes the exit code. A reference naming a test unit is not included.
 * {#s-gonvvk <arch,m-z2a132@26e4243} The report includes an informational `implementation regions without a specific test-unit link` section for each resolving `@implements` reference that has no resolving test-unit `@tested-by` reference in an overlapping code region whose named test call proves that same statement. It never changes the exit code; legacy file-only references do not satisfy this check.
+* {#s-0i6dss <m-97esna@265db3e} List (42) reports every otherwise valid file-wide `@implements`, `@tested-by` or `@checks` relationship, naming its source and directive line. `validate` refuses each entry unless `--allow-file-wide` is supplied; `spec-map` only reports it.
+* {#s-n2fa8c <m-97esna@265db3e} List (43) reports every implementation region that lacks a resolving stable test-unit `@tested-by #t-xxxxxx` link proving a statement implemented by that region. `validate` refuses each entry unless `--allow-uncovered-code` is supplied; legacy path-only links do not satisfy it.
+* {#s-zsvqnc <m-97esna@265db3e} For each (42) entry, `validate` directs the agent to `concord migrate link-refine --next`; for each (43) entry, it directs the agent to `concord migrate test-refine --next`.
+* {#s-1dcsf0 <m-97esna@265db3e} `spec-map --gate` remains a compatibility gate with its former refusal set; only `concord validate` applies the file-wide and specific test-unit coverage policies.
 * {#s-tvuwev <arch,m-154s6w@bb3a5e5} **Unlinked tests.** Beside the other lists the command reports (21) each discovered test call whose source range intersects no resolving `@proves` region. It reports one count per test file and an overall count. Link regions are determined only from directive groups and indentation; test declarations are used only to identify a test call intersecting the region.
   {#s-ggaonb <arch} With no argument it reports (21) over the whole tree; with a spec path, over that spec's test files; (21) never changes the exit code. {#s-zvzlp8 <arch} A test call in overlapping proof regions receives the union of their effective statements and is unlinked only if that union is empty.
 * {#s-eel840} **Query forms.** `--hash <id>` prints the statement's
@@ -325,7 +349,7 @@ file, which spec owns each test, and how every other type of spec line
   `<id> <hash> <spec path>`, the hash as `--hash` prints it, ordered by spec
   path and then by line, and exits 0. {#s-95ao2f <arch} It writes nothing, and
   it prints no line for a placeholder or a duplicate id.
-* {#s-i63o6a <arch} **Assigning ids.** `npm run spec-map -- --assign` replaces
+* {#s-i63o6a <arch} **Assigning ids.** `concord reamp` replaces
   every placeholder of every line type in the specs under the project's
   declared spec directories with a
   fresh id of its type, rewriting in place each spec that held one and
@@ -339,12 +363,21 @@ file, which spec owns each test, and how every other type of spec line
   tree holds that body under any type letter before the run, and the run
   gives it to exactly one placeholder.
   {#s-taoc14} It never changes, removes or reuses an existing id, a malformed
-  one included. {#s-pe5j7a <arch} It prints one line per assignment,
-  `<spec path>:<line>  <new id>  <opening words>`, where the line is the
-  placeholder's and the opening words are its line's, and exits 0; with
+  one included. For each parsed test unit without a valid identity marker,
+  it inserts a fresh `{#t-xxxxxx}` marker at that language reading's
+  declaration-start location, using a supported source comment or an
+  eligible `.concord` sidecar when the test file cannot carry comments.
+  It preserves every existing valid `#t-` id. It also rewrites a resolvable
+  legacy `@tested-by <path>#tu-<hash>` reference to the assigned `@tested-by
+  #t-xxxxxx` form, retaining its directive group and source location; it
+  leaves a stale or ambiguous legacy reference unchanged for the checker to
+  report. These source and sidecar edits are included in its output. {#s-pe5j7a <arch} It prints one line per spec assignment,
+  `<spec path>:<line>  <new id>  <opening words>`, and one line per test marker or legacy-link rewrite,
+  `<file path>:<line>  <new id or old target -> new target>`, and exits 0; with
   no placeholder, no unstamped root reference and no retyped root
-  reference or pointer target in the specs it prints nothing, writes
-  nothing and exits 0.
+  reference or pointer target in the specs, no missing test identity and no
+  resolvable legacy `#tu-` reference, it prints nothing, writes nothing and
+  exits 0.
 
 ## Statement roots
 
@@ -413,19 +446,22 @@ in part names `arch` beside the references to them.
   the conclusion was derived from it, and the conclusion must be derived
   again and its stamp replaced with the hash `--hash` prints for the root.
   A resolving reference with no stamp is unstamped. Neither is malformed.
-* {#s-fm2sqk <arch} **The root lists.** Beside the statement lists, the command
-  reports (13) each malformed root list, naming the spec, the line, the
-  marker and what is wrong with it; (14) each root, naming its spec, line
-  and id, then each of its conclusions with its spec, line, id or the word
+* {#s-cn2j53 <arch} **Malformed root lists (13).** Each malformed root list is
+  reported with its spec, line, marker and what is wrong with it.
+* {#s-fm2sqk <arch} **Roots (14).** Each root is reported with its spec, line
+  and id, then each conclusion with its spec, line, id or the word
   `placeholder`, and whether it is satisfied, then `covered` or the count
-  of its conclusions satisfied out of all of them; (15) each line whose
-  root list holds `arch`, a decision made wholly or partly on the CEO's
-  behalf for him to ratify or overrule, grouped by spec and naming the
-  line, the id, the line's opening words and each root reference beside
-  `arch`; (16) under a re-derive heading, each
-  stale reference, naming the conclusion's spec, line and id, the root's
-  id and both hashes; and (17) each unstamped reference, naming the spec,
-  the line, the conclusion's id and the root's id. {#s-sfuntg <arch} With no
+  of its conclusions satisfied out of all of them.
+* {#s-8zgyjt <arch} **Arch roots (15).** Each line whose root list holds `arch`, a
+  decision made wholly or partly on the CEO's behalf for him to ratify or
+  overrule, is grouped by spec and reported with the line, id, opening words
+  and each root reference beside `arch`.
+* {#s-rnxbde <arch} **Stale root references (16).** Under a re-derive heading, each
+  stale reference is reported with the conclusion's spec, line and id, the
+  root's id and both hashes.
+* {#s-88vyl6 <arch} **Unstamped root references (17).** Each unstamped reference is
+  reported with the spec, line, conclusion id and root id.
+  {#s-sfuntg <arch} With no
   argument it reports all five over the whole tree and exits 0.
   {#s-hgk19s <arch} With a spec path it reports (13) for that spec's
   root lists and inclusions, (15) and (17) for that spec's markers, (14) for that spec's roots and for the roots of its
@@ -546,8 +582,8 @@ rule once, and each derived statement is proved and implemented whole.
 
 ### Splitting part lists
 
-* {#s-ol3soy <arch,m-5err3p@9ccd8ca} **The split form.** `--split-parts` is a form of the
-  command that takes no other argument; {#s-gjk5r1 <arch} a run given it with any
+* {#s-ol3soy <arch,m-5err3p@9ccd8ca} **The split form.** `concord migrate --split-parts` is the canonical form; `spec-map --split-parts` remains a compatibility alias. It takes no other argument;
+  {#s-gjk5r1 <arch} a run given it with any
   other argument maps nothing, prints its usage line to stderr and exits
   2.
 * {#s-5fldjm <arch,m-5err3p@9ccd8ca} **Specs.** For each statement whose marker carries a
@@ -582,10 +618,10 @@ rule once, and each derived statement is proved and implemented whole.
 * {#s-y5buk6 <arch} **Output.** It prints one line per derived statement it writes,
   `<spec path>:<line>  <new id>  <parent id>  <label>`, and one per line
   it rewrites, `<file path>:<line>  <old id> -> <new id>`, and exits 0.
-  {#s-iwko4c <arch} A part list in any other form than the one above, or on a
-  placeholder, it leaves as written and names on stderr with the spec and
-  the number its line had before the run wrote anything, and then it exits
-  1 after doing the rest.
+  {#s-iwko4c <arch} An invalid part list, a part list on a placeholder, or
+  a part list on a marker whose id is duplicated is left as written and
+  named on stderr with its spec path, original line number and reason. The
+  command exits 1 after processing the other valid lists.
 * {#s-gy5mqc <arch} With no part list in the specs and no part label in the test
   files it prints nothing, writes nothing and exits 0.
 

@@ -66,6 +66,10 @@
 
 > {#m-g3gzui} USER: "Yes, exactly. But it should be a trivial change to turn a list of directives into a diff that just sticks those directives at the top of a file (I don't know the exact syntax, but it should be something like `+0 ...file...`)"
 
+> {#m-gd4p2n} USER: "But if the file changes (e.g something added at the top) all of those links become invalid!"
+
+> {#m-crpm38} USER: "So that needs to be fixed. We should move from #tu- to a real #t- id which is stable and given to each test, ON THE LINE WHERE THE TEST OCCURS, the same way a `{#s-xxx}` prefixes a spec line. In code we'd just use something like: `/* {#t-xxxx} */` at the start of the test chunk"
+
 > {#m-z254i5} USER: "Right. So all the tools that generate the diff, should just generate a synthetic diff if the sidecar file isn't a diff file"
 
 > {#m-diijit} USER: "Ok, make this change, change all the documentation, and produce a short migration guide for existing projects that are doing it the old way. We need a way to identify the migration file so that projects know to read it. E.g. migration-guide-for-before-20261123.md or somesuch"

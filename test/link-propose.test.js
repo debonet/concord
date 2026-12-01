@@ -8,6 +8,8 @@ const {
   fsText, fWriteMeasurement, faFileMeasured, fvsCandidateLines, fsLineFor,
   frScoreFor, fvsPathCandidate, fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
+const { faFactsForFile } = require( "../scripts/link-propose-source.js" );
+const { LoadGraph } = require( "../scripts/link-propose-evidence.js" );
 
 const sSpecAlpha = [
   "# Alpha",
@@ -89,6 +91,82 @@ const aasFileBase = {
   ].join( "\n" )
 };
 
+// @proves s-kb99wj@dde0990
+// @proves s-50fqg8@d697296
+// @proves s-x28dlo@eaa2cb6
+// @proves s-ebmvdj@1e3219b
+/* {#t-31ege5} */ test( "link evidence extracts supported imports and declarations from source languages", () => {
+  const sScript = [
+    'import value, { other as fImported } from "./imported.js";',
+    'export * from "./exported.js";',
+    'const fRequired = require( "./required.js" );',
+    'const fDynamic = import( "./dynamic.js" );',
+    'const fWithOptions = import( "./with-options.js", { with: { type: "json" } } );',
+    'const { named: fNamed, ...fRest } = source;',
+    'const [ fFirst, , ...fTail ] = values;',
+    'const fArrow = ( x ) => x;',
+    'const fNamedExpression = function fInner() {};',
+    'const fAnonymousClass = class {};',
+    'class fClass { fMethod(){} [fComputed](){} fProperty = 1; }',
+    'const sPlain = `plain template text`;',
+    'const sInterpolated = `text ${value}`;',
+    '// hidden comment text',
+    ''
+  ].join( "\n" );
+  const aScript = faFactsForFile( "src/facts.js", sScript );
+  expect( aScript.vsSpecifier ).toEqual(expect.arrayContaining([
+    "./imported.js", "./exported.js", "./required.js", "./dynamic.js"
+  ]));
+  expect( aScript.vsSpecifier ).not.toContain( "./with-options.js" );
+  expect( Array.from( aScript.asDefine )).toEqual(expect.arrayContaining([
+    "fRequired", "fDynamic", "fWithOptions", "fNamed",
+    "fRest", "fFirst", "fTail", "fArrow", "fNamedExpression", "fInner",
+    "fAnonymousClass", "fClass", "fMethod", "fProperty"
+  ]));
+  expect( aScript.vsLiteral ).toContain( "plain template text" );
+  expect( aScript.vsLiteral ).not.toContain( "text " );
+  expect( aScript.sCode ).not.toContain( "hidden comment text" );
+
+  const aTypeScript = faFactsForFile(
+    "src/typed.ts", 'import value from "./typed-dep.js";\n'
+      + "const fTyped = value as string;\n"
+  );
+  expect( aTypeScript.vsSpecifier ).toContain( "./typed-dep.js" );
+  expect( aTypeScript.asDefine.has( "fTyped" )).toBe( true );
+
+  const aTsx = faFactsForFile(
+    "src/view.tsx", 'import React from "react";\n'
+      + "const fView = () => <main />;\n"
+  );
+  expect( aTsx.vsSpecifier ).toContain( "react" );
+  expect( aTsx.asDefine.has( "fView" )).toBe( true );
+
+  const aPatterns = faFactsForFile(
+    "src/patterns.js", "const { fDefault = 1 } = source;\n"
+  );
+  expect( aPatterns.asDefine.has( "fDefault" )).toBe( true );
+
+  const aBroken = faFactsForFile(
+    "src/broken.js", "const = 1; // comment\nconst fVisible = 2;\n"
+  );
+  expect( aBroken.sCode ).not.toContain( "comment" );
+  expect( aBroken.sCode ).toContain( "fVisible" );
+  expect( aBroken.vsSpecifier ).toEqual([]);
+
+  expect( faFactsForFile(
+    "src/page.css", "/* css comment */ .banner { color: red; }"
+  ).sCode ).not.toContain( "css comment" );
+  expect( faFactsForFile(
+    "src/page.html", "<!-- html comment --><main>content</main>"
+  ).sCode ).not.toContain( "html comment" );
+  expect( faFactsForFile(
+    "src/page.rs", "// rust comment\nfn main() {}"
+  ).sCode ).not.toContain( "rust comment" );
+  expect( faFactsForFile(
+    "src/page.txt", "plain text"
+  )).toMatchObject({ vsSpecifier: [], vsLiteral: [] });
+});
+
 const fsDirBase = ( aasExtra ) => fsDirTree({ ...aasFileBase, ...aasExtra });
 
 const fvsIdContext = ( sOut ) => sOut.split( "\n" )
@@ -99,7 +177,7 @@ afterAll( fRemoveFixtures );
 
 // @proves s-39kb2j@ad74a84
 // @proves s-ae8jdy@607e4e4
-test( "link-propose — with no argument it proposes for every unlinked "
+/* {#t-cse67v} */ test( "link-propose — with no argument it proposes for every unlinked "
   + "statement of the project, and with a spec path for that spec's", () => {
   const sDir = fsDirBase();
   const aAll = faRun( sDir, []);
@@ -118,7 +196,7 @@ test( "link-propose — with no argument it proposes for every unlinked "
 });
 
 // @proves s-fchiq4@ec7418c
-test( "link-propose — the statements it covers are exactly those spec-map "
+/* {#t-6jars1} */ test( "link-propose — the statements it covers are exactly those spec-map "
   + "lists as having no implementation link, with or without a spec "
   + "path", () => {
   const sDir = fsDirBase({
@@ -134,8 +212,8 @@ test( "link-propose — the statements it covers are exactly those spec-map "
   expect( fvsIdContext( faRun( sDir, []).sOut )).not.toContain( "s-aaaaa1" );
 });
 
-// @proves s-58lkl7@02b2533
-test( "link-propose — the command under bin acts on the project in its "
+// @proves s-58lkl7@2396dc8
+/* {#t-9xgb38} */ test( "link-propose — the command under bin acts on the project in its "
   + "working directory", () => {
   const sDir = fsDirBase();
   const aRun = childProcess.spawnSync(
@@ -148,7 +226,7 @@ test( "link-propose — the command under bin acts on the project in its "
 });
 
 // @proves s-tlgm8e@acf5b9e
-test( "link-propose — --file prints every statement the file is a "
+/* {#t-vocss7} */ test( "link-propose — --file prints every statement the file is a "
   + "candidate for, whatever its rank, with that file as the only "
   + "candidate line", () => {
   const sDir = fsDirBase();
@@ -164,7 +242,7 @@ test( "link-propose — --file prints every statement the file is a "
 });
 
 // @proves s-ms5aa9@80076b2
-test( "link-propose — --top limits the candidates per statement, and "
+/* {#t-sn90ef} */ test( "link-propose — --top limits the candidates per statement, and "
   + "without it at most 5 are printed", () => {
   const aasExtra = {};
   [ "a", "b", "c", "d", "e", "f", "g" ].forEach(( s ) => {
@@ -185,7 +263,7 @@ test( "link-propose — --top limits the candidates per statement, and "
 });
 
 // @proves s-xtahx4@5a052db
-test( "link-propose — a run with arguments it cannot use maps nothing, "
+/* {#t-348jrm} */ test( "link-propose — a run with arguments it cannot use maps nothing, "
   + "prints its usage to stderr and exits 2", () => {
   const sDir = fsDirBase();
   const aBefore = faSnapshot( sDir );
@@ -213,7 +291,7 @@ test( "link-propose — a run with arguments it cannot use maps nothing, "
 
 // @proves s-hndu7a@6adee53
 // @proves s-g1tzs3@9be4fe5
-test( "link-propose — a candidate is always an implementation file, and "
+/* {#t-6jlvg7} */ test( "link-propose — a candidate is always an implementation file, and "
   + "a file with no evidence for a statement is never its candidate", () => {
   const sDir = fsDirBase({
     "other/count.js": "module.exports = \"fzCount\";\n",
@@ -227,7 +305,7 @@ test( "link-propose — a candidate is always an implementation file, and "
 
 // @proves s-ozip2w@17a2822
 // @proves s-2e76bt@a0fb60a
-test( "link-propose — loads counts the proving test files that load a "
+/* {#t-221ow7} */ test( "link-propose — loads counts the proving test files that load a "
   + "file directly, and reaches those that load it through a chain", () => {
   const sDir = fsDirBase({
     "test/sum-two.test.js": [
@@ -249,8 +327,8 @@ test( "link-propose — loads counts the proving test files that load a "
     .not.toContain( "loads=" );
 });
 
-// @proves s-kb99wj@9e816c1
-test( "link-propose — a load is a literal require, dynamic import, import "
+// @proves s-kb99wj@dde0990
+/* {#t-mdgm6o} */ test( "link-propose — a load is a literal require, dynamic import, import "
   + "or export-from declaration, resolved as Node resolves it, a package "
   + "inside the project included", () => {
   const sDir = fsDirBase({
@@ -294,10 +372,37 @@ test( "link-propose — a load is a literal require, dynamic import, import "
   fvsCandidateLines( sOut, "s-ddddd1" ).forEach(( sLine ) => (
     expect( sLine ).toContain( " loads=1" )
   ));
+  const sDirConditional = fsDirBase({
+    "src/conditional/package.json": JSON.stringify({
+      name: "conditional-pkg",
+      exports: {
+        ".": {
+          import: "./import.mjs",
+          require: "./require.cjs"
+        }
+      }
+    }) + "\n",
+    "src/conditional/import.mjs": "export const z = 5;\n",
+    "src/conditional/require.cjs": "module.exports = 6;\n",
+    "test/load.test.js": [
+      'import "conditional-pkg";',
+      'require( "conditional-pkg" );',
+      ""
+    ].join( "\n" )
+  });
+  fs.mkdirSync( path.join( sDirConditional, "node_modules" ));
+  fs.symlinkSync(
+    path.join( sDirConditional, "src", "conditional" ),
+    path.join( sDirConditional, "node_modules", "conditional-pkg" )
+  );
+  const graph = new LoadGraph( sDirConditional, [], new Map());
+  expect( Array.from( graph.fasLoad( "test/load.test.js" )).sort()).toEqual([
+    "src/conditional/import.mjs", "src/conditional/require.cjs"
+  ]);
 });
 
 // @proves s-ebmvdj@1e3219b
-test( "link-propose — files of other languages load nothing, so nothing "
+/* {#t-taq57l} */ test( "link-propose — files of other languages load nothing, so nothing "
   + "is reached through a stylesheet", () => {
   const sDir = fsDirBase({
     "src/base.css": ".banner { margin: 0; }\n",
@@ -316,7 +421,7 @@ test( "link-propose — files of other languages load nothing, so nothing "
 });
 
 // @proves s-twarwp@16b596c
-test( "link-propose — mentions counts proving test files holding a literal "
+/* {#t-snp54d} */ test( "link-propose — mentions counts proving test files holding a literal "
   + "naming the file's path or a tail no other file ends with", () => {
   const sDir = fsDirBase({
     "src/a/shared.css": ".x {}\n",
@@ -343,7 +448,7 @@ test( "link-propose — mentions counts proving test files holding a literal "
 
 // @proves s-50fqg8@d697296
 // @proves s-x28dlo@eaa2cb6
-test( "link-propose — defines names the statement's terms a script "
+/* {#t-4da09a} */ test( "link-propose — defines names the statement's terms a script "
   + "declares, and names the terms found in a file outside its "
   + "comments", () => {
   const sDir = fsDirBase({
@@ -360,8 +465,96 @@ test( "link-propose — defines names the statement's terms a script "
     .toContain( " names=banner" );
 });
 
+// @proves s-x28dlo@eaa2cb6
+/* {#t-lc7a4p} */ test( "link-propose — names evidence percent-encodes whitespace, commas and "
+  + "percent signs so it stays one proposal field", () => {
+  const sDir = fsDirTree({
+    "specs/terms.md": [
+      "# Terms", "", "## Names", "",
+      '* {#s-ddddd2} The file contains the phrase "rare phrase, 100%".', ""
+    ].join( "\n" ),
+    "src/rare.js": 'module.exports = "rare phrase, 100%";\n',
+    "test/terms.test.js": [
+      "// @proves @@s-ddddd2",
+      'test( "phrase", () => { expect( true ).toBe( true ); });',
+      ""
+    ].join( "\n" )
+  });
+  const sLine = fsLineFor( faRun( sDir, []).sOut, "s-ddddd2", "src/rare.js" );
+  expect( sLine ).toContain( "names=rare%20phrase%2C%20100%25" );
+  expect( sLine ).not.toMatch( / names=[^ ]* [^ ]/ );
+});
+
+// @proves s-kb99wj@dde0990
+/* {#t-gvh3s9} */ test( "link evidence confines resolved paths to readable, non-ignored project "
+  + "files and returns empty text when a dependency vanishes", () => {
+  const sDir = fsDirTree({
+    "src/ignored/target.js": "module.exports = 1;\n"
+  });
+  const graph = new LoadGraph( sDir, [ "ignored" ], new Map());
+  const sPathOutside = path.join(
+    path.dirname( sDir ), "outside-" + path.basename( sDir ) + ".js"
+  );
+  const sPathOutsideLink = path.join( sDir, "src", "outside-link.js" );
+  const sPathIgnoredLink = path.join( sDir, "src", "ignored-link.js" );
+  fs.writeFileSync( sPathOutside, "module.exports = 1;\n" );
+  fs.symlinkSync( sPathOutside, sPathOutsideLink );
+  fs.symlinkSync(
+    path.join( sDir, "src", "ignored", "target.js" ), sPathIgnoredLink
+  );
+  fs.mkdirSync( path.join( sDir, "test" ), { recursive: true });
+  fs.writeFileSync( path.join( sDir, "test", "count.test.js" ), [
+    "// @proves @@s-ccccc1",
+    'test( "loads", () => {',
+    '  require( "../src/outside-link.js" );',
+    '  require( "../src/ignored-link.js" );',
+    "});", ""
+  ].join( "\n" ));
+  expect( graph.fsText( "src/not-there.js" )).toBe( "" );
+  expect( graph.fsPathFresh( path.join( sDir, "src" ), "./not-there.js" ))
+    .toBe( null );
+  expect( graph.fsPathProject( sPathOutsideLink )).toBe( null );
+  expect( graph.fsPathFresh(
+    path.join( sDir, "src" ), "./outside-link.js"
+  )).toBe( null );
+  expect( graph.fsPathProject( sPathIgnoredLink )).toBe( null );
+  expect( graph.fsPathFresh(
+    path.join( sDir, "src" ), "./ignored-link.js"
+  )).toBe( null );
+  const sOut = faRun( sDir, []).sOut;
+  expect( fvsPathCandidate( sOut, "s-ccccc1" ))
+    .not.toContain( "src/outside-link.js" );
+  expect( fvsPathCandidate( sOut, "s-ccccc1" ))
+    .not.toContain( "src/ignored-link.js" );
+  fs.writeFileSync( path.join( sDir, "src", "..foo.js" ), "module.exports=1;" );
+  expect( graph.fsPathProject( path.join( sDir, "src", "..foo.js" )))
+    .toBe( "src/..foo.js" );
+  expect( graph.fsPathProject( path.join( sDir, "..", "outside.js" )))
+    .toBe( null );
+  expect( graph.fsPathProject( path.join( sDir, "src", "not-there.js" )))
+    .toBe( null );
+  expect( graph.fsPathProject( path.dirname( sDir ))).toBe( null );
+  expect( graph.fsPathProject(
+    path.join( sDir, "src", "ignored", "target.js" )
+  )).toBe( null );
+});
+
+// @proves s-dhs2hx@db209fb
+/* {#t-7nrpmy} */ test( "link-propose reads spec path pointers against the project file tree", () => {
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "specs/pointer.md": [
+      "# Pointers", "", "## Included", "",
+      "* {#p-eeeeee >specs/beta.md} The beta spec is included.", ""
+    ].join( "\n" )
+  });
+  const aRun = faRun( sDir, []);
+  expect( aRun.z ).toBe( 0 );
+  expect( fsSpecMap( sDir, [])).not.toContain( "no such file or directory" );
+});
+
 // @proves s-x6xwzh@4f3c2c3
-test( "link-propose — sibling counts the other statements under the same "
+/* {#t-zmesxo} */ test( "link-propose — sibling counts the other statements under the same "
   + "heading that the file implements", () => {
   const sDir = fsDirBase({
     "src/double.js": "// @implements @@s-aaaaa1\n// @implements @@s-aaaaa2\n"
@@ -375,9 +568,51 @@ test( "link-propose — sibling counts the other statements under the same "
   );
 });
 
+// @proves s-x6xwzh@4f3c2c3
+/* {#t-cznk7i} */ test( "link-propose — sibling evidence groups markers with no heading under the "
+  + "same spec path", () => {
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "specs/no-heading.md": [
+      "* {#s-bare01} A first unheaded statement.",
+      "* {#s-bare02} A second unheaded statement.", ""
+    ].join( "\n" ),
+    "src/unheaded.js": "// @implements @@s-bare01\nmodule.exports = 1;\n"
+  });
+  expect( fsLineFor(
+    faRun( sDir, []).sOut, "s-bare02", "src/unheaded.js"
+  )).toContain( " sibling=1" );
+});
+
+// @proves s-ffxkxt@1c8d35f
+// @proves s-h6zcx6@c576da5
+// @proves s-n1ht3r@d1f80fd
+/* {#t-47l5u1} */ test( "link-propose — evaluation follows a root's conclusions to rank the "
+  + "implementing file", () => {
+  const sDir = fsDirTree({
+    "specs/rooted.md": [
+      "# Rooted", "",
+      "* {#s-root01} The broad requirement.",
+      "* {#s-mid001 <s-root01} The first intermediate conclusion.",
+      "* {#s-mid002 <s-root01} The second intermediate conclusion.",
+      "* {#s-child1 <s-mid001,s-mid002} The specific behavior.", ""
+    ].join( "\n" ),
+    "src/child.js": "// @implements @@s-root01\nmodule.exports = { fzChild: 1 };\n",
+    "test/child.test.js": [
+      "// @proves @@s-child1",
+      'test( "child", () => {',
+      '  expect( require( "../src/child.js" ).fzChild ).toBe( 1 );',
+      "});", ""
+    ].join( "\n" )
+  });
+  expect( faRun( sDir, [ "--evaluate" ]).sOut ).toContain(
+    "s-root01  src/child.js 1"
+  );
+});
+
 // @proves s-kbxici@7728efc
 // @proves s-qzz9rq@7fec6df
-test( "link-propose — a file holding a stale reference to the statement "
+/* {#t-1mhv1c} */ test( "link-propose — a file holding a stale reference to the statement "
   + "carries stale and ranks first", () => {
   const sDir = fsDirBase({
     "src/unrelated.js": "// @implements s-aaaaa1@0000000\nmodule.exports = 1;\n"
@@ -389,7 +624,7 @@ test( "link-propose — a file holding a stale reference to the statement "
 });
 
 // @proves s-m58vba@88398a5
-test( "link-propose — executes counts the proving tests that execute a "
+/* {#t-30f81o} */ test( "link-propose — executes counts the proving tests that execute a "
   + "line of the file in the last measurement", () => {
   const sTest = [
     "// @proves @@s-ccccc1",
@@ -425,9 +660,51 @@ test( "link-propose — executes counts the proving tests that execute a "
     .toContain( " executes=1" );
 });
 
-// @proves s-i4ogyf@33bfa48
+// @proves s-m58vba@88398a5
+// @proves s-ficxlp@91445c0
+/* {#t-78vx0o} */ test( "link-propose — file-granularity measurements attribute executed code to "
+  + "the tests in the file", () => {
+  const sTest = [
+    "// @proves @@s-ccccc1",
+    'test( "counts", () => { expect( 1 ).toBe( 1 ); });',
+    ""
+  ].join( "\n" );
+  const sDir = fsDirBase({ "test/count.test.js": sTest });
+  fWriteMeasurement( sDir, {
+    sGranularity: "file",
+    vaUnit: [{ sPathTest: "test/count.test.js", sName: null, vnLineFrame: []}],
+    aFile: faFileMeasured( sDir, [ "src/count.js" ]),
+    vaRegion: [{ sPath: "src/count.js", nFirst: 2, nLast: 2, vnUnit: [ 0 ]}]
+  });
+  expect( fsLineFor( faRun( sDir, []).sOut, "s-ccccc1", "src/count.js" ))
+    .toContain( " executes=1" );
+});
+
+// @proves s-m58vba@88398a5
+/* {#t-lxe678} */ test( "link-propose — setup execution without a test-call frame falls back to "
+  + "the calls in that test file", () => {
+  const sTest = [
+    "beforeEach( () => {",
+    '  require( "../src/count.js" );',
+    "});",
+    "// @proves @@s-ccccc1",
+    'test( "counts", () => { expect( 1 ).toBe( 1 ); });',
+    ""
+  ].join( "\n" );
+  const sDir = fsDirBase({ "test/count.test.js": sTest });
+  fWriteMeasurement( sDir, {
+    vaUnit: [{ sPathTest: "test/count.test.js", sName: "counts",
+      vnLineFrame: [ fnLineOf( sTest, "require(" )]}],
+    aFile: faFileMeasured( sDir, [ "src/count.js" ]),
+    vaRegion: [{ sPath: "src/count.js", nFirst: 2, nLast: 2, vnUnit: [ 0 ]}]
+  });
+  expect( fsLineFor( faRun( sDir, []).sOut, "s-ccccc1", "src/count.js" ))
+    .toContain( " executes=1" );
+});
+
+// @proves s-i4ogyf@08828cb
 // @proves s-aj3ymw@77e461d
-test( "link-propose — with no readable measurement, or for a file changed "
+/* {#t-gfjuhf} */ test( "link-propose — with no readable measurement, or for a file changed "
   + "since it, no candidate carries executes", () => {
   const sTest = [
     "// @proves @@s-ccccc1",
@@ -459,6 +736,31 @@ test( "link-propose — with no readable measurement, or for a file changed "
   const aBad = faRun( sDir, []);
   expect( aBad.z ).toBe( 0 );
   expect( aBad.sOut ).not.toContain( "executes=" );
+  fWriteMeasurement( sDir, {
+    vaUnit: [],
+    aFile: faFileMeasured( sDir, [ "src/count.js" ]),
+    vaRegion: [{ sPath: "src/count.js", nFirst: 2, nLast: 2, vnUnit: [ 0 ]}]
+  });
+  const aBadUnitIndex = faRun( sDir, []);
+  expect( aBadUnitIndex.z ).toBe( 0 );
+  expect( aBadUnitIndex.sOut ).not.toContain( "executes=" );
+  fWriteMeasurement( sDir, {
+    vaUnit: [ null ],
+    aFile: faFileMeasured( sDir, [ "src/count.js" ]),
+    vaRegion: [{ sPath: "src/count.js", nFirst: 2, nLast: 2, vnUnit: [ 0 ]}]
+  });
+  const aBadNestedUnit = faRun( sDir, []);
+  expect( aBadNestedUnit.z ).toBe( 0 );
+  expect( aBadNestedUnit.sOut ).not.toContain( "executes=" );
+  fWriteMeasurement( sDir, {
+    vaUnit: [{ sPathTest: "test/count.test.js", sName: "counts",
+      vnLineFrame: [ 3 ]}],
+    aFile: faFileMeasured( sDir, [ "src/count.js" ]),
+    vaRegion: [ null ]
+  });
+  const aBadNestedRegion = faRun( sDir, []);
+  expect( aBadNestedRegion.z ).toBe( 0 );
+  expect( aBadNestedRegion.sOut ).not.toContain( "executes=" );
   fs.rmSync( path.join( sDir, "tmp", "spec-coverage" ), { recursive: true });
   const aNone = faRun( sDir, []);
   expect( aNone.z ).toBe( 0 );
@@ -469,7 +771,7 @@ test( "link-propose — with no readable measurement, or for a file changed "
 
 // @proves s-qhnsu3@fbda5ed
 // @proves s-qzbfo6@440f4f1
-test( "link-propose — scores run from 0 to 1 with two decimals, highest "
+/* {#t-ebq2bg} */ test( "link-propose — scores run from 0 to 1 with two decimals, highest "
   + "first and ties by path, and two runs print the same", () => {
   const sDir = fsDirBase({
     "src/zz.js": "module.exports = \"fzCount\";\n",
@@ -495,7 +797,7 @@ test( "link-propose — scores run from 0 to 1 with two decimals, highest "
 });
 
 // @proves s-2f5c83@45e1d61
-test( "link-propose — a candidate carrying one more evidence item than "
+/* {#t-ssni3n} */ test( "link-propose — a candidate carrying one more evidence item than "
   + "another scores at least as high", () => {
   const sDir = fsDirBase({
     "src/zload.js": "module.exports = \"fzCount\";\n",
@@ -538,7 +840,7 @@ const sSpecDelta = [
 ].join( "\n" );
 
 // @proves s-gfqr47@50e2cc1
-test( "link-propose — of two candidates loaded by as many test files, the "
+/* {#t-bdi3ow} */ test( "link-propose — of two candidates loaded by as many test files, the "
   + "one whose test files load fewer files scores higher", () => {
   const sDir = fsDirTree({
     "specs/delta.md": sSpecDelta,
@@ -564,7 +866,7 @@ test( "link-propose — of two candidates loaded by as many test files, the "
 });
 
 // @proves s-kuxzw7@4e53af8
-test( "link-propose — of two candidates with equal counts, the one fewer "
+/* {#t-bhp207} */ test( "link-propose — of two candidates with equal counts, the one fewer "
   + "statements' proving tests touch scores higher", () => {
   const sDir = fsDirTree({
     "specs/delta.md": sSpecDelta,
@@ -585,7 +887,7 @@ test( "link-propose — of two candidates with equal counts, the one fewer "
 
 // @proves s-wn8kvy@22ff217
 // @proves s-3iaiek@c173bfd
-test( "link-propose — a direct load outranks an indirect one, and a "
+/* {#t-vbjepo} */ test( "link-propose — a direct load outranks an indirect one, and a "
   + "declared term outranks the same term merely named", () => {
   const sDir = fsDirTree({
     "specs/delta.md": sSpecDelta + "* {#s-eeeee3} Delta uses `fzRank`.\n",
@@ -611,7 +913,7 @@ test( "link-propose — a direct load outranks an indirect one, and a "
 // @proves s-h6nvbh@0de0c64
 // @proves s-1ihvga@a3dbb44
 // @proves s-577ckm@21f72df
-test( "link-propose — a proposal is plain text of context lines and "
+/* {#t-bh0h29} */ test( "link-propose — a proposal is plain text of context lines and "
   + "unconfirmed candidate lines, closed by a count line", () => {
   const sOut = faRun( fsDirBase(), []).sOut;
   const vsLine = sOut.replace( /\n$/, "" ).split( "\n" );
@@ -625,7 +927,7 @@ test( "link-propose — a proposal is plain text of context lines and "
 });
 
 // @proves s-lnre2x@9a8bc8f
-test( "link-propose — the first line names the measurement read, with its "
+/* {#t-z4gh4a} */ test( "link-propose — the first line names the measurement read, with its "
   + "granularity and revision, or says none was read", () => {
   const sDir = fsDirBase();
   expect( faRun( sDir, []).sOut.split( "\n" )[ 0 ])
@@ -637,7 +939,7 @@ test( "link-propose — the first line names the measurement read, with its "
 
 // @proves s-v1uxhn@3cc3521
 // @proves s-ibre86@6608f9c
-test( "link-propose — each statement opens with a context line giving its "
+/* {#t-2cgz9d} */ test( "link-propose — each statement opens with a context line giving its "
   + "id, hash, place, untested and none words and its whole text", () => {
   const aasFile = { ...aasFileBase };
   const sDir = fsDirTree( aasFile );
@@ -657,7 +959,7 @@ test( "link-propose — each statement opens with a context line giving its "
 });
 
 // @proves s-fbr7pr@356ffee
-test( "link-propose — a file whose path holds whitespace is never a "
+/* {#t-mbi45k} */ test( "link-propose — a file whose path holds whitespace is never a "
   + "candidate and is named once on stderr", () => {
   const sDir = fsDirBase({
     "src/my count.js": "const fzCount = 1;\nmodule.exports = fzCount;\n"
@@ -673,7 +975,7 @@ test( "link-propose — a file whose path holds whitespace is never a "
 // @proves s-h6zcx6@c576da5
 // @proves s-n1ht3r@d1f80fd
 // @proves s-gizegg@e0e4146
-test( "link-propose — --evaluate ranks each linked statement's files as "
+/* {#t-z0nm2n} */ test( "link-propose — --evaluate ranks each linked statement's files as "
   + "if its own references were absent and reports how many rank within "
   + "1, 3 and 5", () => {
   const aasExtra = {
@@ -709,7 +1011,7 @@ test( "link-propose — --evaluate ranks each linked statement's files as "
 
 // @proves s-k5ttgk@52242db
 // @proves s-u56cnv@5620146
-test( "link-propose — proposal, --file and --evaluate runs write nothing "
+/* {#t-kakong} */ test( "link-propose — proposal, --file and --evaluate runs write nothing "
   + "and no run starts a process", () => {
   const sDir = fsDirBase();
   fWriteMeasurement( sDir, { vaUnit: [], aFile: {}, vaRegion: []});
@@ -746,7 +1048,7 @@ test( "link-propose — proposal, --file and --evaluate runs write nothing "
 
 // @proves s-8qvv6k@4068ad2
 // @proves s-ner018@a3a30a2
-test( "link-propose — a missing or bad concord.json, an unknown spec, an "
+/* {#t-h9ez22} */ test( "link-propose — a missing or bad concord.json, an unknown spec, an "
   + "unknown implementation file and an unreadable confirm file exit "
   + "2", () => {
   const sDir = fsDirBase();

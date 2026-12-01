@@ -1,8 +1,3 @@
-// @implements s-exgipl@7205327
-// @implements s-ddknwk@bad1045
-// @implements s-i5esri@cca5118
-// @implements s-ifdflw@601453e
-// @tested-by test/spec-coverage-jest.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -17,11 +12,12 @@ const {
   fsPathSpawnLog,
   fsDirV8ForTest
 } = require( "./spec-coverage-window.js" );
+const { fnCurrentTestLine } = require( "./spec-coverage-context.js" );
 
 const vsMethodSpawn = [
-  "spawn", "fork", "execFile", "spawnSync", "execSync", "execFileSync"
+  "spawn", "fork", "exec", "execFile", "spawnSync", "execSync", "execFileSync"
 ];
-const asMethodShell = new Set([ "execSync" ]);
+const asMethodShell = new Set([ "exec", "execSync" ]);
 const asNameNode = new Set([ "node", "nodejs" ]);
 const asNameWrapper = new Set([
   "sandbox-exec", "env", "nice", "nohup", "caffeinate", "timeout", "bwrap"
@@ -32,6 +28,21 @@ const cCharArgKept = 24;
 const reAssignment =/^[A-Za-z_][A-Za-z0-9_]*=/;
 const reQuote = /^["']|["']$/g;
 
+// @implements s-exgipl@7205327
+// @implements s-ddknwk@bad1045
+// @implements s-i5esri@cca5118
+// @implements s-ifdflw@601453e
+// @tested-by #t-tue43h
+// @tested-by #t-5pmxn9
+// @tested-by #t-nr36gz
+// @tested-by #t-7gfxt9
+// @tested-by #t-atthtx
+// @tested-by #t-3iqwvs
+// @tested-by #t-0azpqq
+// @tested-by #t-gmxew1
+// @tested-by #t-xq4lle
+// @tested-by #t-i7meue
+// @tested-by #t-m3ixxy
 const fbNodeName = ( s ) => (
   s === process.execPath || asNameNode.has( path.basename( s ))
 );
@@ -110,13 +121,22 @@ class ChildWatch {
   }
 
   fvxArgFor( sMethod, vx ){
+    if( sMethod === "exec" ){ return vx;}
     const aCall = faCallForArgs( sMethod, vx );
+    const aCurrentCallsite = this.xGlobal
+      && typeof this.xGlobal.__concordCoverageCurrentCallsite === "function"
+      ? this.xGlobal.__concordCoverageCurrentCallsite()
+      : null;
+    const nSourceLine = aCurrentCallsite?.nLine ?? fnCurrentTestLine();
+    const nSourceColumn = aCurrentCallsite?.nColumn ?? null;
     const bCarried = fbEnvCarries( aCall.aOptions.env );
     const sDirV8 = bCarried
       ? path.join( this.sDirV8, "s" + this.vaSpawn.length )
       : null;
     this.vaSpawn.push({
       nKey: this.nKey,
+      nSourceLine,
+      nSourceColumn,
       sCommand: aCall.sCommand,
       bCarried,
       bNode: aCall.bNode,
@@ -139,7 +159,7 @@ class ChildWatch {
     };
     const fOuter = fWrap( fOriginal );
     const fCustom = fOriginal[ util.promisify.custom ];
-    if( typeof fCustom === "function" ){
+    if( sMethod !== "exec" && typeof fCustom === "function" ){
       fOuter[ util.promisify.custom ] = fWrap( fCustom );
     }
     return fOuter;
@@ -186,12 +206,18 @@ const fclsInner = () => {
 const clsInner = fclsInner();
 
 // @implements s-bi8reu@bf16aef
+// @tested-by #t-0azpqq
+// @tested-by #t-gmxew1
+// @tested-by #t-xq4lle
+// @tested-by #t-i7meue
+// @tested-by #t-m3ixxy
 class CoverageEnvironment extends clsInner {
   constructor( aConfig, aContext ){
     super( aConfig, aContext );
     this.watch = process.env[ sEnvRun ]
       ? new ChildWatch( process.env[ sEnvRun ], aContext.testPath )
       : null;
+    if( this.watch !== null ){ this.watch.xGlobal = this.global;}
   }
 
   async setup(){
@@ -212,6 +238,9 @@ class CoverageEnvironment extends clsInner {
   // @implements s-bfp0se@62eefb2
   async handleTestEvent( aEvent, aState ){
     if( this.watch !== null ){ this.watch.fEvent( aEvent.name, this.global );}
+    if( typeof this.global.__concordCoverageWindowEvent === "function" ){
+      this.global.__concordCoverageWindowEvent( aEvent );
+    }
     if( typeof super.handleTestEvent === "function" ){
       await super.handleTestEvent( aEvent, aState );
     }

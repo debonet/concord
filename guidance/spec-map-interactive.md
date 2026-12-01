@@ -1,5 +1,5 @@
 * {#g-afsx02 <arch for=fixer via=prompt} A fixer that fixes the problem a hand check's
-  record reported runs `npm run spec-map -- --reopen <id>` on that check,
+  record reported runs `concord query --reopen <id>` on that check,
   so it returns to the CEO's worklist.
 
 * {#g-r5k8fw <m-p5u7hb@920f72c for=main via=prompt} After every commit the main thread runs

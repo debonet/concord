@@ -1,4 +1,3 @@
-// @tested-by test/spec-coverage.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -32,6 +31,7 @@ const asGranularityNote = {
 
 const cCharUnmeasured = 200;
 const asTitleForKind = {
+  bash: "Bash descendant ran without tracing",
   env: "process started with an environment that drops the measurement's "
     + "settings",
   node: "Node.js process exited with no coverage collected",
@@ -40,39 +40,73 @@ const asTitleForKind = {
 
 const fvsSortedUnique = ( vs ) => Array.from( new Set( vs )).sort();
 
-// @implements s-1ysu8b@22d704d
+// @implements s-1ysu8b@c74f545
+// @tested-by #t-kaagmo
 const faTestIndex = ( aModel, vaTestText ) => {
   const avnLineStartForPath = new Map( vaTestText.map(( aFile ) => [
     fsPosix( aFile.sPath ), fvnLineStart( aFile.sText.split( "\n" ))
   ]));
   return new Map( aModel.vaTestParsed.map(( aTest ) => {
     const vnLineStart = avnLineStartForPath.get( aTest.sPath ) || [ 0 ];
-    return [
-      aTest.sPath,
-      aTest.vaCall
+    const vaPlace = aTest.vaCall
         .filter(( aCall ) => aCall.sKind === "test" )
         .map(( aCall ) => ({
           aCall,
+          nOffsetFirst: aCall.nStart,
+          nOffsetAfter: aCall.nEnd,
           nLineFirst: aCall.nLine + 1,
+          nColumnFirst: aCall.nStart - vnLineStart[ aCall.nLine ] + 1,
           nLineLast: fnLineAt( vnLineStart, Math.max( 0, aCall.nEnd - 1 )) + 1
-        }))
-    ];
+        }));
+    return [ aTest.sPath, { vaPlace, vnLineStart }];
   }));
 };
 
-const faCallInnermost = ( vaPlace, nLine ) => vaPlace
-  .filter(( aPlace ) => (
+const fvaCallInnermost = ( vaPlace, nLine ) => {
+  const vaMatch = vaPlace.filter(( aPlace ) => (
     aPlace.nLineFirst <= nLine && nLine <= aPlace.nLineLast
-  ))
-  .reduce(( aBest, aPlace ) => (
-    aBest === null || aPlace.aCall.nStart > aBest.aCall.nStart ? aPlace : aBest
-  ), null );
+  ));
+  return vaMatch.filter(( aPlace ) => !vaMatch.some(( aOther ) => (
+    aPlace !== aOther
+    && aPlace.aCall.nStart <= aOther.aCall.nStart
+    && aPlace.aCall.nEnd >= aOther.aCall.nEnd
+    && (
+      aPlace.aCall.nStart < aOther.aCall.nStart
+      || aPlace.aCall.nEnd > aOther.aCall.nEnd
+    )
+  )));
+};
 
-const faCallForUnit = ( aUnit, vaPlace ) => {
+// @implements s-wnf4e0@7f60a75
+// @implements s-sb9jpz@01202c6
+// @tested-by #t-qzv065
+// @tested-by #t-vmu01k
+// @tested-by #t-bwea2r
+// @tested-by #t-0t386k
+// @tested-by #t-lj2q22
+const faCallForUnit = ( aUnit, aSource ) => {
   if( aUnit.sName === null ){ return null;}
+  const vaPlace = aSource?.vaPlace || [];
+  if( Number.isInteger( aUnit.nSourceLine )
+    && Number.isInteger( aUnit.nSourceColumn ) ){
+    const vaMatch = vaPlace.filter(( aPlace ) => (
+      aPlace.nLineFirst === aUnit.nSourceLine
+      && aPlace.nColumnFirst === aUnit.nSourceColumn
+    ));
+    if( vaMatch.length === 1 ){ return vaMatch[ 0 ].aCall;}
+    const vnLineStart = aSource?.vnLineStart || [];
+    const nLineStart = vnLineStart[ aUnit.nSourceLine - 1 ];
+    if( !Number.isInteger( nLineStart )){ return null;}
+    const nOffset = nLineStart + aUnit.nSourceColumn - 1;
+    const vaContaining = vaPlace.filter(( aPlace ) => (
+      aPlace.nOffsetFirst <= nOffset && nOffset < aPlace.nOffsetAfter
+    ));
+    return vaContaining.length === 1 ? vaContaining[ 0 ].aCall : null;
+  }
   for( const nLine of aUnit.vnLineFrame.slice().reverse()){
-    const aPlace = faCallInnermost( vaPlace, nLine );
-    if( aPlace !== null ){ return aPlace.aCall;}
+    const vaInnermost = fvaCallInnermost( vaPlace, nLine );
+    if( vaInnermost.length === 1 ){ return vaInnermost[ 0 ].aCall;}
+    if( vaInnermost.length > 1 ){ return null;}
   }
   return null;
 };
@@ -92,17 +126,26 @@ const favaCallRanForPath = ( vaUnit, vaCallForUnit ) => {
 
 const fvaCallForFile = ( sPathTest, avaCallRan, aTestIndex ) => (
   avaCallRan.get( sPathTest )
-  || ( aTestIndex.get( sPathTest ) || []).map(( aPlace ) => aPlace.aCall )
+  || ( aTestIndex.get( sPathTest )?.vaPlace || [])
+    .map(( aPlace ) => aPlace.aCall )
 );
 
 const faUnitResolved = ( aUnit, aCall, vaCallFile ) => {
-  const vaCall = aCall === null ? vaCallFile : [ aCall ];
+  const vaCall = aCall === null
+    ? aUnit.sName === null ? vaCallFile : []
+    : [ aCall ];
   return {
+    sSuite: aUnit.sSuite,
     sPathTest: aUnit.sPathTest,
+    sName: aUnit.sName,
+    bAttributionIncomplete: aUnit.bAttributionIncomplete === true,
     aCall,
     vaCall,
     sLabel: aCall === null
-      ? aUnit.sPathTest + "  (every test in the file)"
+      ? aUnit.sName === null
+        ? aUnit.sPathTest + "  (every test in the file)"
+        : aUnit.sPathTest + "  (unmapped test invocation: "
+          + aUnit.sName + ")"
       : aUnit.sPathTest + ":" + ( aCall.nLine + 1 ) + "  " + aCall.sName,
     vsIdStmt: fvsSortedUnique( vaCall.flatMap(( aC ) => (
       aC.vaStmt.map(( aStmt ) => aStmt.sId )
@@ -131,7 +174,8 @@ class LinkReader {
   }
 }
 
-// @implements s-5d2c66@ad124de
+// @implements s-5d2c66@28ad04e
+// @tested-by #t-ucyuaj
 const fbStaleFile = ( sDirRoot, sPath, aFile ) => {
   const sPathAbs = path.join( sDirRoot, sPath );
   return (
@@ -142,7 +186,7 @@ const fbStaleFile = ( sDirRoot, sPath, aFile ) => {
 
 const fvaUnitResolved = ( vaUnitMeasured, aTestIndex ) => {
   const vaCallForUnit = vaUnitMeasured.map(( aUnit ) => faCallForUnit(
-    aUnit, aTestIndex.get( aUnit.sPathTest ) || []
+    aUnit, aTestIndex.get( aUnit.sPathTest )
   ));
   const avaCallRan = favaCallRanForPath( vaUnitMeasured, vaCallForUnit );
   return vaUnitMeasured.map(( aUnit, n ) => faUnitResolved(
@@ -165,9 +209,30 @@ const ffaAttributionCached = ( vaUnit ) => {
   };
 };
 
-// @implements s-5d2c66@ad124de
+// @implements s-5d2c66@28ad04e
+// @implements s-sb9jpz@01202c6
+// @tested-by #t-vmu01k
+// @tested-by #t-0t386k
+// @tested-by #t-ucyuaj
+// @tested-by #t-xljzd5
 const faMapJoined = ({ sDirRoot, aMeasurement, aLinks }) => {
-  const vaUnit = fvaUnitResolved( aMeasurement.vaUnit, aLinks.aTestIndex );
+  const abTestStale = new Map( Array.from( new Set(
+    aMeasurement.vaUnit.map(( aUnit ) => aUnit.sPathTest )
+  )).map(( sPath ) => {
+    const aTestFile = aMeasurement.aTestFile?.[ sPath ];
+    return [ sPath, aTestFile === undefined || fbStaleFile(
+      sDirRoot, sPath, aTestFile
+    ) ];
+  }));
+  const vaUnit = fvaUnitResolved( aMeasurement.vaUnit, aLinks.aTestIndex )
+    .map(( aUnit ) => {
+      const bStale = abTestStale.get( aUnit.sPathTest ) === true;
+      return {
+        ...aUnit,
+        bStale,
+        sLabel: bStale ? aUnit.sLabel + sMarkStale : aUnit.sLabel
+      };
+    });
   const faAttribution = ffaAttributionCached( vaUnit );
   const absStale = new Map( Object.entries( aMeasurement.aFile ).map((
     tEntry
@@ -176,12 +241,26 @@ const faMapJoined = ({ sDirRoot, aMeasurement, aLinks }) => {
     aMeasurement,
     aLinks,
     vaUnit,
+    abTestStale,
+    vaAttributionProblem: vaUnit.filter(( aUnit ) => (
+      aUnit.sName !== null && (
+        aUnit.aCall === null || aUnit.bAttributionIncomplete
+      )
+    )).map(( aUnit ) => ({
+      sSuite: aUnit.sSuite,
+      sPathTest: aUnit.sPathTest,
+      sName: aUnit.sName,
+      sReason: aUnit.aCall === null
+        ? "unmapped-callsite"
+        : "global-delta-without-callsite"
+    })),
     absStale,
     vaRegion: aMeasurement.vaRegion.map(( aRegion ) => {
       const aAttribution = faAttribution( aRegion.vnUnit );
       return {
         ...aRegion,
-        bStale: absStale.get( aRegion.sPath ) === true,
+        bStale: absStale.get( aRegion.sPath ) === true
+          || aRegion.vnUnit.some(( nUnit ) => vaUnit[ nUnit ]?.bStale ),
         aAttribution,
         ...aAttribution
       };
@@ -192,6 +271,9 @@ const faMapJoined = ({ sDirRoot, aMeasurement, aLinks }) => {
 // @implements s-knvuxk@5a76433
 // @implements s-8ixmxa@32915a9
 // @implements s-m0ujxb@03a5d5b
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
+// @tested-by #t-0y1ick
 const faEntryForLine = ( sLine, nLine ) => {
   const vsGroup = sLine.match( reEntry );
   const bLead = reEntryLead.test( sLine );
@@ -220,6 +302,8 @@ const fvaEntryForReview = ( sText ) => (
 );
 
 // @implements s-ba6b5c@a60801b
+// @tested-by #t-qqyp2m
+// @tested-by #t-zrcwma
 const fnFirstForEntry = ( vsLine, aEntry ) => {
   const cLine = aEntry.nLast - aEntry.nFirst + 1;
   const fbAt = ( nFirst ) => (
@@ -247,6 +331,9 @@ const fbProving = ( aRegion ) => aRegion.vsIdStmt.length > 0;
 
 // @implements s-vqckkr@0e48f69
 // @implements s-2ggdsa@c4eed56
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
+// @tested-by #t-bz9rc6
 const fbDischarging = ( aEntry, aRegion ) => (
   aEntry.sVerdict === sVerdictMissing
     ? fbCovered( aRegion )
@@ -255,9 +342,16 @@ const fbDischarging = ( aEntry, aRegion ) => (
 
 // @implements s-kp5fav@f34662e
 // @implements s-ba6b5c@a60801b
-// @implements s-jr9fxe@06e6843
+// @implements s-jr9fxe@0517598
 // @implements s-2ggdsa@c4eed56
 // @implements s-knvuxk@5a76433
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
+// @tested-by #t-0y1ick
+// @tested-by #t-qqyp2m
+// @tested-by #t-zrcwma
+// @tested-by #t-bz9rc6
+// @tested-by #t-36p34n
 const faEntryResolved = ( aEntry, aMap ) => {
   const aFile = aMap.aMeasurement.aFile[ aEntry.sPath ];
   const nFirst = aFile === undefined
@@ -278,6 +372,9 @@ const faEntryResolved = ( aEntry, aMap ) => {
 // @implements s-kp5fav@f34662e
 // @implements s-xk9tq1@fa0d181
 // @implements s-gcvkc4@7dd2be9
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
+// @tested-by #t-5axkux
 class ReviewReader {
   constructor( sDirRoot, sPathReview ){
     this.sPath = path.join( sDirRoot, sPathReview );
@@ -289,9 +386,13 @@ class ReviewReader {
   }
 }
 
-// @implements s-jr9fxe@06e6843
+// @implements s-jr9fxe@0517598
 // @implements s-knvuxk@5a76433
 // @implements s-gcvkc4@7dd2be9
+// @tested-by #t-0y1ick
+// @tested-by #t-qqyp2m
+// @tested-by #t-zrcwma
+// @tested-by #t-5axkux
 const faReview = ( sText, aMap, sPathReview ) => {
   const vaEntry = sText === null ? [] : fvaEntryForReview( sText );
   const vaResolved = vaEntry
@@ -317,15 +418,19 @@ const faReview = ( sText, aMap, sPathReview ) => {
 };
 
 // @implements s-vqckkr@0e48f69
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
 const fsVerdictFor = ( aReview, aRegion ) => {
   const aEntry = aReview.aentryForRegion.get( aRegion );
   return aEntry === undefined ? null : aEntry.sVerdict;
 };
 
-// @implements s-5d2c66@ad124de
-const fsMarkStale = ( aMap, sPath ) => (
-  aMap.absStale.get( sPath ) === false ? "" : sMarkStale
-);
+// @implements s-5d2c66@28ad04e
+// @tested-by #t-ucyuaj
+const fsMarkStale = ( aMap, xPath ) => {
+  if( typeof xPath !== "string" ){ return xPath.bStale ? sMarkStale : "";}
+  return aMap.absStale.get( xPath ) === false ? "" : sMarkStale;
+};
 
 const fsPlaceRegion = ( aRegion ) => (
   aRegion.sPath + ":" + aRegion.nFirst + "-" + aRegion.nLast
@@ -336,7 +441,7 @@ const fsLineUncovered = ( aMap, aReview, aRegion ) => {
   return "    " + fsPlaceRegion( aRegion ) + "  " + aRegion.sHash
     + ( fbCovered( aRegion ) ? sNoteUnproving : "" )
     + ( aEntry === undefined ? "" : " — " + aEntry.sReason )
-    + fsMarkStale( aMap, aRegion.sPath );
+    + fsMarkStale( aMap, aRegion );
 };
 
 const fvsLineAttribution = ( aRegion, sIndent ) => [
@@ -364,6 +469,14 @@ const fvsLineHeader = ( aMeasurement ) => [
 // @implements s-4ne8xs@f3e543e
 // @implements s-vwvdtj@26b11d4
 // @implements s-xk9tq1@fa0d181
+// @implements s-pbndjp@923120d
+// @tested-by #t-0ulmzt
+// @tested-by #t-uucfcw
+// @tested-by #t-yr2osx
+// @tested-by #t-ke3qm8
+// @tested-by #t-un3j77
+// @tested-by #t-68lgdx
+// @tested-by #t-t22qkk
 const fvsSectionUncovered = ( aMap, aReview ) => {
   const vaUncovered = aMap.vaRegion.filter(( aRegion ) => (
     !fbCovered( aRegion )
@@ -373,6 +486,7 @@ const fvsSectionUncovered = ( aMap, aReview ) => {
   ));
   const vaUnspecified = aMap.vaRegion.filter(( aRegion ) => (
     fsVerdictFor( aReview, aRegion ) === sVerdictUnspecified
+    && !fbCovered( aRegion )
     && !fbProving( aRegion )
   ));
   const fvsGroup = ( sTitle, vaRegion ) => [
@@ -397,13 +511,15 @@ const fbUnspecifiedCovered = ( aRegion ) => (
   fbCovered( aRegion ) && !fbProving( aRegion )
 );
 
-// @implements s-4ne8xs@f3e543e
-// @implements s-xk9tq1@fa0d181
+// @implements s-pbndjp@923120d
+// @tested-by #t-68lgdx
+// @tested-by #t-t22qkk
+// @tested-by #t-kaagmo
 const fvsSectionCoveredUnspecified = ( aMap ) => {
   const vaRegion = aMap.vaRegion.filter( fbUnspecifiedCovered );
   return [ fsHeading( "(b) Covered but unspecified", vaRegion.length )]
     .concat( vaRegion.flatMap(( aRegion ) => [
-      "  " + fsPlaceRegion( aRegion ) + fsMarkStale( aMap, aRegion.sPath )
+      "  " + fsPlaceRegion( aRegion ) + fsMarkStale( aMap, aRegion )
     ].concat( fvsLineAttribution( aRegion, "    " ))));
 };
 
@@ -414,12 +530,16 @@ const fsLineEntry = ( sPathReview, aEntry, sWhy ) => (
 
 // @implements s-knvuxk@5a76433
 // @implements s-gcvkc4@7dd2be9
+// @tested-by #t-0y1ick
+// @tested-by #t-5axkux
+// @tested-by #t-zrcwma
+// @tested-by #t-36p34n
 const fvsSectionReview = ( aReview ) => {
   const fsLine = ( aEntry, sWhy ) => fsLineEntry( aReview.sPath, aEntry, sWhy );
   const vsLine = aReview.vaMalformed
     .map(( aEntry ) => fsLine( aEntry, "malformed" ))
     .concat( aReview.vaStale.map(( aEntry ) => (
-      fsLine( aEntry, "stale: its code is found nowhere in its file" )
+      fsLine( aEntry, "stale: it no longer identifies a measured source region" )
     )))
     .concat( aReview.vaDischarged.map(( aEntry ) => (
       fsLine( aEntry, "discharged: a test now executes it; removable" )
@@ -473,6 +593,10 @@ class Interner {
 
 // @implements s-2ievqg@7a7a4e9
 // @implements s-4ppmq1@37f49d5
+// @tested-by #t-mxggnu
+// @tested-by #t-rn1tjl
+// @tested-by #t-lj2q22
+// @tested-by #t-5cf0yi
 const faMapFile = ( aMap ) => {
   const internTest = new Interner();
   const internAttribution = new Interner();
@@ -517,6 +641,10 @@ const fsFile = ( aMap, sPath ) => {
 };
 
 // @implements s-a15jla@46efff6
+// @tested-by #t-hz4ze6
+// @tested-by #t-gzzc7m
+// @tested-by #t-ope517
+// @tested-by #t-cf7amt
 const fvaMarkerBeneath = ( aModel, aMarker ) => {
   const vaRoot = faRoots( aModel, fasIdProved( aModel )).vaRoot;
   const avaConclusion = new Map( vaRoot.map(( aRoot ) => [
@@ -565,10 +693,11 @@ const fsSid = ( aMap, aMarker ) => {
     .concat( fsHeading( "tests proving it", vaCall.length ))
     .concat( vaCall.map(( aCall ) => (
       "  " + aCall.sPath + ":" + ( aCall.nLine + 1 ) + "  " + aCall.sName
+        + ( aMap.abTestStale.get( aCall.sPath ) ? sMarkStale : "" )
     )))
     .concat( fsHeading( "regions those tests execute", vaRegion.length ))
     .concat( vaRegion.map(( aRegion ) => (
-      "  " + fsPlaceRegion( aRegion ) + fsMarkStale( aMap, aRegion.sPath )
+      "  " + fsPlaceRegion( aRegion ) + fsMarkStale( aMap, aRegion )
     )))
     .join( "\n" ) + "\n";
 };

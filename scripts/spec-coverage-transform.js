@@ -1,6 +1,3 @@
-// @implements s-m3tqg6@8e17ef1
-// @implements s-igoasz@b481867
-// @tested-by test/spec-coverage.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -34,10 +31,53 @@ const fbCounterCall = ( aNode ) => (
   && aNode.callee.name.startsWith( sPrefixCounter )
 );
 
-const fpluginCounterGuard = ({ types: t }) => {
+const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {
+  const bContextModule = path.resolve( aPluginOptions.sPath || "" )
+    === path.join( __dirname, "spec-coverage-context.js" );
   const fGuard = ( pathUpdate ) => {
     const aArg = pathUpdate.node.argument;
     if( aArg.type !== "MemberExpression" ){ return;}
+    const aCounter = aArg.object;
+    if(
+      aCounter.type === "MemberExpression"
+      && aCounter.property.name === "s"
+      && aArg.computed
+      && aArg.property.type === "NumericLiteral"
+      && !bContextModule
+    ){
+      const aOriginal = pathUpdate.node;
+      aArg.object = t.conditionalExpression(
+        t.binaryExpression(
+          "===",
+          t.unaryExpression( "typeof", t.identifier( aCounter.object.callee.name )),
+          t.stringLiteral( "function" )
+        ),
+        aArg.object,
+        t.arrayExpression([])
+      );
+      const aHook = t.memberExpression(
+        t.identifier( "globalThis" ),
+        t.identifier( "__concordCoverageRecord" )
+      );
+      const aInvoke = t.callExpression( aHook, [
+        t.stringLiteral( aPluginOptions.sPath || "" ),
+        t.numericLiteral( aArg.property.value )
+      ]);
+      pathUpdate.replaceWith( t.sequenceExpression([
+        t.conditionalExpression(
+          t.binaryExpression(
+            "===",
+            t.unaryExpression( "typeof", aHook ),
+            t.stringLiteral( "function" )
+          ),
+          aInvoke,
+          t.numericLiteral( 0 )
+        ),
+        aOriginal
+      ]));
+      pathUpdate.skip();
+      return;
+    }
     const aRoot = faNodeRootForMember( aArg.object );
     if( !fbCounterCall( aRoot )){ return;}
     aArg.object = t.conditionalExpression(
@@ -58,7 +98,11 @@ const fpluginCounterGuard = ({ types: t }) => {
   }}}};
 };
 
-const faInputForProcessed = ( xProcessed ) => {
+// @implements s-m3tqg6@8e17ef1
+// @implements s-poh5ca@ed6d98c
+// @tested-by #t-eynsyh
+// @tested-by #t-bccvt4
+const faInputForProcessed = ( xProcessed, sBefore, sPath ) => {
   const aInput = typeof xProcessed === "string"
     ? { code: xProcessed, map: null }
     : xProcessed;
@@ -66,10 +110,19 @@ const faInputForProcessed = ( xProcessed ) => {
     return aInput;
   }
   const xMap = convertSourceMap.fromSource( aInput.code );
-  return { code: aInput.code, map: xMap ? xMap.toObject() : null };
+  const sCode = xMap ? xMap.toObject() : null;
+  if(
+    sCode === null
+    && aInput.code.split( /\r\n?|\n|\u2028|\u2029/ ).length
+      !== sBefore.split( /\r\n?|\n|\u2028|\u2029/ ).length
+  ){
+    throw new Error( "spec-coverage: transformer shifted source lines without "
+      + "a source map: " + sPath );
+  }
+  return { code: aInput.code, map: sCode };
 };
 
-const fvxPluginForRoot = ( sDirRoot, xMapInput ) => [
+const fvxPluginForRoot = ( sDirRoot, xMapInput, sPath ) => [
   [ pluginIstanbul, {
     compact: false,
     cwd: sDirRoot,
@@ -78,7 +131,7 @@ const fvxPluginForRoot = ( sDirRoot, xMapInput ) => [
     inputSourceMap: xMapInput,
     useInlineSourceMaps: false
   }],
-  fpluginCounterGuard
+  [ fpluginCounterGuard, { sPath }]
 ];
 
 const fxMapOwn = ( sSource, sPath, sDirRoot ) => (
@@ -87,6 +140,8 @@ const fxMapOwn = ( sSource, sPath, sDirRoot ) => (
     : fxMapForSource( sSource, sPath )
 );
 
+// @implements s-m3tqg6@8e17ef1
+// @tested-by #t-gmxew1
 const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
   try{
     return transformSync( sSource, {
@@ -98,7 +153,8 @@ const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
       retainLines: true,
       plugins: fvxPluginForRoot(
         aOptions.config.rootDir,
-        fxMapOwn( sSource, sPath, aOptions.config.rootDir )
+        fxMapOwn( sSource, sPath, aOptions.config.rootDir ),
+        sPath
       ),
       sourceMaps: false
     }).code;
@@ -106,6 +162,15 @@ const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
   catch( xErr ){ return null;}
 };
 
+// @tested-by #t-70xcgd
+const faOutputForResult = ( aResult, aInput ) => (
+  aResult && typeof aResult.code === "string"
+    ? { code: aResult.code, map: aResult.map || null }
+    : aInput
+);
+
+// @implements s-m3tqg6@8e17ef1
+// @tested-by #t-sobme4
 const faInstrumented = ({ aInput, bMapAlways, sPath, aOptions }) => {
   const aResult = transformSync( aInput.code, {
     auxiliaryCommentBefore: " istanbul ignore next ",
@@ -119,18 +184,17 @@ const faInstrumented = ({ aInput, bMapAlways, sPath, aOptions }) => {
     },
     configFile: false,
     filename: sPath,
-    plugins: fvxPluginForRoot( aOptions.config.rootDir, aInput.map ),
+    plugins: fvxPluginForRoot( aOptions.config.rootDir, aInput.map, sPath ),
     sourceMaps: bMapAlways || aInput.map !== null ? "both" : false
   });
-  return aResult && typeof aResult.code === "string"
-    ? { code: aResult.code, map: aResult.map || null }
-    : aInput;
+  return faOutputForResult( aResult, aInput );
 };
 
 const fxExportForModule = ( xModule ) => (
   xModule && xModule.__esModule && xModule.default ? xModule.default : xModule
 );
 
+// @implements s-m3tqg6@8e17ef1
 class GuardedTransformer {
   constructor( transformerInner, xConfigInner ){
     this.transformerInner = transformerInner;
@@ -153,6 +217,21 @@ class GuardedTransformer {
       : "";
   }
 
+  // @implements s-b2m4a7@f29ac23
+  // @tested-by #t-2jl1rm
+  async fsKeyInnerAsync( sSource, sPath, aOptions ){
+    const transformer = this.transformerInner;
+    if( transformer === null ){ return "";}
+    const aOptionsInner = this.faOptionsInner( aOptions );
+    return typeof transformer.getCacheKeyAsync === "function"
+      ? await transformer.getCacheKeyAsync( sSource, sPath, aOptionsInner )
+      : typeof transformer.getCacheKey === "function"
+        ? transformer.getCacheKey( sSource, sPath, aOptionsInner )
+        : "";
+  }
+
+  // @implements s-m3tqg6@8e17ef1
+  // @tested-by #t-n3h5lm
   getCacheKey( sSource, sPath, aOptions ){
     return fsSha1([
       this.fsKeyInner( sSource, sPath, aOptions ),
@@ -165,7 +244,29 @@ class GuardedTransformer {
     ].join( "\0" ));
   }
 
+  // @implements s-b2m4a7@f29ac23
+  // @tested-by #t-2jl1rm
+  async getCacheKeyAsync( sSource, sPath, aOptions ){
+    return fsSha1([
+      await this.fsKeyInnerAsync( sSource, sPath, aOptions ),
+      sSource,
+      sPath,
+      fsKeyMapFile( sSource, sPath ),
+      aOptions.configString,
+      aOptions.instrument ? "instrument" : "",
+      sTextSelf
+    ].join( "\0" ));
+  }
+
+  // @implements s-m3tqg6@8e17ef1
   xProcessedInner( sSource, sPath, aOptions ){
+    if(
+      this.transformerInner !== null
+      && typeof this.transformerInner.process !== "function"
+    ){
+      throw new Error( "spec-coverage: transform requires Jest's async "
+        + "transform path: " + sPath );
+    }
     return this.transformerInner === null
       ? sSource
       : this.transformerInner.process(
@@ -173,6 +274,20 @@ class GuardedTransformer {
       );
   }
 
+  // @implements s-b2m4a7@f29ac23
+  // @tested-by #t-2jl1rm
+  async xProcessedInnerAsync( sSource, sPath, aOptions ){
+    if( this.transformerInner === null ){ return sSource;}
+    const transformer = this.transformerInner;
+    const aOptionsInner = this.faOptionsInner( aOptions );
+    return typeof transformer.processAsync === "function"
+      ? await transformer.processAsync( sSource, sPath, aOptionsInner )
+      : transformer.process( sSource, sPath, aOptionsInner );
+  }
+
+  // @implements s-m3tqg6@8e17ef1
+  // @tested-by #t-gmxew1
+  // @tested-by #t-m3ixxy
   process( sSource, sPath, aOptions ){
     const sInstrumented = aOptions.instrument
       ? fsSourceInstrumented( sSource, sPath, aOptions )
@@ -180,13 +295,39 @@ class GuardedTransformer {
     return sInstrumented === null
       ? this.faProcessedThenInstrumented( sSource, sPath, aOptions )
       : faInputForProcessed(
-        this.xProcessedInner( sInstrumented, sPath, aOptions )
+        this.xProcessedInner( sInstrumented, sPath, aOptions ),
+        sInstrumented,
+        sPath
       );
   }
 
+  // @tested-by #t-wdjqvv
   faProcessedThenInstrumented( sSource, sPath, aOptions ){
     const aInput = faInputForProcessed(
-      this.xProcessedInner( sSource, sPath, aOptions )
+      this.xProcessedInner( sSource, sPath, aOptions ), sSource, sPath
+    );
+    return aOptions.instrument
+      ? faInstrumented({
+        aInput, bMapAlways: this.transformerInner === null, sPath, aOptions
+      })
+      : aInput;
+  }
+
+  // @implements s-b2m4a7@f29ac23
+  // @tested-by #t-2jl1rm
+  async processAsync( sSource, sPath, aOptions ){
+    const sInstrumented = aOptions.instrument
+      ? fsSourceInstrumented( sSource, sPath, aOptions )
+      : null;
+    if( sInstrumented !== null ){
+      return faInputForProcessed(
+        await this.xProcessedInnerAsync( sInstrumented, sPath, aOptions ),
+        sInstrumented,
+        sPath
+      );
+    }
+    const aInput = faInputForProcessed(
+      await this.xProcessedInnerAsync( sSource, sPath, aOptions ), sSource, sPath
     );
     return aOptions.instrument
       ? faInstrumented({
@@ -206,6 +347,7 @@ const fptransformerInner = async ( sPathInner, xConfigInner ) => {
 
 module.exports = {
   fpluginCounterGuard,
+  faOutputForResult,
   async createTransformer({ sPathInner, xConfigInner }){
     return new GuardedTransformer(
       await fptransformerInner( sPathInner, xConfigInner ), xConfigInner

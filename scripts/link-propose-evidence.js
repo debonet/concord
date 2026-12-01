@@ -1,8 +1,11 @@
-// @tested-by test/link-propose.test.js
 "use strict";
 
 const fs = require( "fs" );
 const path = require( "path" );
+const { fileURLToPath, pathToFileURL } = require( "url" );
+const { resolve: fsImportResolve } = require(
+  "@babel/core/lib/vendor/import-meta-resolve.js"
+);
 const {
   fnLineAt, fvnLineStart, faRoots, fasIdProved, fvsTermForText
 } = require( "./spec-map.js" );
@@ -32,16 +35,46 @@ const vsKindTest = [ "loads", "reaches", "mentions" ];
 const frLog = ( c ) => Math.log( 1 + c );
 const frShared = ( c ) => 1 / ( 1 + Math.log( Math.max( 1, c )));
 // @implements s-fbr7pr@356ffee
+// @tested-by #t-mbi45k
 const fbPathSpaced = ( sPath ) => reSpace.test( sPath );
 
 const fsTermEncoded = ( sTerm ) => sTerm.replace( reEncoded, ( ch ) => (
   "%" + ch.charCodeAt( 0 ).toString( 16 ).toUpperCase().padStart( 2, "0" )
 ));
 
+const fbObject = ( a ) => (
+  a !== null && typeof a === "object" && !Array.isArray( a )
+);
+
+const fbUnitWell = ( a ) => (
+  fbObject( a ) && typeof a.sPathTest === "string"
+  && ( a.sName === null || typeof a.sName === "string" )
+  && Array.isArray( a.vnLineFrame )
+  && a.vnLineFrame.every(( n ) => Number.isSafeInteger( n ) && n > 0 )
+);
+
+const fbRegionWell = ( a, cUnit ) => (
+  fbObject( a ) && typeof a.sPath === "string"
+  && Number.isSafeInteger( a.nFirst ) && a.nFirst > 0
+  && Number.isSafeInteger( a.nLast ) && a.nLast >= a.nFirst
+  && Array.isArray( a.vnUnit )
+  && a.vnUnit.every(( n ) => Number.isSafeInteger( n )
+    && n >= 0 && n < cUnit )
+);
+
+const fbFilesWell = ( aFile ) => fbObject( aFile )
+  && Object.values( aFile ).every(( aEntry ) => (
+    fbObject( aEntry ) && typeof aEntry.sHash === "string"
+  ));
+
 const fbMeasurementWell = ( a ) => (
-  a !== null && typeof a === "object"
-  && Array.isArray( a.vaUnit ) && Array.isArray( a.vaRegion )
-  && a.aFile !== null && typeof a.aFile === "object"
+  fbObject( a ) && Array.isArray( a.vaUnit )
+  && a.vaUnit.every( fbUnitWell )
+  && Array.isArray( a.vaRegion )
+  && a.vaRegion.every(( aRegion ) => fbRegionWell(
+    aRegion, a.vaUnit.length
+  ))
+  && fbFilesWell( a.aFile )
 );
 
 class CoverageReader {
@@ -49,7 +82,8 @@ class CoverageReader {
     this.sDirRoot = sDirRoot;
   }
 
-  // @implements s-i4ogyf@33bfa48
+  // @implements s-i4ogyf@08828cb
+  // @tested-by #t-gfjuhf
   faMeasurement(){
     try{
       const a = fxJsonRead( fsPathMeasurement( this.sDirRoot ));
@@ -93,7 +127,9 @@ class LoadGraph {
     try{ sReal = fs.realpathSync( sPathAbs );}
     catch( xErr ){ return null;}
     const sRel = path.relative( this.sDirReal, sReal );
-    if( sRel === "" || sRel.startsWith( ".." ) || path.isAbsolute( sRel )){
+    if( sRel === "" || sRel === ".."
+      || sRel.startsWith( ".." + path.sep ) || path.isAbsolute( sRel )
+    ){
       return null;
     }
     return sRel.split( path.sep ).some(( sPart ) => (
@@ -101,31 +137,41 @@ class LoadGraph {
     )) ? null : fsPosix( sRel );
   }
 
-  fsPathFresh( sDir, sSpecifier ){
+  fsPathFresh( sDir, sSpecifier, sMode = "require" ){
     try{
-      const sAbs = require.resolve( sSpecifier, { paths: [ sDir ]});
+      const sAbs = sMode === "import"
+        ? fileURLToPath( fsImportResolve(
+          sSpecifier,
+          pathToFileURL( path.join( sDir, "__concord__.js" )).href
+        ))
+        : require.resolve( sSpecifier, { paths: [ sDir ]});
       return path.isAbsolute( sAbs ) ? this.fsPathProject( sAbs ) : null;
     }
     catch( xErr ){ return null;}
   }
 
-  fsPathResolved( sPathFrom, sSpecifier ){
+  fsPathResolved( sPathFrom, sSpecifier, sMode = "require" ){
     const sDir = path.dirname( path.join( this.sDirReal, sPathFrom ));
-    const sKey = sDir + "\0" + sSpecifier;
+    const sKey = sDir + "\0" + sMode + "\0" + sSpecifier;
     if( !this.asPathForKey.has( sKey )){
-      this.asPathForKey.set( sKey, this.fsPathFresh( sDir, sSpecifier ));
+      this.asPathForKey.set( sKey, this.fsPathFresh(
+        sDir, sSpecifier, sMode
+      ));
     }
     return this.asPathForKey.get( sKey );
   }
 
   // @implements s-ozip2w@17a2822
+  // @tested-by #t-221ow7
   fasLoad( sPath ){
     if( !this.aasLoadForPath.has( sPath )){
-      const vsSpecifier = fbScript( sPath )
-        ? this.faFacts( sPath ).vsSpecifier
+      const vaLoad = fbScript( sPath )
+        ? this.faFacts( sPath ).vaLoad
         : [];
-      this.aasLoadForPath.set( sPath, new Set( vsSpecifier
-        .map(( sSpecifier ) => this.fsPathResolved( sPath, sSpecifier ))
+      this.aasLoadForPath.set( sPath, new Set( vaLoad
+        .map(( aLoad ) => this.fsPathResolved(
+          sPath, aLoad.sSpecifier, aLoad.sMode
+        ))
         .filter(( sTarget ) => sTarget !== null )));
     }
     return this.aasLoadForPath.get( sPath );
@@ -216,7 +262,11 @@ const fAddTo = ( aas, xKey, sValue ) => {
 };
 
 // @implements s-m58vba@88398a5
-// @implements s-i4ogyf@33bfa48
+// @implements s-i4ogyf@08828cb
+// @tested-by #t-30f81o
+// @tested-by #t-78vx0o
+// @tested-by #t-lxe678
+// @tested-by #t-gfjuhf
 const faExecution = ( aMeasurement, aModel, fsText, asPathImpl ) => {
   const aExecution = { aasPathForCall: new Map(), aasPathForTest: new Map() };
   if( aMeasurement === null ){ return aExecution;}
@@ -238,6 +288,57 @@ const faExecution = ( aMeasurement, aModel, fsText, asPathImpl ) => {
       fAddTo( aExecution.aasPathForTest, aUnit.sPathTest, sPath );
       vvaCall[ nUnit ].forEach(( aCall ) => (
         fAddTo( aExecution.aasPathForCall, aCall, sPath )
+      ));
+    });
+  });
+  return aExecution;
+};
+
+// Map measured executable lines only to a uniquely identified, current test
+// declaration. Candidate ranking deliberately keeps its file-level view;
+// link writing uses this stricter relation so a path or load cannot become a
+// test-unit link by inference.
+const faTestUnitExecution = ( aMeasurement, aModel, fsText, asPathImpl ) => {
+  const aExecution = {
+    aMeasurement,
+    aasLineForId: new Map(), aasProofForId: new Map()
+  };
+  if( aMeasurement === null ){ return aExecution;}
+  const avaPlace = new Map( aModel.vaTestParsed.map(( aTest ) => [
+    aTest.sPath, fvaPlaceForTest( aTest, fsText( aTest.sPath ))
+  ]));
+  const vaCallForUnit = aMeasurement.vaUnit.map(( aUnit ) => (
+    aUnit.sName === null ? null : faCallForUnit(
+      aUnit, avaPlace.get( aUnit.sPathTest ) || []
+    )
+  ));
+  const acId = new Map();
+  aModel.vaTestParsed.forEach(( aTest ) => aTest.vaCall
+    .filter(( aCall ) => aCall.sKind === "test" && aCall.sUnitId !== null )
+    .forEach(( aCall ) => acId.set(
+      aCall.sUnitId, ( acId.get( aCall.sUnitId ) || 0 ) + 1
+    )));
+  const fbFresh = ( sPath ) => (
+    asPathImpl.has( sPath )
+    && aMeasurement.aFile[ sPath ] !== undefined
+    && fsSha1( fsText( sPath )) === aMeasurement.aFile[ sPath ].sHash
+  );
+  aMeasurement.vaRegion.forEach(( aRegion ) => {
+    if( !fbFresh( aRegion.sPath )){ return;}
+    aRegion.vnUnit.forEach(( nUnit ) => {
+      const aCall = vaCallForUnit[ nUnit ];
+      if( aCall === null || aCall === undefined || aCall.sUnitId === null
+        || acId.get( aCall.sUnitId ) !== 1 || aCall.vaStmt.length === 0
+      ){ return;}
+      const aasPath = aExecution.aasLineForId.get( aCall.sUnitId ) || new Map();
+      const asLine = aasPath.get( aRegion.sPath ) || new Set();
+      for( let nLine = aRegion.nFirst; nLine <= aRegion.nLast; nLine++ ){
+        asLine.add( nLine );
+      }
+      aasPath.set( aRegion.sPath, asLine );
+      aExecution.aasLineForId.set( aCall.sUnitId, aasPath );
+      aExecution.aasProofForId.set( aCall.sUnitId, new Set(
+        aCall.vaStmt.map(( aStmt ) => aStmt.sId )
       ));
     });
   });
@@ -316,6 +417,8 @@ const fvsEvidenceForCandidate = ( aCandidate ) => [].concat(
 
 // @implements s-qzz9rq@7fec6df
 // @implements s-qzbfo6@440f4f1
+// @tested-by #t-1mhv1c
+// @tested-by #t-ebq2bg
 const fzCompareCandidate = ( aA, aB ) => (
   Number( aB.sStale !== null ) - Number( aA.sStale !== null )
   || aB.rScore - aA.rScore
@@ -332,10 +435,14 @@ const faCandidateEmpty = ( sPath ) => ({
 });
 
 class EvidenceReader {
-  constructor({ aModel, graph, aExecution, vsPathImpl }){
+  constructor({ aModel, graph, aExecution, aTestExecution, vsPathImpl }){
     this.aModel = aModel;
     this.graph = graph;
     this.aExecution = aExecution;
+    this.aTestExecution = aTestExecution || {
+      aMeasurement: null,
+      aasLineForId: new Map(), aasProofForId: new Map()
+    };
     this.vsPathImpl = vsPathImpl;
     this.asPathImpl = new Set( vsPathImpl );
     this.asPathTail = fasTailUnique( vsPathImpl );
@@ -354,6 +461,7 @@ class EvidenceReader {
   }
 
   // @implements s-twarwp@16b596c
+  // @tested-by #t-snp54d
   fsPathMentioned( sLiteral ){
     const sTail = sLiteral.replace( reLeadRelative, "" );
     if( this.asPathImpl.has( sTail )){ return sTail;}
@@ -386,12 +494,6 @@ class EvidenceReader {
 
   fasExecCall( aCall ){
     return this.aExecution.aasPathForCall.get( aCall ) || new Set();
-  }
-
-  fbTouches( sPathTest, sPath ){
-    return [ "loads", "reaches", "mentions", "executes" ].some(( sKind ) => (
-      this.fasForTest( sKind, sPathTest ).has( sPath )
-    ));
   }
 }
 
@@ -472,6 +574,8 @@ class Proposer {
   }
 
   // @implements s-50fqg8@d697296
+  // @tested-by #t-31ege5
+  // @tested-by #t-4da09a
   fIndexTerms( vaMarker ){
     const vsTerm = vaMarker.flatMap(( aMarker ) => (
       fvsTermForText( aMarker.sText )
@@ -492,6 +596,8 @@ class Proposer {
   }
 
   // @implements s-x6xwzh@4f3c2c3
+  // @tested-by #t-zmesxo
+  // @tested-by #t-cznk7i
   fvaSibling( aMarker ){
     const aSpec = this.aSpecForPath.get( aMarker.sPath );
     return ( this.avaSibling.get( fsKeyHeading( aSpec, aMarker.nLine )) || [])
@@ -499,6 +605,9 @@ class Proposer {
   }
 
   // @implements s-m58vba@88398a5
+  // @tested-by #t-30f81o
+  // @tested-by #t-78vx0o
+  // @tested-by #t-lxe678
   fAddCalls( faCandidate, vaCall ){
     vaCall.forEach(( aCall ) => {
       const asPath = this.evidence.fasExecCall( aCall );
@@ -513,6 +622,8 @@ class Proposer {
   // @implements s-ozip2w@17a2822
   // @implements s-2e76bt@a0fb60a
   // @implements s-twarwp@16b596c
+  // @tested-by #t-221ow7
+  // @tested-by #t-snp54d
   fAddTests( faCandidate, vsPathTest ){
     vsPathTest.forEach(( sPathTest ) => {
       const cSpread = this.evidence.fcSpreadTest( sPathTest );
@@ -527,6 +638,8 @@ class Proposer {
   }
 
   // @implements s-50fqg8@d697296
+  // @tested-by #t-31ege5
+  // @tested-by #t-4da09a
   fAddTerms( faCandidate, aMarker ){
     fvsTermForText( aMarker.sText ).forEach(( sTerm ) => (
       this.fasPathForTerm( sTerm ).forEach(( sPath ) => {
@@ -539,6 +652,8 @@ class Proposer {
   }
 
   // @implements s-x6xwzh@4f3c2c3
+  // @tested-by #t-zmesxo
+  // @tested-by #t-cznk7i
   fAddSiblings( faCandidate, aMarker ){
     this.fvaSibling( aMarker ).forEach(( aOther ) => (
       this.avsPathForId.get( aOther.sId ) || new Set()
@@ -563,6 +678,11 @@ class Proposer {
   // @implements s-kuxzw7@4e53af8
   // @implements s-wn8kvy@22ff217
   // @implements s-3iaiek@c173bfd
+  // @tested-by #t-ebq2bg
+  // @tested-by #t-ssni3n
+  // @tested-by #t-bdi3ow
+  // @tested-by #t-bhp207
+  // @tested-by #t-vbjepo
   frRaw( aCandidate ){
     const rShared = frShared( this.fcStmtForPath( aCandidate.sPath ));
     const rKind = Object.keys( aCandidate.acKind ).reduce(( r, sKind ) => {
@@ -594,6 +714,10 @@ class Proposer {
   // @implements s-qhnsu3@fbda5ed
   // @implements s-qzbfo6@440f4f1
   // @implements s-fbr7pr@356ffee
+  // @tested-by #t-1mhv1c
+  // @tested-by #t-ebq2bg
+  // @tested-by #t-mbi45k
+  // @tested-by #t-6jlvg7
   fvaCandidate( aMarker, bOwnAbsent ){
     const aaCandidate = new Map();
     const faCandidate = ( sPath ) => {
@@ -632,5 +756,6 @@ module.exports = {
   EvidenceReader,
   Proposer,
   faExecution,
+  faTestUnitExecution,
   fbPathSpaced
 };

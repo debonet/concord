@@ -1,7 +1,3 @@
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @implements s-k9xdwy@ccaee82
-// @tested-by test/language-readings.test.js
 "use strict";
 
 const babelParser = require( "@babel/parser" );
@@ -9,6 +5,7 @@ const asWordBeforeRegex = new Set([
   "return", "typeof", "case", "in", "of", "void", "delete", "instanceof",
   "new", "throw", "yield", "await", "else", "do"
 ]);
+const asControlHeader = new Set([ "if", "while", "for", "with", "switch", "catch" ]);
 const asTypeJsxTag = new Set([
   "JSXOpeningElement", "JSXClosingElement",
   "JSXOpeningFragment", "JSXClosingFragment"
@@ -20,6 +17,8 @@ const asKeyUnvisited = new Set([ "loc", "tokens", "comments" ]);
 const asClassForJsx = { t: "c", j: "j", s: "l" };
 const asStateComment = new Set([ "fnLine", "fnBlock" ]);
 // @implements s-9guyrl@067706f
+// @tested-by #t-uevt7a
+// @tested-by #t-nynzyr
 const reFileJsx = /\.(?:jsx|tsx)$/;
 const reSpacePlus = /\s*\+\s*/y;
 const reCallTest = new RegExp(
@@ -32,10 +31,13 @@ const reFileShebang = /\.(?:[cm]?js|jsx|tsx?)$/;
 const reDocblock = /\/\*\*[\s\S]*?\*\//g;
 const reJestDocblock = /@jest-environment/;
 // @implements s-pjx54j@88fdbba
+// @tested-by #t-ijy839
 const reWrapperText = /^\s*@test-wrapper +([A-Za-z_$][\w$]*)\s*$/;
 // @implements s-pjx54j@88fdbba
 const asNameCallTest = new Set([ "describe", "test", "it" ]);
 
+// @implements s-k9xdwy@0bf1515
+// @tested-by #t-ap0yzl
 class SourceMasker {
   constructor( sText ){
     this.vch = sText.split( "" );
@@ -68,6 +70,28 @@ class SourceMasker {
     while( nPrev >= 0 && /\s/.test( this.vch[ nPrev ])){ nPrev--;}
     if( nPrev < 0 ){ return true;}
     if( !/[\w$]/.test( this.vch[ nPrev ])){
+      if( this.vch[ nPrev ] === ")" ){
+        let nDepth = 0;
+        for( let nOpen = nPrev; nOpen >= 0; nOpen-- ){
+          if( this.vch[ nOpen ] === ")" ){ nDepth++;}
+          else if( this.vch[ nOpen ] === "(" && --nDepth === 0 ){
+            let nWordEnd = nOpen - 1;
+            while( nWordEnd >= 0 && /\s/.test( this.vch[ nWordEnd ])){
+              nWordEnd--;
+            }
+            let nWordStart = nWordEnd;
+            while( nWordStart >= 0 && /[\w$]/.test( this.vch[ nWordStart ])){
+              nWordStart--;
+            }
+            if( asControlHeader.has(
+              this.vch.slice( nWordStart + 1, nWordEnd + 1 ).join( "" )
+            )){
+              return true;
+            }
+            break;
+          }
+        }
+      }
       return !/[)\]}"'`]/.test( this.vch[ nPrev ]);
     }
     let nWord = nPrev;
@@ -146,6 +170,7 @@ const ftMaskForSource = ( sText ) => new SourceMasker( sText ).ft();
 // @implements s-lwbls1@62d3bb8
 // @implements s-z7g07z@6db8f99
 // @implements s-rolffo@1dccf9b
+// @tested-by #t-nynzyr
 const ftRangeJsx = ( x, xParent ) => {
   if( asTypeJsxTag.has( x.type )){ return [ x.start, x.end, "t" ];}
   if( x.type === "JSXText" ){ return [ x.start, x.end, "j" ];}
@@ -156,6 +181,7 @@ const ftRangeJsx = ( x, xParent ) => {
   return asTypeJsxHole.has( x.type ) ? [ x.start + 1, x.end - 1, null ] : null;
 };
 // @implements s-lwbls1@62d3bb8
+// @tested-by #t-nynzyr
 class SyntaxCollector {
   constructor(){ this.vtJsx = []; }
   fNode( x, xParent ){
@@ -173,6 +199,8 @@ class SyntaxCollector {
 }
 // @implements s-lwbls1@62d3bb8
 // @implements s-9guyrl@067706f
+// @implements s-nl54ky@df0ac52
+// @tested-by #t-nynzyr
 const faProgramForPath = ( sText, sPath ) => {
   const vsPlugin = reFileJsx.test( sPath ) ? [ "jsx" ] : [];
   if( vsPlugin.length === 0 ){ return null;}
@@ -182,6 +210,8 @@ const faProgramForPath = ( sText, sPath ) => {
     }).program;
   } catch( xErr ){ return null;}
 };
+// @implements s-lwbls1@62d3bb8
+// @tested-by #t-nynzyr
 const fsBlankedForRanges = ( sText, vtRange ) => {
   const vsChar = sText.split( "" );
   vtRange.forEach(([ nStart, nEnd ]) => {
@@ -192,6 +222,7 @@ const fsBlankedForRanges = ( sText, vtRange ) => {
   return vsChar.join( "" );
 };
 // @implements s-lwbls1@62d3bb8
+// @tested-by #t-nynzyr
 const fvsKindForJsx = ( cChar, vtJsx ) => {
   const vsKind = new Array( cChar ).fill( null );
   vtJsx.forEach(([ nStart, nEnd, sKind ]) => {
@@ -202,13 +233,13 @@ const fvsKindForJsx = ( cChar, vtJsx ) => {
 // @implements s-lwbls1@62d3bb8
 // @implements s-9guyrl@067706f
 // @implements s-z7g07z@6db8f99
+// @tested-by #t-nynzyr
 const faReadingForPath = ( sText, sPath ) => {
   const aProgram = faProgramForPath( sText, sPath );
   if( aProgram === null ){ return { sSource: sText, sBlanked: sText, vsJsx: null };}
   const collector = new SyntaxCollector();
   collector.fVisit( aProgram, null );
   const sSource = sText;
-  if( !reFileJsx.test( sPath )){ return { sSource, sBlanked: sSource, vsJsx: null };}
   const vsJsx = fvsKindForJsx( sText.length, collector.vtJsx );
   const sBlanked = sSource.split( "" ).map(( ch, n ) => (
     vsJsx[ n ] === null || ch === "\n" || ch === "\r" ? ch : " "
@@ -285,6 +316,8 @@ const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
 };
 
 // @implements s-pjx54j@88fdbba
+// @tested-by #t-ijy839
+// @tested-by #t-80opte
 const freCallForWrapper = ( vsWrapper ) => (
   vsWrapper.length === 0 ? null : new RegExp(
     "(?<![\\w$.])(" + vsWrapper.map(( s ) => s.replace( /\$/g, "\\$" ))
@@ -318,7 +351,9 @@ const faHeaderForJavaScript = ( aSource, f ) => {
   };
 };
 
-// @implements s-dnog08@dde78ed
+// @implements s-dnog08@9cf98f5
+// @tested-by #t-co7hbp
+// @tested-by #t-ybezs2
 const fCreate = ( f ) => ({
   sName: "javascript",
   vsExtension: [ ".js", ".mjs", ".cjs", ".jsx" ],
@@ -331,31 +366,52 @@ const fCreate = ( f ) => ({
     return { sMasked, asnComment };
   },
   // @implements s-pjx54j@88fdbba
+  // @tested-by #t-ijy839
+  // @tested-by #t-80opte
   fvaTestUnit: ( aSource ) => f.fvaCallForRe(
     aSource, reCallTest, false
   ).concat( aSource.reCallWrapper === null ? []
     : f.fvaCallForRe( aSource, aSource.reCallWrapper, true )
   ).sort(( aA, aB ) => aA.nStart - aB.nStart ),
+  // @implements s-ai27le@cd405d1
+  // @tested-by #t-61yis3
+  fInsertTestIdentity: ( sText, aCall, sId ) => sText.slice( 0, aCall.nStart )
+    + `/* {#${sId}} */ ` + sText.slice( aCall.nStart ),
   // @implements s-pjx54j@88fdbba
+  // @tested-by #t-ijy839
+  // @tested-by #t-80opte
   freCallWrapper: ( aSource, aHeader ) => freCallWrapper( aSource, aHeader, f ),
   // @implements s-rolffo@1dccf9b
+  // @tested-by #t-4yes45
   fsNormal: ( sPath, sText ) => {
     const aReading = faReadingForPath( sText, sPath );
     return f.fsCodeNormal( aReading.sSource, fvsClassForReading( aReading ));
   },
+  // @implements s-k9xdwy@0bf1515
+  // @tested-by #t-ijy839
   fvsClass: ( sPath, sText ) => fvsClassForReading(
     faReadingForPath( sText, sPath )
   ),
+  // @implements s-k9xdwy@0bf1515
+  // @tested-by #t-ijy839
   fvaCodeReference: ( aFile ) => fvaCodeReferenceForJavaScript( aFile, f ),
+  // @implements s-k9xdwy@0bf1515
+  // @tested-by #t-ijy839
   fvaFollows: ( aFile ) => f.fvaFollowsForCommentReader( aFile ),
+  // @implements s-k9xdwy@0bf1515
+  // @tested-by #t-ijy839
   ftComments: ( aFile ) => {
     const [ , asnComment, vnCommentBlock ] = ftMaskForSource(
       faReadingForPath( aFile.sText, aFile.sPath ).sBlanked
     );
     return [ Array.from( asnComment ), vnCommentBlock ];
   },
+  // @implements s-k9xdwy@0bf1515
+  // @tested-by #t-ijy839
   fbDirectiveGapLine: () => false
 });
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
 fCreate.sLanguageName = "javascript";
 fCreate.faProgramForPath = faProgramForPath;
 fCreate.faReadingForPath = faReadingForPath;
@@ -365,5 +421,12 @@ fCreate.ftRangeJsx = ftRangeJsx;
 fCreate.fsBlankedForRanges = fsBlankedForRanges;
 fCreate.fvsKindForJsx = fvsKindForJsx;
 // @implements s-wthfms@d2c5ecd
-fCreate.fbCanReadPath = ( sPath ) => /\.(?:js|mjs|cjs|jsx)$/.test( sPath );
+// @implements s-tgl5ly@78940ef
+// @tested-by #t-nynzyr
+// @tested-by #t-co7hbp
+fCreate.fbCanReadPath = ( sPath, sText = "" ) => (
+  /\.(?:js|mjs|cjs|jsx)$/.test( sPath )
+  || ( !/(?:^|\/)[^/]*\.[^/]+$/.test( sPath )
+    && /^#!\/usr\/bin\/env node(?:\s|$)/.test( sText ))
+);
 module.exports = fCreate;

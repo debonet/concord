@@ -1,16 +1,16 @@
-// @implements s-p54hx2@dfa5570
-// @tested-by test/language-readings.test.js
 "use strict";
 
+// @implements s-p54hx2@dfa5570
+// @tested-by #t-tybit5
+const fCreateRust = require( "./rust" );
 const afCreateReader = [
   require( "./javascript" ),
   require( "./typescript" ),
   require( "./css" ),
   require( "./html" ),
-  require( "./rust" ),
+  fCreateRust,
   require( "./bash" )
 ];
-const fCreateRust = afCreateReader[ 4 ];
 
 const asLanguageName = afCreateReader.map(( fCreate ) => (
   fCreate.sLanguageName

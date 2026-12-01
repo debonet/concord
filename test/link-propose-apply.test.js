@@ -6,6 +6,9 @@ const {
   fsDirTree, fsHashOf, faRun, fsSpecMap, fvsSection, fsText, faSnapshot,
   fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
+const { faModel } = require( "../scripts/spec-map.js" );
+const { LinkWriter } = require( "../scripts/link-propose-apply.js" );
+const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
 
 const sSpecAlpha = [
   "# Alpha",
@@ -93,50 +96,382 @@ const fvsUnlinked = ( sDir ) => fvsSection(
 
 afterAll( fRemoveFixtures );
 
+// @proves s-txnavs@85a2c4c
+// @proves s-68w9rn@eaeba77
+// @proves s-bswa11@b061415
+/* {#t-s23ouz} */ test( "link-propose — mixed restamps and additions report post-edit "
+  + "lines across insertion points", () => {
+  const sSource = [
+    "#!/usr/bin/env node",
+    "// @implements s-aaaaa1@0000000",
+    "const fzFirst = 1;",
+    "// @implements s-aaaaa2@0000000",
+    "const fzSecond = 2;",
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({ ...aasFileBase, "src/mixed.js": sSource });
+  const writer = new LinkWriter({
+    sDirRoot: sDir,
+    aModel: null,
+    asTextForPath: new Map(),
+    asPathImpl: new Set(),
+    evidence: {}
+  });
+  jest.spyOn( writer, "fsReasonForPlan" ).mockReturnValue( null );
+  expect( writer.fbWritePlan({
+    sPath: "src/mixed.js",
+    sText: sSource,
+    vaRef: [{ bFileWide: true, nLine: 2 }],
+    vaRestamp: [
+      { nLine: 2, sId: "s-aaaaa1", sHashOld: "0000000", sHashNew: "1111111" },
+      { nLine: 4, sId: "s-aaaaa2", sHashOld: "0000000", sHashNew: "2222222" }
+    ],
+    vsTargetImpl: [ "s-aaaaa3@3333333", "s-aaaaa4@4444444" ],
+    vaTestAdd: [
+      { nInsert: 1, sKind: "tested-by", sTarget: "#t-111111" },
+      { nInsert: 4, sKind: "tested-by", sTarget: "#t-222222" },
+      { nInsert: 4, sKind: "tested-by", sTarget: "#t-333333" }
+    ],
+    vaTestSkip: [{ nInsert: 5, sTarget: "#t-444444" }]
+  }, () => { throw new Error( "unexpected refusal" ); })).toBe( true );
+  expect( fsText( sDir, "src/mixed.js" )).toBe([
+    "#!/usr/bin/env node",
+    "// @tested-by #t-111111",
+    "// @implements s-aaaaa1@1111111",
+    "// @implements s-aaaaa3@3333333",
+    "// @implements s-aaaaa4@4444444",
+    "const fzFirst = 1;",
+    "// @implements s-aaaaa2@2222222",
+    "// @tested-by #t-222222",
+    "// @tested-by #t-333333",
+    "const fzSecond = 2;",
+    ""
+  ].join( "\n" ));
+  expect( fvsOut({ sOut: writer.fsReport() })).toEqual([
+    "src/mixed.js:2  + @tested-by #t-111111",
+    "src/mixed.js:3  ~ @implements s-aaaaa1@0000000 -> 1111111",
+    "src/mixed.js:4  + @implements s-aaaaa3@3333333",
+    "src/mixed.js:5  + @implements s-aaaaa4@4444444",
+    "src/mixed.js:7  ~ @implements s-aaaaa2@0000000 -> 2222222",
+    "src/mixed.js:8  + @tested-by #t-222222",
+    "src/mixed.js:9  + @tested-by #t-333333",
+    "src/mixed.js:11  skipped @tested-by #t-444444  cannot express measured region without widening",
+    "Applied: 2 added, 2 re-stamped, 3 tested-by, 1 skipped, 0 refused"
+  ]);
+});
+
+// @proves s-rzukyl@34d0689
+/* {#t-flx5wt} */ test( "link-propose — a measured test is not due when its proof "
+  + "does not include the implementation statement", () => {
+  const sSource = [
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "function fzCovered(){ return 1; }",
+    ""
+  ].join( "\n" );
+  const sTest = [
+    "// @proves " + fsRefFor( "s-aaaaa2" ),
+    '/* {#t-111111} */ test( "unrelated proof", () => {',
+    "  expect( 1 ).toBe( 1 );",
+    "});",
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/regions.js": sSource,
+    "test/regions.test.js": sTest
+  });
+  const sPathMeasure = path.join(
+    sDir, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
+  fs.writeFileSync( sPathMeasure, JSON.stringify({
+    sGranularity: "test",
+    vaUnit: [
+      { sPathTest: "test/regions.test.js", sName: null, vnLineFrame: []},
+      { sPathTest: "test/regions.test.js", sName: "unrelated proof",
+        vnLineFrame: [ 3 ]}
+    ],
+    aFile: { "src/regions.js": { sHash: fsSha1( sSource ) } },
+    vaRegion: [{ sPath: "src/regions.js", nFirst: 2, nLast: 2, vnUnit: [ 1 ]}]
+  }));
+  const aRun = faRun( sDir, [ "--tested-by" ]);
+  expect( aRun.z ).toBe( 0 );
+  expect( fvsOut( aRun )).toEqual([
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
+  ]);
+  expect( fsText( sDir, "src/regions.js" )).toBe( sSource );
+});
+
+// @proves s-6ch142@e8eeb9b
+/* {#t-oou1ck} */ test( "link-propose — an existing resolving test-unit link is "
+  + "not added again", () => {
+  const sSource = [
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "// @tested-by #t-111111",
+    "function fzCovered(){ return 1; }",
+    ""
+  ].join( "\n" );
+  const sTest = [
+    "// @proves " + fsRefFor( "s-aaaaa1" ),
+    '/* {#t-111111} */ test( "covered", () => {',
+    "  expect( 1 ).toBe( 1 );",
+    "});",
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/regions.js": sSource,
+    "test/regions.test.js": sTest
+  });
+  const sPathMeasure = path.join(
+    sDir, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
+  fs.writeFileSync( sPathMeasure, JSON.stringify({
+    sGranularity: "test",
+    vaUnit: [
+      { sPathTest: "test/regions.test.js", sName: null, vnLineFrame: []},
+      { sPathTest: "test/regions.test.js", sName: "covered",
+        vnLineFrame: [ 3 ]}
+    ],
+    aFile: { "src/regions.js": { sHash: fsSha1( sSource ) } },
+    vaRegion: [{ sPath: "src/regions.js", nFirst: 3, nLast: 3, vnUnit: [ 1 ]}]
+  }));
+  const aRun = faRun( sDir, [ "--tested-by" ]);
+  expect( aRun.z ).toBe( 0 );
+  expect( fvsOut( aRun )).toEqual([
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
+  ]);
+  expect( fsText( sDir, "src/regions.js" )).toBe( sSource );
+});
+
+// @proves s-b2wi6l@57c601c
+/* {#t-8rmper} */ test( "link-propose — --tested-by refuses a source changed after "
+  + "the map was read", () => {
+  const sSource = [
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "function fzCovered(){ return 1; }",
+    ""
+  ].join( "\n" );
+  const sTest = [
+    "// @proves " + fsRefFor( "s-aaaaa1" ),
+    '/* {#t-111111} */ test( "covered", () => {',
+    "  expect( 1 ).toBe( 1 );",
+    "});",
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/regions.js": sSource,
+    "test/regions.test.js": sTest
+  });
+  const aModel = faModel({
+    vaSpec: [{ sPath: "specs/alpha.md", sText: sSpecAlpha }],
+    vaTest: [{ sPath: "test/regions.test.js", sText: sTest }],
+    vaCiter: [{ sPath: "src/regions.js", sText: sSource }]
+  });
+  const aTestExecution = {
+    aMeasurement: {
+      vaRegion: [{ sPath: "src/regions.js", nFirst: 2, nLast: 2, vnUnit: [ 1 ]}]
+    },
+    aasLineForId: new Map([[ "t-111111", new Map([
+      [ "src/regions.js", new Set([ 2 ]) ]
+    ]) ]]),
+    aasProofForId: new Map([[ "t-111111", new Set([ "s-aaaaa1" ]) ]])
+  };
+  const writer = new LinkWriter({
+    sDirRoot: sDir,
+    aModel,
+    asTextForPath: new Map([[ "src/regions.js", sSource ]]),
+    asPathImpl: new Set([ "src/regions.js" ]),
+    evidence: { aTestExecution }
+  });
+  const sChanged = sSource + "// another writer\n";
+  fs.writeFileSync( path.join( sDir, "src", "regions.js" ), sChanged );
+  writer.fTestedBy([ "src/regions.js" ]);
+  expect( writer.vsOut ).toEqual([
+    "src/regions.js  refused: changed during run"
+  ]);
+  expect( writer.acCount.refused ).toBe( 1 );
+  expect( fsText( sDir, "src/regions.js" )).toBe( sChanged );
+  expect( writer.fsReport()).toContain(
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 1 refused"
+  );
+});
+
 // @proves s-5eou7w@05eaa15
 // @proves s-oncg4p@5c9d766
-// @proves s-i3n7xx@722d3b2
-// @proves s-bswa11@ce8569d
+// @proves s-i3n7xx@d0584be
+// @proves s-bswa11@b061415
 // @proves s-3smw7c@122e254
-// @proves s-68w9rn@12484c8
-test( "link-propose — --apply adds a confirmed reference at the header's "
-  + "start with the file's missing test-file reference, and reports "
-  + "each change", () => {
+// @proves s-68w9rn@eaeba77
+/* {#t-67yo0k} */ test( "link-propose — --apply adds a confirmed implementation reference "
+  + "at the header and reports the change", () => {
   const aRun = faApply([ "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js" ]);
   expect( aRun.z ).toBe( 0 );
   expect( fvsOut( aRun )).toEqual([
     "src/sum.js:1  + @implements " + fsRefFor( "s-aaaaa1" ),
-    "src/sum.js:2  + @tested-by test/one.test.js",
-    "Applied: 1 added, 0 re-stamped, 1 tested-by, 0 refused"
+    "Applied: 1 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( aRun.sDir, "src/sum.js" )).toBe( [
     "// @implements " + fsRefFor( "s-aaaaa1" ),
-    "// @tested-by test/one.test.js",
     "\"use strict\";",
     "module.exports = 1;",
     ""
   ].join( "\n" ));
 });
 
-// @proves s-68w9rn@12484c8
-// @proves s-aok5ze@9be1053
-// @proves s-6ch142@2ca8557
-test( "link-propose — added lines follow the last reference already in the "
-  + "header, and a test-file reference with no evidence is marked "
-  + "unverified", () => {
+// @proves s-6ch142@e8eeb9b
+// @proves s-aok5ze@067d755
+/* {#t-2boz62} */ test( "link-propose — refuses to claim a discontiguous measured test "
+  + "region across an uncovered executable gap", () => {
+  const sSource = [
+    "// @implements @@s-aaaaa1",
+    "const fzFirst = () => 1;",
+    "const fzGap = () => 2;",
+    "const fzLast = () => 3;",
+    ""
+  ].join( "\n" );
+  const sMeasured = sSource.replace( /@@(s-a{5}1)/g, ( s, sId ) => (
+    fsRefFor( sId )
+  ));
+  const sTest = [
+    "// @proves @@s-aaaaa1",
+    '/* {#t-111111} */ test( "first", () => { expect( 1 ).toBe( 1 ); });',
+    "// @proves @@s-aaaaa1",
+    '/* {#t-222222} */ test( "last", () => { expect( 3 ).toBe( 3 ); });',
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/regions.js": sSource,
+    "test/regions.test.js": sTest
+  });
+  const sPathMeasure = path.join(
+    sDir, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
+  fs.writeFileSync( sPathMeasure, JSON.stringify({
+    sGranularity: "test",
+    vaUnit: [
+      { sPathTest: "test/regions.test.js", sName: null, vnLineFrame: []},
+      { sPathTest: "test/regions.test.js", sName: "first",
+        vnLineFrame: [ 2 ]},
+      { sPathTest: "test/regions.test.js", sName: "last",
+        vnLineFrame: [ 4 ]}
+    ],
+    aFile: {
+      "src/regions.js": { sHash: fsSha1( sMeasured ) }
+    },
+    vaRegion: [
+      { sPath: "src/regions.js", nFirst: 2, nLast: 2, vnUnit: [ 1 ]},
+      { sPath: "src/regions.js", nFirst: 3, nLast: 3, vnUnit: []},
+      { sPath: "src/regions.js", nFirst: 4, nLast: 4, vnUnit: [ 2 ]}
+    ]
+  }));
+  const aRun = faRun( sDir, [ "--tested-by" ]);
+  const sAfter = fsText( sDir, "src/regions.js" );
+  expect( sAfter ).toBe( sSource.replace( /@@(s-a{5}1)/g, (
+    s, sId
+  ) => fsRefFor( sId )));
+  expect( fvsOut( aRun )).toEqual([
+    "src/regions.js:2  skipped @tested-by #t-111111  cannot express measured region without widening",
+    "src/regions.js:2  skipped @tested-by #t-222222  cannot express measured region without widening",
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 2 skipped, 0 refused"
+  ]);
+  expect( sAfter ).not.toContain( "@tested-by" );
+  const sMap = fsSpecMap( sDir, []);
+  expect( fvsBad( sDir ).filter(( sLine ) => sLine.includes( "src/regions.js" )))
+    .toEqual([]);
+  expect( fvsSection(
+    sMap, "implementation regions without a specific test-unit link"
+  ).some(( sLine ) => sLine.includes( "src/regions.js" ))).toBe( true );
+});
+
+// @proves s-98n0jr@6c9998c
+// @proves s-bswa11@b061415
+// @proves s-6bjsoh@53a6081
+/* {#t-hbm18v} */ test( "link-propose — adds a stable test-unit link only to an exact "
+  + "measured implementation group and the local checker resolves it", () => {
+  const sSource = [
+    "const nBefore = 1;",
+    "// @implements @@s-aaaaa1",
+    "function fzCovered(){ return nBefore; }",
+    "// @implements @@s-aaaaa1",
+    "function fzOther(){ return 9; }",
+    ""
+  ].join( "\n" );
+  const sMeasured = sSource.replace( /@@(s-a{5}1)/g, ( s, sId ) => (
+    fsRefFor( sId )
+  ));
+  const sTest = [
+    "// @proves @@s-aaaaa1",
+    '/* {#t-111111} */ test( "covered", () => { expect( 1 ).toBe( 1 ); });',
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/regions.js": sSource,
+    "test/regions.test.js": sTest
+  });
+  const sPathMeasure = path.join(
+    sDir, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
+  fs.writeFileSync( sPathMeasure, JSON.stringify({
+    sGranularity: "test",
+    vaUnit: [
+      { sPathTest: "test/regions.test.js", sName: null, vnLineFrame: []},
+      { sPathTest: "test/regions.test.js", sName: "covered",
+        vnLineFrame: [ 2 ]}
+    ],
+    aFile: {
+      "src/regions.js": { sHash: fsSha1( sMeasured ) }
+    },
+    vaRegion: [
+      { sPath: "src/regions.js", nFirst: 3, nLast: 3, vnUnit: [ 1 ]},
+      { sPath: "src/regions.js", nFirst: 5, nLast: 5, vnUnit: []}
+    ]
+  }));
+  const aRun = faRun( sDir, [ "--tested-by" ]);
+  expect( aRun.z ).toBe( 0 );
+  expect( fvsOut( aRun )).toEqual([
+    "src/regions.js:3  + @tested-by #t-111111",
+    "Applied: 0 added, 0 re-stamped, 1 tested-by, 0 skipped, 0 refused"
+  ]);
+  expect( fsText( sDir, "src/regions.js" )).toBe([
+    "const nBefore = 1;",
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "// @tested-by #t-111111",
+    "function fzCovered(){ return nBefore; }",
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "function fzOther(){ return 9; }",
+    ""
+  ].join( "\n" ));
+  expect( fvsBad( sDir ).filter(( sLine ) => sLine.includes( "src/regions.js" )))
+    .toEqual([]);
+  expect( fvsSection(
+    fsSpecMap( sDir, []), "implementation regions without a specific test-unit link"
+  ).some(( sLine ) => sLine.includes( "src/regions.js" ))).toBe( false );
+});
+
+// @proves s-68w9rn@eaeba77
+// @proves s-aok5ze@067d755
+// @proves s-6ch142@e8eeb9b
+/* {#t-oupsqc} */ test( "link-propose — added lines follow the last reference already in the "
+  + "header, and no test-unit link is inferred without measurement", () => {
   const aRun = faApply([ "y " + fsRefFor( "s-aaaaa1" ) + " src/doc.js" ]);
   expect( fvsOut( aRun )).toEqual([
     "src/doc.js:3  + @implements " + fsRefFor( "s-aaaaa1" ),
-    "src/doc.js:4  + @tested-by test/one.test.js  unverified",
-    "Applied: 1 added, 0 re-stamped, 1 tested-by, 0 refused"
+    "Applied: 1 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( aRun.sDir, "src/doc.js" ).split( "\n" ).slice( 0, 5 ))
     .toEqual([
       "// @implements " + fsRefFor( "s-aaaaa2" ),
       "// @tested-by test/two.test.js",
       "// @implements " + fsRefFor( "s-aaaaa1" ),
-      "// @tested-by test/one.test.js",
-      "\"use strict\";"
+      "\"use strict\";",
+      "module.exports = 2;"
     ]);
   const aSum = faApply([ "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js" ]);
   expect( aSum.sOut ).not.toContain( "unverified" );
@@ -144,31 +479,83 @@ test( "link-propose — added lines follow the last reference already in the "
 
 // @proves s-txnavs@85a2c4c
 // @proves s-8qoeyd@9f39652
-test( "link-propose — a reference with another hash is re-stamped, and the "
+/* {#t-c6ncdb} */ test( "link-propose — a reference with another hash is re-stamped, and the "
   + "file differs only by that hash and the added lines", () => {
   const aRun = faApply([ "y " + fsRefFor( "s-aaaaa3" ) + " src/stale.js" ]);
   expect( aRun.z ).toBe( 0 );
   expect( fvsOut( aRun )).toEqual([
     "src/stale.js:1  ~ @implements s-aaaaa3@0000000 -> " + fsHash( "s-aaaaa3" ),
-    "src/stale.js:2  + @tested-by test/three.test.js  unverified",
-    "Applied: 0 added, 1 re-stamped, 1 tested-by, 0 refused"
+    "Applied: 0 added, 1 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( aRun.sDir, "src/stale.js" )).toBe( [
     "// @implements " + fsRefFor( "s-aaaaa3" ),
-    "// @tested-by test/three.test.js",
     "module.exports = 4;",
     ""
   ].join( "\n" ));
 });
 
+// @proves s-bswa11@b061415
+// @proves s-8qoeyd@9f39652
+/* {#t-9fabtn} */ test( "link-propose — reports both post-insertion line locations and preserves "
+  + "the file's CRLF bytes", () => {
+  const sSource = [
+    "#!/usr/bin/env node",
+    "const fzValue = 4;",
+    ""
+  ].join( "\r\n" );
+  const sTest = [
+    "// @proves @@s-aaaaa1",
+    '/* {#t-111111} */ test( "covered", () => { expect( 1 ).toBe( 1 ); });',
+    ""
+  ].join( "\n" );
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/stale.js": sSource,
+    "test/crlf.test.js": sTest
+  });
+  const sPathMeasure = path.join(
+    sDir, "tmp", "spec-coverage", "measurement.json"
+  );
+  fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
+  fs.writeFileSync( sPathMeasure, JSON.stringify({
+    sGranularity: "test",
+    vaUnit: [
+      { sPathTest: "test/crlf.test.js", sName: null, vnLineFrame: []},
+      { sPathTest: "test/crlf.test.js", sName: "covered", vnLineFrame: [ 2 ]}
+    ],
+    aFile: { "src/stale.js": { sHash: fsSha1( sSource ) } },
+    vaRegion: [{
+      sPath: "src/stale.js", nFirst: 2, nLast: 2, vnUnit: [ 1 ]
+    }]
+  }));
+  fs.writeFileSync( path.join( sDir, "confirm.txt" ),
+    "y " + fsRefFor( "s-aaaaa1" ) + " src/stale.js\n"
+  );
+  const aRun = faRun( sDir, [ "--apply", "confirm.txt" ]);
+  expect( fvsOut( aRun )).toEqual([
+    "src/stale.js:2  + @implements " + fsRefFor( "s-aaaaa1" ),
+    "src/stale.js:3  + @tested-by #t-111111",
+    "Applied: 1 added, 0 re-stamped, 1 tested-by, 0 skipped, 0 refused"
+  ]);
+  const sExpected = [
+    "#!/usr/bin/env node",
+    "// @implements " + fsRefFor( "s-aaaaa1" ),
+    "// @tested-by #t-111111",
+    "const fzValue = 4;",
+    ""
+  ].join( "\r\n" );
+  expect( Buffer.from( fsText( sDir, "src/stale.js" )))
+    .toEqual( Buffer.from( sExpected ));
+});
+
 // @proves s-yua8vz@7373601
 // @proves s-cgc0vb@ecec457
-test( "link-propose — a link the file already holds writes nothing, and a "
+/* {#t-a2abt2} */ test( "link-propose — a link the file already holds writes nothing, and a "
   + "repeated y line is applied once", () => {
   const aHeld = faApply([ "y " + fsRefFor( "s-aaaaa2" ) + " src/doc.js" ]);
   expect( aHeld.z ).toBe( 0 );
   expect( fvsOut( aHeld )).toEqual([
-    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 refused"
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( aHeld.sDir, "src/doc.js" ))
     .toBe( faSnapshot( fsDirTree( aasFileBase ))[ "src/doc.js" ]);
@@ -176,46 +563,60 @@ test( "link-propose — a link the file already holds writes nothing, and a "
   const aTwice = faApply([ sLine, sLine, "y  " + fsRefFor( "s-aaaaa1" )
     + "   ./src/sum.js" ]);
   expect( fvsOut( aTwice ).slice( -1 )).toEqual([
-    "Applied: 1 added, 0 re-stamped, 1 tested-by, 0 refused"
+    "Applied: 1 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( aTwice.sDir, "src/sum.js" ).split( "@implements" ))
     .toHaveLength( 2 );
 });
 
-// @proves s-98n0jr@68a4e48
+// @proves s-98n0jr@6c9998c
 // @proves s-wx8o4v@de91e1a
-test( "link-propose — each added line is a directive comment of the file's "
-  + "language that spec-map reads as a resolving reference", () => {
+// @proves s-0dezvq@81ba7b7
+/* {#t-02tmo6} */ test( "link-propose — each added line is a directive comment of the file's "
+  + "language that the local checker reads as a resolving reference", () => {
   const aRun = faApply([
     "y " + fsRefFor( "s-aaaaa1" ) + " src/page.css",
     "y " + fsRefFor( "s-aaaaa1" ) + " src/page.html",
-    "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js"
-  ]);
+    "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js",
+    "y " + fsRefFor( "s-aaaaa1" ) + " src/run.sh",
+    "y " + fsRefFor( "s-aaaaa1" ) + " src/app.rs"
+  ], {
+    "src/run.sh": "#!/usr/bin/env bash\necho ready\n",
+    "src/app.rs": "fn main() { println!(\"ready\"); }\n"
+  });
   expect( aRun.z ).toBe( 0 );
   expect( fsText( aRun.sDir, "src/page.css" ).split( "\n" )[ 0 ])
     .toBe( "/* @implements " + fsRefFor( "s-aaaaa1" ) + " */" );
   expect( fsText( aRun.sDir, "src/page.html" ).split( "\n" ).slice( 0, 3 ))
     .toEqual([
       "<!-- @implements " + fsRefFor( "s-aaaaa1" ) + " -->",
-      "<!-- @tested-by test/one.test.js -->",
-      "<!DOCTYPE html>"
+      "<!DOCTYPE html>",
+      "<p>hi</p>"
     ]);
-  expect( fvsBad( aRun.sDir ).filter(( s ) => /^src\/(?:page|sum)/.test( s )))
+  expect( fsText( aRun.sDir, "src/run.sh" )).toBe(
+    "#!/usr/bin/env bash\n# @implements " + fsRefFor( "s-aaaaa1" )
+    + "\necho ready\n"
+  );
+  expect( fsText( aRun.sDir, "src/app.rs" ).split( "\n" )[ 0 ])
+    .toBe( "// @implements " + fsRefFor( "s-aaaaa1" ));
+  expect( fvsBad( aRun.sDir ).filter(( s ) => (
+    /^src\/(?:page|sum|run|app)/.test( s )
+  )))
     .toEqual([]);
   expect( fvsBad( aRun.sDir )).toHaveLength( 1 );
   expect( fvsUnlinked( aRun.sDir )).not.toContain( "s-aaaaa1" );
   const vsNoTest = fvsSection(
     fsSpecMap( aRun.sDir, []), "implementation files with no test link"
   );
-  [ "src/page.css", "src/page.html", "src/sum.js" ].forEach(( sPath ) => (
-    expect( vsNoTest ).not.toContain( sPath )
-  ));
+  [ "src/page.css", "src/page.html", "src/sum.js", "src/run.sh", "src/app.rs" ]
+    .forEach(( sPath ) => (
+    expect( vsNoTest ).toContain( sPath )
+    ));
 });
 
-// @proves s-mfht72@18981bb
-// @proves s-0dezvq@81ba7b7
+// @proves s-mfht72@b541140
 // @proves s-97oh4r@a333fff
-test( "link-propose — JavaScript and CSS files accept links after a shebang, "
+/* {#t-uuiowa} */ test( "link-propose — JavaScript and CSS files accept links after a shebang, "
   + "while a stylesheet opening with @charset has no header place", () => {
   const sBangCss = "#!/usr/bin/env node\n.a { color: red; }\n";
   const aRun = faApply([
@@ -226,11 +627,9 @@ test( "link-propose — JavaScript and CSS files accept links after a shebang, "
   expect( aRun.z ).toBe( 1 );
   expect( fvsOut( aRun )).toEqual([
     "src/bang.css:2  + @implements " + fsRefFor( "s-aaaaa1" ),
-    "src/bang.css:3  + @tested-by test/one.test.js  unverified",
     "src/bang.js:2  + @implements " + fsRefFor( "s-aaaaa1" ),
-    "src/bang.js:3  + @tested-by test/one.test.js  unverified",
     "confirm.txt:3  refused: no header place",
-    "Applied: 2 added, 0 re-stamped, 2 tested-by, 1 refused"
+    "Applied: 2 added, 0 re-stamped, 0 tested-by, 0 skipped, 1 refused"
   ]);
   expect( fsText( aRun.sDir, "src/bang.css" )).toContain(
     "@implements " + fsRefFor( "s-aaaaa1" )
@@ -243,7 +642,7 @@ test( "link-propose — JavaScript and CSS files accept links after a shebang, "
 
 // @proves s-pzjwup@6654181
 // @proves s-pyr21s@b5afae0
-test( "link-propose — --apply refuses y lines naming no single statement, a "
+/* {#t-ysshej} */ test( "link-propose — --apply refuses y lines naming no single statement, a "
   + "line of another type, a stale hash or no implementation file, and "
   + "applies the others", () => {
   const aRun = faApply([
@@ -264,8 +663,7 @@ test( "link-propose — --apply refuses y lines naming no single statement, a "
     "confirm.txt:5  refused: no implementation file",
     "confirm.txt:6  refused: no implementation file",
     "src/sum.js:1  + @implements " + fsRefFor( "s-aaaaa1" ),
-    "src/sum.js:2  + @tested-by test/one.test.js",
-    "Applied: 1 added, 0 re-stamped, 1 tested-by, 6 refused"
+    "Applied: 1 added, 0 re-stamped, 0 tested-by, 0 skipped, 6 refused"
   ]);
   expect( fsText( aRun.sDir, "test/one.test.js" ))
     .toBe( faSnapshot( fsDirTree( aasFileBase ))[ "test/one.test.js" ]);
@@ -276,7 +674,7 @@ test( "link-propose — --apply refuses y lines naming no single statement, a "
 // @proves s-ieckkc@85e1247
 // @proves s-gj3tfl@fb293e7
 // @proves s-0m5r6m@7d5188e
-test( "link-propose — only a y line writes; blank, # and n or ? lines "
+/* {#t-wduoqq} */ test( "link-propose — only a y line writes; blank, # and n or ? lines "
   + "write nothing, trailing text is ignored, and a file no proposal "
   + "named is applied", () => {
   const sDir = fsDirConfirm([
@@ -300,7 +698,7 @@ test( "link-propose — only a y line writes; blank, # and n or ? lines "
 });
 
 // @proves s-kx8ajy@9826e66
-test( "link-propose — a confirm file holding a malformed line writes "
+/* {#t-sgl0xj} */ test( "link-propose — a confirm file holding a malformed line writes "
   + "nothing, names each such line on stderr and exits 1", () => {
   const sDir = fsDirConfirm([
     "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js",
@@ -319,7 +717,7 @@ test( "link-propose — a confirm file holding a malformed line writes "
 });
 
 // @proves s-gbgn3f@f4cbab4
-test( "link-propose — a proposal run's output is a well formed confirm "
+/* {#t-34bfvg} */ test( "link-propose — a proposal run's output is a well formed confirm "
   + "file", () => {
   const sDir = fsDirTree( aasFileBase );
   const sProposal = faRun( sDir, []).sOut;
@@ -327,7 +725,7 @@ test( "link-propose — a proposal run's output is a well formed confirm "
   const aUnjudged = faRun( sDir, [ "--apply", "confirm.txt" ]);
   expect( aUnjudged.z ).toBe( 0 );
   expect( aUnjudged.sOut )
-    .toBe( "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 refused\n" );
+    .toBe( "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused\n" );
   fs.writeFileSync(
     path.join( sDir, "confirm.txt" ), sProposal.replace( /^\? /m, "y " )
   );
@@ -337,7 +735,7 @@ test( "link-propose — a proposal run's output is a well formed confirm "
 });
 
 // @proves s-b2wi6l@57c601c
-test( "link-propose — a file another writer changes during the run is left "
+/* {#t-st232z} */ test( "link-propose — a file another writer changes during the run is left "
   + "as that writer left it and its y lines are refused", () => {
   const sDir = fsDirConfirm([
     "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js"
@@ -358,27 +756,94 @@ test( "link-propose — a file another writer changes during the run is left "
   expect( aRun.z ).toBe( 1 );
   expect( fvsOut( aRun )).toEqual([
     "confirm.txt:1  refused: changed during run",
-    "Applied: 0 added, 0 re-stamped, 0 tested-by, 1 refused"
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 1 refused"
   ]);
   expect( fsText( sDir, "src/sum.js" )).toBe( "// another writer\n" );
 });
 
-// @proves s-vmwsli@d444cbb
-// @proves s-rzukyl@30a8803
+// @proves s-b2wi6l@57c601c
+/* {#t-tvnv7x} */ test( "link-propose — a file removed during the run is refused without "
+  + "recreating it", () => {
+  const sDir = fsDirConfirm([
+    "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js"
+  ]);
+  const sPathSum = path.join( sDir, "src", "sum.js" );
+  const fxRead = fs.readFileSync;
+  let cRead = 0;
+  const xSpy = jest.spyOn( fs, "readFileSync" ).mockImplementation((
+    sPath, ...vxArg
+  ) => {
+    if( path.resolve( String( sPath )) === sPathSum && ++cRead === 2 ){
+      fs.unlinkSync( sPathSum );
+    }
+    return fxRead( sPath, ...vxArg );
+  });
+  const aRun = faRun( sDir, [ "--apply", "confirm.txt" ]);
+  xSpy.mockRestore();
+  expect( aRun.z ).toBe( 1 );
+  expect( fvsOut( aRun )).toEqual([
+    "confirm.txt:1  refused: changed during run",
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 1 refused"
+  ]);
+  expect( fs.existsSync( sPathSum )).toBe( false );
+});
+
+// @proves s-0dezvq@81ba7b7
+/* {#t-bx5cbp} */ test( "link-propose — refuses a write whose edited reference does not resolve",
+  () => {
+    const sDir = fsDirTree( aasFileBase );
+    const sSource = fsText( sDir, "src/sum.js" );
+    const aModel = faModel({
+      vaSpec: [{ sPath: "specs/alpha.md", sText: fsText( sDir, "specs/alpha.md" ) }],
+      vaTest: [],
+      vaCiter: [{ sPath: "src/sum.js", sText: sSource }]
+    });
+    const writer = new LinkWriter({
+      sDirRoot: sDir,
+      aModel,
+      asTextForPath: new Map([[ "src/sum.js", sSource ]]),
+      asPathImpl: new Set([ "src/sum.js" ]),
+      evidence: { fbTouches: () => true }
+    });
+
+    const sCurrentHash = fsHash( "s-aaaaa1" );
+    const sEditedHash = sCurrentHash === "0000000" ? "1111111" : "0000000";
+    const sEditedTarget = "s-aaaaa1@" + sEditedHash;
+    expect( writer.fsReasonForPlan({
+      sPath: "src/sum.js",
+      sText: sSource,
+      vaRef: [],
+      vaRestamp: [],
+      vsTargetImpl: [],
+      vsTargetTest: []
+    }, {
+      sText: "// @implements " + sEditedTarget + "\n" + sSource,
+      vaChange: [{
+        nLine: 1,
+        sKind: "implements",
+        sTarget: sEditedTarget,
+        sOut: "+ @implements " + sEditedTarget
+      }]
+    })).toBe( "would not resolve" );
+  }
+);
+
+// @proves s-vmwsli@2dac85f
+// @proves s-rzukyl@34d0689
 // @proves s-ysdk89@717c1d5
-test( "link-propose — --tested-by adds every implementation file's missing "
-  + "test-file references, or only those of files naming the given "
-  + "spec's statements", () => {
+/* {#t-porchg} */ test( "link-propose — --tested-by adds stable test-unit links only "
+  + "when measured evidence is available", () => {
   const aasExtra = {
     "src/multi.js": "// @implements @@s-aaaaa1\n// @implements @@s-aaaaa3\n"
-      + "module.exports = 6;\n"
+      + "module.exports = 6;\n",
+    "src/scoped.js": "const n = 1;\n\n// @implements @@s-aaaaa1\n"
+      + "function fzScoped(){ return n; }\n"
   };
   const sDirSpec = fsDirTree({ ...aasFileBase, ...aasExtra });
   const aSpec = faRun( sDirSpec, [ "--tested-by", "specs/beta.md" ]);
   expect( aSpec.z ).toBe( 0 );
   expect( fvsOut( aSpec )).toEqual([
-    "src/beta.js:2  + @tested-by test/beta.test.js  unverified",
-    "Applied: 0 added, 0 re-stamped, 1 tested-by, 0 refused"
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fsText( sDirSpec, "src/multi.js" ))
     .toBe( aasExtra[ "src/multi.js" ].replace( /@@(s-a{5}\d)/g, (
@@ -388,19 +853,40 @@ test( "link-propose — --tested-by adds every implementation file's missing "
   const aAll = faRun( sDir, [ "--tested-by" ]);
   expect( aAll.z ).toBe( 0 );
   expect( fvsOut( aAll )).toEqual([
-    "src/beta.js:2  + @tested-by test/beta.test.js  unverified",
-    "src/multi.js:3  + @tested-by test/one.test.js  unverified",
-    "src/multi.js:4  + @tested-by test/three.test.js  unverified",
-    "Applied: 0 added, 0 re-stamped, 3 tested-by, 0 refused"
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fvsSection(
     fsSpecMap( sDir, []), "implementation files with no test link"
-  )).not.toContain( "src/multi.js" );
+  )).toContain( "src/multi.js" );
+  expect( fsText( sDir, "src/scoped.js" )).not.toContain( "@tested-by" );
+});
+
+// @proves s-ysdk89@717c1d5
+/* {#t-mrmu4j} */ test( "link-propose — --tested-by does not invent a path-only link "
+  + "for a stylesheet without measurement", () => {
+  const sDir = fsDirTree({
+    ...aasFileBase,
+    "src/charset-impl.css": [
+      "@charset \"utf-8\";",
+      "/* @implements " + fsRefFor( "s-aaaaa1" ) + " */",
+      ".a { color: red; }",
+      ""
+    ].join( "\n" )
+  });
+  const aRun = faRun( sDir, [ "--tested-by" ]);
+  expect( aRun.z ).toBe( 0 );
+  expect( fvsOut( aRun ).at( -1 )).toBe(
+    "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
+  );
+  expect( fsText( sDir, "src/charset-impl.css" )).toContain(
+    "@implements " + fsRefFor( "s-aaaaa1" )
+  );
+  expect( fsText( sDir, "src/charset-impl.css" )).not.toContain( "@tested-by" );
 });
 
 // @proves s-tq6by8@5f0be54
 // @proves s-lqs3hw@4ca074c
-test( "link-propose — writing runs change only implementation files, never "
+/* {#t-1ra4rx} */ test( "link-propose — writing runs change only implementation files, never "
   + "remove a line and never touch other directive kinds", () => {
   const sDir = fsDirConfirm([
     "y " + fsRefFor( "s-aaaaa1" ) + " src/sum.js",
@@ -418,7 +904,7 @@ test( "link-propose — writing runs change only implementation files, never "
     aAfter[ sPath ] !== aBefore[ sPath ]
   ));
   expect( vsChanged ).toEqual([
-    "src/beta.js", "src/stale.js", "src/sum.js"
+    "src/doc.js", "src/stale.js", "src/sum.js"
   ]);
   const reOther = /@(?:checks|proves|guards|spec|follows)\b/;
   vsChanged.forEach(( sPath ) => {

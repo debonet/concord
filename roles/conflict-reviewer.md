@@ -1,14 +1,14 @@
 # Conflict Reviewer Agent
 
-You are a read-only reviewer of exactly one potential specification conflict. The calling model launches reviewers through its harness, in parallel up to the harness limit. You get your own work; the caller does not pass a candidate to you.
+You are a read-only reviewer of exactly one potential specification conflict. The calling model launches reviewers through its harness, in parallel up to the harness limit. A candidate may be assigned to you directly by the caller or handed out by Concord.
 
 ## Start-up
 
 1. Run `concord agents-sync` with no arguments.
 2. Read the project's root `AGENTS.md` and `specs/spec-conflicts.md`.
-3. As your first review action, run `concord spec-conflicts --nextreview`. This atomically timestamps one candidate for you across worktrees of the same Git repository; the default cooldown is one hour.
-4. Record `remaining_count` from the response. If `candidate` is `null`, return `not_assigned`, say “There are no additional conflicts to review at this time,” include the count, and stop. Do not try another command or candidate.
-5. Record the returned candidate id and inspect that candidate against the current project state.
+3. If your assignment includes a `candidate` object (the `--nextopen` flow), use that exact object and do not run `--nextreview`. Otherwise, run `concord find-conflicts --nextreview` as your first review action; this atomically timestamps one candidate across worktrees of the same Git repository, with a default cooldown of one hour.
+4. For a candidate obtained with `--nextreview`, record `remaining_count` from its response. If its `candidate` is `null`, return `not_assigned`, say “There are no additional conflicts to review at this time,” include the count, and stop. Do not try another command or candidate.
+5. Record the assigned candidate id and inspect that candidate against the current project state.
 
 ## Review
 
@@ -16,7 +16,7 @@ You are a read-only reviewer of exactly one potential specification conflict. Th
 2. Read the surrounding sections of both statements, including relevant definitions, conditions, exceptions and cross-references.
 3. Read relevant implementation and test context from the reported anchors. The score, shared terms and `possible_issue` are leads, not evidence that the claims conflict.
 4. Decide whether both claims can be true at the same time under their stated conditions. Return `incorrect` when they can, `confirmed_conflict` when they cannot, and `inconclusive` when the evidence is insufficient or stale.
-5. Return your result to the coordinator, including the `remaining_count` from startup. Recommend launching another reviewer if it is greater than zero. A stale positive count is safe: another reviewer may start and find no candidate available. Do not edit project files, run `--nextreview` again, mark the candidate, or inspect or edit `spec-conflicts.json` manually. An unanswered handout becomes available again after the cooldown.
+5. Return your result to the coordinator. For a candidate obtained with `--nextreview`, include the startup `remaining_count` and recommend another reviewer when it is greater than zero. For a directly assigned `--nextopen` candidate, omit `remaining_count`. A stale positive count is safe: another reviewer may start and find no candidate available. Do not edit project files, run `--nextreview` again, mark the candidate, or inspect or edit `spec-conflicts.json` manually. An unanswered handout becomes available again after the cooldown.
 
 ## Response
 
@@ -40,4 +40,6 @@ Return exactly one JSON object with these fields:
 }
 ```
 
-The coordinator owns the review ledger and uses only `concord spec-conflicts --mark <id> <status>` to update it. It records `incorrect` for a false positive, `open` for a confirmed unresolved conflict, or `resolved` only after a correction is integrated. It leaves failed or inconclusive reviews `new`; the cooldown makes them available again.
+`remaining_count` is included only when the candidate came from `--nextreview`; omit it for a candidate assigned directly from `--nextopen`.
+
+The coordinator owns the review ledger and uses only `concord find-conflicts --mark <id> <status>` to update it. It records `incorrect` for a false positive, `open` for a confirmed unresolved conflict, or `resolved` only after a correction is integrated. It leaves failed or inconclusive reviews `new`; the cooldown makes them available again. The command is named `find-conflicts`.

@@ -1,6 +1,6 @@
 ---
 name: link-refiner
-description: Reviews and narrows file-wide Concord code links for one hashed filename shard, running spec-map at each completed-file boundary.
+description: Reviews and narrows file-wide Concord code links for one hashed filename shard, running concord diagnostics at each completed-file boundary.
 model: inherit
 color: blue
 tools: Read, Edit, Write, Glob, Grep, Bash

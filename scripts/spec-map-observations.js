@@ -1,16 +1,19 @@
-// @tested-by test/observations.test.js
 "use strict";
 
 const reHeadingEntry = /^##[ \t]+(.*)$/;
 // @implements s-s94pmp@3059528
 // @implements s-xz2yo9@2138773
 // @implements s-tauo8d@4252f7c
+// @tested-by #t-4exioy
 const reMarker = /^\{#o-([a-z0-9]{6}|\?)(?: >([^}]*))?\}/;
-const reMarkerLoose = /^\{#o-([a-z0-9]{6})(?![a-z0-9])/;
 // @implements s-kb9hwp@50a3569
 const reTarget = /^(([a-z])-[a-z0-9]{6})(?:@([0-9a-f]{7}))?$/;
 // @implements s-uhmye6@3b951a1
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const reCitation = /\[(o-[a-z0-9]{6})\]/g;
+// @implements s-q5c85w@e45f7a9
+// @tested-by #t-70hbx1
 const reLike = new RegExp(
   "(?<!\\d)\\d{4}-\\d{2}-\\d{2}(?!\\d)"
   + "|\\b(?:flake|flaky|red once)\\b",
@@ -38,6 +41,9 @@ const fazCount = ( vs ) => vs.reduce(( az, s ) => (
 
 // @implements s-kb9hwp@50a3569
 // @implements s-iuf0wy@b03ea00
+// @tested-by #t-4exioy
+// @tested-by #t-5ihk05
+// @tested-by #t-6oen6t
 const faTargetParsed = ( sTarget, aKit ) => {
   const vsGroup = sTarget.match( reTarget );
   if( vsGroup === null ){
@@ -75,6 +81,10 @@ const vtReasonForTarget = [
 
 // @implements s-iuf0wy@b03ea00
 // @implements s-5kiaml@3612f06
+// @tested-by #t-gr3ze5
+// @tested-by #t-4exioy
+// @tested-by #t-5ihk05
+// @tested-by #t-6oen6t
 const fsReasonForTargets = ( vaTarget, aKit ) => {
   if( vaTarget.some(( aTarget ) => !aTarget.bForm )){
     return "target list in another form";
@@ -95,10 +105,9 @@ const fsReasonForEntry = ( aEntry, aKit ) => (
 );
 
 const faEntryUnmarked = ( aBase, sHeading ) => {
-  const vsLoose = sHeading.match( reMarkerLoose );
   return {
     ...aBase,
-    sId: vsLoose === null ? null : sTypeObservation + "-" + vsLoose[ 1 ],
+    sId: null,
     bPlaceholder: false,
     bTargets: false,
     sToken: null,
@@ -186,6 +195,8 @@ const faCitation = ( sPath, nLine, nPos, sId, bRules ) => ({
 });
 
 // @implements s-uhmye6@3b951a1
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const fvaCitationForBlock = ( aCtx, aBlock, aKit ) => {
   const sText = aBlock.vnLine.map(( nLine ) => aCtx.vsLine[ nLine ])
     .join( "\n" );
@@ -206,6 +217,8 @@ const fvaCitationForBlock = ( aCtx, aBlock, aKit ) => {
 };
 
 // @implements s-h01tkj@3b9540e
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const fvaCitationForMarkdown = ( aFile, bRules, aKit ) => {
   if( !aFile.sText.includes( sCitationOpen )){ return [];}
   const vsLine = aFile.sText.split( "\n" );
@@ -216,6 +229,8 @@ const fvaCitationForMarkdown = ( aFile, bRules, aKit ) => {
 
 // @implements s-h01tkj@3b9540e
 // @implements s-f8jiyg@08812ac
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const fvaCitationForCode = ( aFile, aKit ) => {
   if( !aFile.sText.includes( sCitationOpen )){ return [];}
   const vsClass = aKit.fvsClassForFile( aFile.sPath, aFile.sText );
@@ -240,6 +255,9 @@ const fvaFileExisting = ( vaFile ) => vaFile.filter(( aFile ) => (
 
 // @implements s-h01tkj@3b9540e
 // @implements s-lko4ia@a30051b
+// @implements s-gk0bmt@68c8bf5
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const fvaCitation = ( aInput, aKit ) => aInput.vaSpec
   .flatMap(( aFile ) => fvaCitationForMarkdown( aFile, false, aKit ))
   .concat(
@@ -263,6 +281,8 @@ const fvaCitation = ( aInput, aKit ) => aInput.vaSpec
   .sort( fzComparePlace );
 
 // @implements s-iuf0wy@b03ea00
+// @tested-by #t-4exioy
+// @tested-by #t-6oen6t
 const fbStale = ( aTarget ) => (
   aTarget.sStamp !== null && aTarget.sStamp !== aTarget.aMarker.sHash
 );
@@ -318,6 +338,8 @@ const fvsLineForObservation = ( aObs, aKit ) => [
 
 // @implements s-q5c85w@e45f7a9
 // @implements s-k7m8d0@3483032
+// @implements s-q5c85w@e45f7a9
+// @tested-by #t-70hbx1
 const fvaLikeForLine = ( aFile, sLine, nLine ) => {
   if( reRuling.test( sLine )){ return [];}
   const vsMatch = Array.from( sLine.matchAll( reLike ), ( vs ) => vs[ 0 ]);
@@ -345,6 +367,7 @@ const fvaLikeForRules = ( vaRules, aKit ) => vaRules.flatMap(( aFile ) => {
 });
 
 // @implements s-99gqqj@edc33c6
+// @tested-by #t-gr3ze5
 const faEntryBad = ( aEntry, aKit ) => ({
   ...aEntry,
   sLine: fsPlace( aEntry ) + "  " + aKit.fsWords( aEntry.sHeading ) + "  ("
@@ -359,6 +382,13 @@ const faEntryBad = ( aEntry, aKit ) => ({
 // @implements s-1vfjup@ed50b2f
 // @implements s-bf7qnq@a4202a9
 // @implements s-8782no@e762d56
+// @tested-by #t-4exioy
+// @tested-by #t-gr3ze5
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
+// @tested-by #t-08fu61
+// @tested-by #t-xaz16r
+// @tested-by #t-aqt1mm
 const faObservations = ( aInput, aKit ) => {
   const vaEntry = aInput.sTextObs === null
     ? []
@@ -418,6 +448,8 @@ const fsStatusForQuery = ( aObservations, aEntry ) => {
 
 // @implements s-p79bim@05302e1
 // @implements s-l4dvnu@b9d5559
+// @tested-by #t-cqme54
+// @tested-by #t-4w83tv
 const faSidObservation = ( aObservations, sId, aKit ) => {
   const vaEntry = aObservations.vaEntry.filter(( aEntry ) => (
     aEntry.sId === sId
@@ -456,6 +488,7 @@ const fsTargetsAssigned = ( vaTarget ) => vaTarget.map(( aTarget ) => (
 // @implements s-h5caok@17c696d
 // @implements s-q0hqdv@b9d77ff
 // @implements s-nt6vob@a2a69ea
+// @tested-by #t-scg6kw
 const faEditForEntry = ( aEntry, fsIdNew, aKit ) => {
   const vaStamp = aEntry.vaTarget.filter(( aTarget ) => (
     aTarget.sStamp === null

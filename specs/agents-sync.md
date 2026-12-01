@@ -110,8 +110,9 @@ and writes nothing that is already current.
   is hand-edited, it prints to stderr one line per such file, naming its
   path and saying the file was edited since it was generated and that
   `--force` overwrites it; writes nothing, the record file included; and
-  exits 2. {#s-gim8db <arch} With `--force` it writes every role's agent file,
-  hand-edited or not.
+  exits 2. {#s-gim8db <arch} With `--force` it proceeds despite hand-edited
+  agent files; it still writes only files whose bytes differ from the bytes
+  the run would generate.
 * {#s-0woned <arch} **A bad record file.** A record file that is not one JSON
   object whose every value is 64 lowercase hexadecimal characters makes it
   print to stderr one line naming the file, write nothing and exit 2;

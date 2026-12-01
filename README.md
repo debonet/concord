@@ -42,7 +42,7 @@ Specifications stand alone. Test units and code regions point to the specificati
   </tbody>
 </table>
 
-The checker can follow these links when code is moved or rewritten because the specification does not name source or test files. A code region's modern `@tested-by` link names one parsed test unit (`test/file.js#tu-<id>`), and Concord checks that this unit proves the same specification statement implemented by that region. Path-only `@tested-by test/file.js` remains readable for older projects and is reported as a legacy link; the map also reports implemented regions that lack a specific test-unit link.
+The checker can follow these links when code is moved or rewritten because the specification does not name source or test files. Each test unit has a stable `{#t-xxxxxx}` marker on its declaration line, and a code region names it with `@tested-by #t-xxxxxx`. The ID stays the same when the test is renamed, moved, or edited. Concord checks that the test proves a specification statement implemented by that code region. Older `@tested-by <path>#tu-<hash>` links remain readable until `concord reamp` migrates them; path-only `@tested-by <path>` links also remain readable and are reported as legacy links.
 
 ### Source-region links
 
@@ -52,12 +52,12 @@ For an artifact without inline Concord comments, its `<artifact-path>.concord` s
 
 ## Start using Concord
 
-Install the public npm package, then initialize the project **from its root inside your coding harness**:
+From the project root inside your coding harness, run `concord init` and follow the setup instructions it prints. This is Concord's first setup step.
+
+If `concord` is not installed yet, install it globally and then rerun `concord init`:
 
 ```sh
 npm install --global @debonet/concord
-cd path/to/your-project
-concord init
 ```
 
 If the project needs Concord pinned as a local development dependency instead of using the global command, install it with:
@@ -66,7 +66,11 @@ If the project needs Concord pinned as a local development dependency instead of
 npm install --save-dev @debonet/concord --cache ./tmp/npm-cache
 ```
 
-`concord init` creates missing baseline setup: `concord.json`, the `spec-map` and `spec-coverage` build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, and adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
+`concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, and adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
+
+### Optional agent skill
+
+For an agent tool that supports project-local skills, copy the packaged `skills/concord/SKILL.md` into that tool's project-local skill directory. Its description activates it only when the project's root `AGENTS.md` declares Concord adoption. The skill routes to the existing instructions and commands; it does not replace the portable `AGENTS.md` workflow. Agents without skill support need no extra setup.
 
 New projects keep human intent in `intent/`, specification statements in `specs/`, and agent guidance in `guidance/`. The `intent_directories` and `guidance_directories` settings name where those files live. Existing motive and guidance markers in spec directories remain readable while a project migrates; see the [intent and guidance directory migration](docs/migration-20261125.md).
 
@@ -93,6 +97,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-11-24 | [Parallel link refinement](docs/migration-20261124.md) |
 | 2026-11-25 | [Separate intent and guidance files](docs/migration-20261125.md) |
 | 2026-11-26 | [Specific test-unit links](docs/migration-20261126.md) |
+| 2026-11-27 | [Stable test-unit identities, strict validation and diagnostics command](docs/migration-20261127.md) |
 
 ## Instructions for agents
 
@@ -101,9 +106,9 @@ Before updating Concord in a project, read the project's `Concord migrations app
 > 1. Read the project's root `AGENTS.md` and run `concord agents-sync` at the start of the session.
 > 2. For behavior changes, update the owning specification first. The architect records the contract and returns a fixer plan.
 > 3. The fixer implements that plan in code and tests. Tests link to the statements they verify; code links to its statements and tests.
-> 4. After specification edits, run `concord spec-map --assign`, then `concord spec-map`. Run the project's full test suite and declared `spec-coverage` target before completing the fix.
+> 4. After specification edits, run `concord reamp`, then `concord validate`. Run the project's full test suite and declared `spec-coverage` target before completing the fix.
 > 5. Install the version-controlled pre-commit hook. It runs the configured gate so unresolved mapping errors stop a commit.
-> 6. During a migration that offers link refinement, explain its scope and ask the user whether to run it; follow that guide's yes/no steps. Outside a migration, use the generated `link-refiner` agent. The coordinator chooses a fanout, starts one agent per shard, and gives each a unique `index/fanout`. Each agent reviews only its shard and follows `link-refine`'s file-boundary checkpoint instructions.
+> 6. During a migration that offers link refinement, explain its scope and ask the user whether to run it; follow that guide's yes/no steps. Use `concord migrate link-refine` and the generated `link-refiner` agent. The coordinator chooses a fanout, starts one agent per shard, and gives each a unique `index/fanout`. Each agent reviews only its shard and follows the command's file-boundary checkpoint instructions.
 
 > Use the adopting project's declared commands and read its `AGENTS.md` for the full workflow. Normative requirements live in [specifications](specs/) and [agent roles](roles/).
 
@@ -116,37 +121,48 @@ Run commands from the adopting project root:
 | `concord init` | Creates missing project setup and attempts to install the commit gate. |
 | `concord migrate` | Updates a former adoption or opt-out marker in the root `AGENTS.md`. |
 | `concord agents-sync` | Generates the supported agent-tool files from Concord roles. |
-| `concord spec-map` | Checks statement ids, links, completeness, and cache state. |
-| `concord spec-map --assign` | Assigns placeholder statement ids and refreshes link hashes. |
-| `concord spec-map --gate` | Runs the commit-blocking specification checks. |
+| `concord validate` | Runs the commit gate: checks current links, rejects file-wide code relationships, and requires specific tests for implementation regions. |
+| `concord validate --allow-file-wide` | Temporarily allows otherwise valid file-wide code relationships. |
+| `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without specific test-unit links. |
+| `concord reamp` | Assigns missing semantic ids and refreshes stamps and retyped references. |
+| `concord clean` | Clears the current project's persistent Concord cache. |
+| `concord diagnostics` | Produces the project-wide relationship and checker report; add one spec path for a report on that spec. |
+| `concord query <option>` | Looks up IDs, roots, test candidates, probes, cross-suite links, guidance, and interactive-check status. Also records interactive-check results and creates/imports their worklist. |
+| `concord migrate` | Converts legacy project markers. Use its subcommands for part splitting, link proposals, and link/test refinement. |
 | `concord spec-coverage` | Checks test execution coverage against linked statements. |
-| `concord spec-map --clear-cache` | Clears the current project's persistent spec-map cache. |
-| `concord spec-conflicts` | Refreshes ranked candidates and prints only the eligible review count. |
+| `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
 | `concord context --for <role> --intent "<description>" --budget <tokens>` | Finds related recorded motives from new intent text, then builds a role-specific context pack with details and pointers within the budget. |
 | `concord tree [--output <path>]` | Writes a self-contained, searchable HTML browser for the project's Concord graph to `tmp/concord-tree.html` or the selected path. |
-| `concord link-propose` | Suggests likely implementation links for human or agent review. |
-| `concord link-refine --count [--shard <index>/<fanout>]` | Counts file-wide `@implements` / `@checks` links and legacy file-only `@tested-by` links awaiting review. |
-| `concord link-refine --next [--shard <index>/<fanout>]` | Gives the generated agent its next candidate, including test-unit proof context for legacy `@tested-by` links, and says when the source file is complete. |
-| `concord test-refine --count [--shard <index>/<fanout>]` | Counts implementation regions that lack a specific test-unit link. |
-| `concord test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
+| `concord migrate link-propose ...` | Suggests likely implementation or test links for migration review. |
+| `concord migrate link-refine --count [--shard <index>/<fanout>]` | Counts file-wide code links and invalid `@tested-by` links awaiting review. |
+| `concord migrate link-refine --next [--shard <index>/<fanout>]` | Gives the generated agent its next link candidate and says when the source file is complete. |
+| `concord migrate test-refine --count [--shard <index>/<fanout>]` | Counts implementation regions that lack a specific test-unit link. |
+| `concord migrate test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
+| `concord migrate --split-parts` | Converts legacy multi-part statements into separate derived statements. |
+
+### Human checks
+
+`concord query --interactive` lists checks that need a person to observe behavior directly. For example, a check might say to open the generated tree in a browser and look for usable navigation. `Do` is the action; `Look for` is the expected visible result. These checks complement automated tests when a human needs to confirm the real user-facing behavior.
+
+After performing a check, use `concord query --pass <id>` if the expected result appeared, `--fail <id> --note "..."` if it did not, or `--unable <id> --note "..."` if you could not perform it. `--reopen <id>` puts it back into the unchecked list for another try. Concord records the result; if the instruction or linked code later changes, an earlier pass becomes stale and needs to be repeated. `concord query --worklist <path>` creates the HTML checklist, and `concord query --answers <file>` imports the submitted results. This is ongoing manual verification, so it stays under `query`, not `migrate`.
 
 ### Reviewing implementation regions without specific tests
 
-The checker can tell whether a code region has a test-unit link, but a missing link does not prove that no test exercises its behavior. Use the generated `test-refiner` agent to inspect each open region, look for an existing test that actually exercises it, or add or strengthen tests when needed. The queue groups multiple implemented statements in the same source region into one review candidate. Its count is therefore a count of reviewable regions, not the number of uncovered statement links printed by `spec-map`.
+The checker can tell whether a code region has a test-unit link, but a missing link does not prove that no test exercises its behavior. Use the generated `test-refiner` agent to inspect each open region, look for an existing test that actually exercises it, or add or strengthen tests when needed. The queue groups multiple implemented statements in the same source region into one review candidate. Its count is therefore a count of reviewable regions, not the number of uncovered statement links printed by `diagnostics`.
 
-Start the pass with `concord test-refine --count`. Then start one `test-refiner` agent per available shard, each running `concord test-refine --next --shard <index>/<fanout>` repeatedly. Shards are derived from stable review ids. The returned `next_command` continues the loop and runs `concord spec-map` before moving past the last open candidate in a file. Run a final `spec-map`, the full test suite, and `spec-coverage` after all shards finish.
+Start the pass with `concord migrate test-refine --count`. Then start one `test-refiner` agent per available shard, each running `concord migrate test-refine --next --shard <index>/<fanout>` repeatedly. Shards are derived from stable review ids. The returned `next_command` continues the loop and runs `concord diagnostics` before moving past the last open candidate in a file. Run a final `concord diagnostics`, the full test suite, and `concord spec-coverage` after all shards finish.
 
 For each region, the agent reads its governing specification and inspects candidate test bodies. The checklist asks it to consider valid expected behavior; expected failures; malformed, missing, unexpected, and boundary inputs; state changes, side effects, persistence, and idempotence; error propagation and diagnostics; failing, unavailable, or slow dependencies and timeout/retry behavior when relevant; ordering, concurrency, and races; cleanup and cancellation; compatibility and round trips; and authorization, isolation, and security boundaries. These are prompts: test relevant dimensions and say why an omission is inapplicable. A matching `@proves` link alone is not evidence that a test covers the behavior.
 
-When an existing test genuinely verifies the region, link the code region to that specific test unit. Otherwise, add or strengthen tests, ensure their `@proves` links name the correct specification statements, then add the region-scoped `@tested-by <test-file>#tu-<id>` link. If the specification is too vague to determine expected behavior, stop and report the gap for an architect or the human; do not invent a contract or weaken the behavior to close the queue.
+When an existing test genuinely verifies the region, link the code region to that specific test unit using its `@tested-by #t-xxxxxx` marker. Otherwise, add or strengthen tests, assign each new test a stable `#t-` marker, ensure their `@proves` links name the correct specification statements, then add the region-scoped tested-by link. If the specification is too vague to determine expected behavior, stop and report the gap for an architect or the human; do not invent a contract or weaken the behavior to close the queue.
 
-Before adding a test link, check whether the supplied implementation region is cohesive. A file-wide group or other broad region may cover several independent functions; split its `@implements` groups into cohesive source regions first, then refresh `spec-map` and fetch the new candidates. Never link one test unit to a broad region when it exercises only one part.
+Before adding test links, check that the implementation region is cohesive and that its specified behavior is covered by the supplied test units collectively. Multiple units may cover different branches of one cohesive behavior; link each relevant unit. If a file-wide group or other broad region covers independent functions, split its `@implements` groups into cohesive source regions first, then refresh `diagnostics` and fetch new candidates. Never close a broad region with tests that cover only separate pieces of independent behavior.
 
-For a parallel refinement pass, choose a fanout (for example, the number of available agent slots) and launch one generated `link-refiner` agent per shard: `1/N` through `N/N`. Assign every shard exactly once. Candidates are hashed independently, so the same file may be edited by different agents; each agent must reread the current file and verify its directive is still at the reported location before making a minimal patch. If the directive shifted or `--mark` reports a stale candidate, fetch a fresh candidate. Each agent reads the supplied spec, source, and tests; for legacy `@tested-by` links it chooses a test unit only when that call proves a statement implemented by the code region, then scopes the link to that region. It keeps a file-wide relationship only when the whole-file claim is accurate, and removes it when false or unrelated. It runs `concord spec-map` after the final globally open candidate in each file, as directed by the command response. An agent stops only when its shard returns `available: false` and `next_command: null`; it reports its shard, reviewed count, and any problem to the coordinator. Do not inspect or edit `.concord/link-refinements.json` or `.concord/link-refinements/` manually.
+For a parallel refinement pass, choose a fanout (for example, the number of available agent slots) and launch one generated `link-refiner` agent per shard: `1/N` through `N/N`. Assign every shard exactly once. Candidates are hashed independently, so the same file may be edited by different agents; each agent must reread the current file and verify its directive is still at the reported location before making a minimal patch. If the directive shifted or `--mark` reports a stale candidate, fetch a fresh candidate. Each agent reads the supplied spec, source, and tests; for legacy `@tested-by` links it chooses a test unit only when that call proves a statement implemented by the code region, then scopes the link to that region. It keeps a file-wide relationship only when the whole-file claim is accurate, and removes it when false or unrelated. It runs `concord diagnostics` after the final globally open candidate in each file, as directed by the command response. An agent stops only when its shard returns `available: false` and `next_command: null`; it reports its shard, reviewed count, and any problem to the coordinator. Do not inspect or edit `.concord/link-refinements.json` or `.concord/link-refinements/` manually.
 
-To rebalance when one shard finishes much earlier, tell every active agent to finish its current candidate and stop before calling `--next`. Wait for all agents to confirm they are paused. Run `concord link-refine --count --shard <index>/<old-fanout>` once for each shard under the old fanout. Choose a new fanout for the agents that will continue, then restart them with one unique new shard each. For example, if a three-agent run is reduced to two agents, check `--shard 1/3`, `2/3`, and `3/3`, then relaunch on `1/2` and `2/2`. Do not keep any old assignment running during the new run. The stable review ids and ledger preserve completed decisions while the new fanout redistributes open candidates.
+To rebalance when one shard finishes much earlier, tell every active agent to finish its current candidate and stop before calling `--next`. Wait for all agents to confirm they are paused. Run `concord migrate link-refine --count --shard <index>/<old-fanout>` once for each shard under the old fanout. Choose a new fanout for the agents that will continue, then restart them with one unique new shard each. For example, if a three-agent run is reduced to two agents, check `--shard 1/3`, `2/3`, and `3/3`, then relaunch on `1/2` and `2/2`. Do not keep any old assignment running during the new run. The stable review ids and ledger preserve completed decisions while the new fanout redistributes open candidates.
 
-Run one final `concord spec-map` after integrating all shard work. See the [link-refiner role](roles/link-refiner.md) for the agent's complete procedure.
+Run one final `concord diagnostics` after integrating all shard work. See the [link-refiner role](roles/link-refiner.md) for the agent's complete procedure.
 
 Use `concord context` to prepare a focused agent handoff from a new intent description. The description is supplied directly; it does not need to be recorded as a motive first. Concord ranks recorded motives by shared content words, then follows their spec links. The pack includes reachable motives and specs, plus tests and code for fixers; it fills the budget with complete node details in graph-distance order and leaves pointers for the remaining nodes. Treat lexical matches as candidates. Read pointer-only material before relying on it.
 
@@ -166,11 +182,18 @@ For Bash projects, `concord init` configures source-line measurement when it can
 
 ### Reviewing possible spec conflicts
 
-Run `concord spec-conflicts` first. While `concord spec-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord spec-conflicts --nextreview`; the coordinator records returned verdicts with `concord spec-conflicts --mark <id> <status>`.
+Run `concord find-conflicts` first. While `concord find-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord find-conflicts --nextreview`; the coordinator records returned verdicts with `concord find-conflicts --mark <id> <status>`.
 
-**Never inspect or edit `spec-conflicts.json` manually.** The command owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/spec-conflicts.md).
+**Never inspect or edit `spec-conflicts.json` manually.** `find-conflicts` owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/spec-conflicts.md).
 
 Concord enforces traceability and coverage rules; people still decide whether a specification is right and whether a test meaningfully exercises it. The goal is to make those judgments reviewable and durable instead of implicit.
+
+## Running Concord's tests
+
+Run the full test suite with `npm test`. It includes a browser-based website
+test. On a fresh checkout without Playwright Chromium, run
+`npm run install:website-browser` once before `npm test`; the browser is stored
+under the project's ignored `tmp/` directory.
 
 ## Learn more
 
@@ -183,4 +206,5 @@ Concord enforces traceability and coverage rules; people still decide whether a 
 - [Migration guide for projects before 2026-11-23](docs/migration-20261123.md)
 - [Migration guide for separate intent and guidance files](docs/migration-20261125.md)
 - [Migration guide for specific test-unit links](docs/migration-20261126.md)
+- [Migration guide for stable test-unit identities, strict validation and diagnostics](docs/migration-20261127.md)
 - [All specifications](specs/)

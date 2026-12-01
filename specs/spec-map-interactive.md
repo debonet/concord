@@ -8,6 +8,27 @@ Concord's interactive checks: the `i` lines the CEO checks by hand, the
 verdicts he records on them, and the worklist page that puts the
 unchecked ones in front of him.
 
+* {#s-w0n91e <m-yj1h1y@4061fed} An interactive check records a manual action and
+  expected observable result for a human to judge; Concord exposes both as
+  check text.
+* {#s-wmc3ut <m-yj1h1y@4061fed} An interactive check is not an automated test and does not
+  replace one.
+* {#s-g8vx0p <m-yj1h1y@4061fed} `**Do:**` tells the human what action to perform, and
+  `**Look for:**` states the observable result that counts as correct.
+
+* {#s-5maqkz <m-yj1h1y@4061fed} A recorded `pass`, `fail` or `unable` indicates the
+  verdict the reviewer submitted; Concord does not independently verify that
+  the manual action was performed or that the expected result was observed.
+* {#s-zunww7 <m-yj1h1y@4061fed} `reopen` returns a check to the unchecked worklist so it can
+  be performed again.
+* {#s-ipidyd <m-yj1h1y@4061fed} A recorded pass becomes stale when the instruction or the
+  linked implementation changes, so the human can repeat the check against
+  current behavior.
+
+* {#g-h935r8 <arch for=main via=prompt} Before recording `pass` or `fail`,
+  perform the action in `**Do:**` and compare the result with `**Look for:**`;
+  record `unable` when the action or judgment cannot be completed.
+
 ## Interactive checks
 
 
@@ -27,7 +48,8 @@ unchecked ones in front of him.
   So the checks a change touches are those named by `@checks` references in
   changed implementation regions, and checks whose text or linked statement
   changed.
-* {#s-khw3hm <arch} **Recording a verdict.** `--pass <id>` and `--fail <id>`,
+* {#s-khw3hm <arch} **Recording a verdict.** `concord query --pass <id>` and
+  `concord query --fail <id>`,
   each optionally followed by `--note <text>`, append one line to
   `test/interactive-passes.jsonl`, creating it when absent: a JSON object
   whose fields are `sId`, the id; `sHash`, the check's current hash;
@@ -35,8 +57,8 @@ unchecked ones in front of him.
   `YYYY-MM-DD`; `sNote`, the note or an empty string; and
   `asHashForTarget`, an object holding, for each implementation file with a
   resolving `@checks` reference to the check, its current content hash
-  (Target content hashes, below). {#s-ggobif <arch} `--unable <id>`, optionally followed
-  by `--note <text>`, and `--reopen <id>` append one line in the same form
+  (Target content hashes, below). {#s-ggobif <arch} `concord query --unable <id>`,
+  optionally followed by `--note <text>`, and `concord query --reopen <id>` append one line in the same form
   whose `sVerdict` is `unable` or `reopen`, under the same refusals.
   {#s-j0u6oi <arch} They
   write nothing else and exit 0; for an id that is not an `i` line held
@@ -91,8 +113,9 @@ unchecked ones in front of him.
   each check with an open problem, naming the spec, the line, the id, the
   verdict, its date and its note, over the whole tree with no argument
   and for that spec's checks with a spec path; (29) never changes the
-  exit code. {#s-xsbw7s <arch} `--interactive` prints (29) after its summary line.
-* {#s-rypq7c <arch} **The interactive query.** `--interactive` is a query form.
+  exit code. {#s-xsbw7s <arch} `concord query --interactive` prints (29) after its summary line.
+* {#s-rypq7c <arch} **The interactive query.** `concord query --interactive`
+  lists the hand checks.
   It prints every interactive check, grouped by spec, with its line, id,
   status, the date of its last record, and its text after `**Do:**` and
   after `**Look for:**`, then one line
@@ -101,7 +124,8 @@ unchecked ones in front of him.
 * {#s-ikjpbw <m-58bbc0@97f6bed,m-p5u7hb@920f72c} **The worklist.** A check is on the worklist when
   its status is `unchecked` or `stale`, and only then; a failed check
   leaves it until a `reopen` record follows its fail.
-* {#s-d0p52k <m-p5u7hb@920f72c} **Writing the worklist.** `--worklist <path>` first appends
+  Worklists track ongoing human verification, not project migration.
+* {#s-d0p52k <m-p5u7hb@920f72c} **Writing the worklist.** `concord query --worklist <path>` first appends
   one `reset` record for each check whose status is `stale` or that no
   record names: `sId`, `sHash` and `asHashForTarget` as `--pass` records
   them, `sVerdict` `reset`, `sDate`, an empty `sNote`, and `sReason`,
@@ -114,7 +138,7 @@ unchecked ones in front of him.
   the same date, it appends no record and writes the same bytes.
 * {#s-yu6zet <m-p5u7hb@920f72c} **Order.** A check's reset date is the date of its last
   record whose `sVerdict` is `reset`, `reopen` or `unable`.
-  {#s-z7gbzu <m-p5u7hb@920f72c} `--worklist <path> --work <file>`, the file listing paths
+  {#s-z7gbzu <m-p5u7hb@920f72c} `concord query --worklist <path> --work <file>`, the file listing paths
   relative to the repo root one per line, puts first every check named by a
   resolving `@checks` reference in a listed implementation file;
   {#s-97jgxt <m-p5u7hb@920f72c} within that group and the rest, checks run by reset date,
@@ -143,7 +167,7 @@ unchecked ones in front of him.
   is a JSON array of every answer changed since its previous comment, in
   the form `--answers` reads. {#s-ezm2c1 <arch} A page written with no check on
   the worklist says there is nothing to check.
-* {#s-hiu3ve <m-58bbc0@97f6bed} **Recording answers.** `--answers <file>` reads a JSON array
+* {#s-hiu3ve <m-58bbc0@97f6bed} **Recording answers.** `concord query --answers <file>` reads a JSON array
   of answers in that form and appends, for each in order, one record with
   its `sId`, `sHash`, `asHashForTarget`, `sNote`, its `sKey` as
   `sVerdict`, and the run's date, so each verdict is recorded at the text

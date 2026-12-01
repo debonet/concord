@@ -1,10 +1,10 @@
-// @follows g-9oairi@b6fe8c6
+// @follows g-9oairi@c2a5938
 // @follows g-apg0af@7eb220b
-// @follows g-guwa0x@d7ef929
-// @follows g-ardoie@c694a2f
+// @follows g-guwa0x@83e33a8
+// @follows g-ardoie@ecde84c
 // @follows g-w33h0o@58a7e80
 // @follows g-jg8wve@23ec2a9
-// @follows g-gzwup4@310d14e
+// @follows g-gzwup4@27859b4
 // @follows g-2o6dic@3c837a4
 // @follows g-mxnv5l@ec78eb1
 "use strict";
@@ -13,12 +13,9 @@ const crypto = require( "crypto" );
 const path = require( "path" );
 const { faContextModel } = require( "./spec-map.js" );
 
-// @implements s-9s9ypf@638c318
 // @implements s-7p1sk3@cadd098
-// @implements s-t0cf5b@fd3919b
-// @implements s-ll0bzw@90c89b9
-// @implements s-dsl00i@0cee52c
-// @tested-by test/test-refine.test.js#tu-4090ac0a
+// @implements s-9s9ypf@638c318
+// @tested-by #t-5b01wv
 const vaChecklist = [
   "expected behavior for valid inputs",
   "expected failure or rejection",
@@ -31,6 +28,13 @@ const vaChecklist = [
   "compatibility and round-trip behavior when formats or public interfaces require it",
   "authorization, isolation, and security boundaries when behavior crosses a trust boundary"
 ];
+
+// @implements s-t0cf5b@fd3919b
+// @implements s-ll0bzw@90c89b9
+// @implements s-dsl00i@4aea063
+// @tested-by #t-vkok95
+// @tested-by #t-pf2jqt
+// @tested-by #t-4kvf1l
 
 const fsConcordCommand = ( sDirRoot ) => {
   try{
@@ -89,6 +93,11 @@ const fsLines = ( sText, nFirst, nEnd ) => sText.split( "\n" )
   .slice( Math.max( 0, nFirst - 1 ), Math.max( nFirst - 1, nEnd - 1 ))
   .join( "\n" );
 
+const fsIdentityStatus = ( aCall ) => aCall.vaIdentity.length === 0
+  ? "missing"
+  : aCall.vaIdentity.length === 1 && aCall.vaIdentity[ 0 ].bWell
+    && aCall.sUnitId !== null ? "valid" : "invalid";
+
 const fvaCandidate = ( aModel ) => {
   const maMissingByRegion = new Map();
   aModel.aLines.vaNoTestUnit.forEach(( aImpl ) => {
@@ -130,7 +139,9 @@ const fvaCandidate = ( aModel ) => {
       aTest.vaCall.filter(( aCall ) => aCall.sKind === "test"
         && aCall.vaStmt.some(( aStmt ) => asImplemented.has( aStmt.sId )))
         .map(( aCall ) => ({
-          target: `${aTest.sPath}#${aCall.sUnitId}`,
+          target: fsIdentityStatus( aCall ) === "valid"
+            ? `#${aCall.sUnitId}` : null,
+          identity_status: fsIdentityStatus( aCall ),
           file: aTest.sPath,
           first_line: aCall.nFirstLine,
           last_line: aCall.nLastLine,
@@ -142,6 +153,8 @@ const fvaCandidate = ( aModel ) => {
     aCandidate.review_id = fsReviewId( aCandidate );
     return aCandidate;
   });
+// @implements s-hwbgwq@3ff2358
+// @tested-by #t-6p420r
   return vaCandidate.sort(( aA, aB ) => (
     aA.code_file.localeCompare( aB.code_file )
     || aA.first_line - aB.first_line
@@ -149,23 +162,24 @@ const fvaCandidate = ( aModel ) => {
   ));
 };
 
-// @implements s-yvj3ha@a62a39a
-// @implements s-m8rxw7@5c5a36a
+// @implements s-yvj3ha@9df4181
+// @implements s-m8rxw7@3fb13ab
 // @implements s-lw15dh@bf1d503
-// @implements s-tn5eaa@0adda60
+// @implements s-tn5eaa@a9307f3
 // @implements s-tjult6@02ad82f
 // @implements s-yedf9w@42dd9c1
-// @implements s-dinlgw@7d6494c
+// @implements s-dinlgw@093cdff
 // @implements s-3hllks@3641715
 // @implements s-3ofgzv@6ed3ab0
 // @implements s-ww297v@6d51471
-// @tested-by test/test-refine.test.js#tu-31dc5a70
-// @tested-by test/test-refine.test.js#tu-76fd7ff3
-// @tested-by test/test-refine.test.js#tu-c479f971
+// @tested-by #t-5b01wv
+// @tested-by #t-pf2jqt
+// @tested-by #t-5cf5tq
+// @tested-by #t-87ox3z
 const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   const sShard = aShard === null ? "" : ` --shard ${aShard.sValue}`;
-  const sNext = `${sConcord} test-refine --next${sShard}`;
-  return bFileComplete ? `${sConcord} spec-map && ${sNext}` : sNext;
+  const sNext = `${sConcord} migrate test-refine --next${sShard}`;
+  return bFileComplete ? `${sConcord} diagnostics && ${sNext}` : sNext;
 };
 
 const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
@@ -180,18 +194,21 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
     checklist: vaChecklist,
     instructions: "Inspect the specification, code, and test bodies. "
       + "A matching @proves link alone does not establish behavioral coverage. "
-      + "Before adding test links, confirm that one unit verifies the whole "
-      + "implementation region. If the region spans independent functions or "
-      + "behaviors, first split the @implements groups into cohesive regions, "
-      + "run spec-map, and fetch fresh candidates. Never link a unit that "
-      + "verifies only part of a broader region. "
+      + "Before adding test links, confirm that the region is cohesive and "
+      + "that its specified behavior is verified by the supplied test units "
+      + "collectively. Multiple units may cover different branches of one "
+      + "cohesive behavior; link each relevant unit. If the region spans "
+      + "independent functions or behaviors, split the @implements groups "
+      + "into cohesive regions, run diagnostics, and fetch fresh candidates. "
+      + "Never close a broad region with tests that cover only separate "
+      + "pieces of independent behavior. "
       + "Reuse a test only when it exercises the behavior; otherwise add or "
       + "strengthen tests, ensure their @proves links are accurate, and add "
       + "a region-scoped @tested-by link to each verifying test unit. Do not "
       + "edit specifications. If the contract is unclear, stop and report it. "
       + ( bFileComplete
         ? "This is the last open region in this file; run next_command, which "
-          + "runs spec-map before requesting another candidate."
+          + "runs diagnostics before requesting another candidate."
         : "Run next_command after finishing this region." ),
     next_command: fsNextCommand( sConcord, aShard, bFileComplete )
   };
@@ -199,7 +216,7 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
 
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const sConcord = fsConcordCommand( sDirRoot );
-  const sUsage = "usage: concord test-refine --count [--shard <index>/<fanout>]"
+  const sUsage = "usage: concord migrate test-refine --count [--shard <index>/<fanout>]"
     + " | --next [--shard <index>/<fanout>]\n";
   const sAction = vsArg[ 0 ];
   if(( sAction !== "--count" && sAction !== "--next" )
@@ -214,7 +231,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   }
   const aContext = faContextModel( sDirRoot );
   if( aContext.sProblem !== null ){
-    fWriteErr( `concord test-refine: ${aContext.sProblem}\n` ); return 1;
+    fWriteErr( `concord migrate test-refine: ${aContext.sProblem}\n` ); return 2;
   }
   const vaCandidate = fvaCandidate( aContext.aModel );
   const vaOpen = aShard === null ? vaCandidate : vaCandidate.filter(( aEntry ) => (

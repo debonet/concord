@@ -1,20 +1,13 @@
-// @implements s-5i9gec@d5e5ed3
-// @implements s-4jegoj@05acd9f
-// @implements s-zrgt7e@a066ef0
-// @implements s-u1vl7x@393921b
-// @implements s-l9g0ah@33e01a9
-// @implements s-nktt4y@2747a61
-// @implements s-p54hx2@dfa5570
-// @implements s-akhzjv@81fd58b
-// @tested-by test/spec-map.test.js
 "use strict";
 
+// @implements s-zrgt7e@a066ef0
+// @tested-by #t-dal7u5
 const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const babelParser = require( "@babel/parser" );
 const { ParseCache } = require( "./spec-map-cache.js" );
-const { faOverlay } = require( "./concord-overlay.js" );
+const { faOverlay, fsDiffForOverlay } = require( "./concord-overlay.js" );
 const {
   faReaders, asLanguageName, faProgramForPath, ftMaskRust, fnRustBlockEnd
 } = require( "./languages" );
@@ -23,9 +16,11 @@ const fsFingerprintParser = ( aConfig ) => crypto.createHash( "sha256" )
   .update( process.version )
   .update( JSON.stringify( aConfig ))
   .update( fs.readFileSync( __filename ))
+  .update( fs.readFileSync( require.resolve( "./languages" )))
   .update( asLanguageName.map(( sLanguage ) => fs.readFileSync(
     require.resolve( "./languages/" + sLanguage )
   )).join( "\n" ))
+  .update( fs.readFileSync( require.resolve( "./concord-overlay.js" )))
   .update( fs.readFileSync( require.resolve( "./spec-map-cache.js" )))
   .update( fs.readFileSync( require.resolve( "./spec-map-observations.js" )))
   .update( fs.readFileSync( require.resolve( "@babel/parser" )))
@@ -39,10 +34,13 @@ const {
 
 const reHeading = /^(#{1,6})\s/;
 // @implements s-5un01z@b74caaa
+// @tested-by #t-xjngq2
 const reOwnerText = /^\s*@spec/;
 const reOwnerLine = /^\s*\/\/ @spec +(\S+\.md)\s*$/;
 // @implements s-eawgvu@a59ff64
 // @implements s-5un01z@b74caaa
+// @tested-by #t-ivbhsh
+// @tested-by #t-xjngq2
 const reLinkText = /^\s*@proves/;
 const reLinkLine = new RegExp(
   "^\\s*// @proves +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\\s*$"
@@ -57,7 +55,7 @@ const sReasonPartList = (
 );
 // @implements s-9eix2j@0585aaf
 // @implements s-4o88k8@e467b6b
-// @implements s-5un01z@b74caaa
+// @tested-by #t-mznspq
 const reGuardText = /^\s*@guards/;
 const reGuardLine = new RegExp(
   "^\\s*// @guards +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\\s*$"
@@ -65,15 +63,21 @@ const reGuardLine = new RegExp(
 const reGuardLoose = /@guards\s+([a-z]-[a-z0-9]*)@?(\S*)/;
 // @implements s-eawgvu@a59ff64
 // @implements s-5un01z@b74caaa
+// @tested-by #t-vewy0s
+// @tested-by #t-ivbhsh
+// @tested-by #t-xjngq2
 const aFormLink = {
   reText: reLinkText, reLine: reLinkLine, reLoose: reLinkLoose, bGuard: false
 };
 // @implements s-4o88k8@e467b6b
-// @implements s-5un01z@b74caaa
+// @tested-by #t-mznspq
 const aFormGuard = {
   reText: reGuardText, reLine: reGuardLine, reLoose: reGuardLoose, bGuard: true
 };
 // @implements s-5un01z@b74caaa
+// @tested-by #t-co7hbp
+// @tested-by #t-8d97xl
+// @tested-by #t-slw7gw
 const reFollowsText = /^\s*@follows/;
 const reFollowsLine = new RegExp(
   "^\\s*// @follows +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\\s*$"
@@ -93,10 +97,15 @@ const reTestedByBlock = /^\s*\/\* *@tested-by +(\S+) *\*\/\s*$/;
 const reTestedByLoose = /@tested-by\s+(\S+)/;
 // @implements s-bqioq5@e78161a
 // @implements s-5un01z@b74caaa
+// @tested-by #t-dw9zix
+// @tested-by #t-gwlwsx
+// @tested-by #t-0rbd15
+// @tested-by #t-9ynue2
 const reChecksText = /^\s*@checks/;
 const reChecksLine = /^\s*\/\/ @checks +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\s*$/;
 const reChecksBlock = /^\s*\/\* *@checks +([a-z]-[a-z0-9]{6})@([0-9a-f]{7}) *\*\/\s*$/;
 const reChecksLoose = /@checks\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/;
+// @implements s-5un01z@b74caaa
 const aFormImplements = {
   reText: reImplementsText,
   reLine: reImplementsLine,
@@ -118,6 +127,11 @@ const reMarkerOpen = /\{#[a-z]-/g;
 // @implements s-l2muht@e9fb34f
 // @implements s-s0x8ie@f630543
 // @implements s-ptc52y@20ab416
+// @tested-by #t-h2qwih
+// @tested-by #t-rf1p53
+// @tested-by #t-bl91kn
+// @tested-by #t-fjgk6r
+// @tested-by #t-alzn0v
 const reMarkerToken = new RegExp(
   "\\{#([a-z]-[^}\\s{]*)"
   + "(?: <((?:(?! >| parts=| surface=| via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
@@ -132,7 +146,6 @@ const reMarkerToken = new RegExp(
   "y"
 );
 const rePartLabel = /^[a-z0-9-]+$/;
-const cPartMin = 2;
 const reInclusionOpen = /\{[a-z]-/g;
 const reInclusionToken = /\{([a-z]-[^}\s{]*)(\})?/y;
 const reInclusionId = /^[a-z]-(?:[a-z0-9]{6}|\?[a-z0-9]+)$/;
@@ -141,10 +154,13 @@ const reIdPartWell = /^([a-z])-(?:([a-z0-9]{6})|\?([a-z0-9]*))$/;
 const reRefId = /^([a-z]-[a-z0-9]{6})(?:@([0-9a-f]{7}))?$/;
 // @implements s-wakfil@7deeb77
 // @implements s-v20yz5@b63123d
+// @tested-by #t-wt9ns0
+// @tested-by #t-bl91kn
 const reRefLabel = /^([a-z])-\?([a-z0-9]+)$/;
 const sArch = "arch";
 const reBodyAny = /[a-z]-([a-z0-9]{6})/g;
 // @implements s-fc5ccj@7849554
+// @tested-by #t-h2qwih
 const sTypeLine = "spdmig";
 const sTypeRoot = "sm";
 const sTypeTargeted = "p";
@@ -156,6 +172,16 @@ const asNameForType = {
   i: "interactive check",
   g: "guidance"
 };
+// @implements s-7h4j0s@512c0f5
+// @implements s-en1xk7@b19ecef
+// @implements s-m176ue@c40015e
+// @implements s-dhs2hx@db209fb
+// @implements s-9zllrl@4304abd
+// @implements s-w75973@e58d191
+// @tested-by #t-hwfuk6
+// @tested-by #t-ba240n
+// @tested-by #t-hcsjkf
+// @tested-by #t-b3gw0p
 const reTargetId = /^[a-z]-[a-z0-9]{6}$/;
 const reTargetSlug = new RegExp(
   "^([\\w.@/-]+\\.md)#([\\p{L}\\p{N}]+(?:-[\\p{L}\\p{N}]+)*)$", "u"
@@ -164,29 +190,51 @@ const reTargetCollection = /^(?:[\w.@-]+\/)*\*\/specs?\/$/;
 const reTargetPath = new RegExp(
   "^(?!/)(?!(?:.*/)?\\.\\.(?:/|$))[\\w.@-]+(?:/[\\w.@-]+)*/?$"
 );
-const reFileCode = /\.(?:js|mjs|cjs|jsx|ts|tsx)$/;
 const reCharWord = /[\p{L}\p{N}_$]/u;
 const reCharSpace = /\s/;
+// @implements s-dhs2hx@db209fb
+// @implements s-9zllrl@4304abd
+// @tested-by #t-hwfuk6
+// @tested-by #t-hcsjkf
 const reSlashEnd = /\/+$/;
 const sDirSpecs = "specs";
+// @implements s-i5r6dl@fd54b50
+// @tested-by #t-23hvam
 const sPathPageTemplate = path.join( __dirname, "worklist-page.html" );
+// @implements s-khw3hm@17f7170
+// @implements s-ggobif@adc40c2
+// @tested-by #t-sge4pr
+// @tested-by #t-c0gq7z
 const asVerdictForFlag = {
   "--pass": "pass", "--fail": "fail", "--unable": "unable", "--reopen": "reopen"
 };
 const asFlagNote = new Set([ "--pass", "--fail", "--unable" ]);
 // @implements s-yu6zet@bb44414
+// @tested-by #t-pusi5e
 const asVerdictReset = new Set([ "reset", "reopen", "unable" ]);
+// @implements s-hiu3ve@1cbaacb
+// @tested-by #t-uujzoq
 const asKeyAnswer = new Set([ "pass", "fail", "unable" ]);
+// @implements s-4kpjgj@804210f
+// @tested-by #t-23hvam
 const asEntityForChar = {
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 };
 // @implements s-g8h2jz@c4623dc
+// @tested-by #t-x5zo05
+// @tested-by #t-pusi5e
 const asWhyForReason = {
   reworded: "Reworded since its pass on ",
   code: "The code it checks changed since its pass on "
 };
+// @implements s-ocpfpw@c6adf07
+// @tested-by #t-y4bnx6
 const sTitleNoCode = "interactive checks with no implementation link";
+// @implements s-s8an6z@bb4aac8
+// @tested-by #t-c0gq7z
 const sTitleProblem = "interactive checks with an open problem";
+// @implements s-fgmj0s@836cdf0
+// @tested-by #t-m1svk6
 const reSlugGap = /[^\p{L}\p{N}]+/gu;
 const reSlugEdge = /^-+|-+$/g;
 // @implements s-fgmj0s@836cdf0
@@ -197,14 +245,18 @@ const reEscape = /[.*+?^${}()|[\]\\]/g;
 const sLabelDo = "**Do:**";
 const sLabelLook = "**Look for:**";
 // @implements s-jmslkk@be3cc50
+// @tested-by #t-u09qph
 const reRuling = /RULING \((?:CEO|architect)\)/g;
 const reRulingWhole = /^RULING \((?:CEO|architect)\)$/;
 const reRulingLead = /^[*\s]*/;
 const sRulingArch = "RULING (architect)";
 const sTitleRuling = "rulings outside motives";
 const sViaPrompt = "prompt";
+// @implements s-fgmj0s@836cdf0
+// @tested-by #t-m1svk6
 const reArticleLead = /^(?:the|an|a)\s+/i;
 // @implements s-w2msh4@29d36fe
+// @tested-by #t-zx549b
 const reFenceOpen = /^\s*(`{3,}|~{3,})/;
 const reFenceClose = /^\s*(`{3,}|~{3,})\s*$/;
 const reTableRow = /^\s*\|/;
@@ -232,25 +284,38 @@ const fnLevelHeading = ( sLine ) => {
 
 // @implements s-3bftr3@3529be7
 // @implements s-qln1ta@564522c
+// @tested-by #t-x2za6w
+// @tested-by #t-iw4p0w
+// @tested-by #t-mg9k2a
 const fsNormal = ( sText ) => sText.replace( /\s+/g, " " ).trim();
 
 // @implements s-rapf8f@dd2cbd3
 // @implements s-g8r0ur@f2d68ec
 // @implements s-qln1ta@564522c
+// @tested-by #t-x2za6w
+// @tested-by #t-iw4p0w
+// @tested-by #t-dw9zix
+// @tested-by #t-gwlwsx
+// @tested-by #t-8w2he4
 const fsHashForText = ( sText ) => (
   crypto.createHash( "sha1" ).update( sText, "utf8" ).digest( "hex" )
     .slice( 0, 7 )
 );
 
+// @implements s-h9tc2m@919d17b
+// @tested-by #t-uncew2
 const fsHashForBytes = ( yBytes ) => (
   crypto.createHash( "sha1" ).update( yBytes ).digest( "hex" ).slice( 0, 7 )
 );
 
+// @implements s-f1np35@35d6720
+// @tested-by #t-rolihq
 const fsWords = ( sText ) => (
   sText.split( " " ).slice( 0, cWordOpening ).join( " " )
 );
 
 // @implements s-jg7ill@f9c0b61
+// @tested-by #t-zx549b
 const fsFenceAfter = ( sLine, sFence ) => {
   if( sFence === null ){
     const vsGroup = sLine.match( reFenceOpen );
@@ -266,6 +331,7 @@ const fsFenceAfter = ( sLine, sFence ) => {
 };
 
 // @implements s-b1flmr@52ccc3c
+// @tested-by #t-dsrdgm
 const fsKindForLine = ( sLine, sFence ) => {
   if( sFence !== null || reFenceOpen.test( sLine )){ return "fence";}
   if( sLine.trim() === "" ){ return "blank";}
@@ -283,6 +349,7 @@ const fbBlockEnds = ( sLine ) => (
 
 // @implements s-pwxuov@536babd
 // @implements s-ytmdql@7d7407c
+// @tested-by #t-fcd4cr
 const fbLineInSpan = ( vsOpen, vsLine, nLine ) => {
   const nEnd = vsLine.findIndex(( sLine, n ) => (
     n > nLine && fbBlockEnds( sLine )
@@ -304,6 +371,9 @@ const fvsOpenAfter = ( vsOpen, sKind, sLine ) => {
 // @implements s-pwxuov@536babd
 // @implements s-ilmml1@de70889
 // @implements s-ytmdql@7d7407c
+// @tested-by #t-ugczvo
+// @tested-by #t-fcd4cr
+// @tested-by #t-zx549b
 const fvsKindForLines = ( vsLine ) => {
   let sFence = null;
   let vsOpen = null;
@@ -391,7 +461,10 @@ const fvsSpanContent = ( sText ) => fvtSpanForText( sText ).map(( tSpan ) => (
 
 // @implements s-8yzzoh@8f6ed41
 // @implements s-gry2es@de73667
-// @implements s-i63o6a@6dbc87e
+// @implements s-i63o6a@4a83502
+// @tested-by #t-h2qwih
+// @tested-by #t-wgmsvs
+// @tested-by #t-zcq4qb
 const fvnMarkerForText = ( sText ) => {
   const vtSpan = fvtSpanForText( sText );
   return Array.from( sText.matchAll( reMarkerOpen ), ( vs ) => vs.index )
@@ -424,6 +497,18 @@ const fsGroup = ( vsGroup, n ) => (
 // @implements s-s0x8ie@f630543
 // @implements s-ptc52y@20ab416
 // @implements s-vwf1wr@af28dcd
+// @tested-by #t-h2qwih
+// @tested-by #t-h7r3l6
+// @tested-by #t-hwfuk6
+// @tested-by #t-rf1p53
+// @tested-by #t-71xn8m
+// @tested-by #t-jp0kz1
+// @tested-by #t-yhdny5
+// @tested-by #t-bl91kn
+// @tested-by #t-g64rwx
+// @tested-by #t-fjgk6r
+// @tested-by #t-alzn0v
+// @tested-by #t-156vkp
 const faTokenAt = ( sText, nPos ) => {
   reMarkerToken.lastIndex = nPos;
   const vsGroup = reMarkerToken.exec( sText );
@@ -461,6 +546,8 @@ const fsOnType = ( sWhat, sType ) => (
 
 // @implements s-en1xk7@b19ecef
 // @implements s-dhs2hx@db209fb
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
 const fsKindForTarget = ( sTarget ) => {
   if( reTargetId.test( sTarget )){ return "id";}
   if( reTargetSlug.test( sTarget )){ return "slug";}
@@ -487,7 +574,9 @@ const fvsTargetForMarker = ( aMarker ) => (
 // @implements s-en1xk7@b19ecef
 // @implements s-dhs2hx@db209fb
 // @implements s-7h4j0s@512c0f5
-// @tested-by test/spec-map-source.test.js#tu-fb961fd9
+// @tested-by #t-ba240n
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
 const fsReasonForTargetForm = ( sTarget ) => {
   if( sTarget === "" ){ return "empty target";}
   return fsKindForTarget( sTarget ) === null
@@ -497,7 +586,11 @@ const fsReasonForTargetForm = ( sTarget ) => {
 
 // @implements s-7h4j0s@512c0f5
 // @implements s-w75973@e58d191
-// @implements s-vjgnay@5c0f583
+// @tested-by #t-27ttx9
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
+// @tested-by #t-hcsjkf
+// @tested-by #t-ba240n
 const fvsReasonForTargets = ( aToken ) => {
   if( !sTypeTargeted.includes( aToken.sType )){
     return aToken.sTargets === null
@@ -513,6 +606,7 @@ const fvsReasonForTargets = ( aToken ) => {
 };
 
 // @implements s-johg6m@f4b11b4
+// @tested-by #t-8znvj6
 const fsReasonForAudienceLabels = ( vsLabel ) => {
   if( vsLabel.includes( "" )){ return "audience list holds an empty label";}
   if( !vsLabel.every(( sLabel ) => rePartLabel.test( sLabel ))){
@@ -536,6 +630,7 @@ const fvsReasonForAudience = ( aToken ) => {
 };
 
 // @implements s-5ljuu2@60dd002
+// @tested-by #t-lkces1
 const fsReasonForVia = ( aToken ) => {
   if( aToken.sVia === null ){ return null;}
   if( aToken.sType !== "g" ){ return fsOnType( "via= flag", aToken.sType );}
@@ -548,6 +643,7 @@ const fsReasonForVia = ( aToken ) => {
 };
 
 // @implements s-k4mfcb@f02be14
+// @tested-by #t-g64rwx
 const fbViaPrompt = ( aToken ) => (
   aToken.sVia !== null && fsReasonForVia( aToken ) === null
 );
@@ -555,6 +651,8 @@ const fbViaPrompt = ( aToken ) => (
 // @implements s-s0x8ie@f630543
 // @implements s-ni7ark@e934261
 // @implements s-xo5d9n@08c26fd
+// @tested-by #t-fjgk6r
+// @tested-by #t-bgnkkl
 const fsReasonForSurface = ( aToken, cInclusion ) => {
   if( aToken.sSurface === null ){ return null;}
   if( aToken.sType !== "s" ){ return fsOnType( "surface flag", aToken.sType );}
@@ -576,6 +674,11 @@ const fsReasonForSurface = ( aToken, cInclusion ) => {
 // @implements s-ni7ark@e934261
 // @implements s-xo5d9n@08c26fd
 // @implements s-4qpk97@7e4bb82
+// @tested-by #t-h2qwih
+// @tested-by #t-8znvj6
+// @tested-by #t-jp0kz1
+// @tested-by #t-9hy0dv
+// @tested-by #t-bgnkkl
 const fvsReasonForAttr = ( aToken, cInclusion ) => [
   aToken.sParts === null ? null : sReasonPartList,
   fsReasonForSurface( aToken, cInclusion ),
@@ -595,8 +698,9 @@ const fvsReasonForAttr = ( aToken, cInclusion ) => [
 );
 
 // @implements s-7llevg@6c2799e
-// @implements s-w75973@e58d191
 // @implements s-gry2es@de73667
+// @tested-by #t-h2qwih
+// @tested-by #t-wgmsvs
 const fsReasonMalformed = ( aToken, aBlock, sText ) => {
   if( !aToken.bWell && !sTypeLine.includes( aToken.sType )){
     return "malformed: no line type " + aToken.sType;
@@ -613,9 +717,6 @@ const fsReasonMalformed = ( aToken, aBlock, sText ) => {
 const fsReasonForParts = ( vsPart ) => {
   if( !vsPart.every(( sPart ) => rePartLabel.test( sPart ))){
     return "part list holds a label in another form";
-  }
-  if( vsPart.length < cPartMin ){
-    return "part list holds fewer than two labels";
   }
   return new Set( vsPart ).size < vsPart.length
     ? "part list names a label twice"
@@ -641,6 +742,9 @@ const fnOffsetAt = ( aCtx, aBlock, nPos ) => {
 // @implements s-ixasv4@f731c6a
 // @implements s-lqyq1i@946e8b2
 // @implements s-ickx1f@508799a
+// @tested-by #t-drbjys
+// @tested-by #t-9rreph
+// @tested-by #t-6yum7p
 const faInclusionAt = ( aCtx, aBlock, nPos, nStart ) => {
   reInclusionToken.lastIndex = nPos;
   const vsGroup = reInclusionToken.exec( aBlock.sText );
@@ -660,6 +764,9 @@ const faInclusionAt = ( aCtx, aBlock, nPos, nStart ) => {
 // @implements s-ixasv4@f731c6a
 // @implements s-8ej89k@ad53a57
 // @implements s-lqyq1i@946e8b2
+// @tested-by #t-drbjys
+// @tested-by #t-pxa8dt
+// @tested-by #t-6yum7p
 const fvaInclusionForText = ( aCtx, aBlock, nStart, nEnd ) => {
   const vtSpan = fvtSpanForText( aBlock.sText );
   return Array.from(
@@ -690,6 +797,28 @@ const fvaInclusionForText = ( aCtx, aBlock, nStart, nEnd ) => {
 // @implements s-r1opde@e6a3bd1
 // @implements s-8ej89k@ad53a57
 // @implements s-vwf1wr@af28dcd
+// @tested-by #t-h2qwih
+// @tested-by #t-h7r3l6
+// @tested-by #t-hwfuk6
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
+// @tested-by #t-ugczvo
+// @tested-by #t-jp0kz1
+// @tested-by #t-dsrdgm
+// @tested-by #t-x2za6w
+// @tested-by #t-wgmsvs
+// @tested-by #t-fcd4cr
+// @tested-by #t-zx549b
+// @tested-by #t-n8crnv
+// @tested-by #t-yhdny5
+// @tested-by #t-bl91kn
+// @tested-by #t-9hy0dv
+// @tested-by #t-drbjys
+// @tested-by #t-fjgk6r
+// @tested-by #t-bgnkkl
+// @tested-by #t-pxa8dt
+// @tested-by #t-alzn0v
+// @tested-by #t-156vkp
 const faMarkerAt = ( aCtx, aBlock, vnMarker, nMarker ) => {
   const nPos = vnMarker[ nMarker ];
   const aToken = faTokenAt( aBlock.sText, nPos );
@@ -755,6 +884,8 @@ const fvxH2ForLine = ( vsLine, vsKind ) => {
 };
 
 // @implements s-tv24sx@df2c2d6
+// @tested-by #t-4pf28d
+// @tested-by #t-x3ckhj
 const fbCompleteForLines = ( vsLine ) => {
   const nTitle = vsLine.findIndex(( sLine ) => reTitle.test( sLine ));
   if( nTitle < 0 ){ return false;}
@@ -765,6 +896,9 @@ const fbCompleteForLines = ( vsLine ) => {
 
 // @implements s-b1flmr@52ccc3c
 // @implements s-tv24sx@df2c2d6
+// @tested-by #t-dsrdgm
+// @tested-by #t-4pf28d
+// @tested-by #t-x3ckhj
 const fbShaped = ( aCtx, aBlock, sLead ) => {
   const nFirst = aBlock.vnLine[ 0 ];
   const sH2 = aCtx.vxH2[ nFirst ];
@@ -791,6 +925,7 @@ const fvaUnmarkedForBlocks = ( aCtx, vaBlock ) => (
 
 // @implements s-du4nns@bbb6351
 // @implements s-vcpu9h@6d6ac07
+// @tested-by #t-n8crnv
 const fvaFenceUnclosed = ( sPath, vsLine, vsKind ) => {
   let sFence = null;
   let nOpen = -1;
@@ -805,6 +940,8 @@ const fvaFenceUnclosed = ( sPath, vsLine, vsKind ) => {
 };
 
 // @implements s-en1xk7@b19ecef
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
 const fsSlugForHeading = ( sLine ) => (
   sLine.replace( reHeading, "" ).toLowerCase()
     .replace( reSlugGap, "-" )
@@ -812,6 +949,8 @@ const fsSlugForHeading = ( sLine ) => (
 );
 
 // @implements s-tv24sx@df2c2d6
+// @tested-by #t-4pf28d
+// @tested-by #t-x3ckhj
 const faParseSpec = ( aSpec ) => {
   const vsLine = aSpec.sText.split( "\n" );
   const vsKind = fvsKindForLines( vsLine );
@@ -841,6 +980,7 @@ const faParseSpec = ( aSpec ) => {
 };
 
 // @implements s-k9c32y@39fbb4e
+// @tested-by #t-63rc3z
 const fnAfterGroup = ( sText, nOpen ) => {
   let cDepth = 0;
   let chQuote = null;
@@ -880,6 +1020,8 @@ const fnAfterSticky = ( re, sText, n ) => {
 };
 
 // @implements s-cwbb50@b1fa155
+// @tested-by #t-6bej1q
+// @tested-by #t-vmvsre
 const ftLiteralAt = ( sText, nOpen ) => {
   const chQuote = sText[ nOpen ];
   if( chQuote !== "\"" && chQuote !== "'" && chQuote !== "`" ){ return null;}
@@ -895,7 +1037,12 @@ const ftLiteralAt = ( sText, nOpen ) => {
 // @implements s-dpoj4a@064704f
 // @implements s-ns2gme@9b9beb2
 // @implements s-cwbb50@b1fa155
-// @tested-by test/spec-map-source.test.js#tu-eb85af8d
+// @tested-by #t-6bej1q
+// @tested-by #t-vmvsre
+// @tested-by #t-dfdyhb
+// @tested-by #t-xoqz88
+// @tested-by #t-niujq6
+// @tested-by #t-brbxfb
 const fsNameAt = ( sText, nOpen ) => {
   let tLiteral = ftLiteralAt( sText, nOpen );
   if( tLiteral === null ){ return null;}
@@ -911,6 +1058,11 @@ const fsNameAt = ( sText, nOpen ) => {
 // @implements s-m7xrlq@a850adb
 // @implements s-4o88k8@e467b6b
 // @implements s-rv4wbq@86ed5ff
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
+// @tested-by #t-u2xynh
+// @tested-by #t-1fmsk6
+// @tested-by #t-mznspq
 const ftMaskForPath = ( sText, sPath ) => {
   const aLanguage = faLanguageForPath( sPath, sText );
   if( aLanguage === null ){ return [ sText, new Set() ];}
@@ -952,10 +1104,17 @@ const fsCodeNormal = ( sText, vsClass ) => {
 // @implements s-wp3dpp@040ef82
 // @implements s-me9dys@227966a
 // @implements s-1a9ecj@2117295
-// @tested-by test/spec-map-source.test.js#tu-f842494d
-// @tested-by test/spec-map-source.test.js#tu-e9a41563
-// @tested-by test/spec-map-source.test.js#tu-f8606bd9
-// @tested-by test/spec-map-source.test.js#tu-6ccc2603
+// @tested-by #t-lbmygb
+// @tested-by #t-q4z9lq
+// @tested-by #t-m2bvb2
+// @tested-by #t-jp0kz1
+// @tested-by #t-j45ymk
+// @tested-by #t-spowq6
+// @tested-by #t-7rxirq
+// @tested-by #t-dw9zix
+// @tested-by #t-gwlwsx
+// @tested-by #t-riyrqp
+// @tested-by #t-mg9k2a
 const fsNormalForFile = ( sPath, sText ) => {
   const aLanguage = faLanguageForPath( sPath, sText );
   return aLanguage === null ? fsNormal( sText )
@@ -990,6 +1149,7 @@ const fnLineAt = ( vnLineStart, nOffset ) => {
 };
 
 // @implements s-k9c32y@39fbb4e
+// @tested-by #t-63rc3z
 const fnOpenForCall = ( sMasked, vsGroup ) => {
   const nAfterCall = vsGroup.index + vsGroup[ 0 ].length;
   const nArg = vsGroup[ 2 ] === undefined
@@ -1003,6 +1163,10 @@ const fnOpenForCall = ( sMasked, vsGroup ) => {
 // @implements s-ns2gme@9b9beb2
 // @implements s-0nmcwv@fcc34b4
 // @implements s-cwbb50@b1fa155
+// @tested-by #t-ic8ws4
+// @tested-by #t-80opte
+// @tested-by #t-vmvsre
+// @tested-by #t-brbxfb
 const faCallForMatch = ( aSource, vsGroup, bWrapper ) => {
   const nOpen = fnOpenForCall( aSource.sMasked, vsGroup );
   if( aSource.sMasked[ nOpen ] !== "(" ){ return null;}
@@ -1034,25 +1198,35 @@ const fvaCallForRe = ( aSource, re, bWrapper ) => (
 // @implements s-846yjd@fa50804
 // @implements s-qkq11z@1273ca2
 // @implements s-rkbz86@59f60c9
-// @tested-by test/language-readings.test.js#tu-d1d2a493
+// @tested-by #t-gzmspd
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
+// @tested-by #t-brbxfb
+// @tested-by #t-ic8ws4
+// @tested-by #t-80opte
 const fvaCallForSource = ( aSource ) => {
   const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
   return aLanguage === null ? [] : aLanguage.fvaTestUnit( aSource );
 };
 
 // @implements s-bnkk62@2b3da81
+// @tested-by #t-vepkio
 const fbLineInHeader = ( aHeader, nLine ) => (
   nLine < aHeader.nLineCode && nLine >= aHeader.nLineDoc
 );
 
 // @implements s-0nmcwv@fcc34b4
 // @implements s-m7xrlq@a850adb
-const faSourceForText = ( sText, sPath ) => {
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
+// @tested-by #t-ic8ws4
+const faSourceForText = ( sText, sPath, bExplicitTest = false ) => {
   const [ sMasked, asnComment ] = ftMaskForPath( sText, sPath );
   const vsLine = sText.split( "\n" );
   const aSource = {
     sPath,
     sText,
+    bExplicitTest,
     sMasked,
     asnComment,
     vsLine,
@@ -1089,6 +1263,9 @@ const fbLineRunWhole = ( aSource, nLine ) => {
 
 // @implements s-bnkk62@2b3da81
 // @implements s-8tx2ob@ba817e4
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
+// @tested-by #t-vepkio
 const faCallBelowRun = ( aSource, vaCall, nLine ) => {
   let nNext = nLine + 1;
   while( fbLineRunWhole( aSource, nNext )
@@ -1118,6 +1295,11 @@ const ftCommentAt = ( aSource, nComment ) => {
 // @implements s-8tx2ob@ba817e4
 // @implements s-op9bak@ecaff86
 // @implements s-5un01z@b74caaa
+// @tested-by #t-sasp7a
+// @tested-by #t-t1e0hg
+// @tested-by #t-vepkio
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
 const faOwnerForComment = ( aSource, vaCall, aHeader, nComment ) => {
   const [ nLine, sLine, sAfter ] = ftCommentAt( aSource, nComment );
   if( !reOwnerText.test( sAfter )){ return null;}
@@ -1142,6 +1324,8 @@ const faOwnerForComment = ( aSource, vaCall, aHeader, nComment ) => {
 };
 
 // @implements s-lf00bp@0ec752e
+// @tested-by #t-33k9ag
+// @tested-by #t-ltnuu4
 const fsPartForLine = ( sLine ) => {
   const vsGroup = sLine.match( reLinkPart );
   return vsGroup === null ? null : vsGroup[ 3 ];
@@ -1151,6 +1335,11 @@ const fsPartForLine = ( sLine ) => {
 // @implements s-lf00bp@0ec752e
 // @implements s-trdu1m@34986f1
 // @implements s-5un01z@b74caaa
+// @tested-by #t-vewy0s
+// @tested-by #t-ivbhsh
+// @tested-by #t-33k9ag
+// @tested-by #t-ltnuu4
+// @tested-by #t-xjngq2
 const faLinkForComment = ( aSource, nComment, aForm ) => {
   const [ nLine, sLine, sAfter ] = ftCommentAt( aSource, nComment );
   if( !aForm.reText.test( sAfter )){ return null;}
@@ -1188,14 +1377,37 @@ const fvaLinkForForm = ( aSource, vnComment, aForm ) => vnComment
 // @implements s-9ho983@29e4110
 // @implements s-k3nucf@c0c7bf2
 // @implements s-sy7274@b9a1e14
+// @tested-by #t-mznspq
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
+// @tested-by #t-brbxfb
+// @tested-by #t-5jqrjz
+// @tested-by #t-u3h6uq
+// @tested-by #t-bi81d3
+// @tested-by #t-r2298f
+// @tested-by #t-rjuxmq
+// @tested-by #t-vewy0s
+// @tested-by #t-xjngq2
+// @tested-by #t-fifuae
+// @tested-by #t-hnuja0
 const faParseTest = ( aFile ) => {
-  const aSource = faSourceForText( aFile.sText, aFile.sPath );
+  const aSource = faSourceForText(
+    aFile.sText, aFile.sPath, aFile.bExplicitTest || false
+  );
   const vaCall = fvaCallForSource( aSource );
   const aHeader = aSource.aHeader;
   const vnComment = Array.from( aSource.asnComment );
   return {
     sPath: fsPosix( aFile.sPath ),
     sText: aFile.sText,
+    sSideProblem: aFile.sSideProblem || null,
+    bSide: aFile.bSide || false,
+    sPathSidecar: aFile.sPathSidecar,
+    sTextSidecar: aFile.sTextSidecar,
+    sTextTarget: aFile.sTextTarget,
+    vaOverlayDirective: aFile.vaOverlayDirective,
+    vnLineMap: aFile.vnLineMap,
+    vaTestIdentity: fvaTestIdentityMarker( aSource, aFile ),
     vaCall,
     vaOwner: vnComment
       .map(( nComment ) => (
@@ -1303,6 +1515,8 @@ const fbEncloses = ( aOuter, aInner ) => (
 
 // @implements s-pslzjw@bb3ff6d
 // @implements s-op9bak@ecaff86
+// @tested-by #t-xjngq2
+// @tested-by #t-wxi8qo
 const fasOwnerForCall = ( aTest, aCall ) => {
   const vaBlock = aTest.vaOwner.filter(( aOwner ) => (
     aOwner.sPlace === "block" && fbEncloses( aOwner.aCall, aCall )
@@ -1323,6 +1537,10 @@ const fasOwnerForCall = ( aTest, aCall ) => {
 // @implements s-mijuu3@eb255fe
 // @implements s-j8ahje@91cc810
 // @implements s-rmpj20@c3531c2
+// @tested-by #t-hjo5nz
+// @tested-by #t-h7r3l6
+// @tested-by #t-lcd56m
+// @tested-by #t-hcsjkf
 const faLineForId = ( aIndex, sId ) => {
   const vaPlace = aIndex.avaMarkerForId.get( sId ) || [];
   const vaBody = aIndex.avaMarkerForBody.get( sId.slice( 2 )) || [];
@@ -1356,6 +1574,13 @@ const fsReasonForFound = ( aFound, sNone, sTwice ) => {
 // @implements s-kkql92@90bba2d
 // @implements s-lf00bp@0ec752e
 // @implements s-i6cch2@0fa308d
+// @tested-by #t-mznspq
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-33k9ag
+// @tested-by #t-ltnuu4
+// @tested-by #t-sge4pr
+// @tested-by #t-h7r3l6
 const fsReasonForLink = ( aLink, aIndex ) => {
   if( !aLink.bWell ){
     return aLink.sPart !== null && !aLink.bGuard
@@ -1367,12 +1592,15 @@ const fsReasonForLink = ( aLink, aIndex ) => {
     aFound, "no such statement", "duplicate id"
   );
   if( sReason !== null ){ return sReason;}
-  if( aFound.aLine.sType !== "s" ){
-    return "names a line of type " + fsTypeLine( aFound.aLine.sType )
-      + ", which no test proves";
-  }
-  return null;
+  return fsReasonForTestTargetType( aFound.aLine );
 };
+
+// @implements s-wmc3ut@c68ae07
+// @tested-by #t-23tlbh
+const fsReasonForTestTargetType = ( aLine ) => aLine.sType !== "s"
+  ? "names a line of type " + fsTypeLine( aLine.sType )
+    + ", which no test proves"
+  : null;
 
 // @implements s-jcgn2k@507b789
 // @implements s-nw4u9n@3b57e9b
@@ -1381,6 +1609,12 @@ const fsReasonForLink = ( aLink, aIndex ) => {
 // @implements s-i6cch2@0fa308d
 // @implements s-yltboo@95a3db6
 // @implements s-ctbylk@c20e0f1
+// @tested-by #t-iw4p0w
+// @tested-by #t-0g9wi5
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-mznspq
+// @tested-by #t-hnuja0
 const faLinkResolved = ( aLink, sPath, aIndex ) => {
   const sReason = fsReasonForLink( aLink, aIndex );
   const aStmt = sReason === null
@@ -1401,11 +1635,125 @@ const fvaStmtUnique = ( vaStmt ) => Array.from(
   new Map( vaStmt.map(( aStmt ) => [ aStmt.sId, aStmt ])).values()
 );
 
-// @implements s-hs7ffw@b031efa
+// @implements s-27bqmr@39372f2
+// @tested-by #t-mf40dl
+// @tested-by #t-5dgrcy
+// @tested-by #t-i644u6
 const fsTestUnitId = ( sPath, aCall, nOccurrence ) => {
   const sRange = `L${aCall.nFirstLine}-L${aCall.nLastLine}:${nOccurrence}`;
   return "tu-" + crypto.createHash( "sha256" )
     .update( `${sPath}:${sRange}`, "utf8" ).digest( "hex" ).slice( 0, 8 );
+};
+
+// @implements s-ai27le@cd405d1
+// @tested-by #t-uhtguh
+// @tested-by #t-34imk6
+const fbCommentContainsOffset = ( sText, anComment, nOffset ) => {
+  for( const nStart of anComment ){
+    if( nStart > nOffset ){ continue;}
+    let nEnd;
+    if( sText.startsWith( "//", nStart ) || sText[ nStart ] === "#" ){
+      nEnd = sText.indexOf( "\n", nStart );
+      if( nEnd < 0 ){ nEnd = sText.length;}
+    }
+    else if( sText.startsWith( "/*", nStart )){
+      let nDepth = 1;
+      nEnd = nStart + 2;
+      while( nEnd < sText.length && nDepth > 0 ){
+        if( sText.startsWith( "/*", nEnd )){
+          nDepth++;
+          nEnd += 2;
+        }
+        else if( sText.startsWith( "*/", nEnd )){
+          nDepth--;
+          nEnd += 2;
+        }
+        else{
+          nEnd++;
+        }
+      }
+    }
+    else if( sText.startsWith( "<!--", nStart )){
+      nEnd = sText.indexOf( "-->", nStart + 4 );
+      nEnd = nEnd < 0 ? sText.length : nEnd + 3;
+    }
+    else{
+      continue;
+    }
+    if( nOffset < nEnd ){ return true;}
+  }
+  return false;
+};
+
+// @implements s-ai27le@cd405d1
+// @tested-by #t-lidb5s
+// @tested-by #t-ku69v6
+// @tested-by #t-uhtguh
+const fvaTestIdentityMarker = ( aSource, aFile ) => {
+  const vaMarker = [];
+  const reMarker = new RegExp(
+    "\\{#t-(?:(?!\\*\\/|-->)[^}\\r\\n])*"
+      + "(?:\\}|(?=\\s|\\*\\/|-->|$))",
+    "gm"
+  );
+  const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
+  const [ anLineComment, anBlockComment ] = aLanguage !== null
+    && typeof aLanguage.ftComments === "function"
+    ? aLanguage.ftComments({ sPath: aSource.sPath, sText: aSource.sText })
+    : [ [], [] ];
+  const anComment = anLineComment.concat( anBlockComment );
+  for( const vsMatch of aSource.sText.matchAll( reMarker )){
+    const nStart = vsMatch.index;
+    const sText = vsMatch[ 0 ];
+    const bClosed = sText.endsWith( "}" );
+    const sId = sText.slice( 2, bClosed ? -1 : undefined );
+    const sMasked = aSource.sMasked.slice(
+      nStart, nStart + sText.length
+    );
+    if( sMasked.trim() !== ""
+      || !fbCommentContainsOffset( aSource.sText, anComment, nStart )
+    ){
+      continue;
+    }
+    const nLine = aSource.sText.slice( 0, nStart ).split( "\n" ).length;
+    vaMarker.push({
+      sId, nLine, nStart, sText,
+      bWell: bClosed && /^t-[a-z0-9]{6}$/.test( sId )
+    });
+  }
+  ( aFile.vaOverlayDirective || []).forEach(( aDirective ) => {
+    const vsMatch = aDirective.sText.match(
+      /^\s*\{#(t-[a-z0-9]{6}|t-\?)\}\s*$/
+    );
+    if( vsMatch === null ){ return;}
+    vaMarker.push({
+      sId: vsMatch[ 1 ], nLine: aDirective.nVirtualLine,
+      nStart: -1, sText: vsMatch[ 0 ],
+      bWell: /^t-[a-z0-9]{6}$/.test( vsMatch[ 1 ]), bSide: true
+    });
+  });
+  return vaMarker;
+};
+
+// @implements s-ai27le@cd405d1
+const fvaIdentityForCall = ( aTest, aCall ) => {
+  if( aCall.sKind !== "test" ){ return [];}
+  const nLine = aCall.nIdentityLine ?? aCall.nLine + 1;
+  const vaOnLine = aTest.vaTestIdentity.filter(( aMarker ) => (
+    aMarker.nLine === nLine || ( aMarker.bSide && aMarker.nLine === nLine - 1 )
+  ));
+  return vaOnLine.filter(( aMarker ) => {
+    if( aMarker.bSide ){ return true;}
+    if( aMarker.nStart <= aCall.nStart ){
+      return !aTest.vaCall.some(( aOther ) => aOther.sKind === "test"
+        && aOther !== aCall && aOther.nLine === aCall.nLine
+        && aOther.nStart > aMarker.nStart && aOther.nStart < aCall.nStart );
+    }
+    return aMarker.nStart < aCall.nEnd
+      && !aTest.vaCall.some(( aOther ) => aOther.sKind === "test"
+        && aOther !== aCall && aOther.nLine === aCall.nLine
+        && aOther.nStart > aCall.nStart && aOther.nStart < aMarker.nStart );
+  });
 };
 
 // @implements s-tvuwev@04539c9
@@ -1414,6 +1762,11 @@ const fsTestUnitId = ( sPath, aCall, nOccurrence ) => {
 // @implements s-uny6ly@83363ca
 // @implements s-1yuomz@b828506
 // @implements s-xsusri@1f880bb
+// @tested-by #t-t8jrlw
+// @tested-by #t-y9pbvy
+// @tested-by #t-mznspq
+// @tested-by #t-85dco0
+// @tested-by #t-hnuja0
 const faCallProved = ( aCall, vaCallAll, vaLink ) => {
   const vaEnclosing = vaCallAll.filter(( aOuter ) => (
     fbEncloses( aOuter, aCall )
@@ -1435,6 +1788,9 @@ const faCallProved = ( aCall, vaCallAll, vaLink ) => {
 
 // @implements s-s7wgz7@8b913ab
 // @implements s-8usccv@c0cc953
+// @tested-by #t-cq6dwi
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fasOwnerDerived = ( aCall ) => new Set(
   aCall.vaStmtCounted.map(( aStmt ) => aStmt.sPath )
 );
@@ -1447,6 +1803,21 @@ const fasOwnerDerived = ( aCall ) => new Set(
 // @implements s-ctbylk@c20e0f1
 // @implements s-9wbr29@0f680c4
 // @implements s-fiabr2@965e4cb
+// @implements s-8zibli@12f7b7c
+// @tested-by #t-brbxfb
+// @tested-by #t-ic8ws4
+// @tested-by #t-80opte
+// @tested-by #t-uhtguh
+// @tested-by #t-sb8y8n
+// @tested-by #t-mznspq
+// @tested-by #t-0g9wi5
+// @tested-by #t-u3h6uq
+// @tested-by #t-bi81d3
+// @tested-by #t-hnuja0
+// @tested-by #t-vewy0s
+// @tested-by #t-ivbhsh
+// @tested-by #t-23tlbh
+// @tested-by #t-33k9ag
 const faTestLinked = ( aTest, aIndex ) => {
   const fvaResolved = ( vaLink ) => vaLink.map(( aLink ) => (
     faLinkResolved( aLink, aTest.sPath, aIndex )
@@ -1462,12 +1833,16 @@ const faTestLinked = ( aTest, aIndex ) => {
     const nOccurrence = aCall.sKind === "test"
       ? ( maOccurrence.get( sRange ) || 0 ) + 1 : 0;
     if( aCall.sKind === "test" ){ maOccurrence.set( sRange, nOccurrence );}
+    const vaIdentity = fvaIdentityForCall( aTest, aCall );
     return {
       ...faCallProved( aCall, aTest.vaCall, vaLink ),
       nFirstLine, nLastLine,
-      sUnitId: aCall.sKind === "test"
+      sLegacyUnitId: aCall.sKind === "test"
         ? fsTestUnitId( aTest.sPath, { nFirstLine, nLastLine }, nOccurrence )
-        : null
+        : null,
+      vaIdentity,
+      sUnitId: aCall.sKind === "test" && vaIdentity.length === 1
+        && vaIdentity[ 0 ].bWell ? vaIdentity[ 0 ].sId : null
     };
   });
   return {
@@ -1483,6 +1858,8 @@ const faTestLinked = ( aTest, aIndex ) => {
 
 // @implements s-0e75fk@780e493
 // @implements s-svtfjm@7ad3935
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fasIdBacked = ( vaTestLinked ) => new Set(
   vaTestLinked.flatMap(( aTest ) => aTest.vaCall
     .filter(( aCall ) => aCall.sKind === "test" )
@@ -1494,6 +1871,9 @@ const fasIdBacked = ( vaTestLinked ) => new Set(
 // @implements s-p6dv3k@0fbbb2e
 // @implements s-uny6ly@83363ca
 // @implements s-8usccv@c0cc953
+// @tested-by #t-mznspq
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const faCallGuarded = ( aCall, vaGuard ) => {
   const vaStmtGuard = fvaStmtUnique( vaGuard
     .filter(( aGuard ) => aGuard.bBacked
@@ -1507,7 +1887,6 @@ const faCallGuarded = ( aCall, vaGuard ) => {
   };
 };
 
-// @implements s-62b8ec@2fda7eb
 // @implements s-pslzjw@bb3ff6d
 // @implements s-s7wgz7@8b913ab
 // @implements s-n7deu7@e5afae0
@@ -1516,6 +1895,11 @@ const faCallGuarded = ( aCall, vaGuard ) => {
 // @implements s-svtfjm@7ad3935
 // @implements s-8usccv@c0cc953
 // @implements s-9wbr29@0f680c4
+// @tested-by #t-wxi8qo
+// @tested-by #t-cq6dwi
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
+// @tested-by #t-sb8y8n
 const faTestOwned = ( aTest, asIdBacked ) => {
   const vaGuard = aTest.vaGuard.map(( aGuard ) => ({
     ...aGuard,
@@ -1544,7 +1928,7 @@ const faTestOwned = ( aTest, asIdBacked ) => {
 const fvaTestResolved = ( vaTest, aIndex, aParseCache ) => {
   const vaTestLinked = vaTest.map(( aFile ) => (
     faTestLinked(
-      aParseCache === undefined
+      aParseCache === undefined || aFile.bExplicitTest
         ? faParseTest( aFile )
         : aParseCache.fxParse( "test", aFile, faParseTest ),
       aIndex
@@ -1559,11 +1943,18 @@ const fvaTestResolved = ( vaTest, aIndex, aParseCache ) => {
 // @implements s-ctbylk@c20e0f1
 // @implements s-9wbr29@0f680c4
 // @implements s-aku8n2@4ffc4f1
+// @tested-by #t-mznspq
+// @tested-by #t-c8ib35
+// @tested-by #t-0g9wi5
+// @tested-by #t-sb8y8n
 const fvaLinkAny = ( aTest ) => aTest.vaLink.concat( aTest.vaGuard )
   .sort(( aA, aB ) => aA.nLine - aB.nLine );
 
 // @implements s-98jxk4@d886f7c
 // @implements s-j8ahje@91cc810
+// @tested-by #t-sasp7a
+// @tested-by #t-t1e0hg
+// @tested-by #t-d7inuc
 const fsReasonForOwner = ( aOwner, asPathSpec ) => {
   if( aOwner.sPathOwner === null ){ return "malformed";}
   if( !asPathSpec.has( aOwner.sPathOwner )){ return "no such spec";}
@@ -1583,6 +1974,9 @@ const fvaUnresolvedForTest = ( aTest, asPathSpec ) => (
 
 // @implements s-s7wgz7@8b913ab
 // @implements s-n7deu7@e5afae0
+// @tested-by #t-cq6dwi
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fvaRemovableForTest = ( aTest ) => (
   !aTest.bFull
     ? []
@@ -1603,6 +1997,7 @@ const favxGrouped = ( vaEntry, fsKey, fxValue ) => {
 };
 
 // @implements s-n10cb0@01b16a4
+// @tested-by #t-h2qwih
 const favaMarkerForBody = ( vaMarker ) => favxGrouped(
   vaMarker.filter(( aMarker ) => (
     aMarker.sId !== null && !aMarker.bMalformed
@@ -1613,6 +2008,8 @@ const favaMarkerForBody = ( vaMarker ) => favxGrouped(
 
 // @implements s-n10cb0@01b16a4
 // @implements s-mijuu3@eb255fe
+// @tested-by #t-h2qwih
+// @tested-by #t-hjo5nz
 const faIndexForMarkers = ( vaMarker ) => {
   const avaMarkerForBody = favaMarkerForBody( vaMarker );
   return {
@@ -1628,6 +2025,13 @@ const faIndexForMarkers = ( vaMarker ) => {
 // @implements s-98jxk4@d886f7c
 // @implements s-3pkw1n@721f8a3
 // @implements s-n7deu7@e5afae0
+// @tested-by #t-sasp7a
+// @tested-by #t-t1e0hg
+// @tested-by #t-vepkio
+// @tested-by #t-wxi8qo
+// @tested-by #t-h84tw1
+// @tested-by #t-d7phtz
+// @tested-by #t-cq6dwi
 const faOwnership = ( vaTestParsed, asPathSpec ) => ({
   vsPathNoOwner: vaTestParsed
     .filter(( aTest ) => !aTest.bFull && !aTest.vaOwner.some(( aOwner ) => (
@@ -1658,6 +2062,10 @@ const aObsInputNone = {
 // @implements s-fc4ubx@3f16155
 // @implements s-dglucu@bd4c60b
 // @implements s-zhg7ac@f7ba2b1
+// @tested-by #t-x2za6w
+// @tested-by #t-iw4p0w
+// @tested-by #t-6yum7p
+// @tested-by #t-85yeev
 const ffsTextIncluded = ( vaInclusion ) => {
   const avaInclusionForMarker = favxGrouped(
     vaInclusion.filter(( aIncl ) => aIncl.sReason === null ),
@@ -1705,7 +2113,6 @@ const fvaSpecIncluded = ( vaSpecRaw, aParseCache ) => {
   }));
 };
 
-// @tested-by test/spec-map-source.test.js#tu-6ccc2603
 const faModel = ({
   vaSpec, vaTest, vaCiter, vaGuided, vaSideBad, vaRecord, fbExists, aFiles, aObsInput,
   aParseCache
@@ -1767,6 +2174,10 @@ const faBadForMarker = ( aMarker, sReason ) => ({
 // @implements s-johg6m@f4b11b4
 // @implements s-mijuu3@eb255fe
 // @implements s-4qpk97@7e4bb82
+// @tested-by #t-9hy0dv
+// @tested-by #t-8znvj6
+// @tested-by #t-h2qwih
+// @tested-by #t-hjo5nz
 const fvaMarkerBad = ( aModel ) => (
   aModel.vaMarker
     .filter(( aMarker ) => aMarker.bMalformed )
@@ -1797,11 +2208,13 @@ const fvaLineWell = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
 ));
 
 // @implements s-jvsu3w@dc81311
+// @tested-by #t-93ufpm
 const fvaLineOfType = ( aModel, sType ) => fvaLineWell( aModel ).filter((
   aMarker
 ) => aMarker.sType === sType );
 
 // @implements s-ar1i87@b6009f5
+// @tested-by #t-yhdny5
 const fvaStmtForModel = ( aModel ) => (
   aModel.vaMarker.filter(( aMarker ) => (
     aMarker.sId !== null
@@ -1814,6 +2227,8 @@ const fvaStmtForModel = ( aModel ) => (
 // @implements s-bmgkci@7568101
 // @implements s-irjox3@ac44757
 // @implements s-fgmj0s@836cdf0
+// @tested-by #t-snokg5
+// @tested-by #t-m1svk6
 const faTermForText = ( sText ) => {
   const vsGroup = sText.match( reTermBold );
   if( vsGroup === null ){
@@ -1888,6 +2303,9 @@ const fsKeyForTerm = ( sTerm ) => (
 
 // @implements s-c05xna@89aded1
 // @implements s-atk0wi@ffaf3bb
+// @tested-by #t-n4gabt
+// @tested-by #t-snokg5
+// @tested-by #t-gj65ap
 const fvaDefinitionForModel = ( aModel ) => {
   const vaEntry = fvaLineOfType( aModel, "d" ).map(( aMarker ) => ({
     aMarker, ...faTermForText( aMarker.sText )
@@ -1980,7 +2398,7 @@ class TargetHasher {
   }
 
   // @implements s-h9tc2m@919d17b
-  // @tested-by test/side-files.test.js#tu-49c36791
+  // @tested-by #t-uncew2
   fsHashForFile( sPath ){
     return this.fsMemo( "file " + sPath, () => {
       const aSide = ( this.aModel.vaCode || [] ).find(( aFile ) => (
@@ -2000,7 +2418,22 @@ class TargetHasher {
   // @implements s-zcb6gq@fdaa5bb
   // @implements s-3bftr3@3529be7
   // @implements s-wp3dpp@040ef82
-  // @tested-by test/side-files.test.js#tu-5b0b1035
+  // @tested-by #t-riyrqp
+  // @tested-by #t-sge4pr
+  // @tested-by #t-x5zo05
+  // @tested-by #t-j45ymk
+  // @tested-by #t-spowq6
+  // @tested-by #t-7rxirq
+  // @tested-by #t-dw9zix
+  // @tested-by #t-gwlwsx
+  // @tested-by #t-c0gq7z
+  // @tested-by #t-mg9k2a
+  // @tested-by #t-lbmygb
+  // @tested-by #t-q4z9lq
+  // @tested-by #t-m2bvb2
+  // @tested-by #t-jp0kz1
+  // @tested-by #t-dwmwy2
+  // @tested-by #t-jpkbmz
   fsHashForCheckTarget( sPath, sId ){
     return this.fsMemo( "check target " + sPath + " " + sId, () => {
       const aFile = ( this.aModel.vaCode || []).find(( aEntry ) => (
@@ -2050,6 +2483,17 @@ class TargetHasher {
 // @implements s-t8un02@9839058
 // @implements s-dhs2hx@db209fb
 // @implements s-vjgnay@5c0f583
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
+// @tested-by #t-eamwn2
+// @tested-by #t-hcsjkf
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-ba240n
+// @tested-by #t-xfsi7c
+// @tested-by #t-y6yxez
+// @tested-by #t-kzyaqr
+// @tested-by #t-b3gw0p
 const fsReasonForTargetFound = ( aModel, aEnv, sTarget ) => {
   const sKind = fsKindForTarget( sTarget );
   if( sKind === "id" ){
@@ -2128,6 +2572,10 @@ const fvaTargetForModel = ( aModel, aEnv ) => fvaLineWell( aModel )
 
 // @implements s-0eydbi@db338e8
 // @implements s-zac0m4@4b07675
+// @implements s-g8vx0p@f7be3c5
+// @tested-by #t-sge4pr
+// @tested-by #t-frhmea
+// @tested-by #t-ww4d3w
 const faCheckForText = ( sText ) => {
   const nDo = sText.indexOf( sLabelDo );
   const nLook = sText.indexOf( sLabelLook );
@@ -2155,6 +2603,12 @@ const fasHashForRecord = ( aRecord ) => (
 // @implements s-oy6kxo@4b8acb4
 // @implements s-tclcd8@3d6d619
 // @implements s-wp3dpp@040ef82
+// @implements s-ipidyd@e8fe250
+// @tested-by #t-sge4pr
+// @tested-by #t-x5zo05
+// @tested-by #t-j45ymk
+// @tested-by #t-c0gq7z
+// @tested-by #t-j45ymk
 const fbRecordCurrent = ( aRecord, aMarker, hasher ) => {
   const asHash = fasHashForRecord( aRecord );
   const vsTarget = hasher.aModel.vaCodeRef
@@ -2175,7 +2629,11 @@ const fbRecordCurrent = ( aRecord, aMarker, hasher ) => {
 // @implements s-oy6kxo@4b8acb4
 // @implements s-32o5r7@1ced769
 // @implements s-wp3dpp@040ef82
-// @implements s-ikjpbw@fc0cb7c
+// @implements s-ikjpbw@b2ae770
+// @implements s-zunww7@88d20d8
+// @tested-by #t-sge4pr
+// @tested-by #t-x5zo05
+// @tested-by #t-j45ymk
 const fsStatusForRecord = ( aRecord, aMarker, hasher ) => {
   if( aRecord === null ){ return "unchecked";}
   if( aRecord.sVerdict === "pass" ){
@@ -2184,7 +2642,6 @@ const fsStatusForRecord = ( aRecord, aMarker, hasher ) => {
   return aRecord.sVerdict === "fail" ? "failed" : "unchecked";
 };
 
-// @implements s-vhci8f@cf04778
 // @implements s-oy6kxo@4b8acb4
 const faCheckForMarker = ( aMarker, vaRecord, hasher ) => {
   const vaRecordNamed = aMarker.sId === null
@@ -2210,6 +2667,7 @@ const fsNoteForRecord = ( aRecord ) => (
 );
 
 // @implements s-ddsepn@99dbc98
+// @tested-by #t-c0gq7z
 const faProblemForCheck = ( aCheck ) => {
   const aRecord = aCheck.vaRecord
     .filter(( aRecordNamed ) => aRecordNamed.sVerdict !== "reset" )
@@ -2224,20 +2682,26 @@ const faProblemForCheck = ( aCheck ) => {
 
 // @implements s-zac0m4@4b07675
 // @implements s-ddsepn@99dbc98
+// @tested-by #t-frhmea
+// @tested-by #t-ww4d3w
+// @tested-by #t-c0gq7z
 const fvaProblemForChecks = ( vaCheck ) => (
   vaCheck.map( faProblemForCheck ).filter( Boolean )
 );
 
-// @implements s-vhci8f@cf04778
 // @implements s-m544u1@462f4f1
 // @implements s-m5inu7@1c00f9a
 // @implements s-ocpfpw@c6adf07
 // @implements s-ol2dmr@37d4979
-// @implements s-vjgnay@5c0f583
+// @tested-by #t-frhmea
+// @tested-by #t-y4bnx6
+// @tested-by #t-l4435b
 const fvaNoCodeForChecks = ( vaCheck, vaChecks ) => vaCheck.filter(( aCheck ) => (
   !vaChecks.some(( aRef ) => aRef.sId === aCheck.aMarker.sId )
 ));
 
+// @implements s-fbqdbv@b0ce6dc
+// @tested-by #t-hnuja0
 const faRegionIndent = ( aRef, vsLine ) => {
   const nLine = aRef.nRegionLine || aRef.nLine;
   const sLine = vsLine[ nLine - 1 ] || aRef.sText || "";
@@ -2248,7 +2712,7 @@ const faRegionIndent = ( aRef, vsLine ) => {
   return nCol;
 };
 
-// @implements s-fbqdbv@9e37ea5
+// @implements s-fbqdbv@b0ce6dc
 // @implements s-lm68rf@a7ce036
 // @implements s-0hg5qn@087947b
 // @implements s-7tlfzo@6deec61
@@ -2257,10 +2721,29 @@ const faRegionIndent = ( aRef, vsLine ) => {
 // @implements s-3m6dwj@e7b4c8e
 // @implements s-cs9i6p@1cf2293
 // @implements s-01nsp8@5e482e6
-// @implements s-k9xdwy@ccaee82
+// @implements s-k9xdwy@0bf1515
 // @implements s-obz7rg@4fcc16d
 // @implements s-9ho983@29e4110
 // @implements s-lgrhug@02a57ce
+// @tested-by #t-fxm9f7
+// @tested-by #t-urvldx
+// @tested-by #t-u9c5o4
+// @tested-by #t-0rbd15
+// @tested-by #t-hyh74e
+// @tested-by #t-5jqrjz
+// @tested-by #t-xjngq2
+// @tested-by #t-gwlwsx
+// @tested-by #t-u2xynh
+// @tested-by #t-vewy0s
+// @tested-by #t-ic8ws4
+// @tested-by #t-80opte
+// @tested-by #t-ivbhsh
+// @tested-by #t-33k9ag
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
+// @tested-by #t-u3h6uq
+// @tested-by #t-bi81d3
+// @tested-by #t-hnuja0
 const fvaRegionScope = (
   vaRef, sText, bFileWideHeader = false, vaHeaderRef = vaRef
 ) => {
@@ -2332,20 +2815,26 @@ const fvaRegionScope = (
   });
 };
 
-// @implements s-nrp172@56b8541
 // @implements s-m544u1@462f4f1
 // @implements s-m5inu7@1c00f9a
 // @implements s-rv4wbq@86ed5ff
 // @implements s-3m6dwj@e7b4c8e
-// @implements s-trdu1m@34986f1
 // @implements s-01nsp8@5e482e6
-// @implements s-k9xdwy@ccaee82
 // @implements s-23wmhe@454713f
 // @implements s-5un01z@b74caaa
 // @implements s-bqioq5@e78161a
-// @implements s-wt7bpq@73556cf
+// @implements s-wt7bpq@0641ffa
 // @implements s-dkjdl0@511a833
 // @implements s-gkhfa4@3deac5b
+// @tested-by #t-u2xynh
+// @tested-by #t-fxm9f7
+// @tested-by #t-0rbd15
+// @tested-by #t-1fmsk6
+// @tested-by #t-dw9zix
+// @tested-by #t-gwlwsx
+// @tested-by #t-y4bnx6
+// @tested-by #t-knl4op
+// @tested-by #t-ma9qjw
 const fvaCodeReferenceForFile = ( aFile ) => {
   const vaRef = aFile.bSide
     ? fvaCodeReferenceForSide( aFile )
@@ -2416,10 +2905,9 @@ const aSidecarDirective = {
   }
 };
 const vsSidecarMisplaced = [ "spec", "proves", "guards", "test-wrapper" ];
-// @implements s-nrp172@56b8541
 // @implements s-yecw0i@c83eff2
 // @implements s-22a0wo@13886ff
-// @tested-by test/side-files.test.js#tu-7f7ff918
+// @tested-by #t-0e7gjp
 const fvaSidecarLine = ( aFile ) => ( aFile.vaOverlayDirective || [])
   .map(( aOverlay ) => ({
     sText: aOverlay.sText.trim(),
@@ -2445,13 +2933,12 @@ const fvaSidecarLine = ( aFile ) => ( aFile.vaOverlayDirective || [])
     };
   });
 
-// @implements s-nrp172@56b8541
 // @implements s-22a0wo@13886ff
-// @tested-by test/side-files.test.js#tu-7f7ff918
+// @tested-by #t-0e7gjp
 const fvaCodeReferenceForSide = ( aFile ) => fvaSidecarLine( aFile )
   .filter(( aLine ) => aLine.sKind !== "follows" )
-// @implements s-wt7bpq@73556cf
-// @tested-by test/side-files.test.js#tu-53ae4634
+// @implements s-wt7bpq@0641ffa
+// @tested-by #t-knl4op
   .map(( aLine ) => ({
     ...aLine,
     bMisplaced: aLine.bMisplaced || aLine.sKind === "none"
@@ -2493,27 +2980,18 @@ const fvaMisplacedForFile = ( aFile, nLineHeaderEnd ) => {
     .sort(( aA, aB ) => aA.nLine - aB.nLine );
 };
 
-// @implements s-bw4530@acfa706
-// @implements s-m544u1@462f4f1
-// @implements s-m5inu7@1c00f9a
-// @implements s-50dzy6@3c05a41
-// @implements s-bqioq5@e78161a
-// @implements s-yyl1i0@0abeae1
-// @implements s-j8ahje@91cc810
-// @implements s-vjgnay@5c0f583
-// @implements s-83mryk@52401d8
-// @implements s-0n3sm5@d016ebd
-// @implements s-w4wun2@53dab89
-// @implements s-23wmhe@454713f
-// @implements s-4hsltb@ebe272b
-// @implements s-tghouh@f811aec
-// @implements s-k3nucf@c0c7bf2
-// @implements s-sy7274@b9a1e14
-// @implements s-dkjdl0@511a833
-// @implements s-gkhfa4@3deac5b
-// @implements s-d4b5k9@e6a8c7a
-// @implements s-hs7ffw@b031efa
 const fvaCodeReferenceResolved = ( aModel ) => {
+  // @implements s-bw4530@acfa706
+  // @implements s-83mryk@52401d8
+  // @implements s-tghouh@f811aec
+  // @implements s-5i9gec@d5e5ed3
+  // @tested-by #t-23tlbh
+  // @tested-by #t-jzl074
+  // @tested-by #t-xcwnkh
+  // @tested-by #t-9jwv28
+  // @tested-by #t-1fmsk6
+  // @tested-by #t-3vd6vr
+  // @tested-by #t-iw4p0w
   const vaTestPath = new Set( aModel.vaTestParsed.map(( aTest ) => aTest.sPath ));
   const aResolvedForRef = new Map();
   const vaRef = aModel.vaCode.flatMap(( aFile ) => (
@@ -2536,7 +3014,7 @@ const fvaCodeReferenceResolved = ( aModel ) => {
       );
       const aFound = vsId === null ? null : faLineForId( aModel, vsId[ 1 ] );
       // @implements s-k3sml3@9ef30dd
-      // @tested-by test/side-files.test.js#tu-8a924761
+      // @tested-by #t-6ofpfg
       const sReason = aRef.bMisplaced ? "misplaced"
         : !aRef.bWell || vsId === null
         ? "malformed"
@@ -2549,7 +3027,38 @@ const fvaCodeReferenceResolved = ( aModel ) => {
       aResolvedForRef.set( aRef, aResolved );
       return aResolved;
     });
-  return vaRef.map(( aRef ) => {
+  // @implements s-23wmhe@454713f
+  // @implements s-27bqmr@39372f2
+  // @implements s-35xfrz@da6ffa2
+  // @implements s-4hsltb@ebe272b
+  // @implements s-50dzy6@3c05a41
+  // @implements s-bqioq5@e78161a
+  // @implements s-bw4530@acfa706
+  // @implements s-d4b5k9@e6a8c7a
+  // @implements s-gkhfa4@3deac5b
+  // @implements s-m544u1@462f4f1
+  // @implements s-m5inu7@1c00f9a
+  // @implements s-tghouh@f811aec
+  // @implements s-xnjvmq@e7e6a12
+  // @implements s-yyl1i0@21f1603
+  // @tested-by #t-urq0ev
+  // @tested-by #t-uhtguh
+  // @tested-by #t-mf40dl
+  // @tested-by #t-5dgrcy
+  // @tested-by #t-i644u6
+  // @tested-by #t-g49cdd
+  // @tested-by #t-tovio8
+  // @tested-by #t-1fmsk6
+  // @tested-by #t-0rbd15
+  // @tested-by #t-dw9zix
+  // @tested-by #t-gwlwsx
+  // @tested-by #t-7rxirq
+  // @tested-by #t-9ynue2
+  // @tested-by #t-3tk5hi
+  // @tested-by #t-54e11h
+  // @tested-by #t-t6hhix
+  // @tested-by #t-3vd6vr
+  const vaResolved = vaRef.map(( aRef ) => {
     if( aRef.sKind === "implements" ){
       return aResolvedForRef.get( aRef );
     }
@@ -2565,19 +3074,51 @@ const fvaCodeReferenceResolved = ( aModel ) => {
     if( aRef.bMisplaced ){ sReason = "misplaced";}
     else if( !aRef.bWell ){ sReason = "malformed";}
     else if( aRef.sKind === "tested-by" ){
-      const vsUnitTarget = /^(.+)#(tu-[0-9a-f]{8})$/.exec( aRef.sTarget );
-      if( vsUnitTarget === null && aRef.sTarget.includes( "#" )){
+      const vsStableTarget = /^#(t-[a-z0-9]{6})$/.exec( aRef.sTarget );
+      const vsLegacyTarget = /^(.+)#(tu-[0-9a-f]{8})$/.exec( aRef.sTarget );
+      const bUnitTarget = vsStableTarget !== null || vsLegacyTarget !== null;
+      if( !bUnitTarget && aRef.sTarget.includes( "#" )){
         sReason = "malformed test-unit target";
       }
-      const sPath = vsUnitTarget === null
-        ? aRef.sTarget : vsUnitTarget[ 1 ];
-      sTestPath = sPath;
-      sTestUnitId = vsUnitTarget === null ? null : vsUnitTarget[ 2 ];
-      aTest = aModel.vaTestParsed.find(( aEntry ) => aEntry.sPath === sPath );
-      if( sReason === null && !vaTestPath.has( sPath )){
-        sReason = "no such declared test file";
+      let aTestUnit = null;
+      if( sReason === null && vsStableTarget !== null ){
+        const vaFound = aModel.vaTestParsed.flatMap(( aEntry ) => (
+          aEntry.vaCall.filter(( aCall ) => aCall.sKind === "test"
+            && aCall.sUnitId === vsStableTarget[ 1 ] )
+            .map(( aCall ) => ({ aTest: aEntry, aCall }))
+        ));
+        if( vaFound.length !== 1 ){
+          sReason = vaFound.length === 0
+            ? "no test unit has that id" : "test unit id is ambiguous";
+        }
+        else{ aTestUnit = vaFound[ 0 ];}
+      }
+      else if( sReason === null && vsLegacyTarget !== null ){
+        const aLegacyTest = aModel.vaTestParsed.find(( aEntry ) => (
+          aEntry.sPath === vsLegacyTarget[ 1 ]
+        ));
+        const vaFound = ( aLegacyTest?.vaCall || [])
+          .filter(( aCall ) => aCall.sKind === "test"
+            && aCall.sLegacyUnitId === vsLegacyTarget[ 2 ] );
+        if( vaFound.length !== 1 ){
+          sReason = vaFound.length === 0
+            ? "no test unit has that legacy id" : "test unit id is ambiguous";
+        }
+        else{ aTestUnit = { aTest: aLegacyTest, aCall: vaFound[ 0 ] };}
       }
       else if( sReason === null ){
+        const sPath = aRef.sTarget;
+        aTest = aModel.vaTestParsed.find(( aEntry ) => aEntry.sPath === sPath );
+        sTestPath = sPath;
+        if( !vaTestPath.has( sPath )){ sReason = "no such declared test file";}
+      }
+      if( sReason === null && bUnitTarget ){
+        aTest = aTestUnit.aTest;
+        sTestPath = aTest.sPath;
+        sTestUnitId = aTestUnit.aCall.sUnitId;
+        aRef.bLegacyTestUnit = vsLegacyTarget !== null;
+      }
+      if( sReason === null ){
         const sPathCode = aRef.sPathCode || aRef.sPath;
         const asImpl = new Set( aModel.vaCodeRef
           .filter(( aImpl ) => aImpl.sReason === null
@@ -2586,29 +3127,22 @@ const fvaCodeReferenceResolved = ( aModel ) => {
             && aImpl.nSourceEndLine > aRef.nSourceStartLine )
           .map(( aImpl ) => aImpl.sId ));
         let vaProof;
-        if( vsUnitTarget === null ){
+        if( !bUnitTarget ){
           vaProof = aTest.vaLink.filter(( aLink ) => aLink.sReason === null );
         }
         else {
-          const vaCall = aTest.vaCall.filter(( aCall ) => (
-            aCall.sKind === "test" && aCall.sUnitId === vsUnitTarget[ 2 ]
-          ));
-          if( vaCall.length !== 1 ){
-            sReason = vaCall.length === 0
-              ? "no test unit has that id" : "test unit id is ambiguous";
-          }
-          vaProof = vaCall.flatMap(( aCall ) => aTest.vaLink
+          vaProof = [ aTestUnit.aCall ].flatMap(( aCall ) => aTest.vaLink
             .filter(( aLink ) => aLink.sReason === null
               && aLink.nRegionStart < aCall.nEnd
               && aLink.nRegionEnd > aCall.nStart )
             .map(( aLink ) => aLink.aStmt ));
         }
         if( sReason === null && !vaProof.some(( aStmt ) => asImpl.has( aStmt.sId )) ){
-          sReason = vsUnitTarget === null
+          sReason = !bUnitTarget
             ? "test proves no statement implemented in this region"
             : "named test unit proves no statement implemented in this region";
         }
-        else if( sReason === null && vsUnitTarget !== null
+        else if( sReason === null && bUnitTarget
           && aRef.bFileWide
           && Array.from( asImpl ).some(( sId ) => !vaProof.some(( aStmt ) => (
             aStmt.sId === sId
@@ -2616,7 +3150,7 @@ const fvaCodeReferenceResolved = ( aModel ) => {
         ){
           sReason = "named test unit does not prove every statement implemented by this file";
         }
-        aRef.bLegacyTestFile = vsUnitTarget === null;
+        aRef.bLegacyTestFile = !bUnitTarget;
       }
     }
     else {
@@ -2635,11 +3169,23 @@ const fvaCodeReferenceResolved = ( aModel ) => {
     }
     return { ...aRef, sReason, sId: aLine === null ? null : aLine.sId,
       sTestPath, sTestUnitId };
-  }).concat( aModel.vaTestParsed.flatMap(( aTest ) => (
+  });
+  // @implements s-0n3sm5@d016ebd
+  // @implements s-k3nucf@c0c7bf2
+  // @implements s-sy7274@b9a1e14
+  // @implements s-w4wun2@53dab89
+  // @tested-by #t-u3h6uq
+  // @tested-by #t-5jqrjz
+  // @tested-by #t-bi81d3
+  // @tested-by #t-r2298f
+  // @tested-by #t-rjuxmq
+  return vaResolved.concat( aModel.vaTestParsed.flatMap(( aTest ) => (
     aTest.vaImplements.concat( aTest.vaRefMisplaced )
   )));
 };
 
+// @implements s-dkjdl0@511a833
+// @tested-by #t-fxm9f7
 const ftCommentsForCiter = ( aFile ) => {
   const aLanguage = faLanguageForPath( aFile.sPath, aFile.sText );
   return aLanguage === null ? [ [], [] ] : aLanguage.ftComments( aFile );
@@ -2647,6 +3193,10 @@ const ftCommentsForCiter = ( aFile ) => {
 
 // @implements s-aw5cvb@d8a5949
 // @implements s-5un01z@b74caaa
+// @tested-by #t-rf1p53
+// @tested-by #t-co7hbp
+// @tested-by #t-8d97xl
+// @tested-by #t-slw7gw
 const faFollowsAt = ( aFile, vnLineStart, nComment, bBlock ) => {
   const nLine = fnLineAt( vnLineStart, nComment );
   const sLine = aFile.sText.slice(
@@ -2673,8 +3223,6 @@ const faFollowsAt = ( aFile, vnLineStart, nComment, bBlock ) => {
   };
 };
 
-// @implements s-f8jiyg@08812ac
-// @implements s-gk0bmt@68c8bf5
 // @implements s-aw5cvb@d8a5949
 // @implements s-z28ucn@585ecdf
 const fvaFollowsForFile = ( aFile ) => aFile.bSide
@@ -2705,10 +3253,11 @@ const fvaFollowsForScript = ( aFile ) => {
 
 // @implements s-rh750h@cc70238
 // @implements s-3fzgrr@cc19c25
-// @implements s-k9xdwy@ccaee82
+// @implements s-k9xdwy@0bf1515
 // @implements s-rv4wbq@86ed5ff
-// @tested-by test/language-readings.test.js#tu-3c044b99
-// @tested-by test/language-readings.test.js#tu-14a7fcb1
+// @implements s-p54hx2@dfa5570
+// @tested-by #t-tybit5
+// @tested-by #t-u2xynh
 const maLanguage = faReaders({
   fsNormal,
   fsCodeNormal,
@@ -2727,17 +3276,17 @@ const maLanguage = faReaders({
 // @implements s-z28ucn@585ecdf
 // @implements s-rh750h@cc70238
 // @implements s-3fzgrr@cc19c25
-// @implements s-k9xdwy@ccaee82
+// @implements s-k9xdwy@0bf1515
 // @implements s-rv4wbq@86ed5ff
 // @implements s-3mnehj@681e132
 // @implements s-qkq11z@1273ca2
 // @implements s-rkbz86@59f60c9
-// @tested-by test/language-readings.test.js#tu-3c044b99
-// @tested-by test/language-readings.test.js#tu-14a7fcb1
-// @tested-by test/language-readings.test.js#tu-d1d2a493
-// @tested-by test/language-readings.test.js#tu-eb04f7c1
-// @tested-by test/language-readings.test.js#tu-46da7ebd
-// @tested-by test/language-readings.test.js#tu-2653439f
+// @tested-by #t-tybit5
+// @tested-by #t-u2xynh
+// @tested-by #t-gzmspd
+// @tested-by #t-xjngq2
+// @tested-by #t-8d97xl
+// @tested-by #t-wje6u6
 const faLanguageForPath = ( sPath, sText = "" ) => Array.from( maLanguage.values() )
   .find(( aLanguage ) => (
     typeof aLanguage.fbCanReadPath === "function"
@@ -2746,11 +3295,16 @@ const faLanguageForPath = ( sPath, sText = "" ) => Array.from( maLanguage.values
   )) || null;
 
 // @implements s-3oxidy@1ccac2e
-// @implements s-te9wza@59881f7
+// @implements s-te9wza@d51bfa2
 // @implements s-0abyvp@9e5dd00
-// @implements s-2l6ys1@d966d32
-// @implements s-k9xdwy@ccaee82
-// @tested-by test/language-readings.test.js#tu-3c044b99
+// @implements s-k9xdwy@0bf1515
+// @tested-by #t-co7hbp
+// @tested-by #t-gzmspd
+// @tested-by #t-xjngq2
+// @tested-by #t-k0wnno
+// @tested-by #t-ck5b46
+// @tested-by #t-gm843l
+// @tested-by #t-lmsxuc
 const fbTestPathForLanguage = ( aLanguage, sPath ) => (
   typeof aLanguage.fbIsTestPath === "function"
     ? aLanguage.fbIsTestPath( sPath )
@@ -2762,6 +3316,9 @@ const fbTestPathForLanguage = ( aLanguage, sPath ) => (
 // @implements s-bmkxya@6780e68
 // @implements s-j8ahje@91cc810
 // @implements s-kkql92@90bba2d
+// @tested-by #t-rf1p53
+// @tested-by #t-3vgho2
+// @tested-by #t-gchild
 const faFollowsResolved = ( aModel, aFollows ) => {
   const aFound = aFollows.bWell
     ? faLineForId( aModel, aFollows.sId )
@@ -2784,6 +3341,8 @@ const faFollowsResolved = ( aModel, aFollows ) => {
 };
 
 // @implements s-3k6zj0@6b700e3
+// @tested-by #t-93ufpm
+// @tested-by #t-n4gabt
 const fasMarkerSatisfiedOwn = ( aModel, aLines ) => new Set(
   fvaLineWell( aModel )
     .filter(( aMarker ) => aMarker.vsReasonAttr.length === 0 )
@@ -2801,14 +3360,92 @@ const fasMarkerSatisfiedOwn = ( aModel, aLines ) => new Set(
     )
 );
 
+// @implements s-6rxsc2@e2d4201
+// @implements s-qsqazd@26086b5
+// @tested-by #t-rrpzd3
+// @tested-by #t-3ghz0u
+// @tested-by #t-tb1ht8
+const fvaTestIdentityBad = ( aModel ) => {
+  const vaBad = [];
+  const vaAllMarker = [];
+  aModel.vaTestParsed.forEach(( aTest ) => {
+    if( aTest.sSideProblem !== null ){
+      vaBad.push({ sPath: aTest.sPathSidecar || aTest.sPath, nLine: 1,
+        sProblem: "invalid test identity sidecar: " + aTest.sSideProblem });
+    }
+    const vaCall = aTest.vaCall.filter(( aCall ) => aCall.sKind === "test" );
+    aTest.vaTestIdentity.forEach(( aMarker ) => {
+      const aCall = vaCall.find(( aEntry ) => fvaIdentityForCall(
+        aTest, aEntry
+      ).includes( aMarker ));
+      vaAllMarker.push({ ...aMarker, sPath: aTest.sPath });
+      if( !aMarker.bWell ){
+        vaBad.push({ sPath: aTest.sPath, nLine: aMarker.nLine,
+          sProblem: "malformed test identity marker " + aMarker.sText });
+      }
+      if( aCall === undefined ){
+        vaBad.push({ sPath: aTest.sPath, nLine: aMarker.nLine,
+          sProblem: "test identity marker is not on a test declaration line" });
+      }
+    });
+    vaCall.forEach(( aCall ) => {
+      if( aCall.vaIdentity.length !== 1 || aCall.sUnitId === null ){
+        vaBad.push({
+          sPath: aTest.sPath, nLine: aCall.nFirstLine,
+          sProblem: aCall.vaIdentity.length === 0
+            ? "test unit has no identity marker"
+            : "test unit must have exactly one valid identity marker"
+        });
+      }
+    });
+  });
+  const maId = new Map();
+  vaAllMarker.filter(( aMarker ) => aMarker.bWell).forEach(( aMarker ) => {
+    const sBody = aMarker.sId.slice( 2 );
+    const vaSeen = maId.get( sBody ) || [];
+    vaSeen.push( aMarker );
+    maId.set( sBody, vaSeen );
+  });
+  aModel.vaMarker.forEach(( aMarker ) => {
+    const sBody = aMarker.sId?.slice( 2 );
+    if( typeof sBody !== "string" ){ return;}
+    const vaSeen = maId.get( sBody ) || [];
+    vaSeen.push({
+      sId: aMarker.sId, sPath: aMarker.sPath, nLine: aMarker.nLine,
+      bConcordMarker: true
+    });
+    maId.set( sBody, vaSeen );
+  });
+  maId.forEach(( vaSeen, sId ) => {
+    if( vaSeen.length < 2 || vaSeen.every(( aMarker ) => aMarker.bConcordMarker )){
+      return;
+    }
+    vaSeen.forEach(( aMarker ) => vaBad.push({
+      sPath: aMarker.sPath, nLine: aMarker.nLine,
+      sProblem: "duplicate test identity t-" + sId
+    }));
+  });
+  return vaBad.sort(( aA, aB ) => (
+    aA.sPath.localeCompare( aB.sPath ) || aA.nLine - aB.nLine
+  ));
+};
+
 // @implements s-z28ucn@585ecdf
-// @implements s-i6rjuw@32c89fd
 // @implements s-8g5yno@c3ea2a8
 // @implements s-mn5and@058eb96
 // @implements s-n1ztut@75bf716
 // @implements s-2vgnq6@8323fcb
 // @implements s-4hsltb@ebe272b
 // @implements s-tghouh@f811aec
+// @tested-by #t-73m8gf
+// @tested-by #t-71xn8m
+// @tested-by #t-abwy00
+// @tested-by #t-ghfc68
+// @tested-by #t-54e11h
+// @tested-by #t-1fmsk6
+// @tested-by #t-jzl074
+// @tested-by #t-xcwnkh
+// @tested-by #t-9jwv28
 const faLines = ( aModel, aEnv ) => {
   const hasher = new TargetHasher( aModel, aEnv );
   aModel.vaCodeRef = fvaCodeReferenceResolved( aModel );
@@ -2873,6 +3510,7 @@ const faLines = ( aModel, aEnv ) => {
     }))
     .filter(( aEntry ) => aEntry.vaRef.length > 0);
   // @implements s-sg7zoy@216a1b0
+  // @tested-by #t-rjuxmq
   aLines.vaNoTestedBy = aModel.vaCode.filter(( aFile ) => (
     !asTestedByPath.has( fsPosix( aFile.sPath ))
   ));
@@ -2905,16 +3543,27 @@ const faLines = ( aModel, aEnv ) => {
 };
 
 // @implements s-ns2gme@9b9beb2
+// @tested-by #t-brbxfb
 const fsLineForCall = ( aCall, sLabel ) => (
   aCall.sPath + ":" + ( aCall.nLine + 1 ) + "  " + sLabel + aCall.sName
 );
 
+// @implements s-u2lhta@c6845db
+// @tested-by #t-x3ckhj
+// @tested-by #t-fsbn7r
+// @tested-by #t-yhdny5
 const faIncomplete = ( sPath, nLine, sWhat ) => ({
   sPath, nLine, sLine: sPath + ":" + nLine + "  " + sWhat
 });
 
 // @implements s-ns2gme@9b9beb2
 // @implements s-8usccv@c0cc953
+// @implements s-u2lhta@c6845db
+// @implements s-l9g0ah@ad5db04
+// @tested-by #t-brbxfb
+// @tested-by #t-fsbn7r
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fvaUnprovingForSpec = ( aModel, aSpec ) => aModel.vaCallTest
   .filter(( aCall ) => aCall.asOwner.has( aSpec.sPath ))
   .filter(( aCall ) => !aCall.vaStmtCounted.some(( aStmt ) => (
@@ -2938,6 +3587,7 @@ const fvaIncompleteForSpec = ( aModel, aSpec ) => (
 );
 
 // @implements s-ar1i87@b6009f5
+// @tested-by #t-yhdny5
 const fvaPlaceholderForMarker = ( vaMarker ) => vaMarker.filter(( aMarker ) => (
   aMarker.bPlaceholder && !aMarker.bMalformed
 ));
@@ -2946,6 +3596,8 @@ const fvaPlaceholderForMarker = ( vaMarker ) => vaMarker.filter(( aMarker ) => (
 // @implements s-3vhy40@92707b8
 // @implements s-y462l3@3b6cea9
 // @implements s-v20yz5@b63123d
+// @tested-by #t-wt9ns0
+// @tested-by #t-pxa8dt
 const faRefParsed = ( sRef ) => {
   const vsId = sRef.match( reRefId );
   if( vsId !== null ){
@@ -2972,6 +3624,9 @@ const fsKeyLabel = ( sPath, sType, sLabel ) => (
 // @implements s-wakfil@7deeb77
 // @implements s-y462l3@3b6cea9
 // @implements s-gq9hu3@a2edb9f
+// @tested-by #t-wt9ns0
+// @tested-by #t-ptykpo
+// @tested-by #t-yhaewn
 const favaMarkerForLabel = ( vaMarker ) => favxGrouped(
   vaMarker.filter(( aMarker ) => (
     aMarker.bPlaceholder && !aMarker.bMalformed && aMarker.sLabel !== ""
@@ -2985,6 +3640,10 @@ const favaMarkerForLabel = ( vaMarker ) => favxGrouped(
 // @implements s-y462l3@3b6cea9
 // @implements s-v20yz5@b63123d
 // @implements s-gq9hu3@a2edb9f
+// @tested-by #t-wt9ns0
+// @tested-by #t-ptykpo
+// @tested-by #t-pxa8dt
+// @tested-by #t-yhaewn
 const faTargetForLabel = ( aRef, aMarker, aCtx ) => {
   const vaTarget = aCtx.avaMarkerForLabel.get(
     fsKeyLabel( aMarker.sPath, aRef.sType, aRef.sLabel )
@@ -3014,6 +3673,11 @@ const faTargetForRefId = ( aRef, aCtx ) => {
 // @implements s-kkql92@90bba2d
 // @implements s-6or7az@00097e5
 // @implements s-3vhy40@92707b8
+// @tested-by #t-93ufpm
+// @tested-by #t-rolihq
+// @tested-by #t-3vgho2
+// @tested-by #t-ptykpo
+// @tested-by #t-pxa8dt
 const faTargetForRef = ( aRef, aMarker, aCtx ) => {
   const aFound = aRef.sId === null
     ? faTargetForLabel( aRef, aMarker, aCtx )
@@ -3030,6 +3694,8 @@ const faTargetForRef = ( aRef, aMarker, aCtx ) => {
 
 // @implements s-6or7az@00097e5
 // @implements s-l2muht@e9fb34f
+// @tested-by #t-bl91kn
+// @tested-by #t-ptykpo
 const fsReasonForForm = ( vsEntry ) => {
   if( vsEntry.filter(( sEntry ) => sEntry === sArch ).length > 1 ){
     return "arch written twice";
@@ -3064,6 +3730,12 @@ const fsReasonRetypedForRefs = ( vaRef ) => {
 // @implements s-cp0cte@9e6f9c2
 // @implements s-l2muht@e9fb34f
 // @implements s-lkfk0g@47ba420
+// @tested-by #t-93ufpm
+// @tested-by #t-rolihq
+// @tested-by #t-dkoggn
+// @tested-by #t-rwnyd2
+// @tested-by #t-bl91kn
+// @tested-by #t-ptykpo
 const faListForMarker = ( aMarker, aCtx ) => {
   const vsEntry = aMarker.sList.split( "," );
   const nArch = vsEntry.indexOf( sArch );
@@ -3102,6 +3774,10 @@ const faListForMarker = ( aMarker, aCtx ) => {
   };
 };
 
+// @implements s-6or7az@00097e5
+// @implements s-bbaxpr@4e51c3f
+// @tested-by #t-ptykpo
+// @tested-by #t-9rreph
 const sReasonCycleList = "leads back to itself through its roots";
 const sReasonCycleInclusion = "lies on a cycle of root references";
 const sReasonInclusionForm = "not in the form {s-xxxxxx}";
@@ -3192,6 +3868,8 @@ const faCycleIndexForGraph = ( avaNext ) => {
 
 // @implements s-6or7az@00097e5
 // @implements s-bbaxpr@4e51c3f
+// @tested-by #t-ptykpo
+// @tested-by #t-9rreph
 const faRootRefsCycleMarked = ( vaList, vaInclusion ) => {
   const avaNext = favaNextForRefs( vaList, vaInclusion );
   const aCycles = faCycleIndexForGraph( avaNext );
@@ -3225,6 +3903,10 @@ const fsReasonForInclusion = ( aFound, aMarker, asTargetList ) => {
 // @implements s-ixasv4@f731c6a
 // @implements s-lqyq1i@946e8b2
 // @implements s-ickx1f@508799a
+// @tested-by #t-drbjys
+// @tested-by #t-pxa8dt
+// @tested-by #t-9rreph
+// @tested-by #t-6yum7p
 const faInclusionResolved = ( aIncl, aMarker, aCtx, asTargetList ) => {
   const aFound = aIncl.aRef === null
     ? { aTarget: null, sReason: sReasonInclusionForm }
@@ -3242,6 +3924,8 @@ const faInclusionResolved = ( aIncl, aMarker, aCtx, asTargetList ) => {
 
 // @implements s-13qcjo@38e295c
 // @implements s-fc4ubx@3f16155
+// @tested-by #t-drbjys
+// @tested-by #t-iw4p0w
 const fvaInclusionForMarker = ( aMarker, aCtx, aList ) => {
   const asTargetList = new Set(( aList === undefined ? [] : aList.vaRef )
     .map(( aRef ) => aRef.aTarget )
@@ -3255,6 +3939,11 @@ const fvaInclusionForMarker = ( aMarker, aCtx, aList ) => {
 // @implements s-gymqyq@6187733
 // @implements s-lkfk0g@47ba420
 // @implements s-ixasv4@f731c6a
+// @tested-by #t-93ufpm
+// @tested-by #t-ae4gs6
+// @tested-by #t-ptykpo
+// @tested-by #t-drbjys
+// @tested-by #t-pxa8dt
 const faRootRefs = ( aModel ) => {
   const aCtx = {
     avaMarkerForId: aModel.avaMarkerForId,
@@ -3295,12 +3984,14 @@ const favaConclusionForRefs = ( vaRefEntry, vaInclusion ) => {
 
 // @implements s-df84cf@66e21c8
 // @implements s-2vyccd@d9ef2de
+// @tested-by #t-z62p02
 const fasMarkerRoot = ( aRootRefs ) => new Set( favaConclusionForRefs(
   fvaRefEntry( aRootRefs.vaList.filter(( aList ) => aList.sReason === null )),
   aRootRefs.vaInclusion
 ).keys());
 
 // @implements s-gq9hu3@a2edb9f
+// @tested-by #t-ptykpo
 const fvaLabelTwice = ( vaMarker ) => (
   Array.from( favaMarkerForLabel( vaMarker ).values())
     .filter(( vaPlace ) => vaPlace.length > 1 )
@@ -3322,6 +4013,11 @@ const fvaLabelTwice = ( vaMarker ) => (
 // @implements s-lkfk0g@47ba420
 // @implements s-ickx1f@508799a
 // @implements s-880seq@40723b9
+// @tested-by #t-93ufpm
+// @tested-by #t-rolihq
+// @tested-by #t-ptykpo
+// @tested-by #t-2axdi1
+// @tested-by #t-9rreph
 const fvaRootBad = ( aRootRefs, vaMarker ) => (
   aRootRefs.vaList
     .filter(( aList ) => aList.sReason !== null )
@@ -3351,6 +4047,12 @@ const fvaRootBad = ( aRootRefs, vaMarker ) => (
 // @implements s-6p2zp4@94323aa
 // @implements s-gg0pvt@84345af
 // @implements s-1yuomz@b828506
+// @tested-by #t-93ufpm
+// @tested-by #t-n4gabt
+// @tested-by #t-ae4gs6
+// @tested-by #t-rwnyd2
+// @tested-by #t-mznspq
+// @tested-by #t-drbjys
 const fabSatisfiedForMarker = ( avaConclusionForRoot, asIdProved, asOwn ) => {
   const abSatisfied = new Map();
   const fbSatisfied = ( aMarker ) => {
@@ -3368,6 +4070,7 @@ const fabSatisfiedForMarker = ( avaConclusionForRoot, asIdProved, asOwn ) => {
 };
 
 // @implements s-lkfk0g@47ba420
+// @tested-by #t-ptykpo
 const fvaRefEntry = ( vaListValid ) => vaListValid.flatMap(( aList ) => (
   aList.vaRef.map(( aRef ) => ({
     sPath: aList.aMarker.sPath, aMarker: aList.aMarker, aRef
@@ -3376,6 +4079,9 @@ const fvaRefEntry = ( vaListValid ) => vaListValid.flatMap(( aList ) => (
 
 // @implements s-6p2zp4@94323aa
 // @implements s-gg0pvt@84345af
+// @tested-by #t-ae4gs6
+// @tested-by #t-rwnyd2
+// @tested-by #t-drbjys
 const faRootForMarker = ( aMarker, avaConclusionForRoot, fbSatisfied ) => {
   const vaConclusion = avaConclusionForRoot.get( aMarker ).map((
     aConclusion
@@ -3403,6 +4109,16 @@ const faRootForMarker = ( aMarker, avaConclusionForRoot, fbSatisfied ) => {
 // @implements s-5i1owy@cb86673
 // @implements s-cp0cte@9e6f9c2
 // @implements s-lqyq1i@946e8b2
+// @tested-by #t-93ufpm
+// @tested-by #t-n4gabt
+// @tested-by #t-3vgho2
+// @tested-by #t-dkoggn
+// @tested-by #t-2axdi1
+// @tested-by #t-ae4gs6
+// @tested-by #t-rwnyd2
+// @tested-by #t-4xsrvz
+// @tested-by #t-drbjys
+// @tested-by #t-6yum7p
 const faRoots = ( aModel, asIdProved ) => {
   const aRootRefs = aModel.aRootRefs || faRootRefs( aModel );
   const vaList = aRootRefs.vaList;
@@ -3451,12 +4167,16 @@ const faRoots = ( aModel, asIdProved ) => {
 // @implements s-6p2zp4@94323aa
 // @implements s-uny6ly@83363ca
 // @implements s-1yuomz@b828506
+// @tested-by #t-ae4gs6
+// @tested-by #t-drbjys
+// @tested-by #t-mznspq
 const fasIdProved = ( aModel ) => new Set(
   aModel.vaCallTest
     .flatMap(( aCall ) => aCall.vaStmt.map(( aStmt ) => aStmt.sId ))
 );
 
 // @implements s-jmslkk@be3cc50
+// @tested-by #t-u09qph
 const fvaRulingForText = ( sText, nEnd ) => {
   const vtSpan = fvtSpanForText( sText );
   const nLead = sText.match( reRulingLead )[ 0 ].length;
@@ -3526,12 +4246,26 @@ const fvaRulingForModel = ( aModel ) => fvaRulingForMarkers( aModel )
 // @implements s-263wnp@68719c6
 // @implements s-k4mfcb@f02be14
 // @implements s-bmkxya@6780e68
-// @implements s-i6rjuw@32c89fd
+// @implements s-i6rjuw@7168280
+// @implements s-sw5amm@a33eb71
+// @implements s-e6klm5@2db72b2
 // @implements s-df84cf@66e21c8
 // @implements s-2vyccd@d9ef2de
 // @implements s-2vgnq6@8323fcb
 // @implements s-gpqy5p@7ed12de
 // @implements s-0n3sm5@d016ebd
+// @tested-by #t-hwfuk6
+// @tested-by #t-93ufpm
+// @tested-by #t-u09qph
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
+// @tested-by #t-rolihq
+// @tested-by #t-abwy00
+// @tested-by #t-5jqrjz
+// @tested-by #t-ghfc68
+// @tested-by #t-54e11h
+// @tested-by #t-z62p02
+// @tested-by #t-u3h6uq
 const faTypeLists = ( aModel, aRoots ) => {
   const aLines = aModel.aLines;
   return {
@@ -3561,6 +4295,8 @@ const faTypeLists = ( aModel, aRoots ) => {
     vaNoTestedBy: aLines.vaNoTestedBy,
     vaNoTestUnit: aLines.vaNoTestUnit,
     vaLegacyTestedBy: aLines.vaLegacyTestedBy,
+    vaLegacyTestUnit: aLines.vaTestedBy.filter(( aRef ) => aRef.bLegacyTestUnit ),
+    vaTestIdentityBad: aLines.vaTestIdentityBad,
     vaCodeRefBad: aLines.vaCodeRefBad,
     vaSideBad: aModel.vaSideBad,
     vaImplements: aLines.vaImplements,
@@ -3571,6 +4307,9 @@ const faTypeLists = ( aModel, aRoots ) => {
 // @implements s-erendz@999c6cc
 // @implements s-xuw25u@ed827df
 // @implements s-gg0pvt@84345af
+// @tested-by #t-btyqry
+// @tested-by #t-93ufpm
+// @tested-by #t-rwnyd2
 const fvaIncompleteForTypes = ( aTypes, sPathSpec ) => (
   aTypes.vaUnused
     .filter(( aEntry ) => aEntry.sPath === sPathSpec )
@@ -3597,6 +4336,17 @@ const fvaIncompleteForTypes = ( aTypes, sPathSpec ) => (
 // @implements s-1yuomz@b828506
 // @implements s-fsp1a2@02fcf0a
 // @implements s-ctbylk@c20e0f1
+// @tested-by #t-mznspq
+// @tested-by #t-z62p02
+// @tested-by #t-ae4gs6
+// @tested-by #t-71xn8m
+// @tested-by #t-0g9wi5
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
+// @tested-by #t-54e11h
+// @tested-by #t-btyqry
+// @tested-by #t-93ufpm
+// @tested-by #t-rwnyd2
 const faStatements = ( aModel ) => {
   const asIdProved = fasIdProved( aModel );
   const aRoots = faRoots( aModel, asIdProved );
@@ -3632,7 +4382,8 @@ const faStatements = ( aModel ) => {
     vaPlaceholder: fvaPlaceholderForMarker( aModel.vaMarker ),
     vaFenceUnclosed: aModel.vaSpecParsed.flatMap(( aSpec ) => (
       aSpec.vaFenceUnclosed
-    ))
+    )),
+    vaTestIdentityBad: fvaTestIdentityBad( aModel )
   };
 };
 
@@ -3645,6 +4396,16 @@ const faStatements = ( aModel ) => {
 // @implements s-2vgnq6@8323fcb
 // @implements s-hgk19s@2c0c557
 // @implements s-fsp1a2@02fcf0a
+// @tested-by #t-rolihq
+// @tested-by #t-u09qph
+// @tested-by #t-rf1p53
+// @tested-by #t-ti5uob
+// @tested-by #t-ghfc68
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
+// @tested-by #t-dzjykg
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
   if( aScope === null ){ return aStmtList;}
   const fbSpec = ( aEntry ) => aEntry.sPath === aScope.sPathSpec;
@@ -3700,6 +4461,10 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
     vaNoTestUnit: aStmtList.vaNoTestUnit.filter(( aImpl ) => (
       aScope.asIdStmt.has( aImpl.sId )
     )),
+    vaFileWide: aModel.aLines.vaCodeRef.filter(( aRef ) => (
+      aRef.sReason === null && aRef.bFileWide
+        && aScope.asIdStmt.has( aRef.sId )
+    )),
     vaLegacyTestedBy: aStmtList.vaLegacyTestedBy.filter(( aRef ) => (
       aModel.aLines.vaImplements.some(( aImpl ) => (
         aImpl.sId !== null && aScope.asIdStmt.has( aImpl.sId )
@@ -3707,6 +4472,14 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
         && aImpl.nSourceStartLine < aRef.nSourceEndLine
         && aImpl.nSourceEndLine > aRef.nSourceStartLine
       ))
+    )),
+    vaLegacyTestUnit: aStmtList.vaLegacyTestUnit.filter(( aRef ) => (
+      // @implements s-0pez47@f372274
+      // @tested-by #t-4opk9j
+      aScope.asPathTest.has( aRef.sTestPath )
+    )),
+    vaTestIdentityBad: aStmtList.vaTestIdentityBad.filter(( aEntry ) => (
+      aScope.asPathTest.has( aEntry.sPath )
     )),
     vaSideBad: [],
     vaCodeRefBad: aStmtList.vaCodeRefBad.filter(( aRef ) => (
@@ -3719,6 +4492,10 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
 // @implements s-tvuwev@04539c9
 // @implements s-zvzlp8@dcfec4e
 // @implements s-8usccv@c0cc953
+// @tested-by #t-t8jrlw
+// @tested-by #t-y9pbvy
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fbCallUnlinked = ( aCall ) => (
   aCall.vaStmt.length === 0 && aCall.vaStmtGuard.length === 0
 );
@@ -3750,6 +4527,7 @@ const fasPathNaming = ( vaTestParsed, sPathSpec ) => new Set(
 );
 
 // @implements s-aku8n2@4ffc4f1
+// @tested-by #t-c8ib35
 const fasPathLinking = ( vaLink, asIdStmt ) => new Set(
   vaLink
     .filter(( aLink ) => asIdStmt.has( aLink.sId ))
@@ -3757,6 +4535,10 @@ const fasPathLinking = ( vaLink, asIdStmt ) => new Set(
 );
 
 // @implements s-3pkw1n@721f8a3
+// @tested-by #t-wxi8qo
+// @tested-by #t-h84tw1
+// @tested-by #t-d7phtz
+// @tested-by #t-anttxs
 const faOwnershipScoped = ( aOwnership, asPathScope ) => ({
   vsPathNoOwner: aOwnership.vsPathNoOwner.filter(( sPath ) => (
     fbInScope( asPathScope, { sPath })
@@ -3790,6 +4572,8 @@ const faAnalysis = ( aModel ) => ({
 });
 
 // @implements s-bxs0rr@4c0a68e
+// @tested-by #t-y4bnx6
+// @tested-by #t-frhmea
 const faMap = ( aInput ) => {
   const aModel = faModel( aInput );
   return faMapForModel( aModel, faAnalysis( aModel ), aInput.sPathSpec );
@@ -3799,27 +4583,32 @@ const fbCheckPassed = ( aModel, aMarker ) => aModel.aLines.vaCheck.some((
   aCheck
 ) => aCheck.aMarker === aMarker && aCheck.sStatus === "passed" );
 
-const faKitForModel = ( aModel, fbSatisfied ) => ({
-  fvsKindForLines,
-  fvaBlockForKind,
-  fvtSpanForText,
-  fbInSpan,
-  fvnLineStart,
-  fnLineAt,
-  fsWords,
-  fsTypeLine,
-  fvsClassForFile,
-  faMarkerForId: ( sId ) => {
-    const vaMarker = aModel.avaMarkerForId.get( sId ) || [];
-    return vaMarker.length === 1 ? vaMarker[ 0 ] : null;
-  },
-  fbBodyInSpec: ( sBody ) => aModel.avaMarkerForBody.has( sBody ),
-  fbSatisfied: ( aMarker ) => (
-    aMarker.sType === "i"
-      ? fbCheckPassed( aModel, aMarker )
-      : fbSatisfied( aMarker )
-  )
-});
+const faKitForModel = ( aModel, fbSatisfied ) => {
+  const aKit = {
+    fvsKindForLines,
+    fvaBlockForKind,
+    fvtSpanForText,
+    fbInSpan,
+    fvnLineStart,
+    fnLineAt,
+    fsWords,
+    fsTypeLine,
+    fvsClassForFile,
+    faMarkerForId: ( sId ) => {
+      const vaMarker = aModel.avaMarkerForId.get( sId ) || [];
+      return vaMarker.length === 1 ? vaMarker[ 0 ] : null;
+    },
+    fbBodyInSpec: ( sBody ) => aModel.avaMarkerForBody.has( sBody )
+  };
+  if( fbSatisfied !== undefined ){
+    aKit.fbSatisfied = ( aMarker ) => (
+      aMarker.sType === "i"
+        ? fbCheckPassed( aModel, aMarker )
+        : fbSatisfied( aMarker )
+    );
+  }
+  return aKit;
+};
 
 const faObservationsForModel = ( aModel, fbSatisfied ) => faObservations(
   {
@@ -3854,6 +4643,28 @@ const faObsLists = ( aModel, aAnalysis, sPathSpec ) => (
 // @implements s-ggaonb@b8526d7
 // @implements s-n8uc4k@a405885
 // @implements s-hgk19s@2c0c557
+// @tested-by #t-wgmsvs
+// @tested-by #t-fcd4cr
+// @tested-by #t-zx549b
+// @tested-by #t-n8crnv
+// @tested-by #t-hjo5nz
+// @tested-by #t-ivbhsh
+// @tested-by #t-23tlbh
+// @tested-by #t-xlxix8
+// @tested-by #t-ti5uob
+// @tested-by #t-4pf28d
+// @tested-by #t-x3ckhj
+// @tested-by #t-fsbn7r
+// @tested-by #t-t8jrlw
+// @tested-by #t-y9pbvy
+// @tested-by #t-yhdny5
+// @tested-by #t-54e11h
+// @tested-by #t-ptykpo
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
+// @tested-by #t-dzjykg
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
 const faMapForModel = ( aModel, aAnalysis, sPathSpec ) => {
   const vaTestParsed = aModel.vaTestParsed;
   const asIdStmt = sPathSpec === undefined
@@ -3875,6 +4686,10 @@ const faMapForModel = ( aModel, aAnalysis, sPathSpec ) => {
   return {
     ...faOwnershipScoped( aAnalysis.aOwnership, asPathOwnScope ),
     ...aStmtList,
+    vaFileWide: aModel.aLines.vaCodeRef.filter(( aRef ) => (
+      aRef.sReason === null && aRef.bFileWide
+        && ( asIdStmt === null || asIdStmt.has( aRef.sId ))
+    )),
     bScoped: sPathSpec !== undefined,
     bComplete: fbCompleteSpec( aModel, sPathSpec ),
     ...faUnlinkedForCalls(
@@ -3912,6 +4727,10 @@ const fsGuardWord = ( aEntry ) => aEntry.bGuard ? " guard" : "";
 // @implements s-7llevg@6c2799e
 // @implements s-n10cb0@01b16a4
 // @implements s-ctbylk@c20e0f1
+// @tested-by #t-h2qwih
+// @tested-by #t-9hy0dv
+// @tested-by #t-mznspq
+// @tested-by #t-0g9wi5
 const fsLineForBad = ( aEntry ) => (
   fsPlace( aEntry ) + fsRegion( aEntry ) + "  "
   + aEntry.sText + " " + fsGuardWord( aEntry )
@@ -3920,6 +4739,8 @@ const fsLineForBad = ( aEntry ) => (
 
 // @implements s-0yoabr@659a105
 // @implements s-fsp1a2@02fcf0a
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fsLineForUnbacked = ( aGuard ) => (
   fsPlace( aGuard ) + fsRegion( aGuard ) + "  " + aGuard.sId
   + "  " + aGuard.aStmt.sPath
@@ -3927,16 +4748,29 @@ const fsLineForUnbacked = ( aGuard ) => (
 
 // @implements s-8g5yno@c3ea2a8
 // @implements s-emmdvh@25164e5
+// @tested-by #t-71xn8m
 const fsLineForUnproved = ( aStmt ) => (
   aStmt.sId + ( aStmt.bNotImplemented ? "  not-yet-implemented" : "" )
   + "  " + fsPlace( aStmt )
 );
 
+// @implements s-emmdvh@25164e5
+// @tested-by #t-yhdny5
 const fsLineForIncomplete = ( aEntry ) => aEntry.sLine;
 
+// @implements s-du4nns@bbb6351
+// @implements s-vcpu9h@6d6ac07
+// @tested-by #t-n8crnv
 const fsLineForFence = ( aEntry ) => fsPlace( aEntry ) + "  " + aEntry.sText;
 
 // @implements s-3pkw1n@721f8a3
+// @tested-by #t-sasp7a
+// @tested-by #t-t1e0hg
+// @tested-by #t-vepkio
+// @tested-by #t-wxi8qo
+// @tested-by #t-h84tw1
+// @tested-by #t-d7phtz
+// @tested-by #t-anttxs
 const fvsSectionOwner = ( aMap ) => [
   fsSection( "test files with no owner line", aMap.vsPathNoOwner ),
   fsSection(
@@ -3945,6 +4779,8 @@ const fvsSectionOwner = ( aMap ) => [
 ];
 
 // @implements s-ctbylk@c20e0f1
+// @tested-by #t-mznspq
+// @tested-by #t-0g9wi5
 const fsLineStaleWith = ( aLink, sSpec ) => (
   fsPlace( aLink ) + "  "
   + fsRegion( aLink ) + "  "
@@ -3955,6 +4791,7 @@ const fsLineStaleWith = ( aLink, sSpec ) => (
 const fsLineStale = ( aLink ) => fsLineStaleWith( aLink, "" );
 
 // @implements s-5vv5ht@dd2760b
+// @tested-by #t-ti5uob
 const fsLineStaleSibling = ( aLink ) => (
   fsLineStaleWith( aLink, "  " + aLink.aStmt.sPath )
 );
@@ -3962,6 +4799,9 @@ const fsLineStaleSibling = ( aLink ) => (
 // @implements s-5vv5ht@dd2760b
 // @implements s-nudxy0@3495135
 // @implements s-ctbylk@c20e0f1
+// @tested-by #t-ti5uob
+// @tested-by #t-mznspq
+// @tested-by #t-0g9wi5
 const fvsSectionStaleSibling = ( aMap ) => (
   aMap.bScoped
     ? [
@@ -3976,12 +4816,25 @@ const fvsSectionStaleSibling = ( aMap ) => (
 // @implements s-xuw25u@ed827df
 // @implements s-n7deu7@e5afae0
 // @implements s-emmdvh@25164e5
+// @tested-by #t-btyqry
+// @tested-by #t-93ufpm
+// @tested-by #t-71xn8m
+// @tested-by #t-wgmsvs
+// @tested-by #t-fcd4cr
+// @tested-by #t-zx549b
+// @tested-by #t-n8crnv
+// @tested-by #t-ivbhsh
+// @tested-by #t-xlxix8
+// @tested-by #t-4pf28d
+// @tested-by #t-cq6dwi
+// @tested-by #t-yhdny5
 const fvsSectionStmt = ( aMap ) => [
   fsSection(
     "malformed markers and duplicate ids", aMap.vaMarkerBad.map( fsLineForBad )
   ),
   fsSection(
     // @implements s-gpqy5p@7ed12de
+    // @tested-by #t-54e11h
     "statements no test proves", aMap.vaUnproved.map( fsLineForUnproved )
   ),
   fsSection(
@@ -4004,6 +4857,8 @@ const fvsSectionStmt = ( aMap ) => [
   fsSection( "unclosed fences", aMap.vaFenceUnclosed.map( fsLineForFence )),
   fsSection(
     // @implements s-0yoabr@659a105
+    // @tested-by #t-0dik4l
+    // @tested-by #t-x36pkz
     "unbacked guard lines", aMap.vaUnbacked.map( fsLineForUnbacked )
   )
 ];
@@ -4013,15 +4868,18 @@ const fsIdForLink = ( aLink ) => aLink.sId + fsGuardWord( aLink );
 const fsIdShown = ( aMarker ) => aMarker.sId || "placeholder";
 
 // @implements s-efoflb@3670587
+// @tested-by #t-drbjys
 const fsSurfaceShown = ( aMarker ) => (
   aMarker.sSurface !== null && rePartLabel.test( aMarker.sSurface )
     ? "  surface=" + aMarker.sSurface
     : ""
 );
 
-// @implements s-fm2sqk@135c61a
+// @implements s-fm2sqk@33d8963
 // @implements s-qmf2lg@5795cc1
 // @implements s-efoflb@3670587
+// @tested-by #t-ae4gs6
+// @tested-by #t-drbjys
 const fvsLineForRoot = ( aRoot ) => (
   [ fsPlace( aRoot.aMarker ) + "  " + fsIdShown( aRoot.aMarker ) ]
     .concat( aRoot.vaConclusion.map(( aC ) => (
@@ -4036,7 +4894,8 @@ const fvsLineForRoot = ( aRoot ) => (
     )])
 );
 
-// @implements s-fm2sqk@135c61a
+// @implements s-8zgyjt@017a1a8
+// @tested-by #t-nsyabp
 const fvsLineForArch = ( vaArch ) => fvsLineGrouped( vaArch, ( aArch ) => [
   "  " + aArch.aMarker.nLine + "  " + fsIdShown( aArch.aMarker ) + "  "
   + fsWords( aArch.aMarker.sText )
@@ -4044,30 +4903,50 @@ const fvsLineForArch = ( vaArch ) => fvsLineGrouped( vaArch, ( aArch ) => [
 ]);
 
 // @implements s-kgnjaq@cedcec8
-// @implements s-fm2sqk@135c61a
+// @implements s-8zgyjt@017a1a8
 // @implements s-8wn2ou@c5e7984
+// @tested-by #t-nsyabp
+// @tested-by #t-dkoggn
 const fsSectionArch = ( vaArch ) => fsSection(
   "statements rooted in arch", fvsLineForArch( vaArch ), vaArch.length
 );
 
+// @implements s-rnxbde@86afbd7
+// @implements s-88vyl6@1cd9a2a
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
 const fsLineForRefEntry = ( aEntry ) => (
   fsPlace( aEntry.aMarker ) + "  " + fsIdShown( aEntry.aMarker ) + "  root "
   + ( aEntry.aRef.sId || aEntry.aRef.sRef )
 );
 
-// @implements s-fm2sqk@135c61a
+// @implements s-rnxbde@86afbd7
+// @tested-by #t-4xsrvz
 const fsLineForRederive = ( aEntry ) => (
   fsLineForRefEntry( aEntry ) + "  recorded " + aEntry.aRef.sStamp
   + "  current " + aEntry.aRef.aTarget.sHash
 );
 
+// @implements s-cn2j53@e51fe28
+// @implements s-8zgyjt@017a1a8
+// @implements s-rnxbde@86afbd7
+// @implements s-88vyl6@1cd9a2a
 // @implements s-cid631@c71dd26
 // @implements s-je03s2@6b1aa0b
 // @implements s-jie6z5@09cd30a
-// @implements s-fm2sqk@135c61a
+// @implements s-fm2sqk@33d8963
 // @implements s-sfuntg@4b5ec33
 // @implements s-qmf2lg@5795cc1
 // @implements s-ickx1f@508799a
+// @tested-by #t-ptykpo
+// @tested-by #t-ae4gs6
+// @tested-by #t-drbjys
+// @tested-by #t-nsyabp
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
+// @tested-by #t-93ufpm
+// @tested-by #t-rolihq
+// @tested-by #t-9rreph
 const fvsSectionRoot = ( aMap ) => [
   fsSection( "malformed root lists", aMap.vaRootBad.map( fsLineForBad )),
   fsSection(
@@ -4083,6 +4962,7 @@ const fvsSectionRoot = ( aMap ) => [
 ];
 
 // @implements s-bmkxya@6780e68
+// @tested-by #t-rf1p53
 const fsLineForFollows = ( aFollows ) => (
   fsPlace( aFollows ) + "  " + aFollows.sId + "  " + (
     aFollows.sReason === null
@@ -4094,28 +4974,39 @@ const fsLineForFollows = ( aFollows ) => (
 
 // @implements s-8g5yno@c3ea2a8
 // @implements s-emmdvh@25164e5
+// @tested-by #t-71xn8m
+// @tested-by #t-wgmsvs
+// @tested-by #t-4pf28d
+// @tested-by #t-yhdny5
 const fsLineForMarker = ( aMarker ) => (
   fsPlace( aMarker ) + "  " + fsIdShown( aMarker )
   + ( aMarker.bNotImplemented ? "  not-yet-implemented" : "" )
 );
 
 // @implements s-gueyj8@dcbe6bc
+// @tested-by #t-hwfuk6
 const fsLineForDangling = ( aTarget ) => (
   fsLineForMarker( aTarget.aMarker ) + " " + aTarget.sTarget + "  ("
   + aTarget.sReason + ")"
 );
 
 // @implements s-ocpfpw@c6adf07
+// @tested-by #t-frhmea
 const fsLineForNoCode = ( aCheck ) => fsLineForMarker( aCheck.aMarker );
 // @implements s-tghouh@f811aec
 // @implements s-bqioq5@e78161a
 // @implements s-w4wun2@53dab89
 // @implements s-k3sml3@9ef30dd
+// @tested-by #t-jzl074
+// @tested-by #t-6ofpfg
+// @tested-by #t-bi81d3
+// @tested-by #t-3vd6vr
 const fsLineForCodeRef = ( aRef ) => (
   fsPlace( aRef ) + fsRegion( aRef ) + "  "
   + aRef.sText + " (" + aRef.sReason + ")"
 );
-// @implements s-8qhv2d@478dcee
+// @implements s-8qhv2d@e307434
+// @tested-by #t-he4q1k
 const fsLineForSide = ( aSide ) => aSide.sPath + "  (" + aSide.sState + ")";
 
 // @implements s-m5k9wy@4aaa864
@@ -4126,14 +5017,25 @@ const fsLineForSide = ( aSide ) => aSide.sPath + "  (" + aSide.sState + ")";
 // @implements s-wc98ss@69659c7
 // @implements s-263wnp@68719c6
 // @implements s-bmkxya@6780e68
-// @implements s-8xfzz3@6999bd7
-// @implements s-mbcxy1@de2395f
-// @implements s-i6rjuw@32c89fd
-// @implements s-cov7pg@e6a079b
+// @implements s-i6rjuw@7168280
+// @implements s-sw5amm@a33eb71
+// @implements s-e6klm5@2db72b2
 // @implements s-mn5and@058eb96
-// @implements s-emmdvh@25164e5
 // @implements s-2vgnq6@8323fcb
 // @implements s-gonvvk@70d8432
+// @tested-by #t-hwfuk6
+// @tested-by #t-snokg5
+// @tested-by #t-93ufpm
+// @tested-by #t-rolihq
+// @tested-by #t-u09qph
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
+// @tested-by #t-abwy00
+// @tested-by #t-ghfc68
+// @tested-by #t-23tlbh
+// @tested-by #t-54e11h
+// @tested-by #t-he4q1k
+// @tested-by #t-1fmsk6
 const fvsSectionLines = ( aMap ) => [
   fsSection( "dangling targets", aMap.vaDangling.map( fsLineForDangling )),
   fsSection( "unused definitions", aMap.vaUnused.map(( aEntry ) => (
@@ -4168,19 +5070,36 @@ const fvsSectionLines = ( aMap ) => [
     aMap.vaNoTestUnit.map(( aRef ) => fsPlace( aRef ) + fsRegion( aRef )
       + "  @implements " + aRef.sId )
   ),
+  fsSection(
+    "file-wide code relationships",
+    aMap.vaFileWide.map(( aRef ) => fsPlace( aRef ) + fsRegion( aRef )
+      + "  @" + aRef.sKind + " " + aRef.sTarget )
+  ),
   // @implements s-s5f1o3@53edadf
   fsSection(
     "legacy file-only tested-by links",
     aMap.vaLegacyTestedBy.map(( aRef ) => fsPlace( aRef ) + fsRegion( aRef )
       + "  @tested-by " + aRef.sTestPath )
   ),
+  fsSection(
+    "legacy location-based tested-by links",
+    aMap.vaLegacyTestUnit.map(( aRef ) => fsPlace( aRef ) + fsRegion( aRef )
+      + "  @tested-by " + aRef.sTarget )
+  ),
+  fsSection(
+    "test identity marker problems",
+    aMap.vaTestIdentityBad.map(( aEntry ) => (
+      aEntry.sPath + ":" + aEntry.nLine + "  " + aEntry.sProblem
+    ))
+  ),
   fsSection( "malformed, unresolved or stale code references", aMap.vaCodeRefBad.map( fsLineForCodeRef )),
-  // @implements s-v7ww36@641e899
+  // @implements s-v7ww36@38179e8
   fsSection( "side files that are not read", aMap.vaSideBad.map( fsLineForSide )),
   fsSectionProblem( aMap.vaProblem )
 ];
 
 // @implements s-s8an6z@bb4aac8
+// @tested-by #t-c0gq7z
 const fsLineForProblem = ( aProblem ) => {
   const sNote = fsNoteForRecord( aProblem.aRecord );
   return fsLineForMarker( aProblem.aMarker ) + "  "
@@ -4189,6 +5108,7 @@ const fsLineForProblem = ( aProblem ) => {
 };
 
 // @implements s-s8an6z@bb4aac8
+// @tested-by #t-c0gq7z
 const fsSectionProblem = ( vaProblem ) => fsSection(
   sTitleProblem, vaProblem.map( fsLineForProblem )
 );
@@ -4214,17 +5134,8 @@ const fvsSectionObs = ( aMap ) => (
     : []
 );
 
-// @implements s-ocpfpw@c6adf07
-// @implements s-s8an6z@bb4aac8
-// @implements s-7llevg@6c2799e
-// @implements s-n10cb0@01b16a4
-// @implements s-tdw4gj@8d6d23d
-// @implements s-du4nns@bbb6351
-// @implements s-u2lhta@c6845db
-// @implements s-b8vvpd@9e72e40
-// @implements s-e287lm@a1b403a
-// @implements s-sfuntg@4b5ec33
-// @implements s-4hsltb@ebe272b
+// @implements s-eboekv@70905a8
+// @tested-by #t-hw56ie
 const fsReport = ( aMap ) => fvsSectionOwner( aMap ).concat(
   fvsSectionStmt( aMap ),
   fvsSectionStaleSibling( aMap ),
@@ -4244,6 +5155,8 @@ const aListUnresolved = {
   nList: 4, sKey: "vaUnresolved", fsLine: fsLineForBad
 };
 // @implements s-w75973@e58d191
+// @tested-by #t-hwfuk6
+// @tested-by #t-wuv5kc
 const aListMarkerBad = { nList: 6, sKey: "vaMarkerBad", fsLine: fsLineForBad };
 const aListUnproved = {
   nList: 7, sKey: "vaUnproved", fsLine: fsLineForUnproved, bComplete: true
@@ -4251,6 +5164,8 @@ const aListUnproved = {
 const aListLinkBad = { nList: 8, sKey: "vaLinkBad", fsLine: fsLineForBad };
 const aListStale = { nList: 9, sKey: "vaStale", fsLine: fsLineStale };
 // @implements s-xuw25u@ed827df
+// @tested-by #t-btyqry
+// @tested-by #t-93ufpm
 const aListIncomplete = {
   nList: 10, sKey: "vaIncomplete", fsLine: fsLineForIncomplete, bComplete: true
 };
@@ -4259,24 +5174,35 @@ const aListRederive = {
   nList: 16, sKey: "vaRederive", fsLine: fsLineForRederive, faPlace: faMarkerOf
 };
 // @implements s-cov7pg@e6a079b
+// @tested-by #t-n8crnv
 const aListFence = {
   nList: 18, sKey: "vaFenceUnclosed", fsLine: fsLineForFence
 };
+// @implements s-gueyj8@dcbe6bc
+// @tested-by #t-hwfuk6
 const aListDangling = {
   nList: 22, sKey: "vaDangling", fsLine: fsLineForDangling, faPlace: faMarkerOf
 };
+// @implements s-bmkxya@6780e68
+// @tested-by #t-rf1p53
 const aListFollowsBad = {
   nList: 26, sKey: "vaFollowsBad", fsLine: fsLineForFollows
 };
+// @implements s-ocpfpw@c6adf07
+// @tested-by #t-frhmea
 const aListNoCode = {
   nList: 28, sKey: "vaNoCode", fsLine: fsLineForNoCode, faPlace: faMarkerOf
 };
-// @implements s-i6rjuw@32c89fd
+// @implements s-i6rjuw@7168280
+// @tested-by #t-54e11h
+// @tested-by #t-530igc
 const aListNoImplementation = {
   nList: 31, sKey: "vaNoImplementation", fsLine: fsLineForMarker,
   bComplete: true, faPlace: faMarkerOf
 };
 // @implements s-2vgnq6@8323fcb
+// @tested-by #t-abwy00
+// @tested-by #t-ghfc68
 const aListStatusConflict = {
   nList: 36, sKey: "vaStatusConflict", fsLine: ( aEntry ) => (
     fsLineForMarker( aEntry.aMarker ) + "  implemented by "
@@ -4286,36 +5212,71 @@ const aListStatusConflict = {
   ),
   faPlace: ( aEntry ) => aEntry.aMarker
 };
-// @implements s-i6rjuw@32c89fd
+// @implements s-sw5amm@a33eb71
+// @tested-by #t-54e11h
 const aListNoTestedBy = {
   nList: 32, sKey: "vaNoTestedBy", fsLine: ( aFile ) => aFile.sPath,
   bComplete: true, faPlace: ( aFile ) => ({ sPath: aFile.sPath, nLine: 1 })
 };
 // @implements s-bqioq5@e78161a
-// @implements s-i6rjuw@32c89fd
+// @implements s-e6klm5@2db72b2
 // @implements s-tghouh@f811aec
 // @implements s-sy7274@b9a1e14
+// @tested-by #t-23tlbh
+// @tested-by #t-54e11h
+// @tested-by #t-1fmsk6
+// @tested-by #t-jzl074
+// @tested-by #t-xcwnkh
+// @tested-by #t-9jwv28
+// @tested-by #t-0rbd15
+// @tested-by #t-3vd6vr
+// @tested-by #t-68nbbt
+// @tested-by #t-hyh74e
+// @tested-by #t-rjuxmq
 const aListCodeRefBad = {
   nList: 33, sKey: "vaCodeRefBad", fsLine: fsLineForCodeRef,
   faPlace: ( aRef ) => aRef
 };
-// @implements s-8qhv2d@478dcee
+// @implements s-8qhv2d@e307434
+// @tested-by #t-he4q1k
 const aListSideBad = {
   nList: 38, sKey: "vaSideBad", fsLine: fsLineForSide,
   faPlace: ( aSide ) => ({ sPath: aSide.sPath, nLine: 1 })
 };
+// @implements s-qsqazd@26086b5
+// @tested-by #t-rrpzd3
+// @tested-by #t-3ghz0u
+// @tested-by #t-tb1ht8
+const aListTestIdentityBad = {
+  nList: 40, sKey: "vaTestIdentityBad",
+  fsLine: ( aEntry ) => aEntry.sPath + ":" + aEntry.nLine
+    + "  " + aEntry.sProblem,
+  faPlace: ( aEntry ) => aEntry
+};
 
+// @implements s-99gqqj@edc33c6
+// @tested-by #t-gr3ze5
 const aListObsBad = { nList: 34, sKey: "vaObsBad", fsLine: fsLineOf };
+// @implements s-m4ejnc@74e55a0
+// @tested-by #t-v28gdm
+// @tested-by #t-c67w6t
 const aListCitationDangling = {
   nList: 35, sKey: "vaCitationDangling", fsLine: fsLineOf
 };
 
-// @implements s-ins4p7@19e76c1
 // @implements s-dila0o@c18103b
 // @implements s-mbcxy1@de2395f
-// @implements s-y86kt5@2649010
 // @implements s-ug5kvq@0033049
 // @implements s-2vgnq6@8323fcb
+// @implements s-tdw4gj@8d6d23d
+// @tested-by #t-u09qph
+// @tested-by #t-rf1p53
+// @tested-by #t-abwy00
+// @tested-by #t-ghfc68
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-54e11h
+// @tested-by #t-530igc
 const vaListFence = [
   aListUnresolved, aListMarkerBad, aListUnproved, aListLinkBad, aListStale,
   aListIncomplete, aListRootBad, aListFence, aListDangling, aListFollowsBad,
@@ -4327,14 +5288,20 @@ const fbAlways = () => true;
 
 const fbIdAbsent = ( aEntry ) => aEntry.bIdAbsent;
 
-// @implements s-dila0o@c18103b
 // @implements s-t8un02@9839058
-// @implements s-nlm91d@4f76fd6
+// @implements s-nlm91d@9f11d7c
 // @implements s-nw4u9n@3b57e9b
 // @implements s-y86kt5@2649010
 // @implements s-ug5kvq@0033049
 // @implements s-880seq@40723b9
 // @implements s-tghouh@f811aec
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-9rreph
+// @tested-by #t-2omb8x
+// @tested-by #t-xz9t7y
+// @tested-by #t-wpnn8p
+// @tested-by #t-sda9xt
 const vtListRefusing = [
   [ aListLinkBad, fbIdAbsent ],
   [ aListStale, fbAlways ],
@@ -4346,36 +5313,56 @@ const vtListRefusing = [
   [ aListObsBad, fbAlways ], [ aListCitationDangling, fbAlways ],
   [ aListStatusConflict, fbAlways ],
   // @implements s-r95w4f@6a28bae
-  [ aListSideBad, fbAlways ]
+  // @tested-by #t-he4q1k
+  [ aListSideBad, fbAlways ],
+  // @implements s-qsqazd@26086b5
+  // @tested-by #t-rrpzd3
+  // @tested-by #t-3ghz0u
+  // @tested-by #t-tb1ht8
+  [ aListTestIdentityBad, fbAlways ]
 ];
 
-// @implements s-xuw25u@ed827df
+// @implements s-tdw4gj@8d6d23d
+// @tested-by #t-k638f9
 const fbListCounts = ( aMap, aList ) => !aList.bComplete || aMap.bComplete;
 
 // @implements s-dila0o@c18103b
 // @implements s-mbcxy1@de2395f
 // @implements s-b8vvpd@9e72e40
-// @implements s-ug5kvq@0033049
 // @implements s-n8uc4k@a405885
 // @implements s-fsp1a2@02fcf0a
+// @implements s-tdw4gj@8d6d23d
+// @tested-by #t-u09qph
+// @tested-by #t-rf1p53
+// @tested-by #t-k638f9
+// @tested-by #t-ghfc68
+// @tested-by #t-530igc
+// @tested-by #t-wgmsvs
+// @tested-by #t-n8crnv
+// @tested-by #t-hjo5nz
+// @tested-by #t-ivbhsh
+// @tested-by #t-xlxix8
+// @tested-by #t-4pf28d
+// @tested-by #t-yhdny5
+// @tested-by #t-54e11h
+// @tested-by #t-ptykpo
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
+// @tested-by #t-dzjykg
+// @tested-by #t-0dik4l
+// @tested-by #t-x36pkz
 const fbClean = ( aMap ) => vaListFence.every(( aList ) => (
-  !fbListCounts( aMap, aList ) || aMap[ aList.sKey ].length === 0
+  !fbListCounts( aMap, aList ) || aMap[ aList.sKey ].every(( aEntry ) => (
+    ( aList === aListUnproved || aList === aListNoImplementation )
+      && aEntry.bNotImplemented
+  ))
 ));
 
-// @implements s-rkd937@6d33bc3
-// @implements s-ins4p7@19e76c1
-// @implements s-nlm91d@4f76fd6
-// @implements s-y86kt5@2649010
-// @implements s-ug5kvq@0033049
-// @implements s-8g5yno@c3ea2a8
-// @implements s-mn5and@058eb96
-// @implements s-jie6z5@09cd30a
-// @implements s-n1ztut@75bf716
-// @tested-by test/gate.test.js#tu-83b67f71
-// @tested-by test/gate.test.js#tu-602e201e
-// @tested-by test/gate.test.js#tu-353c28f1
-// @tested-by test/gate.test.js#tu-f5d1bd88
-// @tested-by test/gate.test.js#tu-06e13c55
+// @implements s-qvdtqg@16f3fb4
+// @implements s-tlkzzq@39b39e7
+// @tested-by #t-78lbtl
+// @tested-by #t-iztf4l
+// @tested-by #t-sggtec
 const fvaGateForList = ( aMap, aList, fbRefuses ) => aMap[ aList.sKey ]
   .filter(( aEntry ) => !(
     ( aList === aListUnproved || aList === aListNoImplementation )
@@ -4399,10 +5386,16 @@ const fzCompareGate = ( aA, aB ) => (
 // @implements s-rkd937@6d33bc3
 // @implements s-dila0o@c18103b
 // @implements s-ol2dmr@37d4979
-// @implements s-nlm91d@4f76fd6
+// @implements s-nlm91d@9f11d7c
 // @implements s-y86kt5@2649010
 // @implements s-kkql92@90bba2d
 // @implements s-ug5kvq@0033049
+// @tested-by #t-n8dpkz
+// @tested-by #t-l4435b
+// @tested-by #t-sda9xt
+// @tested-by #t-2omb8x
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
 const fvsLineGate = ( aMapTree, vaMapComplete ) => Array.from( new Map(
   vtListRefusing
     .flatMap(( tList ) => fvaGateForList( aMapTree, tList[ 0 ], tList[ 1 ]))
@@ -4414,9 +5407,41 @@ const fvsLineGate = ( aMapTree, vaMapComplete ) => Array.from( new Map(
   .sort( fzCompareGate )
   .map(( aGate ) => aGate.sLine );
 
+// @implements s-0i6dss@61df97e
+// @implements s-n2fa8c@d9b1832
+// @implements s-zsvqnc@2d67b4a
+// @implements s-dawgi9@ae60f49
+// @implements s-5d2kk8@b75d4cd
+// @implements s-mlemao@9eb3c4e
+// @implements s-70oy5k@77c6240
+// @implements s-fculuf@7a8a651
+// @implements s-cvcvj4@161206b
+// @tested-by #t-lhxklu
+const fvsLineStrictGate = ( aMap, aOptions ) => {
+  const asException = new Set( aOptions.vsPathFileWideExceptions || [] );
+  return [
+    ...( aOptions.bAllowFileWide ? [] : aMap.vaFileWide.map(( aRef ) => ({
+      sLine: `(42) ${fsPlace( aRef )}${fsRegion( aRef )}  @${aRef.sKind} ${aRef.sTarget}`
+        + "; run concord migrate link-refine --next",
+      bRefuses: !asException.has( aRef.sPathCode || aRef.sPath )
+    }))),
+    ...( aOptions.bAllowUncoveredCode ? [] : aMap.vaNoTestUnit.map(( aRef ) => ({
+      sLine: `(43) ${fsPlace( aRef )}${fsRegion( aRef )}  @implements ${aRef.sId}`
+        + "; run concord migrate test-refine --next",
+      bRefuses: true
+    })))
+  ];
+};
+
 // @implements s-6gfnun@a16b6c1
 // @implements s-qr72mj@d922238
 // @implements s-e6bz23@1c07937
+// @tested-by #t-wavb0v
+// @tested-by #t-n2fxjh
+// @tested-by #t-snx3h6
+// @tested-by #t-jxkrrs
+// @tested-by #t-hnuja0
+// @tested-by #t-85dco0
 const fsSid = ( aModel, aStmt ) => {
   const vaLink = aModel.vaLink.filter(( aLink ) => aLink.sId === aStmt.sId );
   const vsLink = vaLink.length === 0
@@ -4486,6 +5511,8 @@ const fbLinkCoversTest = ( aModel, aLink ) => aModel.vaCallTest.some((
 // @implements s-b21zr4@c4562be
 // @implements s-zybg31@316483b
 // @implements s-1yuomz@b828506
+// @tested-by #t-snx3h6
+// @tested-by #t-85dco0
 const fsCrossSuite = ( aModel, vsArg, aConfig ) => fvaStmtForModel( aModel )
   .map(( aStmt ) => ({
     aStmt,
@@ -4506,11 +5533,13 @@ const fsCrossSuite = ( aModel, vsArg, aConfig ) => fvaStmtForModel( aModel )
 
 const fbCallCoveredBy = ( aCall, aStmt ) => aCall.vaStmt.includes( aStmt );
 
-// @implements s-mp16u6@a924b32
+// @implements s-mp16u6@719b0a5
 // @implements s-ptc52y@20ab416
 // @implements s-0ovkpr@5b8beb1
 // @implements s-1yuomz@b828506
 // @implements s-nksahd@2aa742c
+// @tested-by #t-alzn0v
+// @tested-by #t-156vkp
 const fsProbes = ( aModel ) => fvaStmtForModel( aModel )
   .filter(( aStmt ) => aStmt.bProbe )
   .map(( aStmt ) => [ fsPlace( aStmt ) + "  " + aStmt.sId ]
@@ -4522,11 +5551,12 @@ const fsProbes = ( aModel ) => fvaStmtForModel( aModel )
 
 // @implements s-wrdbhk@01b46ef
 // @implements s-ihqgan@de8037f
+// @tested-by #t-gnmqki
+// @tested-by #t-igwhtx
 const fvsTermForText = ( sText ) => Array.from( new Set(
   fvsSpanContent( sText ).concat( fvsMatch( reQuoted, sText ))
 )).filter(( sTerm ) => sTerm.length >= cTermMin );
 
-// @implements s-ns2gme@9b9beb2
 // @implements s-wrdbhk@01b46ef
 const faScoreForCall = ( aCall, vsTermStmt ) => {
   const sHay = aCall.vsNameEnclosing.concat( aCall.sBody ).join( "\n" );
@@ -4544,6 +5574,9 @@ const fzCompareScore = ( aA, aB ) => (
 // @implements s-wrdbhk@01b46ef
 // @implements s-ihqgan@de8037f
 // @implements s-nc5n19@aee9454
+// @tested-by #t-igwhtx
+// @tested-by #t-gnmqki
+// @tested-by #t-85dco0
 const fsCandidates = ( aModel, aStmt ) => {
   const vsTermStmt = fvsTermForText( aStmt.sTextIncluded );
   return aModel.vaCallTest
@@ -4564,6 +5597,10 @@ const fsCandidates = ( aModel, aStmt ) => {
 // @implements s-cid631@c71dd26
 // @implements s-1f2z8r@e38b9ea
 // @implements s-qmf2lg@5795cc1
+// @tested-by #t-93ufpm
+// @tested-by #t-nsyabp
+// @tested-by #t-cxqrws
+// @tested-by #t-drbjys
 const fsRoot = ( aModel, aStmt ) => {
   const aRoot = faRoots( aModel, fasIdProved( aModel )).vaRoot
     .find(( aRootT ) => aRootT.aMarker === aStmt );
@@ -4589,6 +5626,8 @@ const fsLineForRecord = ( aRecord ) => (
 );
 
 // @implements s-1igmuk@d454589
+// @tested-by #t-uzny75
+// @tested-by #t-hcsjkf
 const afvsSidForType = {
   p: ( aModel, aMarker ) => aModel.aLines.vaTarget
     .filter(( aTarget ) => aTarget.aMarker === aMarker )
@@ -4627,6 +5666,8 @@ const fsSidAny = ( aModel, aMarker ) => {
 
 // @implements s-eel840@1bbc17a
 // @implements s-wrdbhk@01b46ef
+// @tested-by #t-x2za6w
+// @tested-by #t-igwhtx
 const afsQueryForFlag = {
   "--hash": ( aModel, aStmt ) => aStmt.sHash + "\n",
   "--sid": fsSidAny,
@@ -4635,20 +5676,24 @@ const afsQueryForFlag = {
 };
 
 // @implements s-kzyb2a@f30bbf3
+// @tested-by #t-hjo5nz
 const fsProblemForId = ( sId, cMarker ) => (
   cMarker === 0
     ? "spec-map: no spec marks " + sId + "\n"
     : "spec-map: " + sId + " is marked at " + cMarker + " places\n"
 );
 
-// @implements s-taoc14@2518951
+// @implements s-taoc14@8ec548c
 // @implements s-2deigh@58b055c
+// @tested-by #t-zcq4qb
+// @tested-by #t-gqa607
 class IdMinter {
   constructor( asBodyTaken ){
     this.asBodyTaken = asBodyTaken;
   }
 
   // @implements s-m69cme@f4c0170
+  // @tested-by #t-oc61ng
   fsId( sType ){
     for(;;){
       const sBody = Array.from(
@@ -4661,8 +5706,10 @@ class IdMinter {
   }}}
 }
 
-// @implements s-i63o6a@6dbc87e
+// @implements s-i63o6a@4a83502
 // @implements s-53ztk4@703b57d
+// @tested-by #t-zcq4qb
+// @tested-by #t-6yum7p
 const fsTextReplaced = ( sText, vaReplace ) => (
   vaReplace
     .slice()
@@ -4682,6 +5729,8 @@ const faReplaceForEdit = ( aEdit ) => ({
 // @implements s-jhjrqa@2306326
 // @implements s-53ztk4@703b57d
 // @implements s-dglucu@bd4c60b
+// @tested-by #t-pnudln
+// @tested-by #t-6yum7p
 const fvaReplaceForInclusions = ( vaInclusion, sPath, asIdNewForMarker ) => (
   vaInclusion
     .filter(( aIncl ) => (
@@ -4727,6 +5776,7 @@ const fsViaToken = ( aMarker ) => (
 );
 
 // @implements s-41v1mp@51d6eb2
+// @tested-by #t-h7r3l6
 const fsTokenAssigned = ( aMarker, sId, sList, sTargets ) => (
   "{#" + sId
   + ( sList === null ? "" : " <" + sList )
@@ -4748,14 +5798,17 @@ const fsListWithArch = ( aList, vsRef ) => (
 
 // @implements s-41v1mp@51d6eb2
 // @implements s-psysjj@03eca21
-// @implements s-i63o6a@6dbc87e
-// @implements s-taoc14@2518951
+// @implements s-i63o6a@4a83502
 // @implements s-jhjrqa@2306326
 // @implements s-n7yhjf@0cf1206
 // @implements s-tzxhy9@09c0d8a
 // @implements s-s0vyhy@802fc2f
 // @implements s-wqdxix@ceec0e2
 // @implements s-rmpj20@c3531c2
+// @tested-by #t-zcq4qb
+// @tested-by #t-h7r3l6
+// @tested-by #t-bl91kn
+// @tested-by #t-pnudln
 const faEditForMarker = (
   aMarker, aList, asIdNewForMarker, vaTargetRetyped
 ) => {
@@ -4789,7 +5842,7 @@ const faEditForMarker = (
 };
 
 // @implements s-psysjj@03eca21
-// @implements s-i63o6a@6dbc87e
+// @implements s-i63o6a@4a83502
 // @implements s-s0vyhy@802fc2f
 // @implements s-wqdxix@ceec0e2
 const fvaEditForSpec = ( aModel, vaMarker, aRoots, asIdNewForMarker ) => (
@@ -4813,6 +5866,9 @@ const fbPathIgnored = ( sPath, vsDirIgnored ) => sPath.split( path.sep )
   .some(( sPart ) => vsDirIgnored.includes( sPart ));
 
 // @implements s-2l6ys1@d966d32
+// @tested-by #t-u2xynh
+// @tested-by #t-zej257
+// @tested-by #t-ozztbt
 const fbFileForLanguages = ( sPath, vsLanguage, sDirRoot ) => {
   const vaLanguage = vsLanguage.map(( sLanguage ) => maLanguage.get( sLanguage ))
     .filter( Boolean );
@@ -4896,10 +5952,20 @@ class TreeReader {
 
   // @implements s-n7ky2n@7cec1a6
   // @implements s-6rfqdf@00eba76
-  // @implements s-yurmkw@ee703cc
-  // @implements s-x1kbkj@fff57a4
+  // @implements s-yurmkw@b5486a6
   // @implements s-ky5glg@98fd470
   // @implements s-omlrtx@0e5e677
+  // @tested-by #t-gkxfo2
+  // @tested-by #t-xm3sqe
+  // @tested-by #t-0onyda
+  // @tested-by #t-x6pwfp
+  // @tested-by #t-n5j1ba
+  // @tested-by #t-8w2he4
+  // @tested-by #t-mebvx8
+  // @tested-by #t-scg6kw
+  // @tested-by #t-d207sp
+  // @tested-by #t-5qtr5n
+  // @tested-by #t-oc61ng
   fvaSpec(){
     const vsDirSpecs = this.fvsDirExpanded( this.aConfig.dirs_specs || [
       sDirSpecs
@@ -4954,6 +6020,7 @@ class TreeReader {
   // @implements s-dhs2hx@db209fb
   // @implements s-9zllrl@4304abd
   // @implements s-x1kbkj@fff57a4
+  // @tested-by #t-hcsjkf
   fvaSpecCollection( sTarget ){
     const vsTarget = sTarget.split( "/" ).filter( Boolean );
     const sDirSpecsChild = vsTarget.at( -1 );
@@ -5012,11 +6079,17 @@ class TreeReader {
     ));
   }
 
-// @implements s-3oxidy@1ccac2e
-  // @implements s-50dzy6@3c05a41
-  // @implements s-te9wza@59881f7
-  // @implements s-2l6ys1@d966d32
-  // @implements s-k3nucf@c0c7bf2
+  // @implements s-te9wza@d51bfa2
+  // @implements s-3oxidy@1ccac2e
+  // @tested-by #t-gm843l
+  // @tested-by #t-byfloe
+  // @tested-by #t-k0wnno
+  // @tested-by #t-co7hbp
+  // @tested-by #t-gzmspd
+  // @tested-by #t-xjngq2
+  // @tested-by #t-snx3h6
+  // @tested-by #t-ck5b46
+  // @tested-by #t-lmsxuc
   fvaTest(){
     const bTestLanguage = this.aConfig.vsLanguage.some(( sLanguage ) => (
       ( maLanguage.get( sLanguage ) || { fbHasTestFiles: () => false })
@@ -5025,16 +6098,58 @@ class TreeReader {
     const vaTestLanguage = this.aConfig.vsLanguage.map(( sLanguage ) => (
       maLanguage.get( sLanguage )
     )).filter( Boolean );
-    const vsDirSuite = this.fvsDirExpanded(
-      this.aConfig.vaSuite.flatMap(( aSuite ) => aSuite.vsDir )
+    const vsDirTest = this.fvsDirExpanded(
+      this.aConfig.vsDirTest === undefined
+        ? this.aConfig.vaSuite.flatMap(( aSuite ) => aSuite.vsDir)
+        : this.aConfig.vsDirTest
     );
-    return this.fvaFile( Array.from( new Set(
-      vsDirSuite.flatMap(( sDir ) => this.fvsPathUnder( sDir, ( sPath ) => (
+    const vsPathExplicit = this.aConfig.vsPathTest || [];
+    const asPathExplicit = new Set( vsPathExplicit.map( fsPosix ));
+    const vsPathTest = Array.from( new Set(
+      vsDirTest.flatMap(( sDir ) => this.fvsPathUnder( sDir, ( sPath ) => (
         bTestLanguage && vaTestLanguage.some(( aLanguage ) => (
           fbTestPathForLanguage( aLanguage, sPath )
         ))
-      )))
-    )));
+      ))).concat( vsPathExplicit )
+    ));
+    const vaTest = this.fvaFile( vsPathTest ).map(( aFile ) => ({
+      ...aFile,
+      bExplicitTest: asPathExplicit.has( fsPosix( aFile.sPath ))
+    }));
+    return vaTest.map(( aFile ) => {
+      const sPathSidecar = aFile.sPath + ".concord";
+      if( this.fsKind( sPathSidecar ) !== "file" ){ return aFile;}
+      const aLanguage = faLanguageForPath( aFile.sPath, aFile.sText );
+      if( typeof aLanguage?.fInsertTestIdentity === "function" ){
+        return aFile;
+      }
+      const aSide = this.faFile( sPathSidecar );
+      const aOverlay = faOverlay(
+        aFile.sText, aFile.sPath, sPathSidecar, aSide.sText
+      );
+      const bIdentityOnly = aOverlay.bOk && aOverlay.vaDirective.every(( aEntry ) => (
+        /^\s*\{#t-(?:[a-z0-9]{6}|\?)\}\s*$/.test( aEntry.sText )
+      ));
+      if( !bIdentityOnly ){
+        return { ...aFile, sSideProblem: aOverlay.bOk
+          ? "test sidecars may contain only test identity markers"
+          : aOverlay.sReason };
+      }
+      const vsLine = aOverlay.sText.split( "\n" );
+      aOverlay.vaDirective.forEach(( aEntry ) => {
+        vsLine[ aEntry.nVirtualLine - 1 ] = "";
+      });
+      return {
+        ...aFile,
+        sText: vsLine.join( "\n" ),
+        bSide: true,
+        sPathSidecar,
+        sTextSidecar: aSide.sText,
+        sTextTarget: aFile.sText,
+        vaOverlayDirective: aOverlay.vaDirective,
+        vnLineMap: aOverlay.vnLineMap
+      };
+    });
   }
 
   fWriteText( sPath, sText ){
@@ -5069,7 +6184,13 @@ class TreeReader {
   // @implements s-m4fr78@238c65f
   // @implements s-pkmrq7@79d0e81
   // @implements s-hux5ev@ce910fd
-  // @implements s-wt7bpq@73556cf
+  // @implements s-wt7bpq@0641ffa
+  // @tested-by #t-39rpji
+  // @tested-by #t-0e7gjp
+  // @tested-by #t-t6hhix
+  // @tested-by #t-knl4op
+  // @tested-by #t-ma9qjw
+  // @tested-by #t-ydf76t
   faSidecars( vsPath, fbFileRead, vsTestPath ){
     const vaSide = [];
     const vaSideBad = [];
@@ -5079,14 +6200,19 @@ class TreeReader {
       const sPath = fsPosix( sPathSidecar );
       const sPathFile = sPath.slice( 0, -".concord".length );
       const sKind = this.fsKind( sPathFile );
-      // @implements s-zpv3y7@dc2aae2
+      // @implements s-zpv3y7@f60d170
       const sState = sKind === null ? "absent"
         : sKind !== "file" ? "not a regular file"
         : sPathFile.endsWith( ".concord" ) ? "side file"
-          : vsTestPath.has( sPathFile ) ? "test file"
+        : vsTestPath.has( sPathFile )
+          ? typeof faLanguageForPath(
+            sPathFile, this.fsTextAt( sPathFile )
+          )?.fInsertTestIdentity === "function"
+            ? "test file" : "test identity sidecar"
             : fbFileRead( sPathFile ) ? "commentable" : "read";
+      if( sState === "test identity sidecar" ){ return;}
       if( sState !== "read" ){
-        // @implements s-v7ww36@641e899
+        // @implements s-v7ww36@38179e8
         vaSideBad.push({ sPath, sState });
         return;
       }
@@ -5124,6 +6250,7 @@ class TreeReader {
   }
 
   // @implements s-b0mknl@02d4cb5
+  // @tested-by #t-23hvam
   fWriteAt( sPath, sText ){
     const sPathFull = path.resolve( this.sDirRoot, sPath );
     fs.mkdirSync( path.dirname( sPathFull ), { recursive: true });
@@ -5132,6 +6259,10 @@ class TreeReader {
 
   // @implements s-nrp172@56b8541
   // @implements s-pkmrq7@79d0e81
+  // @tested-by #t-o4fn63
+  // @tested-by #t-pwgbb8
+  // @tested-by #t-w02c66
+  // @tested-by #t-0e7gjp
   fvsPathWalk( sDirRel ){
     const sDir = path.join( this.sDirRoot, sDirRel );
     if( !fs.existsSync( sDir )){ return [];}
@@ -5149,6 +6280,13 @@ class TreeReader {
   // @implements s-2l6ys1@d966d32
   // @implements s-m4fr78@238c65f
   // @implements s-pkmrq7@79d0e81
+  // @tested-by #t-73m8gf
+  // @tested-by #t-8d97xl
+  // @tested-by #t-wje6u6
+  // @tested-by #t-o4fn63
+  // @tested-by #t-pwgbb8
+  // @tested-by #t-w02c66
+  // @tested-by #t-0e7gjp
   faFilesRead(){
     const vsDirSuite = this.fvsDirExpanded(
       this.aConfig.vaSuite.flatMap(( aSuite ) => aSuite.vsDir )
@@ -5196,16 +6334,16 @@ class TreeReader {
   faObservationFile(){
     const sPath = this.aConfig.sPathObservations;
     // @implements s-89dowx@1de93c2
-    // @tested-by test/observations.test.js#tu-6387259b
+    // @tested-by #t-xaz16r
     if( sPath === undefined ){ return null;}
     // @implements s-jt2a2g@6926fb1
-    // @tested-by test/observations.test.js#tu-dcefd22c
+    // @tested-by #t-xaasei
     const sText = this.fsTextAt( sPath );
     return sText === null ? null : { sPath, sText };
   }
 
   // @implements s-0w4rbg@75d948e
-  // @tested-by test/observations.test.js#tu-eb929abd
+  // @tested-by #t-6444m5
   faObservationInput(){
     const aFile = this.faObservationFile();
     return {
@@ -5257,7 +6395,7 @@ const faModelForReader = ( reader, bTest ) => faModel({
 });
 
 // @implements s-7bh252@2251185
-// @tested-by test/context.test.js#tu-1bc190a8
+// @tested-by #t-56co0i
 const faContextModel = ( sDirRoot ) => {
   const aRead = new ConfigReader( sDirRoot ).faConfig();
   if( aRead.sProblem !== null ){ return { sProblem: aRead.sProblem };}
@@ -5280,8 +6418,8 @@ const faContextModel = ( sDirRoot ) => {
   };
 };
 
-// @implements s-taoc14@2518951
 // @implements s-2deigh@58b055c
+// @tested-by #t-zcq4qb
 const fasBodyTaken = ( vaSpec, aModel ) => new Set(
   vaSpec
     .flatMap(( aSpec ) => Array.from(
@@ -5292,48 +6430,66 @@ const fasBodyTaken = ( vaSpec, aModel ) => new Set(
       .filter( Boolean ))
 );
 
+// @implements s-a40yzg@5e808cd
+// @implements s-h5caok@17c696d
+// @implements s-nt6vob@a2a69ea
+// @implements s-q0hqdv@b9d77ff
+// @implements s-q1vbs8@5ebd909
+// @implements s-yurmkw@b5486a6
+// @tested-by #t-scg6kw
 const fvsLineAssignObservations = ( reader, aModel, minter ) => {
   const aFile = reader.faObservationFile();
   if( aFile === null ){ return [];}
   const aAssign = faAssignObservations(
     aFile,
     () => minter.fsId( "o" ),
-    faKitForModel( aModel, () => false )
+    faKitForModel( aModel )
   );
   if( aAssign.bChanged ){ reader.fWriteAt( aFile.sPath, aAssign.sText );}
   return aAssign.vsLine;
 };
 
-// @implements s-j8bplx@3ec574d
+// @implements s-j8bplx@f9fb24d
+// @tested-by #t-h7r3l6
+// @tested-by #t-ku69v6
 const vsKindRetypableCode = [ "implements", "checks" ];
 
-// @implements s-m9jtjo@3366616
-const fvaCodeReferenceRetyped = ( aModel, aFile ) => (
+// @implements s-m9jtjo@6709ee2
+// @tested-by #t-btgnda
+const fvaCodeReferenceRetyped = ( aModel, aFile, maLegacyTarget = new Map()) => (
   fvaCodeReferenceForFile( aFile )
-    .filter(( aRef ) => aRef.bWell
-      && vsKindRetypableCode.includes( aRef.sKind ))
+    .filter(( aRef ) => aRef.bWell && (
+      vsKindRetypableCode.includes( aRef.sKind )
+      || ( aRef.sKind === "tested-by" && maLegacyTarget.has( aRef.sTarget ))
+    ))
     .map(( aRef ) => ({
       ...aRef,
-      sIdRetyped: faLineForId( aModel, aRef.sTarget ).sIdRetyped
+      sIdRetyped: aRef.sKind === "tested-by"
+        ? maLegacyTarget.get( aRef.sTarget )
+        : faLineForId( aModel, aRef.sTarget ).sIdRetyped
     }))
     .filter(( aRef ) => aRef.sIdRetyped !== null )
 );
 
-// @implements s-m9jtjo@3366616
+// @implements s-m9jtjo@6709ee2
 const fsCodeTextRetyped = ( sText, vaRef ) => sText.split( "\n" )
   .map(( sLine, n ) => vaRef
     .filter(( aRef ) => aRef.nLine === n + 1 )
-    .reduce(( sAcc, aRef ) => sAcc.replace(
-      new RegExp( "(@" + aRef.sKind + "\\s+)" + aRef.sTarget ),
-      "$1" + aRef.sIdRetyped
-    ), sLine ))
+    .reduce(( sAcc, aRef ) => {
+      const sTarget = aRef.sTarget.replace( /[.*+?^${}()|[\]\\]/g, "\\$&" );
+      return sAcc.replace(
+        new RegExp( "(@" + aRef.sKind + "\\s+)" + sTarget ),
+        "$1" + aRef.sIdRetyped
+      );
+    }, sLine ))
   .join( "\n" );
 
-// @implements s-j8bplx@3ec574d
-// @implements s-i63o6a@6dbc87e
-// @implements s-m9jtjo@3366616
+// @implements s-j8bplx@f9fb24d
+// @implements s-m9jtjo@6709ee2
 // @implements s-rmpj20@c3531c2
-const fvsLineAssignCode = ( reader, aModel ) => {
+// @tested-by #t-h7r3l6
+// @tested-by #t-btgnda
+const fvsLineAssignCode = ( reader, aModel, maLegacyTarget ) => {
   const aRead = reader.faFilesRead();
   return aRead.vaCiter
     .slice()
@@ -5343,7 +6499,9 @@ const fvsLineAssignCode = ( reader, aModel ) => {
       )
     ))
     .flatMap(( aFile ) => {
-      const vaRef = fvaCodeReferenceRetyped( aModel, aFile );
+      const vaRef = fvaCodeReferenceRetyped(
+        aModel, aFile, maLegacyTarget
+      );
       if( vaRef.length === 0 ){ return [];}
       const sPath = aFile.bSide ? aFile.sPathSidecar : aFile.sPath;
       reader.fWriteText( sPath, fsCodeTextRetyped(
@@ -5355,36 +6513,138 @@ const fvsLineAssignCode = ( reader, aModel ) => {
     });
 };
 
-// @implements s-a40yzg@5e808cd
-// @implements s-h5caok@17c696d
-// @implements s-yurmkw@ee703cc
-// @implements s-rapf8f@dd2cbd3
-// @implements s-psysjj@03eca21
-// @implements s-j8bplx@3ec574d
-// @implements s-ar1i87@b6009f5
-// @implements s-i63o6a@6dbc87e
-// @implements s-taoc14@2518951
-// @implements s-jhjrqa@2306326
-// @implements s-n7yhjf@0cf1206
-// @implements s-tzxhy9@09c0d8a
-// @implements s-2deigh@58b055c
-// @implements s-pe5j7a@8fee8c2
-// @implements s-wqdxix@ceec0e2
-// @tested-by test/observations.test.js#tu-576b8559
-// @tested-by test/observations.test.js#tu-85136f22
+// @implements s-taoc14@8ec548c
+// @implements s-pe5j7a@bcf13b4
+// @implements s-b1hxck@3d3b189
+// @tested-by #t-h7r3l6
+// @tested-by #t-i644u6
+// @tested-by #t-ku69v6
+// @tested-by #t-61yis3
+const faAssignTestIdentity = ( reader, aModel, minter ) => {
+  const maLegacyTarget = new Map();
+  const vsOutput = [];
+  aModel.vaTestParsed.forEach(( aTest ) => {
+    let sText = aTest.sText;
+    const vaEdit = [];
+    const vaSideMarkerEdit = [];
+    const vaSideMarkerAdd = [];
+    const aLanguage = faLanguageForPath( aTest.sPath, sText );
+    aTest.vaCall.filter(( aCall ) => aCall.sKind === "test" )
+      .forEach(( aCall ) => {
+        const vaIdentity = aCall.vaIdentity;
+        let sId = vaIdentity.length === 1 && vaIdentity[ 0 ].bWell
+          ? vaIdentity[ 0 ].sId : null;
+        if( sId === null && vaIdentity.length === 1
+          && vaIdentity[ 0 ].sId === "t-?"
+        ){
+          sId = minter.fsId( "t" );
+          if( vaIdentity[ 0 ].bSide ){
+            vaSideMarkerEdit.push({ aMarker: vaIdentity[ 0 ], sId });
+          } else {
+            vaEdit.push({
+              nStart: vaIdentity[ 0 ].nStart,
+              nEnd: vaIdentity[ 0 ].nStart + vaIdentity[ 0 ].sText.length,
+              sText: `{#${sId}}`, sId
+            });
+          }
+        }
+        else if( sId === null && !vaIdentity.some(( aIdentity ) => (
+          aIdentity.bWell
+        ))){
+          sId = minter.fsId( "t" );
+          if( aTest.bSide ){
+            vaSideMarkerAdd.push({ aCall, sId });
+          } else {
+            vaEdit.push({ aCall, sId });
+          }
+        }
+        if( sId !== null ){
+          maLegacyTarget.set(
+            aTest.sPath + "#" + aCall.sLegacyUnitId, "#" + sId
+          );
+          if( vaEdit.some(( aEdit ) => aEdit.sId === sId )
+            || vaSideMarkerEdit.some(( aEdit ) => aEdit.sId === sId )
+            || vaSideMarkerAdd.some(( aEdit ) => aEdit.sId === sId )
+          ){
+            vsOutput.push(
+              aTest.sPath + ":" + aCall.nFirstLine + "  " + sId + "\n"
+            );
+          }
+        }
+      });
+    vaEdit.sort(( aA, aB ) => (
+      ( aB.nStart ?? aB.aCall.nStart ) - ( aA.nStart ?? aA.aCall.nStart )
+    )).forEach(( aEdit ) => {
+      if( aEdit.aCall !== undefined ){
+        if( typeof aLanguage?.fInsertTestIdentity !== "function" ){
+          throw new Error(
+            "no test identity marker insertion is defined for " + aTest.sPath
+          );
+        }
+        sText = aLanguage.fInsertTestIdentity( sText, aEdit.aCall, aEdit.sId );
+      }
+      else{
+        sText = sText.slice( 0, aEdit.nStart ) + aEdit.sText
+          + sText.slice( aEdit.nEnd );
+      }
+    });
+    if( aTest.bSide && ( vaSideMarkerEdit.length + vaSideMarkerAdd.length > 0 )){
+      const vsLine = sText.split( "\n" );
+      const vnLineMap = aTest.vnLineMap.slice();
+      vaSideMarkerEdit.forEach(({ aMarker, sId }) => {
+        const aDirective = aTest.vaOverlayDirective.find(( aEntry ) => (
+          aEntry.nVirtualLine === aMarker.nLine
+        ));
+        if( aDirective === undefined ){
+          throw new Error( "test identity sidecar marker lost its source line" );
+        }
+        vsLine[ aDirective.nVirtualLine - 1 ] = `{#${sId}}`;
+      });
+      const anLine = vaSideMarkerAdd.map(({ aCall }) => aCall.nLine );
+      if( new Set( anLine ).size !== anLine.length ){
+        throw new Error(
+          "cannot assign sidecar identities to multiple test units on one line"
+        );
+      }
+      vaSideMarkerAdd.sort(( aA, aB ) => aB.aCall.nLine - aA.aCall.nLine )
+        .forEach(({ aCall, sId }) => {
+          vsLine.splice( aCall.nLine, 0, `{#${sId}}` );
+          vnLineMap.splice( aCall.nLine, 0, null );
+        });
+      reader.fWriteText( aTest.sPathSidecar, fsDiffForOverlay(
+        aTest.sTextTarget, aTest.sPath, vsLine.join( "\n" ), vnLineMap
+      ));
+    }
+    else if( sText !== aTest.sText ){
+      reader.fWriteText( aTest.sPath, sText );
+    }
+  });
+  return { maLegacyTarget, vsOutput };
+};
+
+// @implements s-zvfzhc@6d61098
+// @implements s-taoc14@8ec548c
+// @tested-by #t-h7r3l6
+// @tested-by #t-i644u6
+// @tested-by #t-ku69v6
+// @tested-by #t-61yis3
+// @tested-by #t-5qtr5n
 const fzAssign = ( reader, fWrite ) => {
   const vaSpec = reader.fvaSpec();
   const aRead = reader.faFilesRead();
   const aModel = faModel({
-    vaSpec, vaTest: [], ...aRead,
+    vaSpec, vaTest: reader.fvaTest(), ...aRead,
     aFiles: reader,
     aParseCache: reader.aParseCache
   });
   const aRoots = faRoots( aModel, new Set());
   const aFileObs = reader.faObservationFile();
-  const minter = new IdMinter( fasBodyTaken(
+  const asBodyTaken = fasBodyTaken(
     aFileObs === null ? vaSpec : vaSpec.concat( aFileObs ), aModel
-  ));
+  );
+  aModel.vaTestParsed.flatMap(( aTest ) => aTest.vaTestIdentity)
+    .forEach(( aMarker ) => asBodyTaken.add( aMarker.sId.slice( 2 )));
+  const minter = new IdMinter( asBodyTaken );
   const asIdNewForMarker = new Map(
     aModel.vaMarker
       .filter(( aMarker ) => aMarker.bPlaceholder && !aMarker.bMalformed )
@@ -5413,8 +6673,10 @@ const fzAssign = ( reader, fWrite ) => {
       .concat( vaEdit.flatMap(( aEdit ) => aEdit.vsStamp ))
       .concat( vaEdit.flatMap(( aEdit ) => aEdit.vsRetype ));
   });
+  const aTestAssignment = faAssignTestIdentity( reader, aModel, minter );
   fWrite( vsLine.concat(
-    fvsLineAssignCode( reader, aModel ),
+    aTestAssignment.vsOutput,
+    fvsLineAssignCode( reader, aModel, aTestAssignment.maLegacyTarget ),
     fvsLineAssignObservations( reader, aModel, minter )
   ).join( "" ));
   return 0;
@@ -5425,7 +6687,9 @@ const fsHashDerivedFor = ( aMarker, sLabel ) => fsHashForText( fsNormal(
 ));
 
 // @implements s-5fldjm@514a40a
-// @implements s-iwko4c@581c6c6
+// @implements s-iwko4c@62f9c28
+// @tested-by #t-teieed
+// @tested-by #t-oc61ng
 const fbSplittable = ( aModel, aMarker ) => (
   aMarker.sType === "s"
   && !aMarker.bMalformed
@@ -5571,6 +6835,8 @@ class TestSplitter {
   // @implements s-4y7ukm@b763556
   // @implements s-rn2itq@10cc3ef
   // @implements s-9bzl8i@64430ba
+  // @tested-by #t-oc61ng
+  // @tested-by #t-uvq25f
   fImplements( aImpl ){
     const aSplit = this.asplitForId.get( aImpl.sId );
     if( aSplit === undefined ){ return;}
@@ -5613,26 +6879,34 @@ class TestSplitter {
   }
 }
 
-// @implements s-iwko4c@581c6c6
-const fsErrForPartList = ( aMarker ) => (
+// @implements s-iwko4c@62f9c28
+// @tested-by #t-oc61ng
+const fsErrForPartList = ( aModel, aMarker ) => (
   "spec-map: " + fsPlace( aMarker ) + "  " + aMarker.sToken
   + "  part list left as written: "
   + ( aMarker.bPlaceholder || aMarker.sId === null
     ? "on a placeholder"
-    : "not two or more distinct labels of lowercase letters, digits or -" )
+    : aModel.avaMarkerForId.get( aMarker.sId ).length > 1
+      ? "duplicate id"
+      : "not two or more distinct labels of lowercase letters, digits or -" )
   + "\n"
 );
 
-// @implements s-yurmkw@ee703cc
+// @implements s-yurmkw@b5486a6
 // @implements s-2deigh@58b055c
 // @implements s-4y7ukm@b763556
 // @implements s-5fldjm@514a40a
 // @implements s-4qpk97@7e4bb82
-// @implements s-ol3soy@d2da0a6
+// @implements s-ol3soy@8dfead6
 // @implements s-9bzl8i@64430ba
-// @implements s-iwko4c@581c6c6
+// @implements s-iwko4c@62f9c28
 // @implements s-y5buk6@917c800
 // @implements s-gy5mqc@76d7988
+// @tested-by #t-9hy0dv
+// @tested-by #t-teieed
+// @tested-by #t-oc61ng
+// @tested-by #t-uvq25f
+// @tested-by #t-dd7a5a
 const fzSplitParts = ( reader, fWrite, fWriteErr ) => {
   const vaSpec = reader.fvaSpec();
   const aInput = faInputForReader( reader, vaSpec );
@@ -5680,7 +6954,9 @@ const fzSplitParts = ( reader, fWrite, fWriteErr ) => {
   const vaMarkerLeft = vaMarkerParts.filter(( aMarker ) => (
     !vaSplit.some(( aSplit ) => aSplit.aMarker === aMarker )
   ));
-  fWriteErr( vaMarkerLeft.map( fsErrForPartList ).join( "" ));
+  fWriteErr( vaMarkerLeft.map(( aMarker ) => fsErrForPartList(
+    aModel, aMarker
+  )).join( "" ));
   return vaMarkerLeft.length === 0 ? 0 : 1;
 };
 
@@ -5691,8 +6967,8 @@ const fsProblemForType = ( sId, sType ) => (
 const reIdObservation = /^o-/;
 
 // @implements s-p79bim@05302e1
-// @tested-by test/observations.test.js#tu-cd11334f
-// @tested-by test/observations.test.js#tu-7ebb5201
+// @tested-by #t-cqme54
+// @tested-by #t-4w83tv
 const fzSidObservation = ( reader, sId, fWrite, fWriteErr ) => {
   const aModel = faModelForReader( reader, true );
   const fbSatisfied = faRoots( aModel, fasIdProved( aModel )).fbSatisfied;
@@ -5716,6 +6992,20 @@ const fzSidObservation = ( reader, sId, fWrite, fWriteErr ) => {
 // @implements s-eel840@1bbc17a
 // @implements s-kzyb2a@f30bbf3
 // @implements s-1f2z8r@e38b9ea
+// @tested-by #t-hwfuk6
+// @tested-by #t-32bm1c
+// @tested-by #t-uzny75
+// @tested-by #t-hcsjkf
+// @tested-by #t-wavb0v
+// @tested-by #t-x2za6w
+// @tested-by #t-hjo5nz
+// @tested-by #t-n2fxjh
+// @tested-by #t-nsyabp
+// @tested-by #t-cxqrws
+// @tested-by #t-snx3h6
+// @tested-by #t-pxa8dt
+// @tested-by #t-yhaewn
+// @tested-by #t-gnmqki
 const fzQuery = ( reader, vsArg, fWrite, fWriteErr ) => {
   if( vsArg[ 0 ] === "--sid" && reIdObservation.test( vsArg[ 1 ] || "" )){
     return fzSidObservation( reader, vsArg[ 1 ], fWrite, fWriteErr );
@@ -5741,12 +7031,15 @@ const fzQuery = ( reader, vsArg, fWrite, fWriteErr ) => {
 };
 
 // @implements s-trjdbr@93aa3fd
+// @tested-by #t-0v53cu
 const fvsLineGrouped = ( vaEntry, fvsLine ) => vaEntry.flatMap((
   aEntry, n
 ) => (
   n === 0 || vaEntry[ n - 1 ].sPath !== aEntry.sPath ? [ aEntry.sPath ] : []
 ).concat( fvsLine( aEntry )));
 
+// @implements s-w0n91e@0bcc824
+// @tested-by #t-sge4pr
 const fvsLineForCheck = ( aCheck ) => [
   "  " + aCheck.aMarker.nLine + "  " + fsIdShown( aCheck.aMarker ) + "  "
   + aCheck.sStatus + "  "
@@ -5756,10 +7049,13 @@ const fvsLineForCheck = ( aCheck ) => [
 
 // @implements s-31cdr2@9bb914f
 // @implements s-s8an6z@bb4aac8
-// @implements s-xsbw7s@7a18f8e
-// @implements s-rypq7c@adb23df
+// @implements s-xsbw7s@e51f4fd
+// @implements s-rypq7c@33242b2
 // @implements s-khy3o7@2aa742c
 // @implements s-6umdw1@f9827d2
+// @tested-by #t-fni8s5
+// @tested-by #t-c0gq7z
+// @tested-by #t-ceal7z
 const fsInteractive = ( aModel ) => {
   const vaCheck = aModel.aLines.vaCheck.map(( aCheck ) => ({
     ...aCheck, sPath: aCheck.aMarker.sPath
@@ -5776,6 +7072,7 @@ const fsInteractive = ( aModel ) => {
 
 // @implements s-v5vfac@ccc50fe
 // @implements s-k4mfcb@f02be14
+// @tested-by #t-g64rwx
 const fsViaShown = ( aMarker ) => (
   aMarker.bViaPrompt ? " via=" + sViaPrompt : ""
 );
@@ -5792,6 +7089,12 @@ const fbForAudience = ( aMarker, sFor ) => (
 // @implements s-k4mfcb@f02be14
 // @implements s-zi228u@46140ad
 // @implements s-zx5mcq@5669484
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
+// @tested-by #t-73m8gf
+// @tested-by #t-0v53cu
+// @tested-by #t-tyqgok
+// @tested-by #t-756cm3
 const fsGuidance = ( aModel, vsArg ) => fvsLineGrouped(
   fvaLineOfType( aModel, "g" ).filter(( aMarker ) => (
     vsArg.length < 3 || fbForAudience( aMarker, vsArg[ 2 ])
@@ -5808,18 +7111,25 @@ const fsGuidance = ( aModel, vsArg ) => fvsLineGrouped(
 ).map(( sLine ) => sLine + "\n" ).join( "" );
 
 // @implements s-zybg31@316483b
+// @tested-by #t-snx3h6
 const afsListForFlag = {
   "--cross-suite": fsCrossSuite,
   // @implements s-0ovkpr@5b8beb1
+  // @tested-by #t-alzn0v
+  // @tested-by #t-156vkp
   "--probes": fsProbes,
   "--interactive": fsInteractive,
   "--guidance": fsGuidance
 };
 
 // @implements s-31cdr2@9bb914f
-// @implements s-rypq7c@adb23df
+// @implements s-rypq7c@33242b2
 // @implements s-khy3o7@2aa742c
 // @implements s-nksahd@2aa742c
+// @tested-by #t-alzn0v
+// @tested-by #t-fni8s5
+// @tested-by #t-ceal7z
+// @tested-by #t-156vkp
 const fzList = ( reader, vsArg, fWrite ) => {
   fWrite( afsListForFlag[ vsArg[ 0 ]](
     faModelForReader( reader, true ), vsArg, reader.aConfig
@@ -5840,6 +7150,8 @@ const faModelForRecord = ( reader ) => faModel({
 });
 
 // @implements s-j0u6oi@c752acc
+// @tested-by #t-sge4pr
+// @tested-by #t-c0gq7z
 const fsProblemForCheckId = ( aModel, sId ) => {
   const vaMarker = aModel.avaMarkerForId.get( sId ) || [];
   if( vaMarker.length !== 1 ){ return fsProblemForId( sId, vaMarker.length );}
@@ -5848,7 +7160,7 @@ const fsProblemForCheckId = ( aModel, sId ) => {
     : fsProblemForType( sId, vaMarker[ 0 ].sType );
 };
 
-// @implements s-khw3hm@18fc4f5
+// @implements s-khw3hm@17f7170
 const fasHashForTargets = ( aMarker, hasher ) => Object.fromEntries(
   Array.from( new Set( hasher.aModel.vaCodeRef
     .filter(( aRef ) => aRef.sKind === "checks" && aRef.sReason === null
@@ -5859,8 +7171,8 @@ const fasHashForTargets = ( aMarker, hasher ) => Object.fromEntries(
     ])
 );
 
-// @implements s-khw3hm@18fc4f5
-// @implements s-ggobif@5312bb8
+// @implements s-khw3hm@17f7170
+// @implements s-ggobif@adc40c2
 const faRecordFor = ( aMarker, hasher, sVerdict, sNote ) => ({
   sId: aMarker.sId,
   sHash: aMarker.sHash,
@@ -5870,13 +7182,17 @@ const faRecordFor = ( aMarker, hasher, sVerdict, sNote ) => ({
   asHashForTarget: fasHashForTargets( aMarker, hasher )
 });
 
-// @implements s-yurmkw@ee703cc
+// @implements s-yurmkw@b5486a6
 // @implements s-iz8176@bb80e0d
-// @implements s-khw3hm@18fc4f5
-// @implements s-ggobif@5312bb8
+// @implements s-khw3hm@17f7170
+// @implements s-ggobif@adc40c2
 // @implements s-j0u6oi@c752acc
 // @implements s-6umdw1@f9827d2
 // @implements s-rzwovs@5b76e45
+// @implements s-5maqkz@2b0d042
+// @tested-by #t-pffp29
+// @tested-by #t-sge4pr
+// @tested-by #t-c0gq7z
 const fzRecord = ( reader, vsArg, fWriteErr ) => {
   const aModel = faModelForRecord( reader );
   const sProblem = fsProblemForCheckId( aModel, vsArg[ 1 ]);
@@ -5893,6 +7209,8 @@ const fzRecord = ( reader, vsArg, fWriteErr ) => {
   return 0;
 };
 
+// @implements s-21250a@9a79a7a
+// @tested-by #t-uujzoq
 const fbAnswerWell = ( aAnswer ) => (
   aAnswer !== null
   && typeof aAnswer === "object"
@@ -5930,7 +7248,7 @@ const fsProblemForAnswers = ( sPathArg, sText, aModel ) => {
     .join( "" ) || null;
 };
 
-// @implements s-hiu3ve@27db7b5
+// @implements s-hiu3ve@1cbaacb
 const faRecordForAnswer = ( aAnswer ) => ({
   sId: aAnswer.sId,
   sHash: aAnswer.sHash,
@@ -5940,11 +7258,12 @@ const faRecordForAnswer = ( aAnswer ) => ({
   asHashForTarget: aAnswer.asHashForTarget
 });
 
-// @implements s-yurmkw@ee703cc
+// @implements s-yurmkw@b5486a6
 // @implements s-1r46le@6aec157
-// @implements s-hiu3ve@27db7b5
+// @implements s-hiu3ve@1cbaacb
 // @implements s-21250a@9a79a7a
 // @implements s-rzwovs@5b76e45
+// @tested-by #t-uujzoq
 const fzAnswers = ( reader, sPathArg, fWrite, fWriteErr ) => {
   const sText = reader.fsTextAt( sPathArg );
   const aModel = faModelForRecord( reader );
@@ -5978,8 +7297,10 @@ const fvaCheckRecordable = ( aModel ) => aModel.aLines.vaCheck.filter((
   && aModel.avaMarkerForId.get( aCheck.aMarker.sId ).length === 1
 ));
 
-// @implements s-d0p52k@8a9d95e
+// @implements s-d0p52k@7cbfb97
 // @implements s-g8h2jz@c4623dc
+// @tested-by #t-x5zo05
+// @tested-by #t-pusi5e
 const fsReasonForReset = ( aCheck ) => {
   if( aCheck.aRecordLast === null ){ return "new";}
   return aCheck.aRecordLast.sHash === aCheck.aMarker.sHash
@@ -5988,8 +7309,10 @@ const fsReasonForReset = ( aCheck ) => {
 };
 
 // @implements s-32o5r7@1ced769
-// @implements s-d0p52k@8a9d95e
+// @implements s-d0p52k@7cbfb97
 // @implements s-pclybh@b87b7b1
+// @tested-by #t-23hvam
+// @tested-by #t-x5zo05
 const fvaRecordReset = ( aModel ) => fvaCheckRecordable( aModel )
   .filter(( aCheck ) => (
     aCheck.sStatus === "stale" || aCheck.vaRecord.length === 0
@@ -6000,6 +7323,7 @@ const fvaRecordReset = ( aModel ) => fvaCheckRecordable( aModel )
   }));
 
 // @implements s-yu6zet@bb44414
+// @tested-by #t-pusi5e
 const fnRecordResetLast = ( vaRecord ) => vaRecord.findLastIndex((
   aRecord
 ) => asVerdictReset.has( aRecord.sVerdict ));
@@ -6010,7 +7334,7 @@ const fsDateReset = ( aCheck ) => {
   return nReset < 0 ? "" : String( aCheck.vaRecord[ nReset ].sDate );
 };
 
-// @implements s-z7gbzu@ab3b738
+// @implements s-z7gbzu@035ccff
 const fbCheckInWork = ( aModel, aCheck, vsWork ) => aModel.aLines.vaCodeRef
   .filter(( aRef ) => aRef.sKind === "checks" && aRef.sReason === null
     && aRef.sId === aCheck.aMarker.sId )
@@ -6027,10 +7351,13 @@ const fzCompareWorklist = ( aA, aB ) => (
 );
 
 // @implements s-32o5r7@1ced769
-// @implements s-ikjpbw@fc0cb7c
-// @implements s-z7gbzu@ab3b738
+// @implements s-ikjpbw@b2ae770
+// @implements s-z7gbzu@035ccff
 // @implements s-97jgxt@53268fc
 // @implements s-i5r6dl@fd54b50
+// @tested-by #t-x5zo05
+// @tested-by #t-pusi5e
+// @tested-by #t-23hvam
 const fvaCheckWorklist = ( aModel, vsWork ) => fvaCheckRecordable( aModel )
   .filter(( aCheck ) => (
     aCheck.sStatus === "unchecked" || aCheck.sStatus === "stale"
@@ -6115,20 +7442,20 @@ const reCharScriptUnsafe = new RegExp(
   "[<" + String.fromCharCode( 0x2028, 0x2029 ) + "]", "g"
 );
 
-// @tested-by test/spec-map-source.test.js#tu-a09d64a2
 const fsJsonForScript = ( x ) => JSON.stringify( x ).replace(
   reCharScriptUnsafe,
   ( ch ) => "\\u" + ch.charCodeAt( 0 ).toString( 16 ).padStart( 4, "0" )
 );
 
 
-// @implements s-m4jorm@da16eb4
 // @implements s-iz8176@bb80e0d
-// @implements s-pclybh@b87b7b1
 // @implements s-5406e5@0bad222
 // @implements s-i5r6dl@fd54b50
 // @implements s-3m5iin@4d4e26f
 // @implements s-ezm2c1@86313be
+// @tested-by #t-pffp29
+// @tested-by #t-23hvam
+// @tested-by #t-pusi5e
 const fsPageForChecks = ( sTemplate, sName, vaCheck, hasher ) => {
   const sCards = vaCheck.length === 0
     ? "<p class=\"empty\">Nothing to check.</p>"
@@ -6145,21 +7472,29 @@ const fsPageForChecks = ( sTemplate, sName, vaCheck, hasher ) => {
     .split( "__DATA__" ).join( sData );
 };
 
+// @implements s-z7gbzu@035ccff
+// @tested-by #t-pusi5e
 const fvsWorkForText = ( sText ) => sText.split( "\n" )
   .map(( sLine ) => sLine.trim())
   .filter( Boolean )
   .map( fsPathClean );
 
-// @implements s-yurmkw@ee703cc
+// @implements s-yurmkw@b5486a6
 // @implements s-m4jorm@da16eb4
 // @implements s-iz8176@bb80e0d
-// @implements s-ikjpbw@fc0cb7c
-// @implements s-d0p52k@8a9d95e
+// @implements s-ikjpbw@b2ae770
+// @implements s-d0p52k@7cbfb97
 // @implements s-b0mknl@02d4cb5
 // @implements s-pclybh@b87b7b1
-// @implements s-z7gbzu@ab3b738
+// @implements s-z7gbzu@035ccff
 // @implements s-6zslo8@0373285
 // @implements s-rzwovs@5b76e45
+// @tested-by #t-pffp29
+// @tested-by #t-c0gq7z
+// @tested-by #t-23hvam
+// @tested-by #t-c94c2q
+// @tested-by #t-13lrn4
+// @tested-by #t-13lgpz
 const fzWorklist = ( reader, vsArg, fWrite, fWriteErr ) => {
   const sPathWork = vsArg.length === 4 ? vsArg[ 3 ] : null;
   const sTextWork = sPathWork === null ? "" : reader.fsTextAt( sPathWork );
@@ -6185,6 +7520,7 @@ const fzWorklist = ( reader, vsArg, fWrite, fWriteErr ) => {
 };
 
 // @implements s-kyro7r@3064fa5
+// @tested-by #t-8w2he4
 const fzCompareMarkerPlace = ( aA, aB ) => (
   Number( aA.sPath > aB.sPath ) - Number( aA.sPath < aB.sPath )
   || aA.nLine - aB.nLine
@@ -6193,6 +7529,7 @@ const fzCompareMarkerPlace = ( aA, aB ) => (
 
 // @implements s-kyro7r@3064fa5
 // @implements s-95ao2f@9b59968
+// @tested-by #t-8w2he4
 const fzHashes = ( reader, fWrite ) => {
   const aModel = faModel({
     vaSpec: reader.fvaSpec(),
@@ -6213,6 +7550,7 @@ const fzHashes = ( reader, fWrite ) => {
 };
 
 // @implements s-8wn2ou@c5e7984
+// @tested-by #t-nsyabp
 const fzArch = ( reader, fWrite ) => {
   const aModel = faModel({
     vaSpec: reader.fvaSpec(),
@@ -6224,6 +7562,7 @@ const fzArch = ( reader, fWrite ) => {
 };
 
 // @implements s-eltyao@a23e292
+// @tested-by #t-8udpz7
 const faInputForReader = ( reader, vaSpec ) => ({
   vaSpec,
   vaTest: reader.fvaTest(),
@@ -6257,7 +7596,48 @@ const faInputForReader = ( reader, vaSpec ) => ({
 // @implements s-2vgnq6@8323fcb
 // @implements s-sfuntg@4b5ec33
 // @implements s-hgk19s@2c0c557
-// @tested-by test/observations.test.js#tu-85136f22
+// @tested-by #t-frhmea
+// @tested-by #t-hwfuk6
+// @tested-by #t-btyqry
+// @tested-by #t-93ufpm
+// @tested-by #t-rf1p53
+// @tested-by #t-g64rwx
+// @tested-by #t-rolihq
+// @tested-by #t-y4bnx6
+// @tested-by #t-k638f9
+// @tested-by #t-3vgho2
+// @tested-by #t-sggtec
+// @tested-by #t-meszez
+// @tested-by #t-wpnn8p
+// @tested-by #t-0sj1jf
+// @tested-by #t-sasp7a
+// @tested-by #t-t1e0hg
+// @tested-by #t-vepkio
+// @tested-by #t-wxi8qo
+// @tested-by #t-h84tw1
+// @tested-by #t-d7phtz
+// @tested-by #t-ghfc68
+// @tested-by #t-530igc
+// @tested-by #t-wgmsvs
+// @tested-by #t-fcd4cr
+// @tested-by #t-zx549b
+// @tested-by #t-n8crnv
+// @tested-by #t-hjo5nz
+// @tested-by #t-ivbhsh
+// @tested-by #t-23tlbh
+// @tested-by #t-xlxix8
+// @tested-by #t-ti5uob
+// @tested-by #t-4pf28d
+// @tested-by #t-x3ckhj
+// @tested-by #t-fsbn7r
+// @tested-by #t-anttxs
+// @tested-by #t-yhdny5
+// @tested-by #t-54e11h
+// @tested-by #t-ptykpo
+// @tested-by #t-nsyabp
+// @tested-by #t-4xsrvz
+// @tested-by #t-6gw50b
+// @tested-by #t-dzjykg
 const fzReport = ( reader, sArg, fWrite ) => {
   const sDirRoot = reader.sDirRoot;
   const sPathSpec = sArg === undefined
@@ -6275,35 +7655,45 @@ const fzReport = ( reader, sArg, fWrite ) => {
   return sPathSpec === undefined || fbClean( aMap ) ? 0 : 1;
 };
 
-// @implements s-qvdtqg@16f3fb4
-// @implements s-tlkzzq@39b39e7
-// @implements s-eltyao@a23e292
-// @implements s-rkd937@6d33bc3
-// @implements s-u88ict@b5a6934
-// @implements s-ins4p7@19e76c1
-// @implements s-ol2dmr@37d4979
-// @implements s-nlm91d@4f76fd6
-// @implements s-nw4u9n@3b57e9b
-// @tested-by test/project-coverage.test.js#tu-15d56e9e
-// @tested-by test/gate.test.js#tu-f5d1bd88
-// @tested-by test/gate.test.js#tu-06e13c55
-// @tested-by test/gate.test.js#tu-11e8333e
-// @tested-by test/gate.test.js#tu-99c1aa95
-const fzGate = ( reader, fWrite ) => {
+const fzGate = ( reader, fWrite, aOptions = {} ) => {
   const aModel = faModel( faInputForReader( reader, reader.fvaSpec()));
   const aAnalysis = faAnalysis( aModel );
-  const vsLine = fvsLineGate(
-    faMapForModel( aModel, aAnalysis, undefined ),
+  const aMap = faMapForModel( aModel, aAnalysis, undefined );
+  // @implements s-nktt4y@2747a61
+  // @tested-by #t-h48st6
+  const vsLineRefusing = fvsLineGate(
+    aMap,
     aModel.vaSpecParsed
       .filter(( aSpec ) => aSpec.bComplete )
       .map(( aSpec ) => faMapForModel( aModel, aAnalysis, aSpec.sPath ))
   );
+  const vaStrict = aOptions.bStrict
+    ? fvsLineStrictGate( aMap, aOptions )
+    : [];
+  const vsLine = vsLineRefusing.concat( vaStrict.map(( aEntry ) => aEntry.sLine ))
+    .sort(( sA, sB ) => {
+      const nA = Number( sA.slice( 1, sA.indexOf( ")" )));
+      const nB = Number( sB.slice( 1, sB.indexOf( ")" )));
+      const sPathA = sA.match( /^\(\d+\) ([^:]+)/ )?.[ 1 ] || "";
+      const sPathB = sB.match( /^\(\d+\) ([^:]+)/ )?.[ 1 ] || "";
+      const nLineA = Number( sA.match( /^\(\d+\) [^:]+:(\d+)/ )?.[ 1 ] || 0 );
+      const nLineB = Number( sB.match( /^\(\d+\) [^:]+:(\d+)/ )?.[ 1 ] || 0 );
+      return nA - nB || sPathA.localeCompare( sPathB ) || nLineA - nLineB;
+    });
+  // @implements s-ofpack@bba6aa6
+  // @implements s-91be28@9e4c584
+  // @implements s-u88ict@b5a6934
+  // @tested-by #t-lhxklu
+  // @tested-by #t-3vgho2
+  // @tested-by #t-rqy08w
+  const cRefusing = vsLineRefusing.length
+    + vaStrict.filter(( aEntry ) => aEntry.bRefuses ).length;
   fWrite( vsLine.concat([
-    vsLine.length === 0
+    cRefusing === 0
       ? "Gate: pass"
-      : "Gate: refused, " + vsLine.length + " entries"
+      : "Gate: refused, " + cRefusing + " entries"
   ]).join( "\n" ) + "\n" );
-  return vsLine.length === 0 ? 0 : 1;
+  return cRefusing === 0 ? 0 : 1;
 };
 
 const sUsage = (
@@ -6314,6 +7704,29 @@ const sUsage = (
   + "| --reopen <id> | --answers <file> | --worklist <path> [--work <file>] "
   + "| --hashes | --assign | --split-parts\n"
 );
+const sDiagnosticsUsage = "usage: concord diagnostics [<spec path>]\n";
+
+// @implements s-vl53fd@dc0574b
+// @implements s-jrxz5t@8256f8c
+// @tested-by #t-tn7umg
+const fzDiagnostics = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
+  if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
+    fWrite( sDiagnosticsUsage );
+    return 0;
+  }
+  if( vsArg.length > 1 || ( vsArg[ 0 ] || "" ).startsWith( "--" )){
+    ( fWriteErr || fWrite )( sDiagnosticsUsage );
+    return 2;
+  }
+  const fWriteDiagnostics = ( sText ) => (
+    fWrite( sText.replaceAll( "spec-map:", "diagnostics:" ))
+  );
+  const fWriteDiagnosticsErr = ( sText ) => (
+    ( fWriteErr || fWrite )( sText.replaceAll( "spec-map:", "diagnostics:" ))
+  );
+  return fzMain( vsArg, sDirRoot, fWriteDiagnostics, fWriteDiagnosticsErr );
+};
+  const sValidateUsage = "usage: concord validate [--allow-file-wide] [--allow-uncovered-code]\n";
 
 // @implements s-uffk6s@99fde62
 // @implements s-aphyp7@1f4c6b6
@@ -6322,9 +7735,23 @@ const sUsage = (
 
 // @implements s-ukzm8a@7dde6e2
 // @implements s-gjk5r1@9d6e18f
-// @implements s-ol3soy@d2da0a6
+// @implements s-ol3soy@8dfead6
+// @tested-by #t-8w2he4
+// @tested-by #t-mebvx8
+// @tested-by #t-32bm1c
+// @tested-by #t-uujzoq
+// @tested-by #t-8zey5c
+// @tested-by #t-cmppac
+// @tested-by #t-dd7a5a
+// @tested-by #t-oc61ng
+// @tested-by #t-x5l54z
 const fbArgsValid = ( vsArg ) => {
   const sFlag = vsArg[ 0 ] || "";
+  if( sFlag === "--validate" ){
+    return vsArg.slice( 1 ).every(( sArg ) => (
+      sArg === "--allow-file-wide" || sArg === "--allow-uncovered-code"
+    )) && new Set( vsArg.slice( 1 )).size === vsArg.length - 1;
+  }
   if( Object.hasOwn( afsQueryForFlag, sFlag )){ return vsArg.length <= 2;}
   if( Object.hasOwn( asVerdictForFlag, sFlag )){
     return vsArg.length === 2 || (
@@ -6345,19 +7772,23 @@ const fbArgsValid = ( vsArg ) => {
   return vsArg.length <= 1;
 };
 
-// @tested-by test/concord.test.js#tu-94944420
 // @implements s-pa182t@8008053
-// @implements s-uffk6s@99fde62
-// @implements s-rkzefi@94d4b4a
-// @implements s-yurmkw@ee703cc
-// @implements s-gjk5r1@9d6e18f
-// @tested-by test/observations.test.js#tu-85136f22
+// @implements s-yurmkw@b5486a6
+// @implements s-akhzjv@81fd58b
+// @implements s-4jegoj@05acd9f
+// @implements s-u1vl7x@393921b
+// @tested-by #t-d207sp
+// @tested-by #t-kk3sdl
+// @tested-by #t-dal7u5
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
-  // @implements s-tot8yl@9c5630f
-  // @implements s-4kencv@f2a5fe1
+  // @tested-by #t-8aym7g
+  // @tested-by #t-a8etr7
+  // @tested-by #t-d5nvcm
+  // @implements s-tot8yl@4ad75b1
+  // @implements s-4kencv@792e5b5
   if( vsArg.includes( "--clear-cache" )){
     // @implements s-h8i6xs@8462414
-    // @implements s-69o630@92fe218
+    // @implements s-69o630@1bf1c96
     if( vsArg.length !== 1 ){
       ( fWriteErr || fWrite )( sUsage );
       return 2;
@@ -6376,18 +7807,25 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     }
   }
   // @implements s-w83alg@dde527f
+  // @tested-by #t-704wsv
   const cCacheChecksum = vsArg.filter(( sArg ) => (
     sArg === "--cache-checksum"
   )).length;
   vsArg = vsArg.filter(( sArg ) => sArg !== "--cache-checksum" );
-  // @tested-by test/concord-settings.test.js#tu-20b7f347
+  // @tested-by #t-dal7u5
   const aRead = new ConfigReader( sDirRoot ).faConfig();
   if( aRead.sProblem !== null ){
     ( fWriteErr || fWrite )( "spec-map: " + aRead.sProblem + "\n" );
     return 2;
   }
+  // @implements s-rkzefi@94d4b4a
+  // @implements s-gjk5r1@9d6e18f
+  // @tested-by #t-45nxkd
+  // @tested-by #t-dd7a5a
   if( cCacheChecksum > 1 || !fbArgsValid( vsArg )){
-    ( fWriteErr || fWrite )( sUsage );
+    ( fWriteErr || fWrite )(
+      vsArg[ 0 ] === "--validate" ? sValidateUsage : sUsage
+    );
     return 2;
   }
   const aParseCache = new ParseCache(
@@ -6395,22 +7833,47 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   );
   // @implements s-w83alg@dde527f
   // @implements s-pcodyd@5016f26
+  // @tested-by #t-704wsv
   aParseCache.bCheckContent = cCacheChecksum === 1;
+  // @tested-by #t-704wsv
   const reader = new TreeReader( sDirRoot, aRead.aConfig, aParseCache );
+  // @tested-by #t-kk3sdl
   try{
+  // @tested-by #t-i644u6
+  // @tested-by #t-61yis3
     if( vsArg[ 0 ] === "--assign" ){ return fzAssign( reader, fWrite );}
+  // @tested-by #t-oc61ng
     if( vsArg[ 0 ] === "--split-parts" ){
       return fzSplitParts( reader, fWrite, fWriteErr || fWrite );
     }
     if( vsArg[ 0 ] === "--hashes" ){ return fzHashes( reader, fWrite );}
-    // @tested-by test/gate.test.js#tu-6bfb42c3
+  // @implements s-1dcsf0@48b7449
+  // @tested-by #t-rqy08w
+  // @tested-by #t-lhxklu
     if( vsArg[ 0 ] === "--gate" ){ return fzGate( reader, fWrite );}
+  // @implements s-x77vur@70bbc56
+  // @implements s-2ll81p@07e2e07
+  // @tested-by #t-i3pn2a
+    if( vsArg[ 0 ] === "--validate" ){
+      const asFlag = new Set( vsArg.slice( 1 ));
+      return fzGate( reader, fWrite, {
+        bStrict: true,
+        bAllowFileWide: asFlag.has( "--allow-file-wide" ),
+        bAllowUncoveredCode: asFlag.has( "--allow-uncovered-code" ),
+        vsPathFileWideExceptions: reader.aConfig.vsPathFileWideExceptions || []
+      });
+    }
+  // @tested-by #t-c0gq7z
+  // @tested-by #t-uujzoq
     if( Object.hasOwn( asVerdictForFlag, vsArg[ 0 ])){
       return fzRecord( reader, vsArg, fWriteErr || fWrite );
     }
+  // @tested-by #t-uujzoq
     if( vsArg[ 0 ] === "--answers" ){
       return fzAnswers( reader, vsArg[ 1 ], fWrite, fWriteErr || fWrite );
     }
+  // @tested-by #t-pffp29
+  // @tested-by #t-c0gq7z
     if( vsArg[ 0 ] === "--worklist" ){
       return fzWorklist( reader, vsArg, fWrite, fWriteErr || fWrite );
     }
@@ -6423,6 +7886,8 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     if( Object.hasOwn( afsQueryForFlag, vsArg[ 0 ] || "" )){
       return fzQuery( reader, vsArg, fWrite, fWriteErr || fWrite );
     }
+  // @tested-by #t-d207sp
+  // @tested-by #t-kk3sdl
     return fzReport( reader, vsArg[ 0 ], fWrite );
   }
   finally{
@@ -6456,6 +7921,11 @@ module.exports = {
   fsReasonForTargetForm,
   TargetHasher,
   fsJsonForScript,
+  fzDiagnostics,
+  faAssignTestIdentity,
+  fbCommentContainsOffset,
+  fsFingerprintParser,
+  IdMinter,
   fvsTermForText,
   fvaCodeReferenceResolved,
   aFilesNone,

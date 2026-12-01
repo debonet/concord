@@ -29,7 +29,7 @@
 
 * {#g-pw9m2r <arch for=main,architect,fixer via=prompt} Run the test suite with `npm test` at `~/@concord`; add tests under `test/**/*.test.js`.
 
-* {#g-dkmfi5 <arch for=main,architect,fixer via=prompt} Run `npm run spec-map [-- <arguments>]` at `~/@concord` to check Concord itself; in adopting projects, declare targets that call `concord spec-map`.
+* {#g-dkmfi5 <arch for=main,architect,fixer via=prompt} Run `npm run diagnostics [-- <spec path>]` at `~/@concord` to inspect Concord itself; in adopting projects, use `concord diagnostics` for reports and `concord validate` as the gate.
 
 * {#g-yx3xrj <arch for=main,architect,fixer via=prompt} Run `npm run spec-coverage [-- <arguments>]` on demand; do not add it to `npm test`.
 

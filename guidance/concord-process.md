@@ -57,7 +57,7 @@
 
 * {#g-fcme9d <m-1ox3su@0035b1c for=main,architect,fixer via=prompt} **Catch up on migrations when adopting or updating Concord.** Before adopting or updating the Concord installation in a project, an agent reads its recorded date and applies every dated guide newer than that date that applies to the project, in chronological order. If the record is absent, the agent reviews all migration guides from the earliest date. After all applicable migrations and their required checks are complete, the agent adds or updates the record to the current date; the record means all guides dated through that day have been applied or reviewed and found inapplicable.
 
-* {#g-bxakjb <m-jnsq76@d480a27 for=main,architect,fixer via=prompt} **Ask before upgrading broad links.** When a migration guide offers to refine existing file-wide links into source-region links, the agent explains the scope and asks the user whether to run the refinement. If the user agrees, the agent reviews the full candidate queue with `concord link-refine`; if the user declines, the agent leaves those links unchanged.
+* {#g-bxakjb <m-jnsq76@d480a27 for=main,architect,fixer via=prompt} **Ask before upgrading broad links.** When a migration guide offers to refine existing file-wide links into source-region links, the agent explains the scope and asks the user whether to run the refinement. If the user agrees, the agent reviews the full candidate queue with `concord migrate link-refine`; if the user declines, the agent leaves those links unchanged.
 
 * {#g-83u1i7 <m-9iukym@0c37cb0 for=main,architect,fixer via=prompt} **Full suite at fixer completion.** A fixer runs the project's full declared test suite after its final code or test change, fixes any failures, and does not report completion until the suite passes. This run is required even if nobody explicitly asks for tests; targeted runs during implementation do not replace it.
 
@@ -155,8 +155,8 @@
 
 * {#g-gao8i0 <m-5cyvk4@ea2082e for=main via=prompt} **Check after every spec change.** After every
   change to a spec, an architect pass or a direct edit, and before the commit
-  that holds it, the main thread runs the checker over the project (`spec-map`
-  with the changed spec's path, and `spec-map --gate`) and leaves no link line,
+  that holds it, the main thread runs the checker over the project (`diagnostics`
+  with the changed spec's path, and `validate`) and leaves no link line,
   guidance reference or root it reports invalid; the gate then confirms it at
   the commit.
 
@@ -166,11 +166,11 @@
 
 * {#g-tiondp <arch,m-b2shvm@ff5b09c,m-f75zwe@2a13a42 for=main via=prompt} **The gate goes live on a
   clean tree.** A project's pre-commit hook is installed only after its
-  named-case sweep's last batch and once `spec-map --gate` exits 0 over its
+  named-case sweep's last batch and once `validate` exits 0 over its
   tree, so the first commit it gates is refused only by what that commit
   broke.
 
-* {#g-lrwos6 <arch,m-yy30zw@60906a5,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} **The checker targets.** Declare the adopting project's `spec-map` and `spec-coverage` targets to call `concord spec-map` and `concord spec-coverage`, respectively, passing arguments through unchanged and in order.
+* {#g-lrwos6 <arch,m-yy30zw@60906a5,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} **The checker commands.** Use `concord diagnostics` for the project's report, `concord validate` as the commit gate and `concord spec-coverage` for execution coverage.
 
 * {#g-gte4js <arch,m-yy30zw@60906a5 for=architect via=prompt} An adopting project
   declares, in its `concord.json`: the project's name; its suites, each a name
@@ -250,9 +250,10 @@
 * {#g-v221r3 <arch,m-k55xs4@88cd8e4 for=architect via=prompt} **Instructions to
   guidance.** Rules on how the project is built or worked on, held in its
   instructions file (`CLAUDE.md`) or in a spec about specs, become `g` lines:
-  one module's in that module's spec, those across modules in a spec under
-  `specs/guidance/`, one spec per subject; the instructions file then points
-  at those specs, and a spec about specs left with no rule is deleted.
+  one module's in that module's spec, those across modules in a guidance file
+  under one of the project's configured `guidance_directories`, one file per
+  subject; the instructions file then points at those guidance files, and a
+  spec about specs left with no rule is deleted.
 
 * {#g-n3ddb0 <arch,m-k55xs4@88cd8e4,m-58bbc0@97f6bed for=architect via=prompt} **Procedures to hand
   checks.** A procedure a person runs by hand becomes one `i` line per check,

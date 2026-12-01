@@ -1,0 +1,15 @@
+--- a/skills/concord/SKILL.md
++++ b/skills/concord/SKILL.md
+@@ -2,0 +3,2 @@
++@implements s-la30r5@8ee525a
++@tested-by #t-izv4ut
+@@ -7,0 +10,2 @@
++@implements s-lqs85s@2afe750
++@tested-by #t-izv4ut
+@@ -11,0 +16,2 @@
++@implements s-8sc4e5@0a52785
++@tested-by #t-izv4ut
+@@ -16,0 +23,3 @@
++@implements s-hrjjx9@b729a10
++@implements s-u066m4@094b2f0
++@tested-by #t-izv4ut

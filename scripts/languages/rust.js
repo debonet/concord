@@ -1,12 +1,9 @@
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @implements s-k9xdwy@ccaee82
-// @tested-by test/language-readings.test.js
 "use strict";
 
 // @implements s-z6r8qu@bc64f8c
 // @implements s-p069rs@d53d867
 // @implements s-wut129@714b56a
+// @tested-by #t-fifuae
 const ftMaskRust = ( sText ) => {
   const vch = sText.split( "" );
   const vnComment = [];
@@ -91,6 +88,8 @@ const ftMaskRust = ( sText ) => {
   }];
 };
 
+// @implements s-k9xdwy@0bf1515
+// @tested-by #t-fifuae
 const fvsClassRust = ( sText ) => {
   const aRanges = ftMaskRust( sText )[ 3 ];
   const vsClass = new Array( sText.length ).fill( "c" );
@@ -104,6 +103,7 @@ const fvsClassRust = ( sText ) => {
 };
 
 // @implements s-n4r9dw@4bcc808
+// @tested-by #t-fifuae
 const fnRustBlockEnd = ( sMasked, nOpen ) => {
   let cDepth = 0;
   for( let n = nOpen; n < sMasked.length; n++ ){
@@ -113,8 +113,38 @@ const fnRustBlockEnd = ( sMasked, nOpen ) => {
   return sMasked.length;
 };
 
+const fsMaskRustMacroTrees = ( sMasked ) => {
+  const vch = sMasked.split( "" );
+  const reMacro = new RegExp(
+    "\\b(?:macro_rules\\s*!\\s*[A-Za-z_]\\w*|"
+      + "(?:[A-Za-z_]\\w*::)*[A-Za-z_]\\w*\\s*!)\\s*(\\{|\\(|\\[)",
+    "g"
+  );
+  for( const vsMatch of sMasked.matchAll( reMacro )){
+    const nOpen = vsMatch.index + vsMatch[ 0 ].length - 1;
+    const sCloseFor = { "{": "}", "[": "]", "(": ")" };
+    const vsClose = [ sCloseFor[ sMasked[ nOpen ] ] ];
+    let nEnd = nOpen + 1;
+    while( nEnd < sMasked.length && vsClose.length > 0 ){
+      const ch = sMasked[ nEnd ];
+      if( Object.hasOwn( sCloseFor, ch )){
+        vsClose.push( sCloseFor[ ch ] );
+      }
+      else if( ch === vsClose[ vsClose.length - 1 ]){
+        vsClose.pop();
+      }
+      nEnd++;
+    }
+    for( let n = nOpen; n < nEnd; n++ ){
+      if( vch[ n ] !== "\n" && vch[ n ] !== "\r" ){ vch[ n ] = " ";}
+    }
+  }
+  return vch.join( "" );
+};
+
 // @implements s-wut129@714b56a
 // @implements s-zrjuk3@760428d
+// @tested-by #t-fifuae
 const fvaCodeReferenceForRust = ( aFile, f ) => {
   const [ sMasked, vnLineComment ] = ftMaskRust( aFile.sText );
   const vsLine = aFile.sText.split( "\n" );
@@ -147,8 +177,10 @@ const fvaCodeReferenceForRust = ( aFile, f ) => {
   }).concat( f.fvaMisplacedForFile( aFile, nLineCode ));
 };
 
-// @implements s-rdpnaf@0033647
+// @implements s-rdpnaf@73910e3
 // @implements s-n4r9dw@4bcc808
+// @tested-by #t-fifuae
+// @tested-by #t-xjngq2
 const fvaCallForRust = ( aSource, fnLineAt ) => {
   const fCall = ( sKind, sName, nStart, nAt ) => {
     const nEnd = fnRustBlockEnd(
@@ -160,31 +192,35 @@ const fvaCallForRust = ( aSource, fnLineAt ) => {
     };
   };
   const vaCall = [];
+  const sItems = fsMaskRustMacroTrees( aSource.sMasked );
   const reModule = /\bmod\s+([A-Za-z_]\w*)\s*\{/g;
-  for( const vsModule of aSource.sMasked.matchAll( reModule )){
+  for( const vsModule of sItems.matchAll( reModule )){
     const nOpen = vsModule.index + vsModule[ 0 ].lastIndexOf( "{" );
     vaCall.push( fCall( "describe", vsModule[ 1 ], vsModule.index, nOpen ));
   }
   const reTestAttr = /#\[\s*(?:[A-Za-z_]\w*\s*::\s*)*test\s*\]/g;
-  for( const vsAttr of aSource.sMasked.matchAll( reTestAttr )){
+  for( const vsAttr of sItems.matchAll( reTestAttr )){
     const nAfterAttr = vsAttr.index + vsAttr[ 0 ].length;
-    const vsFn = aSource.sMasked.slice( nAfterAttr )
-      .match( /^\s*(?:(?:async|unsafe)\s+)*fn\s+([A-Za-z_]\w*)\s*\(/ );
+    const vsFn = sItems.slice( nAfterAttr )
+      .match( /^\s*(?:#\[[^\]\n]*\]\s*)*(?:(?:async|unsafe)\s+)*fn\s+([A-Za-z_]\w*)\s*\(/ );
     if( vsFn === null ){ continue;}
-    const nFn = nAfterAttr + vsFn[ 0 ].search( /\S/ );
+    const nFn = nAfterAttr + vsFn[ 0 ].search( /\bfn\s/ );
     const nName = nAfterAttr + vsFn[ 0 ].indexOf( vsFn[ 1 ]);
     vaCall.push( fCall( "test", vsFn[ 1 ], nFn, nName ));
   }
   return vaCall.sort(( aA, aB ) => aA.nStart - aB.nStart );
 };
 
+// @implements s-k9xdwy@0bf1515
+// @tested-by #t-fifuae
+// @tested-by #t-xjngq2
 const fCreate = ( f ) => ({
   sName: "rust",
   // @implements s-jqqjjj@cfe7b54
   vsExtension: [ ".rs" ],
-  // @implements s-rdpnaf@0033647
+  // @implements s-rdpnaf@73910e3
   vsTestSuffix: [ "rs" ],
-  // @implements s-rdpnaf@0033647
+  // @implements s-rdpnaf@73910e3
   fbHasTestFiles: () => true,
   // @implements s-zrjuk3@760428d
   faHeader: ( aSource ) => {
@@ -198,8 +234,10 @@ const fCreate = ( f ) => ({
     const [ sMasked, vnLine, vnBlock ] = ftMaskRust( sText );
     return { sMasked, asnComment: new Set( vnLine.concat( vnBlock )) };
   },
-  // @implements s-rdpnaf@0033647
+  // @implements s-rdpnaf@73910e3
   fvaTestUnit: ( aSource ) => fvaCallForRust( aSource, f.fnLineAt ),
+  fInsertTestIdentity: ( sText, aCall, sId ) => sText.slice( 0, aCall.nStart )
+    + `/* {#${sId}} */ ` + sText.slice( aCall.nStart ),
   fsNormal: ( sPath, sText ) => f.fsCodeNormal( sText, fvsClassRust( sText )),
   fvsClass: ( sPath, sText ) => fvsClassRust( sText ),
   fvaCodeReference: ( aFile ) => fvaCodeReferenceForRust( aFile, f ),
@@ -212,6 +250,8 @@ const fCreate = ( f ) => ({
   freCallWrapper: () => null,
   fbDirectiveGapLine: ( sLine ) => /^\s*(?:#\[|\/\/\/|\/\/!)/.test( sLine )
 });
+// @implements s-rh750h@cc70238
+// @tested-by #t-tybit5
 fCreate.sLanguageName = "rust";
 fCreate.ftMaskRust = ftMaskRust;
 fCreate.fvsClassRust = fvsClassRust;

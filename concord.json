@@ -7,8 +7,9 @@
     { "name": "root", "directories": [ "test" ] }
   ],
   "languages": [ "javascript", "html" ],
+  "file_wide_relationship_exceptions": [ "site/CNAME" ],
   "read_directories": [ ".", "bin", "scripts", "test" ],
-  "ignored_directories": [ ".concord", ".git", "node_modules", "tmp" ],
+  "ignored_directories": [ ".concord", ".git", "coverage", "node_modules", "tmp" ],
   "record_file": "test/interactive-passes.jsonl",
   "observations_file": "observations.md",
   "rules_files": [

@@ -30,6 +30,16 @@ const sReUntransformed = "^.+$";
 const msTimeoutJest = 5000;
 const cSlowdown = 6;
 
+const fvsUntracedBashCommand = ( sTrace ) => sTrace.split( "\n" )
+  .map(( sLine ) => sLine.match( /__CONCORD_COV__.*?__ (.*)$/ )?.[ 1 ])
+  .filter(( sCommand ) => sCommand !== undefined )
+  .filter(( sCommand ) => (
+    /(?:^|\s)env\s+(?:-i|--ignore-environment)(?:\s|$)/.test( sCommand )
+      && /\b(?:bash|sh)\b/.test( sCommand )
+    || /(?:^|\s)env\s+.*(?:-u\s+BASH_ENV|--unset=BASH_ENV)/.test( sCommand )
+      && /\b(?:bash|sh)\b/.test( sCommand )
+  ));
+
 const fvaSuiteForCoverage = ( aCoverage ) => aCoverage.vaRun.map((
   aRun
 ) => ({
@@ -64,7 +74,7 @@ const fxRootDirExpanded = ( x, sDirSuite ) => {
 };
 
 // @implements s-1lktaq@64cbd78
-// @tested-by test/spec-coverage.test.js#tu-3414a7f7
+// @tested-by #t-5eix25
 const fsEnvironmentResolved = ( sEnvConfig, sDirSuite ) => {
   const sEnv = sEnvConfig === undefined ? "node" : sEnvConfig;
   if( path.isAbsolute( sEnv )){ return sEnv;}
@@ -97,11 +107,12 @@ const faTransformGuarded = ( aTransform, sDirSuite, sPathTransform ) => ({
   }]
 });
 
-// @implements s-qpkoc3@605c600
+// @implements s-qpkoc3@3bd175b
 // @implements s-xoq4ak@39497ea
 // @implements s-dokd3g@edd7c92
-// @tested-by test/spec-coverage.test.js#tu-b6e87b34
-// @tested-by test/spec-coverage.test.js#tu-9a9aa965
+// @tested-by #t-j7oxc1
+// @tested-by #t-rcis2u
+// @tested-by #t-o8ppot
 const faConfigForSuite = ({
   aConfig,
   sDirSuite,
@@ -136,7 +147,7 @@ const faConfigForSuite = ({
 };
 
 // @implements s-qqyciz@cfdb477
-// @tested-by test/spec-coverage-bash.test.js#tu-2e59c64c
+// @tested-by #t-l4pi5d
 const fvnLineExecutable = ( sText, sPath ) => fCreateBash.fbCanReadPath(
   sPath, sText
 )
@@ -146,6 +157,8 @@ const fvnLineExecutable = ( sText, sPath ) => fCreateBash.fbCanReadPath(
   )).sort(( nA, nB ) => nA - nB );
 
 // @implements s-ii54an@ee79563
+// @tested-by #t-un3j77
+// @tested-by #t-jvpl25
 const fvsPathSourceInScope = ( sDirRoot, vsDirSource ) => {
   const configReader = new ConfigReader( sDirRoot );
   return Array.from( new Set( vsDirSource
@@ -164,19 +177,47 @@ const ftUnitsForRecords = ( vaRecord ) => {
   const vaUnit = [];
   const vvnUnitGlobal = vaRecord.map(( aRecord ) => {
     const nFile = vaUnit.length;
-    vaUnit.push({ sPathTest: aRecord.sPathTest, sName: null, vnLineFrame: []});
-    aRecord.vaTest.forEach(( aTest ) => {
-      vaUnit.push({ sPathTest: aRecord.sPathTest, ...aTest });
+    vaUnit.push({
+      sSuite: aRecord.sSuite,
+      sPathTest: aRecord.sPathTest,
+      sName: null,
+      vnLineFrame: []
     });
-    return [ nFile, nFile + 1 ];
+    const anUnitForCallsite = new Map();
+    const vnTestUnit = [];
+    aRecord.vaTest.forEach(( aTest ) => {
+      const bHasCallsite = Number.isInteger( aTest.nSourceLine )
+        && Number.isInteger( aTest.nSourceColumn );
+      const sCallsite = bHasCallsite
+        ? aTest.nSourceLine + ":" + aTest.nSourceColumn
+        : null;
+      const nExisting = sCallsite === null
+        ? undefined
+        : anUnitForCallsite.get( sCallsite );
+      if( nExisting !== undefined ){
+        vnTestUnit.push( nExisting );
+      }
+      else{
+        const nUnit = vaUnit.length;
+        vaUnit.push({ sSuite: aRecord.sSuite, sPathTest: aRecord.sPathTest,
+          ...aTest });
+        vnTestUnit.push( nUnit );
+        if( sCallsite !== null ){
+          anUnitForCallsite.set( sCallsite, nUnit );
+        }
+      }
+    });
+    return [ nFile, vnTestUnit ];
   });
   return [ vaUnit, vvnUnitGlobal ];
 };
 
+// @implements s-l38b55@a9d4313
+// @tested-by #t-l5xwgs
 const faasnUnitForLine = ( vaRecord, vvnUnitGlobal ) => {
   const aasnForPath = new Map();
   vaRecord.forEach(( aRecord, nRecord ) => {
-    const [ nFile, nBase ] = vvnUnitGlobal[ nRecord ];
+    const [ nFile, vnTestUnit ] = vvnUnitGlobal[ nRecord ];
     Object.entries( aRecord.aFile ).forEach(([ sPath, aFile ]) => {
       const aasn = aasnForPath.get( sPath ) || new Map();
       aFile.vnLine.forEach(( nLine ) => {
@@ -185,7 +226,10 @@ const faasnUnitForLine = ( vaRecord, vvnUnitGlobal ) => {
       Object.entries( aFile.avnUnitForLine ).forEach(([ sLine, vnUnit ]) => {
         const asn = aasn.get( Number( sLine )) || new Set();
         vnUnit.forEach(( nUnit ) => (
-          asn.add( nUnit === nUnitFile ? nFile : nBase + nUnit )
+          asn.add( nUnit === nUnitFile
+            ? nFile
+            : ( vnTestUnit[ nUnit ] ?? nFile + 1 + nUnit )
+          )
         ));
         aasn.set( Number( sLine ), asn );
       });
@@ -194,16 +238,20 @@ const faasnUnitForLine = ( vaRecord, vvnUnitGlobal ) => {
   return aasnForPath;
 };
 
+// @implements s-t0k0n2@4174e13
+// @tested-by #t-l5xwgs
 const fvaUnmeasuredForRecords = ( vaRecord, vvnUnitGlobal ) => {
   const aaEntryForKey = new Map();
   vaRecord.forEach(( aRecord, nRecord ) => {
-    const [ nFile, nBase ] = vvnUnitGlobal[ nRecord ];
+    const [ nFile, vnTestUnit ] = vvnUnitGlobal[ nRecord ];
     ( aRecord.vaUnmeasured || []).forEach(( aEntry ) => {
       const sKey = aEntry.sKind + "\0" + aEntry.sText;
       const aGlobal = aaEntryForKey.get( sKey )
         || { sKind: aEntry.sKind, sText: aEntry.sText, asnUnit: new Set() };
       aEntry.vnUnit.forEach(( nUnit ) => aGlobal.asnUnit.add(
-        nUnit === nUnitFile ? nFile : nBase + nUnit
+        nUnit === nUnitFile
+          ? nFile
+          : ( vnTestUnit[ nUnit ] ?? nFile + 1 + nUnit )
       ));
       aaEntryForKey.set( sKey, aGlobal );
   });});
@@ -219,6 +267,9 @@ const fvaUnmeasuredForRecords = ( vaRecord, vvnUnitGlobal ) => {
 const fsKeyForUnits = ( vnUnit ) => vnUnit.join( "," );
 
 // @implements s-e31j3s@8308811
+// @tested-by #t-mxggnu
+// @tested-by #t-rn1tjl
+// @tested-by #t-lj2q22
 const fvaRegionForFile = ( sPath, sText, aasnUnit ) => {
   const vsLine = sText.split( "\n" );
   const vnLine = Array.from( aasnUnit.keys())
@@ -243,11 +294,13 @@ const fvaRegionForFile = ( sPath, sText, aasnUnit ) => {
 };
 
 // @implements s-itmj4d@a1e8c28
-// @implements s-vhve0l@16601c0
+// @implements s-vhve0l@f211a16
 // @implements s-ii54an@ee79563
-// @tested-by test/spec-coverage.test.js#tu-f050949d
+// @tested-by #t-trs1jw
+// @tested-by #t-un3j77
+// @tested-by #t-jvpl25
 const faMeasurementForRecords = ({
-  vaRecord, avsTextForPath, aSuite, aGit, sTime
+  vaRecord, avsTextForPath, avsTextForTestFile, aSuite, aGit, sTime
 }) => {
   const vaRecordSorted = vaRecord.slice().sort(( aA, aB ) => (
     aA.sSuite.localeCompare( aB.sSuite )
@@ -266,6 +319,14 @@ const faMeasurementForRecords = ({
     aFile[ sPath ] = { sHash: fsSha1( sText ), sText };
     vaRegion.push( ...fvaRegionForFile( sPath, sText, aasnUnit ));
   });
+  // @implements s-2bk6kc@1ecd41f
+  // @tested-by #t-0azpqq
+  const aTestFile = avsTextForTestFile === undefined
+    ? undefined
+    : Object.fromEntries( Array.from( avsTextForTestFile.entries())
+      .sort(([ sA ], [ sB ]) => sA.localeCompare( sB ))
+      .map(([ sPath, sText ]) => [ sPath, { sHash: fsSha1( sText )} ]));
+  // @implements s-itmj4d@a1e8c28
   return {
     sGranularity: vaRecord.some(( aRecord ) => aRecord.bWindow )
       ? "test"
@@ -276,6 +337,7 @@ const faMeasurementForRecords = ({
     aSuite,
     vaUnit,
     aFile,
+    ...( aTestFile === undefined ? {} : { aTestFile }),
     vaRegion,
     vaUnmeasured: fvaUnmeasuredForRecords( vaRecordSorted, vvnUnitGlobal )
   };
@@ -295,6 +357,8 @@ class SuiteRunner {
     return aResult.status === 0;
   }
 
+  // @implements s-qxdm0w@b37b412
+  // @tested-by #t-oqkmuu
   faConfigRead( sDirSuite ){
     const sPathConfig = path.join( sDirSuite, "jest.config.js" );
     if( fs.existsSync( sPathConfig )){ return require( sPathConfig );}
@@ -305,6 +369,7 @@ class SuiteRunner {
   }
 
   // @implements s-mrpnyc@03b594d
+  // @tested-by #t-0azpqq
   faRunSuite( aSuite, sDirRun ){
     if( aSuite.sRunner === "bash" ){
       return this.faRunBash( aSuite, sDirRun );
@@ -331,7 +396,7 @@ class SuiteRunner {
       ],
       {
         cwd: sDirSuite,
-        stdio: [ "ignore", 2, 2 ],
+        stdio: [ "ignore", "pipe", "pipe" ],
         env: {
           ...process.env,
           [ sEnvRun ]: sDirRun,
@@ -341,31 +406,42 @@ class SuiteRunner {
         }
       }
     );
+    const aSummary = fxJsonRead( path.join( sDirRun, sFileSummary ));
+    if(
+      aResult.status !== 0 || aSummary?.cSuiteRuntimeError > 0
+    ){
+      this.fWriteErr( String( aResult.stderr || aResult.stdout || "" ));
+    }
     return {
       xStatus: aResult.status,
-      aSummary: fxJsonRead( path.join( sDirRun, sFileSummary ))
+      aSummary
     };
   }
 
 // @implements s-tn2pd8@020e25c
 // @implements s-1cabsl@c392ae5
 // @implements s-ghfwp5@412ccc7
-// @tested-by test/spec-coverage-bash.test.js#tu-2e59c64c
-// @tested-by test/spec-coverage-bash.test.js#tu-8b0d6899
-// @tested-by test/spec-coverage-bash.test.js#tu-9cca699e
+// @tested-by #t-l4pi5d
+// @tested-by #t-7ne5ex
+// @tested-by #t-t1q9sg
   faRunBash( aSuite, sDirRun ){
     const sDirSuite = path.resolve( this.sDirRoot, aSuite.sDirRel );
-    const vsPathTest = fs.readdirSync( sDirSuite, { recursive: true })
-      .map(( sPath ) => path.join( sDirSuite, sPath ))
-      .filter(( sPath ) => fs.statSync( sPath ).isFile())
-      .filter(( sPath ) => fCreateBash.fbIsTestPath( sPath ))
-      .sort();
+    const vsPathTest = fs.existsSync( sDirSuite )
+      && fs.statSync( sDirSuite ).isDirectory()
+      ? fs.readdirSync( sDirSuite, { recursive: true })
+        .map(( sPath ) => path.join( sDirSuite, sPath ))
+        .filter(( sPath ) => fs.statSync( sPath ).isFile())
+        .filter(( sPath ) => fCreateBash.fbIsTestPath( sPath ))
+        .sort()
+      : [];
     let cPassed = 0;
     let cFailed = 0;
     let cSuiteRuntimeError = 0;
     const vsPathSuiteError = [];
     const aConfig = new ConfigReader( this.sDirRoot ).faConfig();
     const vsDirSource = aConfig.aConfig.aCoverage.vsDirSource;
+    const sPathBashEnv = path.join( sDirRun, "coverage-bash-env.sh" );
+    fs.writeFileSync( sPathBashEnv, "set -x\n" );
     vsPathTest.forEach(( sPathTest ) => {
       const sShellOpts = Array.from( new Set(
         ( process.env.SHELLOPTS || "" ).split( ":" ).concat( "xtrace" )
@@ -373,6 +449,7 @@ class SuiteRunner {
       const aEnv = {
         ...process.env,
         PS4: "__CONCORD_COV__${BASH_SOURCE[0]}:${LINENO}__ ",
+        BASH_ENV: sPathBashEnv,
         SHELLOPTS: sShellOpts
       };
       delete aEnv.BASH_XTRACEFD;
@@ -404,7 +481,11 @@ class SuiteRunner {
         bWindow: false,
         vaTest: [],
         aFile,
-        vaUnmeasured: []
+        vaUnmeasured: fvsUntracedBashCommand( sTrace ).map(( sCommand ) => ({
+          sKind: "bash",
+          sText: sCommand,
+          vnUnit: [ -1 ]
+        }))
       };
       fs.writeFileSync(
         fsPathRecord( sDirRun, sPathTest ), JSON.stringify( aRecord )
@@ -436,6 +517,9 @@ class SuiteRunner {
     return { xStatus: 0, aSummary };
   }
 
+  // @implements s-itmj4d@a1e8c28
+  // @tested-by #t-fcrto6
+  // @tested-by #t-dzycwa
   ftGit(){
     const fsGit = ( vsArg ) => this.fxSpawnSync( "git", vsArg, {
       cwd: this.sDirRoot, encoding: "utf8"
@@ -448,16 +532,22 @@ class SuiteRunner {
 }
 
 // @implements s-9prjr2@1a46cc4
-// @tested-by test/spec-coverage.test.js#tu-f5acb798
-// @tested-by test/spec-coverage.test.js#tu-459ed6b4
+// @tested-by #t-0pqnb8
+// @tested-by #t-mrxh2o
+// @tested-by #t-y7bor2
 const fsWhyIncomplete = ( aRun ) => {
   const aSummary = aRun.aSummary;
   if( aSummary === null ){ return "jest exited " + aRun.xStatus;}
   if( aSummary.bInterrupted ){ return "the run was interrupted";}
-  return aSummary.cSuiteRuntimeError > 0
-    ? aSummary.cSuiteRuntimeError + " test file(s) failed with no failing "
-      + "test: " + aSummary.vsPathSuiteError.join( ", " )
-    : null;
+  if( aSummary.cSuiteRuntimeError === 0 ){ return null;}
+  return aSummary.cSuiteRuntimeError + " test file(s) failed with no failing "
+    + "test: " + aSummary.vsPathSuiteError.map(( sPath, n ) => (
+      aSummary.vsSuiteError?.[ n ]
+        ? sPath + " (" + aSummary.vsSuiteError[ n ].split( /\r?\n/ )
+          .slice( 0, 3 ).join( " | " )
+          + ")"
+        : sPath
+    )).join( ", " );
 };
 
 const fvaRecordForRun = ( sDirRun, sDirRoot ) => {
@@ -485,8 +575,13 @@ const fsDirRunForSuite = ( sDirRoot, aSuite ) => path.join(
 );
 
 // @implements s-dokd3g@edd7c92
-// @tested-by test/spec-coverage.test.js#tu-9a9aa965
-const fzMeasure = ({ sDirRoot, aCoverage, runner, fWriteErr, fsTime }) => {
+// @implements s-sb9jpz@01202c6
+// @tested-by #t-rcis2u
+// @tested-by #t-vmu01k
+// @tested-by #t-0t386k
+const fzMeasure = ({
+  sDirRoot, aConfig: aConfigGiven, aCoverage, runner, fWriteErr, fsTime
+}) => {
   fs.rmSync( path.join( fsDirOut( sDirRoot ), "run" ), {
     recursive: true, force: true
   });
@@ -514,15 +609,43 @@ const fzMeasure = ({ sDirRoot, aCoverage, runner, fWriteErr, fsTime }) => {
       cFailed: aRun.aSummary.cFailed,
       cSkipped: aRun.aSummary.cSkipped
     };
-    vaRecord.push( ...fvaRecordForRun( sDirRun, sDirRoot ));
+    vaRecord.push( ...fvaRecordForRun( sDirRun, sDirRoot ).map(( aRecord ) => ({
+      ...aRecord,
+      sSuite: aRecord.sSuite ?? aSuiteDef.sSuite
+    })));
   }
   const aMeasurement = faMeasurementForRecords({
     vaRecord,
     avsTextForPath: favsTextInScope( sDirRoot, aCoverage.vsDirSource ),
+    avsTextForTestFile: new Map( Array.from( new Set(
+      vaRecord.map(( aRecord ) => aRecord.sPathTest )
+    )).sort().map(( sPath ) => [
+      sPath,
+      fs.readFileSync( path.join( sDirRoot, sPath ), "utf8" )
+    ])),
     aSuite,
     aGit: runner.ftGit(),
     sTime: fsTime()
   });
+  const aConfig = aConfigGiven || new ConfigReader( sDirRoot ).faConfig().aConfig;
+  const { LinkReader, faMapJoined } = require( "./spec-coverage-map.js" );
+  const aMap = faMapJoined({
+    sDirRoot,
+    aMeasurement,
+    aLinks: new LinkReader( sDirRoot, aConfig ).faLinks()
+  });
+  const aProblem = ( aMap.vaAttributionProblem || [])[ 0 ];
+  if( aProblem !== undefined ){
+    const sWhy = aProblem.sReason === "global-delta-without-callsite"
+      ? "source coverage changed without hits attributable to its exact test "
+        + "callsite"
+      : "the invocation could not be mapped to exactly one source test unit";
+    fWriteErr( "spec-coverage: the " + aProblem.sSuite + " suite did not run "
+      + "to completion (test invocation " + aProblem.sName + " in "
+      + aProblem.sPathTest + ": " + sWhy + "); the previous measurement is "
+      + "kept\n" );
+    return 1;
+  }
   const sPath = fsPathMeasurement( sDirRoot );
   fs.writeFileSync( sPath + ".next", JSON.stringify( aMeasurement ));
   fs.renameSync( sPath + ".next", sPath );
@@ -538,6 +661,7 @@ module.exports = {
   fsHashForRegion,
   faConfigForSuite,
   fvnLineExecutable,
+  fvsUntracedBashCommand,
   fvsPathSourceInScope,
   faMeasurementForRecords,
   fvaRecordForRun,

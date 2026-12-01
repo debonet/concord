@@ -1,6 +1,5 @@
 --- a/bin/concord
 +++ b/bin/concord
-@@ -0,0 +1,3 @@
+@@ -5,0 +6,2 @@
 +@implements s-c744tt@ebf0776
-+@implements s-4pq89a@7127ba0
-+@tested-by test/concord-settings.test.js#tu-257eb4da
++@tested-by #t-n1b1lu

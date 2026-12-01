@@ -2,6 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
+const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
 const { sPathSpecMap: sPathScript, fWriteConcord } = require(
@@ -13,13 +14,27 @@ const sDirFixture = path.join(
   sDirRepo, "tmp", "prove-spec-map-line-types-" + process.pid
 );
 
+const fsWithTestIds = ( sPath, sBody ) => {
+  if( !/^test\/.*\.test\.js$/.test( sPath )){ return sBody;}
+  const sPrefix = crypto.createHash( "sha1" ).update( sPath ).digest( "hex" )
+    .slice( 0, 3 );
+  let nId = 0;
+  return sBody.split( "\n" ).map(( sLine ) => sLine.replace(
+    /^(\s*)(?=(?:test|it)\s*\()/g,
+    ( sMatch ) => {
+      nId++;
+      return sMatch + `/* {#t-${sPrefix}${nId.toString( 36 ).padStart( 3, "0" )}} */ `;
+    }
+  )).join( "\n" );
+};
+
 const fWriteTree = ( asBodyForPath ) => {
   fs.rmSync( sDirFixture, { recursive : true, force : true });
   fWriteConcord( sDirFixture );
   Object.entries( asBodyForPath ).forEach(( [ sPathRel, sBody ] ) => {
     const sPath = path.join( sDirFixture, sPathRel );
     fs.mkdirSync( path.dirname( sPath ), { recursive : true });
-    fs.writeFileSync( sPath, sBody );
+    fs.writeFileSync( sPath, fsWithTestIds( sPathRel, sBody ));
   });
 };
 
@@ -57,7 +72,7 @@ afterAll(() => {
 
 describe( "spec-map-line-types a motive's arch root", () => {
   // @proves s-kgnjaq@cedcec8
-  test( "a motive recording an architect's reason that carries arch is "
+  /* {#t-dkoggn} */ test( "a motive recording an architect's reason that carries arch is "
     + "named for the CEO to ratify; PAIRED with a motive that does not "
     + "carry arch, which is not named", () => {
     fWriteTree({
@@ -87,7 +102,7 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
   });
 
   // @proves s-zi228u@46140ad
-  test( "--guidance --for prints only the lines whose audience holds the "
+  /* {#t-tyqgok} */ test( "--guidance --for prints only the lines whose audience holds the "
     + "label, each with its whole normalised text; PAIRED with plain "
     + "--guidance, which lists every line", () => {
     fWriteGuidance();
@@ -102,7 +117,7 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
   });
 
   // @proves s-zx5mcq@5669484
-  test( "--guidance --for prints no reference line under a selected line; "
+  /* {#t-756cm3} */ test( "--guidance --for prints no reference line under a selected line; "
     + "PAIRED with plain --guidance, which keeps its reference lines", () => {
     fWriteTree({
       "specs/g.md": fsSpec( "G", [
@@ -121,7 +136,7 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
   });
 
   // @proves s-aphyp7@1f4c6b6
-  test( "--for with no label or anywhere but directly after --guidance "
+  /* {#t-cmppac} */ test( "--for with no label or anywhere but directly after --guidance "
     + "prints the usage line to stderr and exits 2; PAIRED with the well "
     + "placed form, which exits 0", () => {
     fWriteGuidance();
@@ -167,11 +182,11 @@ const fvsMisplaced = ( aRun ) => (
 
 const sNoImplementation = /with no implementation link \(1\):\n\s+specs\/a\.md:\d+ {2}s-mpl001/;
 
-// @proves s-fbqdbv@9e37ea5
+// @proves s-fbqdbv@b0ce6dc
 // @proves s-lm68rf@a7ce036
 // @proves s-dkjdl0@511a833
 describe( "spec-map-line-types: a code reference outside the header", () => {
-  test( "a mid-file @implements opens a source region, PAIRED with the "
+  /* {#t-u9c5o4} */ test( "a mid-file @implements opens a source region, PAIRED with the "
     + "same reference in the header, which applies file-wide", () => {
     const sRef = "// @implements s-mpl001@" + sHashMisplaced;
     fWriteMisplaced({
@@ -197,7 +212,9 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
 
   // @proves s-gkhfa4@3deac5b
   // @proves s-bw4530@acfa706
-  test( "mid-file @tested-by and @checks links are read and checked "
+  // @proves s-bqioq5@e78161a
+  // @proves s-5un01z@b74caaa
+  /* {#t-0rbd15} */ test( "mid-file @tested-by and @checks links are read and checked "
     + "against their region", () => {
     fWriteMisplaced({
       "src/a.js": [
@@ -217,7 +234,7 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
     )).toContain( "src/a.js" );
   });
 
-  test( "a malformed mid-file reference is reported, not skipped", () => {
+  /* {#t-3vd6vr} */ test( "a malformed mid-file reference is reported, not skipped", () => {
     fWriteMisplaced({
       "src/a.js": [
         "const a = 1;", "// @implements nonsense", "/* @tested-by */", ""
@@ -226,7 +243,7 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
     expect( fvsMisplaced( faRun([])).length ).toBe( 2 );
   });
 
-  test( "a reference inside a string, not a comment, is not read", () => {
+  /* {#t-68nbbt} */ test( "a reference inside a string, not a comment, is not read", () => {
     fWriteMisplaced({
       "src/a.js": [
         "// @tested-by test/a.test.js",
@@ -237,7 +254,7 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
     expect( fvsMisplaced( faRun([]))).toEqual([]);
   });
 
-  test( "--gate accepts a header reference and a body region naming the "
+  /* {#t-hyh74e} */ test( "--gate accepts a header reference and a body region naming the "
     + "same statement", () => {
     const sRef = "// @implements s-mpl001@" + sHashMisplaced;
     const vsHead = [ "// @tested-by test/a.test.js", sRef, "const a = 1;" ];
@@ -253,7 +270,7 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
 });
 
 // @proves s-0hg5qn@087947b
-test( "a #! first line of a JavaScript file is part of the header, and "
+/* {#t-urvldx} */ test( "a #! first line of a JavaScript file is part of the header, and "
   + "@implements after code opens a source region", () => {
   const sRef = "// @implements s-mpl001@" + sHashMisplaced;
   fWriteMisplaced({

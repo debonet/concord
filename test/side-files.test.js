@@ -7,6 +7,7 @@ const { spawnSync } = require( "child_process" );
 const { faContextModel } = require( "../scripts/spec-map.js" );
 const { faGraph } = require( "../scripts/context.js" );
 const { faTreeData } = require( "../scripts/tree.js" );
+const { faOverlay, fsDiffForOverlay } = require( "../scripts/concord-overlay.js" );
 const { sPathSpecMap, fsConcordJson } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -84,13 +85,14 @@ afterAll(() => {
 });
 
 // @proves s-pkmrq7@79d0e81
-// @proves s-zpv3y7@dc2aae2
+// @proves s-zpv3y7@f60d170
 // @proves s-yecw0i@c83eff2
 // @proves s-i13kgq@b2a9854
+// @proves s-n6yjkn@cfe625d
 // @proves s-22a0wo@13886ff
 // @proves s-m4fr78@238c65f
 // @proves s-hux5ev@ce910fd
-test( "an eligible sidecar supplies the artifact's implementation links", () => {
+/* {#t-0e7gjp} */ test( "an eligible sidecar supplies the artifact's implementation links", () => {
   fWriteTree({
     "src/artifact.json": "{\"message\":\"hello\"}\n",
     "src/artifact.json.concord": [
@@ -102,6 +104,9 @@ test( "an eligible sidecar supplies the artifact's implementation links", () => 
     ].join( "\n" )
   });
   const aRun = faRun([]);
+  expect( fs.readFileSync(
+    path.join( sDirFixture, "src/artifact.json" ), "utf8"
+  )).toBe( "{\"message\":\"hello\"}\n" );
   expect( aRun.cExit ).toBe( 0 );
   expect( fSection( aRun.sOut, "statements with no implementation link" ) )
     .toEqual([ expect.stringContaining( "s-sid002" ) ]);
@@ -128,10 +133,10 @@ test( "an eligible sidecar supplies the artifact's implementation links", () => 
   ))).toBe( true );
 });
 
-// @proves s-v7ww36@641e899
-// @proves s-8qhv2d@478dcee
+// @proves s-v7ww36@38179e8
+// @proves s-8qhv2d@e307434
 // @proves s-r95w4f@6a28bae
-test( "unread sidecars name their target problem and refuse the gate", () => {
+/* {#t-he4q1k} */ test( "unread sidecars name their target problem and refuse the gate", () => {
   fWriteTree({
     "src/missing.json.concord": "@implements " + fsRef( "s-sid001" ) + "\n",
     "src/commentable.js": "// @implements " + fsRef( "s-sid001" ) + "\n",
@@ -153,8 +158,9 @@ test( "unread sidecars name their target problem and refuse the gate", () => {
 });
 
 // @proves s-yecw0i@c83eff2
-// @proves s-v7ww36@641e899
-test( "test directives and malformed text in a sidecar are rejected", () => {
+// @proves s-v7ww36@38179e8
+// @proves s-bw4530@acfa706
+/* {#t-t6hhix} */ test( "test directives and malformed text in a sidecar are rejected", () => {
   fWriteTree({
     "src/artifact.json": "{}\n",
     "src/artifact.json.concord": [
@@ -171,10 +177,19 @@ test( "test directives and malformed text in a sidecar are rejected", () => {
   expect( vsBad.join( "\n" ) ).toContain( "src/artifact.json.concord:1" );
   expect( vsBad.join( "\n" ) ).toContain( "src/artifact.json.concord:2" );
   expect( vsBad.join( "\n" ) ).toContain( "src/artifact.json.concord:3" );
+  const aModel = faContextModel( sDirFixture ).aModel;
+  expect( aModel.aLines.vaCodeRefBad ).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      sPath: "src/artifact.json.concord",
+      sKind: "proves",
+      sReason: "misplaced",
+      sText: "@proves " + fsRef( "s-sid001" )
+    })
+  ]));
 });
 
 // @proves s-h9tc2m@919d17b
-test( "sidecar-backed interactive checks hash the artifact's raw bytes", () => {
+/* {#t-uncew2} */ test( "sidecar-backed interactive checks hash the artifact's raw bytes", () => {
   const yBody = Buffer.from([ 0x00, 0xff, 0x20, 0x0a ]);
   fWriteTree({
     "src/artifact.bin": yBody,
@@ -194,7 +209,7 @@ test( "sidecar-backed interactive checks hash the artifact's raw bytes", () => {
 });
 
 // @proves s-g8r0ur@f2d68ec
-test( "a diff-sidecar @checks group hashes only its mapped source region", () => {
+/* {#t-riyrqp} */ test( "a diff-sidecar @checks group hashes only its mapped source region", () => {
   const sCheck = fsRef( "i-sid003" );
   const sArtifact = [
     "{",
@@ -221,8 +236,8 @@ test( "a diff-sidecar @checks group hashes only its mapped source region", () =>
   expect( faRun([ "--interactive" ]).sOut ).toContain( "i-sid003  stale" );
 });
 
-// @proves s-m9jtjo@3366616
-test( "assign rewrites a retyped implementation reference in a sidecar", () => {
+// @proves s-m9jtjo@6709ee2
+/* {#t-btgnda} */ test( "assign rewrites a retyped implementation reference in a sidecar", () => {
   const sTypedSpec = [
     "# Fixture",
     "",
@@ -244,7 +259,7 @@ test( "assign rewrites a retyped implementation reference in a sidecar", () => {
 });
 
 // @proves s-k3sml3@9ef30dd
-test( "a changed statement makes the sidecar reference stale", () => {
+/* {#t-6ofpfg} */ test( "a changed statement makes the sidecar reference stale", () => {
   fWriteTree({
     "src/artifact.bin": "x",
     "src/artifact.bin.concord": "@implements s-sid001@0000000\n"
@@ -254,10 +269,10 @@ test( "a changed statement makes the sidecar reference stale", () => {
   );
 });
 
-// @proves s-fh39a3@e943bea
+// @proves s-fh39a3@ac85fd8
 // @proves s-n6yjkn@cfe625d
-// @proves s-wt7bpq@73556cf
-test( "an insertion-only sidecar diff adds a body implementation region", () => {
+// @proves s-wt7bpq@0641ffa
+/* {#t-knl4op} */ test( "an insertion-only sidecar diff adds a body implementation region", () => {
   const sBody = "The artifact implements this rule.";
   fWriteTree({
     "src/artifact.json": "{\n  \"x\": 1\n}\n",
@@ -271,6 +286,9 @@ test( "an insertion-only sidecar diff adds a body implementation region", () => 
     ].join( "\n" )
   });
   const aRun = faRun([]);
+  expect( fs.readFileSync(
+    path.join( sDirFixture, "src/artifact.json" ), "utf8"
+  )).toBe( "{\n  \"x\": 1\n}\n" );
   expect( aRun.cExit ).toBe( 0 );
   expect( fSection( aRun.sOut, "malformed, unresolved or stale code references" ))
     .toEqual( [] );
@@ -294,10 +312,58 @@ test( "an insertion-only sidecar diff adds a body implementation region", () => 
     "malformed, unresolved or stale code references" )).toEqual( [] );
   expect( faRun([ "--sid", "s-sid001" ]).sOut )
     .toContain( "src/second.json.concord:4  lines 2-3" );
+  expect( faOverlay(
+    "first\n", "src/default-counts.json", "src/default-counts.json.concord",
+    [
+      "--- a/src/default-counts.json",
+      "+++ b/src/default-counts.json",
+      "@@ -1 +1 @@",
+      " first",
+      ""
+    ].join( "\n" )
+  )).toMatchObject({
+    bOk: false,
+    sReason: "diff sidecar adds no Concord directives"
+  });
+  const sMappedTarget = "first\nsecond\n";
+  const sMappedVirtual = "first\n@implements " + fsRef( "s-sid001" )
+    + "\nsecond\n";
+  expect( fsDiffForOverlay(
+    sMappedTarget, "src/mapped.json", sMappedVirtual, [ 1, null, 2 ]
+  )).toBe([
+    "--- a/src/mapped.json",
+    "+++ b/src/mapped.json",
+    "@@ -1,0 +2,1 @@",
+    "+@implements " + fsRef( "s-sid001" ),
+    ""
+  ].join( "\n" ));
+  expect( fsDiffForOverlay(
+    "first", "src/no-newline.json", "first\n{#t-abc123}", [ 1, null ]
+  )).toContain( "@@ -1,0 +2,1 @@\n+{#t-abc123}" );
+  expect(() => fsDiffForOverlay( "first\n", "src/mapped.json",
+    "unmapped\n", [ null ]
+  )).toThrow( "sidecar line map does not cover the target" );
 });
 
-// @proves s-fh39a3@e943bea
-test( "a sidecar diff that changes target content is rejected", () => {
+// @proves s-wt7bpq@0641ffa
+/* {#t-ma9qjw} */ test( "an implementation region containing only inserted sidecar lines gets an anchor", () => {
+  fWriteTree({
+    "src/empty.json": "",
+    "src/empty.json.concord": [
+      "--- a/src/empty.json",
+      "+++ b/src/empty.json",
+      "@@ -0,0 +1,1 @@",
+      "+@implements " + fsRef( "s-sid001" ),
+      ""
+    ].join( "\n" )
+  });
+  const aRun = faRun([ "--sid", "s-sid001" ]);
+  expect( aRun.cExit ).toBe( 0 );
+  expect( aRun.sOut ).toContain( "src/empty.json.concord:4  lines 1-1" );
+});
+
+// @proves s-fh39a3@ac85fd8
+/* {#t-al12f3} */ test( "a sidecar diff that changes target content is rejected", () => {
   fWriteTree({
     "src/artifact.json": "{\n  \"x\": 1\n}\n",
     "src/artifact.json.concord": [
@@ -314,4 +380,172 @@ test( "a sidecar diff that changes target content is rejected", () => {
   expect( fSection( sOut, "side files that are not read" )?.join( "\n" ))
     .toContain( "may not remove or change target lines" );
   expect( sOut ).toContain( "side files that are not read (1)" );
+  const sPath = "src/artifact.json";
+  const sSidecar = sPath + ".concord";
+  const sHeaders = [ "--- a/" + sPath, "+++ b/" + sPath ];
+  const vsBadPatch = [
+    [
+      [ "--- a/other.json", "+++ b/other.json", "@@ -0,0 +1,1 @@",
+        "+@implements " + fsRef( "s-sid001" ), "" ].join( "\n" ),
+      "diff target headers do not match"
+    ],
+    [
+      sHeaders.concat([ "not a hunk", "" ]).join( "\n" ),
+      "malformed unified diff hunk header"
+    ],
+    [
+      sHeaders.concat([ "@@ -2,0 +1,1 @@", "+@implements "
+        + fsRef( "s-sid001" ), "" ]).join( "\n" ),
+      "diff hunk position is stale or ambiguous"
+    ],
+    [
+      sHeaders.concat([ "@@ -0,0 +1,1 @@", "+ordinary text", "" ]).join( "\n" ),
+      "diff additions must be Concord directives"
+    ],
+    [
+      sHeaders.concat([ "@@ -1,1 +1,1 @@", " wrong", "" ]).join( "\n" ),
+      "diff context does not match target exactly"
+    ],
+    [
+      sHeaders.concat([ "@@ -0,0 +1,1 @@", "!malformed", "" ]).join( "\n" ),
+      "malformed unified diff line"
+    ],
+    [
+      sHeaders.concat([ "@@ -0,0 +1,2 @@", "+@implements "
+        + fsRef( "s-sid001" ), "" ]).join( "\n" ),
+      "unified diff hunk line counts do not match"
+    ],
+    [
+      sHeaders.concat([ "@@ -1,1 +1,1 @@", " {", "" ]).join( "\n" ),
+      "diff context does not match target exactly"
+    ]
+  ];
+  vsBadPatch.forEach(([ sPatch, sReason ]) => {
+    const aOverlay = faOverlay( "first\n", sPath, sSidecar, sPatch );
+    expect( aOverlay ).toMatchObject({ bOk: false, sReason });
+  });
+  const aWithoutDirectives = faOverlay(
+    "first\n", sPath, sSidecar,
+    sHeaders.concat([ "@@ -1,1 +1,1 @@", " first", "" ]).join( "\n" )
+  );
+  expect( aWithoutDirectives ).toMatchObject({
+    bOk: false, sReason: "diff sidecar adds no Concord directives"
+  });
+  const aOmittedHunkCounts = faOverlay(
+    "first\n", sPath, sSidecar,
+    sHeaders.concat([ "@@ -1 +1 @@", " first", "" ]).join( "\n" )
+  );
+  expect( aOmittedHunkCounts ).toMatchObject({
+    bOk: false, sReason: "diff sidecar adds no Concord directives"
+  });
+  const aLaterInsertion = faOverlay(
+    "first\nsecond\n", sPath, sSidecar, sHeaders.concat([
+      "@@ -1,0 +2,1 @@",
+      "+@implements " + fsRef( "s-sid001" ),
+      ""
+    ]).join( "\n" )
+  );
+  expect( aLaterInsertion ).toMatchObject({
+    bOk: true,
+    sText: "first\n@implements " + fsRef( "s-sid001" ) + "\nsecond\n",
+    vnLineMap: [ 1, null, 2 ]
+  });
+  const aEmptyDiff = faOverlay(
+    "first\n", sPath, sSidecar, sHeaders.concat([ "" ]).join( "\n" )
+  );
+  expect( aEmptyDiff ).toMatchObject({
+    bOk: false, sReason: "diff sidecar adds no Concord directives"
+  });
+  const aDeletion = faOverlay( "first\n", sPath, sSidecar, [
+    ...sHeaders,
+    "@@ -1,1 +1,1 @@",
+    "-first",
+    "+@implements " + fsRef( "s-sid001" )
+  ].join( "\n" ));
+  expect( aDeletion ).toMatchObject({
+    bOk: false,
+    sReason: "diff sidecars may not remove or change target lines"
+  });
+  const aNoFinalNewlineBeforeAddition = faOverlay( "first", sPath, sSidecar, [
+    ...sHeaders,
+    "@@ -1,1 +1,2 @@",
+    " first",
+    "\\ No newline at end of file",
+    "+@implements " + fsRef( "s-sid001" )
+  ].join( "\n" ));
+  expect( aNoFinalNewlineBeforeAddition ).toMatchObject({ bOk: false });
+  const aNoFinalNewlineAfterAddition = faOverlay( "first", sPath, sSidecar, [
+    ...sHeaders,
+    "@@ -1,1 +1,2 @@",
+    " first",
+    "+@implements " + fsRef( "s-sid001" ),
+    "\\ No newline at end of file",
+    ""
+  ].join( "\n" ));
+  expect( aNoFinalNewlineAfterAddition ).toMatchObject({
+    bOk: true,
+    sText: "first\n@implements " + fsRef( "s-sid001" ),
+    vnLineMap: [ 1, null ]
+  });
+  const aOrphanNoFinalNewline = faOverlay( "first\n", sPath, sSidecar, [
+    ...sHeaders,
+    "\\ No newline at end of file",
+    "@@ -0,0 +1,1 @@",
+    "+@implements " + fsRef( "s-sid001" ),
+    ""
+  ].join( "\n" ));
+  expect( aOrphanNoFinalNewline ).toMatchObject({ bOk: false });
+  const aRepeatedNoFinalNewline = faOverlay( "first", sPath, sSidecar, [
+    ...sHeaders,
+    "@@ -1,1 +1,1 @@",
+    " first",
+    "\\ No newline at end of file",
+    "\\ No newline at end of file",
+    ""
+  ].join( "\n" ));
+  expect( aRepeatedNoFinalNewline ).toMatchObject({ bOk: false });
+  const aNoFinalNewlineNotAtEnd = faOverlay( "first\nsecond", sPath, sSidecar, [
+    ...sHeaders,
+    "@@ -1,1 +1,2 @@",
+    " first",
+    "\\ No newline at end of file",
+    "+@implements " + fsRef( "s-sid001" ),
+    ""
+  ].join( "\n" ));
+  expect( aNoFinalNewlineNotAtEnd ).toMatchObject({ bOk: false });
+});
+
+// @proves s-fh39a3@ac85fd8
+/* {#t-0kd6bk} */ test( "a no-final-newline marker must match the target's final newline state", () => {
+  const aOverlay = faOverlay( "first\n", "src/artifact.json",
+    "src/artifact.json.concord", [
+      "--- a/src/artifact.json",
+      "+++ b/src/artifact.json",
+      "@@ -1,1 +1,1 @@",
+      " first",
+      "\\ No newline at end of file",
+      ""
+    ].join( "\n" )
+  );
+  expect( aOverlay ).toMatchObject({
+    bOk: false,
+    sReason: "malformed unified diff line"
+  });
+});
+
+// @proves s-fh39a3@ac85fd8
+/* {#t-oopbh1} */ test( "a unified diff sidecar must add at least one directive", () => {
+  const aOverlay = faOverlay( "first\n", "src/artifact.json",
+    "src/artifact.json.concord", [
+      "--- a/src/artifact.json",
+      "+++ b/src/artifact.json",
+      "@@ -1,1 +1,1 @@",
+      " first",
+      ""
+    ].join( "\n" )
+  );
+  expect( aOverlay ).toMatchObject({
+    bOk: false,
+    sReason: "diff sidecar adds no Concord directives"
+  });
 });

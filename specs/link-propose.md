@@ -29,10 +29,10 @@ files' headers.
 
 ## API
 
-* {#s-58lkl7 <m-l5wmu2@e9804b6,arch} **The command.** `concord link-propose` is a Concord
+* {#s-58lkl7 <m-l5wmu2@e9804b6,arch} **The command.** `concord migrate link-propose` is the canonical Concord
   command, dispatched to `bin/link-propose` of the Concord project, run from an
   adopting project's root and acting on that project as every Concord
-  command does (`specs/concord-process.md`, Where Concord lives).
+  command does (`specs/concord-process.md`, Where Concord lives). `concord link-propose` remains a compatibility alias.
 * {#s-39kb2j <m-l5wmu2@e9804b6,arch} **Proposals.** `link-propose` with no argument
   prints the candidates of every unlinked statement in the project, and
   `link-propose <spec path>` those of the unlinked statements of that spec,
@@ -48,12 +48,11 @@ files' headers.
 * {#s-5eou7w <m-l5wmu2@e9804b6,arch} **Applying.** `link-propose --apply <confirm file>`
   writes the references the confirm file's `y` lines confirm (Applying,
   below).
-* {#s-vmwsli <arch,m-6pxcni@29fc8b1} **Test-file references alone.**
-  `link-propose --tested-by` adds the missing test-file references
-  (Test-file references, below) to every implementation file holding a
-  resolving `@implements` reference, and `link-propose --tested-by <spec
-  path>` to every implementation file holding one that names a statement of
-  that spec.
+* {#s-vmwsli <arch,m-6pxcni@29fc8b1} **Test-unit references.**
+  `link-propose --tested-by` adds missing stable test-unit references
+  (Test-unit references, below) to implementation source regions, and
+  `link-propose --tested-by <spec path>` limits them to regions implementing
+  statements from that spec.
 * {#s-wr76ai <arch} **Evaluation.** `link-propose --evaluate`, or with a spec
   path, measures how well the proposals recover the links a project already
   has (Evaluation, below).
@@ -77,16 +76,18 @@ files' headers.
   statement's proving tests execute at least one line of the file, the
   proving tests read from the tree as it stands when the command runs.
   {#s-i4ogyf <arch} With no completed measurement, or one the command cannot
-  read, no candidate carries `executes`, and the run still completes.
+  read as a valid measurement, no candidate carries `executes`, and the run
+  still completes.
   {#s-aj3ymw <arch} A file whose current contents differ from the contents
   measured carries no `executes` evidence.
 * {#s-ozip2w <arch} **Loads.** Evidence `loads=<n>`: `<n>` test files holding a
   proving test of the statement load the file directly.
   {#s-kb99wj <arch} A JavaScript or TypeScript file loads another through a
   `require` call or a dynamic `import` whose argument is one string literal,
-  an `import` declaration, or an `export … from` declaration, the specifier
-  resolved as Node resolves it from the loading file, a package name
-  included when it resolves to a file inside the project.
+  an `import` declaration, or an `export … from` declaration. The specifier
+  is resolved from the loading file using Node's `require` resolution for a
+  `require` call and Node's `import` resolution for an import or export; a
+  package name is included when it resolves to a file inside the project.
   {#s-ebmvdj <arch} Files of other languages load nothing.
 * {#s-2e76bt <arch} **Reaches.** Evidence `reaches=<n>`: `<n>` test files
   holding a proving test of the statement, and not counted in its `loads`,
@@ -208,13 +209,24 @@ An example of a proposal run's output:
   `@implements <id>@<hash>` reference, the hash the statement's current
   hash.
 * {#s-cgc0vb <arch} A `y` line repeated in one confirm file is applied once.
-* {#s-98n0jr <arch} **Where a line goes.** Each line it adds is a directive
-  comment of the file's language reading, sits in the file's header, and is
-  read by `spec-map` after the run as a resolving reference of that file.
-  {#s-68w9rn <arch} Added lines sit directly after the last implementation,
-  test-file or hand-check reference already in the header, or, when the
-  header holds none, at the header's start; {#s-mfht72 <arch} a first line that
-  opens `#!` stays first.
+* {#s-98n0jr <arch} **Where a line goes.** Each `@implements` line it adds is a
+  directive comment of the file's language reading, sits in the file's
+  header, and is read by `spec-map` after the run as a resolving reference of
+  that file. Each `@tested-by` line it adds is a directive comment of that
+  reading in a source group that owns only the measured executable region it
+  names; `spec-map` reads it after the run as a resolving test-unit reference
+  for that region. {#s-6bjsoh <arch}arch} When source-group rules can represent exactly
+  the executable lines the unit is measured to execute, the command writes
+  the test-unit reference normally. It never writes a group that would also
+  claim an executable line the unit did not execute. If the group cannot
+  represent that measured region exactly, it leaves the source unchanged and
+  reports the skipped candidate and reason. {#s-68w9rn <arch} Added `@implements` lines sit directly
+  after the last implementation, test-unit or hand-check reference already
+  in the header, or, when the header holds none, at the header's start;
+  {#s-mfht72 <arch} a first line that opens `#!` stays first. Added
+  `@tested-by` groups follow the source-group rules of
+  `specs/spec-map-line-types.md`, Code references, and do not widen their
+  ownership beyond the measured region.
   {#s-97oh4r <arch} A file whose language allows no header line before a
   construct that must stay first, as a CSS `@charset` rule, is not written,
   and its `y` lines are refused with the reason `no header place`.
@@ -228,34 +240,37 @@ An example of a proposal run's output:
   between the run reading it and writing it, the run leaves the file as the
   other writer left it and refuses its `y` lines with the reason
   `changed during run`.
-* {#s-i3n7xx <arch,m-6pxcni@29fc8b1} **Test-file references after a write.** Every file
-  `--apply` writes also gains its missing test-file references
-  (Test-file references, below).
+* {#s-i3n7xx <arch,m-6pxcni@29fc8b1} **Test-unit references after a write.** Every file
+  `--apply` writes also gains any missing stable test-unit references
+  supported by the latest valid coverage measurement (Test-unit references,
+  below). Without such a measurement, `--apply` writes its confirmed
+  implementation references and adds no test-unit references.
 * {#s-bswa11 <arch} **Its output.** It prints one line per change,
   `<path>:<line>  + @implements <id>@<hash>`,
   `<path>:<line>  ~ @implements <id>@<old hash> -> <new hash>` or
-  `<path>:<line>  + @tested-by <test path>`, `<line>` the changed line's
-  number in the file after the run, then the line
-  `Applied: <a> added, <r> re-stamped, <t> tested-by, <f> refused`.
+  `<path>:<line>  + @tested-by #t-xxxxxx`, `<line>` the changed line's
+  number in the file after the run. A skipped candidate is printed as
+  `<path>:<line>  skipped @tested-by #t-xxxxxx  cannot express measured region
+  without widening`; then it prints
+  `Applied: <a> added, <r> re-stamped, <t> tested-by, <s> skipped, <f> refused`.
 * {#s-3smw7c <arch} **Exit.** It exits 0 when it refused no line, and 1
   otherwise.
 
-## Test-file references
+## Test-unit references
 
-* {#s-rzukyl <arch,m-6pxcni@29fc8b1} **Due test files.** An implementation file's due
-  test files are the test files that a `@tested-by` reference in it would
-  resolve to (`specs/spec-map.md`, The three-way map): those holding a test
-  that proves a statement the file names in a resolving `@implements`
-  reference.
-* {#s-6ch142 <arch,m-6pxcni@29fc8b1} **Missing references.** A file's missing test-file
-  references are its due test files that it names in no `@tested-by`
-  reference; the command adds one `@tested-by <test path>` reference per
-  missing one, placed and checked as Applying gives.
-* {#s-aok5ze <arch} **Unverified references.** It prints the word `unverified`
-  after the output line of each `@tested-by` it adds whose test file
-  neither loads, reaches nor mentions the implementation file, nor executes
-  it in the last completed measurement (Candidates and evidence), so the
-  caller can check it.
+* {#s-rzukyl <arch,m-6pxcni@29fc8b1} **Due test units.** For an implementation source region,
+  a due test unit has a stable `#t-xxxxxx` identity, proves at least one statement
+  named by that region's resolving `@implements` references, and the latest
+  valid coverage measurement records it executing an executable line in
+  that region.
+* {#s-6ch142 <arch,m-6pxcni@29fc8b1} **Missing references.** A source region's missing test-unit
+  references are its due test units that no resolving `@tested-by #t-xxxxxx`
+  reference names for the lines the unit executes; the command adds a
+  region-scoped reference for each missing unit, placed and checked as
+  Applying gives. A region with no due test units receives no reference.
+* {#s-aok5ze <arch} A test-unit reference is never inferred from a test-file path,
+  a load, a mention or a statement proof without measured execution in the
+  source region.
 * {#s-ysdk89 <arch} `--tested-by` prints its output and exits as `--apply`
   does, with no refused lines.
 

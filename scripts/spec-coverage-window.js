@@ -1,4 +1,3 @@
-// @tested-by test/spec-coverage-jest.test.js#tu-b4802450
 "use strict";
 
 const path = require( "path" );
@@ -32,6 +31,7 @@ const favzSnapshot = ( aCoverage ) => Object.fromEntries(
 );
 
 // @implements s-l38b55@a9d4313
+// @tested-by #t-2ebl5q
 const favzRaised = ( avzBefore, avzAfter ) => Object.fromEntries(
   Object.entries( avzAfter )
     .map(( tEntry ) => [
@@ -41,13 +41,22 @@ const favzRaised = ( avzBefore, avzAfter ) => Object.fromEntries(
 );
 
 // @implements s-l38b55@a9d4313
-// @implements s-m3tqg6@8e17ef1
-// @implements s-yzz1r5@16c2353
-const fvnLineFrameForStack = ( sStack, sPathTest ) => (
+// @implements s-yzz1r5@8c1f740
+// @tested-by #t-xq4lle
+// @tested-by #t-i7meue
+const fvaSourcePositionFrameForStack = ( sStack, sPathTest ) => (
   String( sStack || "" ).split( "\n" )
     .map(( sLine ) => sLine.match( reFrame ))
     .filter(( vsGroup ) => vsGroup !== null && vsGroup[ 1 ] === sPathTest )
-    .map(( vsGroup ) => Number( vsGroup[ 2 ]))
+    .map(( vsGroup ) => ({
+      nLine: Number( vsGroup[ 2 ]),
+      nColumn: Number( vsGroup[ 3 ])
+    }))
+);
+
+const fvnLineFrameForStack = ( sStack, sPathTest ) => (
+  fvaSourcePositionFrameForStack( sStack, sPathTest )
+    .map(( aPosition ) => aPosition.nLine )
 );
 
 const fsPathWindow = ( sDirRun, sPathTest ) => path.join(
@@ -74,5 +83,6 @@ module.exports = {
   favzSnapshot,
   favzRaised,
   fvnLineFrameForStack,
+  fvaSourcePositionFrameForStack,
   fsPathWindow
 };

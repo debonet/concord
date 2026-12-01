@@ -22,6 +22,7 @@ outside these.
   AGENTS.md                  the shared instructions for every coding agent
                              (specs/concord-process.md, Agent instructions)
   roles/                     each role's text and tool-specific metadata
+  skills/                    optional project-local skill for supported agents
   .githooks/pre-commit       Concord's own pre-commit hook
                              (specs/concord-hook.md)
   concord.json               Concord's own declared values: Concord is
@@ -31,7 +32,8 @@ outside these.
   spec-coverage-review.md    classified uncovered code of Concord's own
                              (specs/spec-coverage.md)
   bin/                       the concord entry point and utility commands:
-                             spec-map, spec-coverage, spec-conflicts,
+                             validate, reamp, clean, diagnostics, spec-coverage,
+                             find-conflicts,
                              agents-sync, concord-hook, context, tree,
                              link-propose, link-refine,
                              concord-init, concord-migrate
@@ -50,10 +52,19 @@ outside these.
 * {#s-4pyvbb <arch,m-f9xsif@e917ff9} The `concord` entry point dispatches utility names and arguments
   to their respective commands, preserving the caller's working directory
   and exit status. Users invoke utilities as `concord <utility> <arguments>`.
+* {#s-uisfob <m-97esna@265db3e} The `concord` entry point dispatches `validate`, `reamp`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations; prior command names remain available as compatibility commands.
+* {#s-jrxz5t <m-3xe0af@a486502} The `concord diagnostics` command prints the complete project-wide relationship and checker report, or a report for one spec path; it does not accept query or gate options.
+* {#s-47x7b3 <m-3xe0af@a486502} The deprecated `concord spec-map` compatibility command is hidden from normal help and agent workflows and prints a warning directing callers to the canonical command.
 * {#s-0scrxa <arch,m-la578k@404c7f8} `concord migrate` dispatches to the project-name migration
   utility specified in `specs/concord-process.md`, preserving its working
   directory, standard streams and exit status.
-* {#s-xrmdr0 <arch,m-count1@564cabd} `concord spec-conflicts [--human [--limit <n>]]` reports the eligible candidate count by default and prints candidate details only in human mode; `--count` prints the eligible count, `--nextreview` atomically timestamps and returns one candidate with `remaining_count`, `--since <duration>` selects the cooldown, `--nextopen` returns an open candidate, and `--mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
+* {#s-xrmdr0 <arch,m-count1@564cabd} With no mode option, `concord find-conflicts` reports the eligible candidate count.
+* {#s-4we0bz <arch,m-count1@564cabd} Candidate details in the report are printed only in `--human` mode.
+* {#s-0e4cgz <arch,m-count1@564cabd} `concord find-conflicts --count` prints the eligible candidate count.
+* {#s-l6tk8o <arch,m-count1@564cabd} `concord find-conflicts --nextreview` atomically timestamps and returns one candidate with `remaining_count`.
+* {#s-ij58ip <arch,m-count1@564cabd} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
+* {#s-xno68n <arch,m-count1@564cabd} `concord find-conflicts --nextopen` returns an open candidate.
+* {#s-58tw54 <arch,m-count1@564cabd} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
 * {#s-wq42my <m-yzk3ge@48080f7} `concord context` dispatches to the context builder specified in `specs/context.md`, preserving its working directory, standard streams and exit status.
 * {#s-nur3h4 <arch,m-f9xsif@e917ff9} The published npm package exposes only the `concord`
   executable; utility files in `bin/` are implementation entry points, not
@@ -67,9 +78,9 @@ outside these.
   run with the `jest` its run directory resolves, so the adopting project's
   jest version runs its suite.
 * {#s-s6e3j6 <arch,m-f9xsif@e917ff9} The package includes `AGENTS.md`, `README.md`,
-  `observations.md`, `orchestration.md`, `docs/`, `roles/`, `specs/`, `bin/`
-  and `scripts/` so installed commands can print setup guidance and agents
-  can read the shared process resources.
+  `observations.md`, `orchestration.md`, `docs/`, `roles/`, `skills/`, `specs/`,
+  `bin/` and `scripts/` so installed commands can print setup guidance and
+  agents can read the shared process resources.
 
 ## Concord's own settings
 
@@ -78,9 +89,12 @@ outside these.
 
 `package.json`:
 
-* scripts:
+* {#s-197fll <m-97esna@265db3e} npm scripts expose `validate`, `reamp`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; the deprecated checker command is not exposed as an npm script.
 
 ## Build and Test
+
+* {#s-wkn4ht <arch} `npm test` runs the complete Jest suite, including the browser-based website test.
+* {#s-p5xc9h <arch} On a fresh checkout without Playwright Chromium installed, run `npm run install:website-browser` once before `npm test`.
 
 
 ## Hermeticity
@@ -94,7 +108,6 @@ the spec of each command gives; a missing or bad `concord.json` exits 2
 
 ## Concord's own link coverage
 
-* {#s-ins4p7 <m-bvlr0p@8f35918} Every marked statement in every Concord spec has a proving test
-  and a resolving implementation reference; every implementation file has
-  a resolving `@tested-by` reference; and every test proves at least one
-  statement.
+* {#s-cvcvj4 <m-bvlr0p@8f35918} `concord validate` refuses an implementation region that lacks an
+  overlapping resolving stable `@tested-by #t-…` reference to a test
+  unit that proves a statement implemented by that region.

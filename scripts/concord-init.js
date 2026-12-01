@@ -1,4 +1,3 @@
-// @implements s-1rrzwx@2cfa4a7
 "use strict";
 
 const fs = require( "fs" );
@@ -10,6 +9,15 @@ const fCreateBash = require( "./languages/bash.js" );
 const vsBuildFiles = [ "Makefile", "makefile", "GNUmakefile" ];
 const sUsage = "usage: concord init\n";
 const fStub = new Proxy({}, { get: () => () => ({}) });
+
+const fbDirectory = ( sPath ) => {
+  try{
+    return fs.statSync( sPath ).isDirectory();
+  }
+  catch( xError ){
+    return false;
+  }
+};
 
 const fvsFilesUnder = ( sRoot, sRelative = "", vsIgnore = [] ) => {
   const sDirectory = path.join( sRoot, sRelative );
@@ -69,6 +77,9 @@ const freDirectoryPattern = ( sPattern ) => new RegExp(
 );
 
 const faBashCoverageForProject = ( sRoot, vsPathFile, aConfig, fRead ) => {
+  // @implements s-1rrzwx@2cfa4a7
+  // @tested-by #t-hfubba
+  // @tested-by #t-5pi631
   if( aConfig === null || typeof aConfig !== "object"
     || Array.isArray( aConfig ) || Object.hasOwn( aConfig, "coverage" )
     || Object.hasOwn( aConfig, "aCoverage" )
@@ -101,9 +112,7 @@ const faBashCoverageForProject = ( sRoot, vsPathFile, aConfig, fRead ) => {
     vsBashPath.some(( sPath ) => ( sDir === "." || sPath.startsWith( sDir + "/" ))
       && fCreateBash.fbIsTestPath( sPath ))
   )).sort();
-  const vsDirTest = vsDirTestAll.filter(( sDir ) => !vsDirTestAll.some(( sParent ) => (
-    sParent !== sDir && sDir.startsWith( sParent + "/" )
-  )));
+  const vsDirTest = vsDirTestAll.sort();
   const vaRun = vsDirTest.map(( sDir, n ) => ({
     name: "bash-" + ( n + 1 ), directory: sDir, runner: "bash"
   }));
@@ -142,6 +151,8 @@ const faPackageJson = ( sText ) => {
 
 // @implements s-tyykqo@a902908
 // @implements s-ppyrc4@814bce2
+// @tested-by #t-6yughp
+// @tested-by #t-4pcee1
 const fasAdoptionUpdate = ( sText, sAdoptionLine ) => {
   const vsLine = sText.split( /\r?\n/ );
   const vaLegacy = vsLine.map(( sLine, n ) => ({ sLine, n })).filter(({ sLine }) => (
@@ -169,6 +180,10 @@ const fasAdoptionUpdate = ( sText, sAdoptionLine ) => {
   if( vsLine.includes( sAdoptionLine )){
     return { sText, bChanged: false, sProblem: null };
   }
+  // @implements s-tyykqo@a902908
+  // @tested-by #t-do4s5n
+  // @tested-by #t-6yughp
+  // @tested-by #t-4pcee1
   let sNext = sText;
   if( vaLegacy.length === 1 ){
     vsLine.splice( vaLegacy[ 0 ].n, 1, sAdoptionLine );
@@ -181,7 +196,70 @@ const fasAdoptionUpdate = ( sText, sAdoptionLine ) => {
   return { sText: sNext, bChanged: true, sProblem: null };
 };
 
-// @implements s-s3xpz5@265fff1
+// @implements s-s3xpz5@4e9de01
+// @implements s-3kekog@8a4ca2e
+// @tested-by #t-5pi631
+const fbInvokesConcord = ( sCommand, sUtility ) => {
+  if( typeof sCommand !== "string" ){
+    return false;
+  }
+  const sExecutable = "(?:\\./)?(?:[^\\s;&|]+/)?concord";
+  const sPrefix = "(?:[A-Za-z_][A-Za-z0-9_]*=[^\\s;&|]+\\s+)*";
+  const sInvoker = "(?:(?:npx|npm\\s+exec\\s+--)\\s+)?";
+  const reInvocation = new RegExp(
+    "(?:^|[\\n;&|]\\s*)" + sPrefix + sInvoker + sExecutable
+      + "\\s+" + sUtility + "(?=$|\\s|[;&|])",
+    "m"
+  );
+  const vsLine = sCommand.split( /\r?\n/ );
+  let sHereEnd = "";
+  const vsCommandLine = vsLine.map(( sLine ) => {
+    if( sHereEnd !== "" ){
+      if( sLine.trim() === sHereEnd ){
+        sHereEnd = "";
+      }
+      return "";
+    }
+    const sHereText = sLine.replace(
+      /<<-?\s*(['"])([^'"]+)\1/g, "<<$2"
+    );
+    const sWithoutQuotedText = sHereText.replace(
+      /(['"])(?:\\.|(?!\\1)[^\\\\])*?\\1/g, " "
+    );
+    const aHere = sWithoutQuotedText.match( /<<-?\s*([^\s;&|]+)/ );
+    const sHereMarker = aHere === null ? "" : aHere[ 1 ];
+    const sCommandText = sWithoutQuotedText.replace( /(^|\s)#.*$/, "$1" );
+    sHereEnd = sHereMarker;
+    return sCommandText;
+  });
+  return vsCommandLine.some(( sLine ) => reInvocation.test( sLine ));
+};
+
+const fvsMakeTargetRecipes = ( sMakeText, sTarget ) => {
+  const vsLine = sMakeText.split( /\r?\n/ );
+  const vsRecipe = [];
+  let bInTarget = false;
+  vsLine.forEach(( sLine ) => {
+    if( !/^\s/.test( sLine ) && sLine.includes( ":" )
+      && !sLine.startsWith( "#" ) ){
+      const sTargets = sLine.slice( 0, sLine.indexOf( ":" )).trim().split( /\s+/ );
+      bInTarget = sTargets.includes( sTarget );
+      return;
+    }
+    if( bInTarget && ( sLine.startsWith( "\t" ) || sLine.trim() === "" )){
+      vsRecipe.push( sLine.trim() );
+    } else if( bInTarget ){
+      bInTarget = false;
+    }
+  });
+  return vsRecipe;
+};
+
+const fbMakeTargetInvokesConcord = ( sMakeText, sTarget ) => (
+  fvsMakeTargetRecipes( sMakeText, sTarget )
+    .some(( sRecipe ) => fbInvokesConcord( sRecipe, sTarget ))
+);
+
 const faBuildUpdate = ( sDirRoot, sPackageText, aPackage ) => {
   if( sPackageText !== null ){
     const aPackageJson = faPackageJson( sPackageText );
@@ -195,12 +273,12 @@ const faBuildUpdate = ( sDirRoot, sPackageText, aPackage ) => {
     }
     const vsProblem = [];
     const vsChange = [];
-    [[ "spec-map", "concord spec-map" ], [ "spec-coverage", "concord spec-coverage" ]]
+    [[ "validate", "concord validate" ], [ "spec-coverage", "concord spec-coverage" ]]
       .forEach(([ sName, sExpected ]) => {
         if( aScripts[ sName ] === undefined ){
           aScripts[ sName ] = sExpected;
           vsChange.push( "added npm script " + sName );
-        } else if( !new RegExp( "\\bconcord\\s+" + sName + "\\b" ).test( aScripts[ sName ])){
+        } else if( !fbInvokesConcord( aScripts[ sName ], sName )){
           vsProblem.push( `package.json scripts.${sName} already exists and does not call concord ${sName}` );
         }
       });
@@ -222,7 +300,7 @@ const faBuildUpdate = ( sDirRoot, sPackageText, aPackage ) => {
     ? fs.readFileSync( path.join( sDirRoot, sMakePath ), "utf8" ) : "";
   const vsChange = [];
   const vsProblem = [];
-  const vsTarget = [ "spec-map", "spec-coverage" ];
+  const vsTarget = [ "validate", "spec-coverage" ];
   const vsAddition = [];
   vsTarget.forEach(( sTarget ) => {
     const reTarget = new RegExp( "^" + sTarget + "\\s*:", "m" );
@@ -230,7 +308,7 @@ const faBuildUpdate = ( sDirRoot, sPackageText, aPackage ) => {
       vsAddition.push( "\n.PHONY: " + sTarget + "\n" + sTarget
         + ":\n\tconcord " + sTarget + " $(ARGS)\n" );
       vsChange.push( "added make target " + sTarget );
-    } else if( !new RegExp( "^\\s*concord\\s+" + sTarget + "\\b", "m" ).test( sMakeText )){
+    } else if( !fbMakeTargetInvokesConcord( sMakeText, sTarget )){
       vsProblem.push( `Makefile target ${sTarget} already exists and does not call concord ${sTarget}` );
     }
   });
@@ -244,12 +322,14 @@ const faBuildUpdate = ( sDirRoot, sPackageText, aPackage ) => {
 };
 
 // @implements s-ualukl@413cc4f
-// @tested-by test/concord-cli.test.js#tu-6c61bc29
+// @implements s-veo7z2@7081f86
+// @tested-by #t-do4s5n
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const fExists = aDeps.existsSync || fs.existsSync;
   const fRead = aDeps.readFileSync || fs.readFileSync;
   const fWriteFile = aDeps.writeFileSync || fs.writeFileSync;
   const fMkdir = aDeps.mkdirSync || fs.mkdirSync;
+  const fIsDirectory = aDeps.isDirectory || fbDirectory;
   const fListFiles = aDeps.listFiles || (( sRoot ) => fvsFilesUnder(
     sRoot, "", [ ".git", "node_modules", "tmp", "dist", "coverage" ]
   ));
@@ -292,21 +372,30 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   let sIntentDirCreate = null;
   // @implements s-dqyukb@c092efb
   let sGuidanceDirCreate = null;
-  // @implements s-qfk1yl@7d3f9a7
+  // @implements s-qfk1yl@6c53fa0
   // @implements s-jkgs4z@7642d8a
   if( !fExists( sConfig )){
-    const sTestDir = [ "test", "tests" ].find(( sDir ) => (
-      fExists( path.join( sRoot, sDir ))
-    )) || "test";
-    if( !fExists( path.join( sRoot, sTestDir ))){
+    const sExistingTestDir = [ "test", "tests" ].find(( sDir ) => (
+      fIsDirectory( path.join( sRoot, sDir ))
+    ));
+    const sTestDir = sExistingTestDir
+      || ( fExists( path.join( sRoot, "test" )) ? "." : "test" );
+    const sTestPath = path.join( sRoot, sTestDir );
+    if( sTestDir !== "." && !fIsDirectory( sTestPath )){
       sTestDirCreate = sTestDir;
       vsChange.push( "created " + sTestDir + "/" );
     }
-    if( !fExists( path.join( sRoot, "intent" ))){
+    const sIntentPath = path.join( sRoot, "intent" );
+    if( fExists( sIntentPath ) && !fIsDirectory( sIntentPath )){
+      vsProblem.push( "intent exists but is not a directory" );
+    } else if( !fExists( sIntentPath )){
       sIntentDirCreate = "intent";
       vsChange.push( "created intent/" );
     }
-    if( !fExists( path.join( sRoot, "guidance" ))){
+    const sGuidancePath = path.join( sRoot, "guidance" );
+    if( fExists( sGuidancePath ) && !fIsDirectory( sGuidancePath )){
+      vsProblem.push( "guidance exists but is not a directory" );
+    } else if( !fExists( sGuidancePath )){
       sGuidanceDirCreate = "guidance";
       vsChange.push( "created guidance/" );
     }
@@ -316,6 +405,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     aConfig = {
       name: sName,
       suites: [{ name: "root", directories: [ sTestDir ] }],
+      test_directories: [ sTestDir ],
       intent_directories: [ "intent" ],
       // @implements s-dqyukb@c092efb
       guidance_directories: [ "guidance" ],
@@ -326,11 +416,20 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     };
     vsChange.push( "created concord.json" );
   } else {
-    try{ aConfig = JSON.parse( fRead( sConfig, "utf8" ));}
+    try{
+      const xConfig = JSON.parse( fRead( sConfig, "utf8" ));
+      if( xConfig === null || typeof xConfig !== "object" || Array.isArray( xConfig )){
+        vsProblem.push( "concord.json is not one JSON object" );
+      } else {
+        aConfig = xConfig;
+      }
+    }
     catch( xError ){ vsProblem.push( "concord.json is not valid JSON" );}
   }
 
   // @implements s-ualukl@413cc4f
+  // @implements s-1rrzwx@2cfa4a7
+  // @tested-by #t-hfubba
   const aBashCoverage = faBashCoverageForProject(
     sRoot, vsPathFile, aConfig, fRead
   );

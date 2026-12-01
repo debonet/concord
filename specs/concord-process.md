@@ -10,6 +10,7 @@ Concord where it stands.
 
 ## His words
 
+> {#m-x1h6py} USER: "Read CRLF as equivalent to LF throughout Bash parsing, including here-doc closing and escaped continuations."
 
 
 
@@ -36,7 +37,7 @@ Concord where it stands.
   that says the project uses Concord.
 * {#d-nlb9g1 <arch,m-yy30zw@60906a5} **Checker** — the program that reads an adopting
   project's specs, tests and code and reports how Concord's rules are met:
-  the `spec-map` command of the Concord project (Where Concord lives).
+  the `validate` command of the Concord project (Where Concord lives).
 * {#d-oao7jg <arch,m-yy30zw@60906a5} **Language reading** — how the checker reads files of
   one programming language: which comments carry directives, including
   implementation, test-file and hand-check references, which comment
@@ -107,18 +108,37 @@ Concord where it stands.
 ## Where Concord lives
 
 * {#s-4pq89a <m-u4pusr@2be69ad,m-f9xsif@e917ff9} **Utility commands.** Concord's utility implementations live under `~/@concord/bin`; agents and project build targets invoke them through the `concord` master command.
-* {#s-y7klju <m-2794qp@4644928,m-u4pusr@2be69ad} `agents-sync` and `concord-hook` are utility commands alongside `spec-map` and `spec-coverage`.
-* {#s-mo4ncx <arch} `spec-conflicts` is a utility command that ranks possible conflicting specification-claim pairs for review (`specs/spec-conflicts.md`).
+* {#s-y7klju <m-2794qp@4644928,m-u4pusr@2be69ad} `agents-sync`, `concord-hook`, `query`, `diagnostics`, `migrate` and `spec-coverage` are utility commands.
+* {#s-mo4ncx <arch} `find-conflicts` is a utility command that ranks possible conflicts among specification, motive and guidance claims for review (`specs/spec-conflicts.md`).
 * {#s-hp433f <m-yzk3ge@48080f7} `context` is a utility command that builds a role-specific, budgeted context pack from the project's Concord graph (`specs/context.md`).
 * {#s-48tk0i <m-r665b1@2823062} `tree` is a utility command that creates a self-contained HTML browser for the project's Concord relationship graph (`specs/concord-tree.md`).
-* {#s-qwhv92 <arch} `link-refine` is a utility command that helps agents review file-wide implementation, test-file and hand-check references for narrower source-region links (`specs/link-refinement.md`).
-* {#s-4ebxr3 <arch,m-1qg3ua@35f282e} `test-refine` is a utility command that helps agents review implementation regions without specific test-unit links, inspect existing test units, and add or strengthen tests where needed (`specs/test-refinement.md`).
+* {#s-qwhv92 <arch} `link-refine` remains a compatibility alias for `migrate link-refine` (`specs/link-refinement.md`).
+* {#s-4ebxr3 <arch,m-1qg3ua@35f282e} `test-refine` remains a compatibility alias for `migrate test-refine` (`specs/test-refinement.md`).
+* {#s-rgqhyo <m-97esna@265db3e} `validate` is the canonical whole-project checker and commit gate; the version-controlled hook runs `concord validate` with no flags.
+* {#s-x77vur <m-97esna@265db3e} `validate` requires every Concord reference to resolve and be current, every implementation region to have at least one specific stable test-unit link, and every code relationship to use source-region scope.
+* {#s-5d2kk8 <m-97esna@265db3e} `validate --allow-file-wide` permits otherwise valid file-wide code relationships while checking the rest of the project under the same rules.
+* {#s-fculuf <arch} A project may declare exact source-file paths in `file_wide_relationship_exceptions` when otherwise valid file-wide links are unavoidable for a static artifact; `validate` does not refuse file-wide relationships from those paths, but diagnostics continues to report them.
+* {#s-mlemao <m-97esna@265db3e} `validate --allow-uncovered-code` permits implementation regions without a specific test-unit link while checking all other validation rules; combining it with `--allow-file-wide` is valid.
+* {#s-70oy5k <m-97esna@265db3e} A validation error for a file-wide relationship names its source and directs the agent to `concord migrate link-refine --next`; an implementation region with no test-unit link directs the agent to `concord migrate test-refine --next`.
+* {#s-2srfew <m-97esna@265db3e} `reamp` is the canonical command for assigning missing semantic ids and refreshing ids, stamps and resolvable references; its behavior is the former `spec-map --assign` behavior.
+* {#s-ws11ii <m-97esna@265db3e} `clean` is the canonical command for clearing only the current project's persistent Concord parsing cache; its behavior is the former `spec-map --clear-cache` behavior.
+* {#s-34nedm <m-97esna@265db3e} The former `spec-map --gate` remains available with its former, narrower refusing set; `spec-map --assign` and `spec-map --clear-cache` remain aliases for `reamp` and `clean`.
+* {#s-konb0m <m-97esna@265db3e} The former `spec-map` report and query forms remain available for diagnostic mapping; they do not replace the `validate` gate.
+* {#s-zvfzhc <m-97esna@265db3e} `reamp` accepts the former `spec-map --assign` options and performs the same id assignment, reference retyping and hash refresh; `spec-map --assign` remains a compatibility alias.
+* {#s-nl7dsj <m-97esna@265db3e} `clean` accepts no arguments, removes only the current project's Concord parsing cache and reports success even when no cache exists; `spec-map --clear-cache` remains a compatibility alias.
+* {#s-yk5sse <m-39ylta@b0e861b} The public command for conflict detection is `find-conflicts`; Concord does not expose a `spec-conflicts` command.
+* {#s-dsbbn8 <m-97esna@265db3e} `diagnostics` is the canonical command for the project-wide relationship and checker report; `validate` is the canonical validation and gate command.
+* {#s-p0iqya <m-97esna@265db3e} `query` is the canonical entry point for targeted map lookups, including `--guidance`; interactive-check actions are also available through `query`.
+* {#s-6171kw <m-97esna@265db3e} `migrate` owns migration operations: with no subcommand it updates a legacy adoption marker; `migrate --split-parts` converts legacy part lists; `migrate link-refine ...`, `migrate test-refine ...` and `migrate link-propose ...` run link migration or refinement. The former direct utility commands and `spec-map --split-parts` remain compatibility aliases.
+* {#s-futppm <m-97esna@265db3e} Interactive-check listing, verdict recording and worklist creation remain under `query`; they track ongoing manual verification and are not project migrations.
+* {#s-vl53fd <m-3xe0af@a486502} `diagnostics` accepts no arguments for the complete project-wide relationship and checker report, or one spec path for that spec's report; it does not accept query, migration or gate options.
+* {#s-oj0v73 <m-3xe0af@a486502} `spec-map` is a deprecated compatibility command, omitted from normal command help and agent workflows; it continues to accept its former arguments and prints a warning directing users to `diagnostics`, `query`, `migrate`, `reamp`, `clean` or `validate` as appropriate.
 * {#s-t99cvq <arch,m-f9xsif@e917ff9} **npm package.** Publish Concord as the public npm package
   `@debonet/concord`, installable globally with `npm install --global
   @debonet/concord`.
 * {#s-ssquhw <arch,m-f9xsif@e917ff9} **Master command.** Expose one npm executable, `concord`.
   Invoke every Concord utility through it as `concord <utility> <arguments>`;
-  for example, `concord spec-map --gate`, `concord spec-coverage --report`,
+  for example, `concord validate`, `concord diagnostics`, `concord spec-coverage --report`,
   `concord agents-sync` and `concord concord-hook install`. The utility
   command and its arguments retain the behavior specified for the underlying
   command.
@@ -127,16 +147,28 @@ Concord where it stands.
   its usage to standard error and exits 2. For a known utility, it passes all
   remaining arguments in order, preserves the working directory and standard
   streams, and exits with that utility's status.
+* {#s-ct2say <arch} `concord migrate --help` prints the migration usage line to stdout
+  and exits 0 without dispatching a utility.
+* {#s-bj7aw1 <arch} `concord query --help` prints the query usage line to stdout and exits 0
+  without running a query.
 * {#s-ualukl <arch,m-f9xsif@e917ff9,m-31dbd9@63bdd97} **Project initialization.** `concord init`, run from a project root without additional arguments, creates missing baseline Concord setup files, preserves existing project settings and build commands, reports each change and any remaining work, and attempts to install the pre-commit gate after setup. It exits 0 when setup and hook installation succeed, 1 when a conflict prevents a safe write or when the gate or hook installation needs attention, and 2 when arguments are invalid or the working directory is not a project directory.
-* {#s-qfk1yl <s-ualukl@413cc4f,m-31dbd9@63bdd97} **Generated settings.** When `concord.json` is absent, `concord init` writes a valid settings file using the project name from `package.json` or the root directory name, an existing `test` or `tests` directory (creating `test` when neither exists), the languages it finds among configured language readers (defaulting to `javascript` when it finds none), the project root as the read directory, and standard ignored directories. It does not replace an existing settings file with these defaults.
+* {#s-qfk1yl <s-ualukl@413cc4f,m-31dbd9@63bdd97} **Generated settings.** When `concord.json` is absent, `concord init` writes a valid settings file using the project name from `package.json` or the root directory name, the selected test location in both `test_directories` and the generated suite's `directories` (preferring an existing `test` directory, then `tests`; otherwise creating `test/` when that path is unoccupied, or using `.` when it is occupied by a non-directory), the languages it finds among configured language readers (defaulting to `javascript` when it finds none), the project root as the read directory, and standard ignored directories. It does not replace an existing settings file with these defaults.
+* {#m-vuxnnk} USER: "The location of tests should be specified in the concord config. So if you want to put your tests in the root, then add `test_directories : [\"./\"]`; if you want to support explicit listing of files, that would be a separate parameter, e.g. `test_files : [ \"./test.js\", \"foo/check_working.js\" ]`."
+* {#s-f8wslg <m-vuxnnk@533d94c} **Test directories.** `test_directories` is an optional non-empty array of project-relative directories used to discover test files. When present, it replaces suite `directories` for test-file discovery; when absent, suite directories remain the discovery locations. `.` and `./` denote the project root. A file is discovered there when its configured language reading recognizes it as a test file.
+* {#s-wm74ag <m-vuxnnk@533d94c} **Explicit test files.** `test_files` is an optional array, possibly empty, of exact project-relative paths. Each listed file is read as a test file even when its location or name does not meet the language reading's normal test-file discovery rule; the language reading still determines the test units within it. A path listed both here and under a test directory is read once.
+* {#s-hm6w7v <arch} If a listed test directory does not exist, or a listed test file is not a regular file in a configured language, the settings are invalid and the command names the path in its error.
 * {#s-jkgs4z <m-oxym3o@90bf233} When `concord init` creates `concord.json`, it declares `intent_directories: ["intent"]` and creates the `intent/` directory; when settings already exist, it preserves their intent-directory declaration.
 * {#s-1rrzwx <arch} When `concord init` finds Bash test scripts and Bash source files and the project has no coverage declaration, it adds a Bash coverage declaration. It creates one Bash coverage run for each configured suite directory containing a Bash test, and source directories for the discovered Bash implementation files. It preserves all existing settings.
-* {#s-s3xpz5 <s-ualukl@413cc4f,m-31dbd9@63bdd97} **Build commands.** `concord init` adds `spec-map` and `spec-coverage` commands to `package.json` when it is the project's build file, or adds equivalent targets to a new `Makefile` when no supported build file exists. It preserves unrelated fields and commands, and never replaces an existing command that does not already invoke the matching Concord utility; it reports that conflict and exits 1.
+* {#s-s3xpz5 <s-ualukl@413cc4f,m-31dbd9@63bdd97} **Build commands.** `concord init` adds `validate` and `spec-coverage` commands to `package.json` when it is the project's build file, or adds equivalent targets to a new `Makefile` when no supported build file exists. It preserves unrelated fields and commands, and never replaces an existing command that does not already invoke the matching Concord utility; it reports that conflict and exits 1.
+* {#s-3kekog <arch} When deciding whether an existing build command invokes Concord, `concord init` counts only a command that shell execution can run; text in a shell comment, quoted string or here-document does not count.
 * {#s-tyykqo <s-ualukl@413cc4f,m-31dbd9@63bdd97} **Adoption and gate.** `concord init` writes the standalone adoption line to the root `AGENTS.md`, creating the file if needed, and replaces the standalone former opt-out or legacy adoption line. It leaves conflicting or hand-written adoption markers unchanged and reports them for resolution. Once the settings and build commands are valid, it runs `concord concord-hook install`; a gate refusal leaves the hook uninstalled, reports the gate output, and returns 1 so the project can fix its existing specification or coverage issues and rerun `concord init`.
 * {#s-n5ue8s <arch,m-f9xsif@e917ff9} Keep each utility implementation under `~/@concord/bin`;
-  the `concord` command dispatches to those utilities. `spec-map` takes every
-  argument form its spec gives after `concord spec-map`, including assignment,
-  hash, guidance, probe and worklist queries. `spec-coverage` takes every
+  the `concord` command dispatches to those utilities. `validate` takes its
+  strict-policy flags; `reamp` takes the id-assignment forms formerly given to
+  `spec-map --assign`; `clean` clears the cache; `query` takes the map query,
+  guidance and interactive-check forms; and `migrate` dispatches adoption,
+  split-parts, link-propose and link/test-refine operations.
+  `spec-coverage` takes every
   argument form `specs/spec-coverage.md` gives after `concord spec-coverage`.
   Any utility Concord adds is invoked as another `concord <utility>` command.
 * {#p-v7e4l5 >specs/agents-sync.md#the-agent-file} `agents-sync` generates the
@@ -213,11 +245,16 @@ Concord where it stands.
 * {#s-t8un02 <arch,m-ulzcp5@41ae8af,m-tpuy30@018a42c} A pointer target outside the spec set refuses the commit unless it is a valid project-collection target (`specs/spec-map-line-types.md`, Pointers); a malformed collection target refuses the commit as any malformed pointer target does.
 * {#s-1u8bef <m-b2shvm@ff5b09c} **Everything else reports.** Every other entry of the
   checker's whole-tree report leaves a commit allowed.
-* {#s-nlm91d <arch,m-b2shvm@ff5b09c} **The gate.** `spec-map --gate` exits 0 when no entry of
-  the project refuses a commit, and otherwise prints each refusing entry and
-  exits 1; {#s-s4l32i <arch,m-b2shvm@ff5b09c} every adopting project runs it from a git
-  pre-commit hook kept under version control in the project, which its build
-  spec declares, so every commit, by a person or an agent, is gated.
+* {#s-nlm91d <arch,m-b2shvm@ff5b09c} **Legacy gate.** `spec-map --gate` exits 0 when no entry of
+  its former refusing set remains, and otherwise prints each refusing entry and
+  exits 1. It remains available for compatibility; {#s-s4l32i <arch,m-b2shvm@ff5b09c}
+  adopting projects run the canonical `concord validate` command from their
+  version-controlled pre-commit hook, which their build spec declares, so
+  every commit, by a person or an agent, is gated.
+* {#s-ofpack <m-97esna@265db3e} **The canonical gate.** `concord validate` is the commit gate. It runs the whole-project checker and refuses the commit when any ordinary refusing entry or any strict validation entry remains.
+* {#s-dawgi9 <m-97esna@265db3e} `concord validate` refuses every reported file-wide code relationship by default and refuses every implementation region without a resolving specific test-unit link by default; `--allow-file-wide` and `--allow-uncovered-code` independently disable those two additional refusals.
+* {#s-2ll81p <m-97esna@265db3e} `concord validate --allow-file-wide --allow-uncovered-code` still checks all references, ids, hashes, required implementation links, and all other ordinary gate conditions.
+* {#s-91be28 <m-97esna@265db3e} A validation failure prints each refusing entry and exits 1; entries for file-wide links direct the agent to `concord migrate link-refine --next`, and uncovered implementation regions direct it to `concord migrate test-refine --next`.
 * {#s-ug5kvq <s-nw4u9n@3b57e9b,s-kkql92@90bba2d,s-i2ip58@b70be7c,m-2794qp@4644928} **The refusing entries.** In the
   numbered lists of `specs/spec-map.md`, `specs/spec-map-line-types.md` and
   `specs/spec-map-interactive.md`, the entries that refuse a commit are:
@@ -349,6 +386,7 @@ Concord where it stands.
   each an object with `name`, a non-empty string no other suite of the
   file holds, and `directories`, a non-empty array of directories relative to
   the project root, as in `{ "name": "web", "directories": [ "packages/web-client/test" ] }`.
+* {#s-p0hy2x <arch} Every configured file or directory path, including each `test_directories` or `test_files` entry, is relative to the project root and must not be absolute or escape the root through a `..` path segment.
 * {#s-j38rej <arch,s-jhtp93@4c4ca3c,m-jz8p3b@ccdaa82,m-fi6q34@6b5ef4d} **Languages.** `languages` is a non-empty array of
   language names, each `javascript`, `typescript`, `css`, `html`, `rust` or `bash`, naming the readings
   Language readings defines.
@@ -360,6 +398,7 @@ Concord where it stands.
   under `packages`.
 * {#s-wu6tv6 <s-jhtp93@4c4ca3c,m-fi6q34@6b5ef4d} **Record file.** `record_file` is the path of the record
   file for hand-check verdicts, relative to the project root.
+* {#s-8e5lcx <s-zstgty@57da9d2} **File-wide relationship exceptions.** `file_wide_relationship_exceptions` is an optional non-empty array of exact project-relative source-file paths, without absolute paths, `..` segments or `*`; each path names a regular file whose otherwise valid file-wide code relationships do not independently refuse `validate` (`specs/concord-process.md`, Where Concord lives). All such relationships remain visible in diagnostics, and stale or unresolved links and other validation failures still refuse the gate.
 * {#s-pwo03p <arch,s-jhtp93@4c4ca3c,m-smey68@37cbb93,m-fi6q34@6b5ef4d} **Observations file.** `observations_file` is
   optional. When present it is the path, relative to the project root and
   outside every matched spec, intent and guidance directory, of the project's observations file
@@ -420,10 +459,16 @@ Concord where it stands.
 * {#s-3fzgrr <m-efrniq@9d737ed} The user asked for language support to live in one file per language.
 * {#s-rh750h <m-efrniq@9d737ed} **One module per language.** Concord keeps each language reading in one module under `scripts/languages/`, named for that language, such as `javascript.js`, `typescript.js`, `css.js`, `html.js` or `rust.js`. That module owns all behavior specific to reading that language: the files and test files it recognizes, comments and literals, directives and their placement, source classification, header boundaries, test and grouping units, and content normalization.
 * {#s-p54hx2 <m-efrniq@9d737ed} **Shared checker boundary.** The checker consumes language modules through one common reading interface. It owns project traversal, spec and link resolution, coverage, reporting and shared language-independent helpers; it does not select language behavior through extension lists or language-specific branches spread through the checker. Adding a language means adding its reading module and registering that module in one central language registry.
-* {#s-k9xdwy <m-efrniq@9d737ed} **Language module contract.** A reading module provides its language name and file extensions, test-file recognition, and the operations the checker needs to read source, find comments and directives, determine test units, and normalize content. Shared Concord code determines directive header groups and indentation-scoped source groups from comment locations; language modules do not assign link ownership based on language or test-framework structure. A module may use shared language-independent helpers, but behavior that interprets a language belongs in that language's module.
+* {#s-k9xdwy <m-efrniq@9d737ed} **Language module contract.** A reading module provides its language name and file extensions, test-file recognition, and the operations the checker needs to read source, find comments and directives, determine test units, associate stable test identity markers with test units, and normalize content. Each test unit exposes a declaration-start location and the language's supported marker comment form. Shared Concord code validates test IDs and determines directive header groups and indentation-scoped source groups from comment locations; language modules do not assign link ownership based on language or test-framework structure. A module may use shared language-independent helpers, but behavior that interprets a language belongs in that language's module.
 * {#s-ycwj4o <m-y2l3xm@91f2a22} **Bash reading.** Concord has a `bash` reading in `scripts/languages/bash.js`, registered in the central language registry. It reads `.sh` and `.bash` files and executable extensionless files whose first line has a Bash shebang. Bash recognition and interpretation live in that module.
 * {#s-9fk6j3 <s-ycwj4o@7836a5a,m-y2l3xm@91f2a22} **Bash comments and directives.** Bash comments begin with `#` where the shell grammar permits a comment, outside single-quoted, double-quoted, ANSI-C-quoted, escaped text, and here-document bodies. A full-line comment may carry the Bash directives `@spec`, `@proves`, `@guards`, `@follows`, `@implements`, `@tested-by`, or `@checks` using the same meanings and placement rules as other script languages; `#!` on the first line is a shebang, not a directive. A `#` in a literal, here-document body, or escaped word is not a comment. A here-string (`<<<`) supplies a word to its command and does not begin a here-document or hide subsequent lines from comment and directive reading.
-* {#s-g76ukd <s-k9xdwy@ccaee82,s-ycwj4o@7836a5a,m-y2l3xm@91f2a22} **Bash source and tests.** The Bash reading preserves shell words and literals while removing comments for content normalization. A Bash test file is named `*.test.sh`, `*.test.bash`, `test_*.sh`, `*_test.sh`, or `run_tests.sh` under a declared suite directory. The whole Bash test file is one test unit named by its basename, because Bash has no common test-case syntax; its source range overlaps proof regions to determine which statements it proves. Bash files do not declare Concord test wrappers or grouping units.
+* {#s-vdv2uu <arch} The reading removes a backslash immediately followed by a newline before deciding whether a `#` at the start of the next word begins a comment.
+* {#s-mfkc16 <arch} A here-document delimiter is matched after shell quote removal, including when quoted and escaped portions are concatenated in one delimiter word.
+* {#s-yrnp5s <m-x1h6py@fa7f24d} For Bash parsing, each CRLF pair is equivalent to one LF line ending, including in escaped continuations and here-document delimiter termination; the carriage return is not part of a continued shell word or closing delimiter.
+* {#s-6zwub7 <m-x1h6py@fa7f24d} On CRLF input, source slices and offsets refer to the original text, while a CRLF pair counts as one physical line ending for reported source line numbers and ranges.
+* {#s-3rt4nj <arch} A `<<` shift operator inside an arithmetic expansion is not a here-document introducer.
+* {#s-g76ukd <s-k9xdwy@0bf1515,s-ycwj4o@7836a5a,m-y2l3xm@91f2a22} **Bash source and tests.** The Bash reading preserves shell words and literals while removing comments for content normalization. A Bash test file is named `*.test.sh`, `*.test.bash`, `test_*.sh`, `*_test.sh`, or `run_tests.sh` under a configured test directory, or is explicitly listed in `test_files`. The whole Bash test file is one test unit named by its basename, because Bash has no common test-case syntax; its source range overlaps proof regions to determine which statements it proves. Bash files do not declare Concord test wrappers or grouping units.
+* {#s-55ezqi <m-gd4p2n@a6899de,m-crpm38@dfb3e45,arch} A Bash test file's single whole-file unit places its identity marker in a trailing Bash comment on the final physical line of the first non-shebang logical command. When that command continues across lines, the marker follows its final continuation line; adding the marker does not split or alter the command. The Bash reading associates the marker at that language-defined location with the file's sole test unit, without requiring the marker's physical line to equal the command's first line.
 
 * {#p-jczx2d >specs/spec-map.md#test-files-and-owner-lines,s-pjx54j,s-2l6ys1,specs/spec-map.md#statements-that-describe-a-test}
   The JavaScript reading is the one `specs/spec-map.md` and its siblings write
@@ -443,8 +488,9 @@ Concord where it stands.
 
 * {#s-wthfms <arch,m-yy30zw@60906a5} **Files.** The JavaScript reading reads files whose
   names end `.js`, `.mjs`, `.cjs` or `.jsx`. {#s-dnog08 <arch,m-yy30zw@60906a5} A test file
-  is such a file under a declared suite's directory whose name ends
-  `.test.js`, `.test.mjs`, `.test.cjs` or `.test.jsx`; it is read with the
+  is such a file under a configured test directory whose name ends
+  `.test.js`, `.test.mjs`, `.test.cjs` or `.test.jsx`, or is explicitly listed
+  in `test_files`; it is read with the
   same comments, directives, test and grouping units and header as a
   `.test.js` file.
 * {#s-lwbls1 <arch,m-yy30zw@60906a5} **JSX.** In a file whose name ends `.jsx` or `.tsx`,
@@ -457,6 +503,9 @@ Concord where it stands.
 * {#s-9guyrl <arch,m-yy30zw@60906a5} **No JSX elsewhere.** A file whose name ends `.js`,
   `.mjs` or `.cjs` is read with no JSX: a `<` in it never opens a JSX
   element.
+* {#s-nl54ky <arch} The JavaScript JSX parser returns no program when source is
+  syntactically invalid instead of throwing; the reading then treats the
+  source as unparsed text.
 * {#s-rolffo <arch,m-yy30zw@60906a5} **JSX normalisation.** In the normalised text of a
   `.jsx` or `.tsx` file (Code normalisation), every run of whitespace in
   JSX text becomes one space, and the string values of JSX attributes are
@@ -465,8 +514,9 @@ Concord where it stands.
 ### TypeScript
 
 * {#s-qap8tu <arch,m-jz8p3b@ccdaa82} **Files.** The TypeScript reading reads files whose names end
-  `.ts` or `.tsx`; a test file is such a file under a declared suite's
-  directory whose name ends `.test.ts` or `.test.tsx`.
+  `.ts` or `.tsx`; a test file is such a file under a configured test
+  directory whose name ends `.test.ts` or `.test.tsx`, or is explicitly
+  listed in `test_files`.
 * {#s-3mnehj <arch,m-jz8p3b@ccdaa82} **Comments and directives.** TypeScript uses JavaScript's line
   and block comments, and reads `@spec`, `@proves`, `@guards`,
   `@test-wrapper`, `@follows`, `@implements`, `@tested-by` and `@checks` directives with the JavaScript reading's
@@ -477,6 +527,9 @@ Concord where it stands.
   reading.
 * {#s-me9dys <arch,m-jz8p3b@ccdaa82} **Normalisation.** TypeScript normalization removes comments outside literals and syntax
   erased by TypeScript, while preserving runtime syntax and literal contents.
+* {#s-mnq4ul <arch} A type-only export declaration is erased from normalized runtime
+  source; in a mixed export, type-only specifiers are erased while value
+  specifiers and the syntax needed to export them remain.
 
 ### HTML
 
@@ -509,8 +562,9 @@ Concord where it stands.
 ### Rust
 
 * {#s-jqqjjj <arch,m-yy30zw@60906a5} **Files.** The Rust reading reads files whose names
-  end `.rs`. {#s-rdpnaf <arch,m-yy30zw@60906a5} A test file is such a file, under a
-  suite's directory, holding, outside comments and literals, an attribute
+  end `.rs`. {#s-rdpnaf <arch,m-yy30zw@60906a5} A test file is such a file under a
+  configured test directory or explicitly listed in `test_files`; its test
+  units are attributes, outside comments and literals, that hold
   `#[test]` or an attribute whose path ends `::test`, as `#[tokio::test]`.
 * {#s-z6r8qu <arch,m-yy30zw@60906a5} **Comments and literals.** Its comments are `//` line
   comments, `///` and `//!` doc comments among them, and `/* */` block

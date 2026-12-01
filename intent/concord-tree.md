@@ -144,3 +144,12 @@
 > proved-by: test/concord-settings.test.js:L137-L179 [[ should be a tag ]]
 >
 > Fundamentally we have a problem that @implements and @proves don't have their own id's. (e.g. @i-29382893, @p-4939483) but we can SYTHESIZE THEM. Basically take the @implements <filename>:L<line-range> and make it @i-`hash(implementation <filename>:L<line-range>)`, and same for proves (@p-`hash(proof <filename>:L<line-range>)"
+
+> {#m-sybj1o} USER: "Why is concord tree showing the tag snippet on the left hand side? That information should only be in alt= text, not directly in the HTML."
+>
+> {#m-f2l7in} USER: "For some reason a lot of files are prefixed with a > quote, which is fine, but the junk on a line before a tag (e.g. the `> ` in `> {#m-1234} Blah blah`) should be excluded from the preceeding snippet. In other words, a snippet runs from a tag to the next tag at the same level, excluding everything on the line of the tag that ends the snippet."
+
+> {#m-qjnly6} USER: "Make the right hand pane format the snippet. (So .md files are formatted as markdown, .js as Javascript, etc.)"
+> {#m-thy101} USER: "Ah, I see what's wrong. Snippets are being formatted, but when I view the entire file, it is not being formatted. Please format the entire-file view as well."
+> {#m-sfmbo2} USER: "Also, when viewing a snippet, the earlier (anticedent) tags should also be formatted. E.g. when viewing a spec, the motive from which it is derived should also be formatted. Currently it is not."
+> {#m-6fm7fs} USER: "So the rule becomes: snippets include the full-line containing the tag, but the tag itself is omitted."

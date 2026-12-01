@@ -1,5 +1,3 @@
-// @tested-by test/spec-coverage-jest.test.js
-// @tested-by test/spec-coverage.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -23,7 +21,7 @@ const fCreateBash = require( "./languages/bash.js" );
 
 const sFileSummary = "summary.json";
 const nUnitFile = -1;
-const vsKindUnmeasured = [ "env", "node", "bundle" ];
+const vsKindUnmeasured = [ "bash", "env", "node", "bundle" ];
 const reSourceExt = /\.(?:c|m)?jsx?$|\.(?:sh|bash)$/;
 const reTestFile = /\.test\.(?:c|m)?jsx?$/;
 const reDirBuilt = /^(?:dist|build|build-[\w.-]+|out)$/;
@@ -49,6 +47,8 @@ const fnPrefixInScope = ( vsPart, vsDirSource ) => vsDirSource
   .reduce(( nBest, nPrefix ) => Math.max( nBest, nPrefix ), -1 );
 
 // @implements s-k3nfhj@45aa33f
+// @tested-by #t-hua4fu
+// @tested-by #t-l4pi5d
 const fbBashSourcePath = ( sPathRel, sDirRoot ) => {
   if( /\.(?:sh|bash)$/.test( sPathRel )){ return true;}
   if( path.extname( sPathRel ) !== "" ){ return false;}
@@ -61,21 +61,41 @@ const fbBashSourcePath = ( sPathRel, sDirRoot ) => {
   catch( xErr ){ return false;}
 };
 
+// @implements s-29p08w@bc0c3e4
+// @tested-by #t-4mzymb
+const fbNodeSourcePath = ( sPathRel, sDirRoot ) => {
+  if( path.extname( sPathRel ) !== "" ){ return false;}
+  const sPathAbs = path.resolve( sDirRoot || process.cwd(), sPathRel );
+  try{
+    if(( fs.statSync( sPathAbs ).mode & 0o111 ) === 0 ){ return false;}
+    return /^#!\s*\/.*\bnode(?:js)?\b/.test(
+      fs.readFileSync( sPathAbs, "utf8" ).split( /\r?\n/, 1 )[ 0 ]
+    );
+  }
+  catch( xErr ){ return false;}
+};
+
 // @implements s-k3nfhj@45aa33f
-// @implements s-pmq9t1@7fb387f
+// @implements s-pmq9t1@b4e0844
+// @tested-by #t-un3j77
+// @tested-by #t-jvpl25
+// @tested-by #t-hua4fu
+// @tested-by #t-l4pi5d
 const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot ) => {
   const vsPart = sPathRel.split( "/" );
   const nPrefix = fnPrefixInScope( vsPart, vsDirSource );
   return (
     nPrefix >= 0
-    && ( reSourceExt.test( sPathRel ) || fbBashSourcePath( sPathRel, sDirRoot ))
+    && ( reSourceExt.test( sPathRel )
+      || fbBashSourcePath( sPathRel, sDirRoot )
+      || fbNodeSourcePath( sPathRel, sDirRoot ))
     && !reTestFile.test( sPathRel )
     && !fCreateBash.fbIsTestPath( sPathRel )
     && !vsPart.slice( nPrefix, -1 ).some(( sPart ) => asDirSkip.has( sPart ))
   );
 };
 
-// @implements s-pmq9t1@7fb387f
+// @implements s-pmq9t1@b4e0844
 const fvsDirSourceForRoot = ( sDirRoot ) => {
   const aRead = configStore.faConfig( sDirRoot );
   if( aRead.sProblem !== null ){ throw new Error( aRead.sProblem );}
@@ -121,6 +141,7 @@ const fsKeyMapFile = ( sText, sPathAbs ) => (
 );
 
 // @implements s-kmo08a@7b1a38d
+// @tested-by #t-2z56ph
 const fvaPosStmtForSource = ( sText, sPath ) => {
   for( const bModule of [ false, true ]){
     const instrumenter = createInstrumenter({
@@ -200,12 +221,22 @@ class SourceIndex {
 }
 
 // @implements s-m3tqg6@8e17ef1
-const fnLineOriginal = ( consumer, aPos, asPosCanonical ) => {
+// @tested-by #t-gmxew1
+// @tested-by #t-xq4lle
+// @tested-by #t-1b85li
+// @tested-by #t-i7meue
+// @tested-by #t-m3ixxy
+// @tested-by #t-i5sd50
+// @tested-by #t-uey5in
+// @tested-by #t-sobme4
+// @tested-by #t-wdjqvv
+// @tested-by #t-pqqayb
+const fnLineOriginal = ( consumer, aPos, anLineExecutable ) => {
   const aOrig = consumer.originalPositionFor({
     line: aPos.line, column: aPos.column
   });
   if( aOrig.line === null ){ return null;}
-  return asPosCanonical === null || asPosCanonical.has( fsKeyForPos( aOrig ))
+  return anLineExecutable === null || anLineExecutable.has( aOrig.line )
     ? aOrig.line
     : null;
 };
@@ -229,6 +260,9 @@ const fbMapReachesScope = ( sDirRoot, sPathAbs, xMap ) => (
 );
 
 // @implements s-m3tqg6@8e17ef1
+// @implements s-u50lci@d3d85f7
+// @tested-by #t-jhclox
+// @tested-by #t-saufzc
 const ftPlaceMapped = ({ sDirRoot, sPathAbs, aPos, consumer, index }) => {
   const aOrig = consumer.originalPositionFor({
     line: aPos.line, column: aPos.column
@@ -245,14 +279,28 @@ const ftPlaceMapped = ({ sDirRoot, sPathAbs, aPos, consumer, index }) => {
 
 // @implements s-igoasz@b481867
 // @implements s-m3tqg6@8e17ef1
+// @tested-by #t-jhclox
+// @tested-by #t-kdowqi
+// @tested-by #t-u1rb52
+// @tested-by #t-gmxew1
+// @tested-by #t-xq4lle
+// @tested-by #t-i7meue
+// @tested-by #t-m3ixxy
+// @tested-by #t-i5sd50
+// @tested-by #t-uey5in
+// @tested-by #t-sobme4
+// @tested-by #t-wdjqvv
+// @tested-by #t-pqqayb
 const fvtPlaceForStmt = ({ sDirRoot, sPathAbs, vaPos, xMap, index }) => {
   const sPathRelRun = fsPathRel( sDirRoot, sPathAbs );
   if( fbInRootScope( sDirRoot, sPathRelRun )){
     if( !xMap ){ return vaPos.map(( aPos ) => [ sPathRelRun, aPos.line ]);}
     const consumer = new SourceMapConsumer( xMap );
-    const asPos = index === null ? null : index.fasPos( sPathAbs );
+    const aSource = index === null ? null : index.faSource( sPathAbs );
     return vaPos.map(( aPos ) => {
-      const nLine = fnLineOriginal( consumer, aPos, asPos );
+      const nLine = fnLineOriginal(
+        consumer, aPos, aSource === null ? null : aSource.anLine
+      );
       return nLine === null ? null : [ sPathRelRun, nLine ];
     });
   }
@@ -300,6 +348,11 @@ class LineUnits {
   }
 
   // @implements s-ddknwk@bad1045
+  // @tested-by #t-5pmxn9
+  // @tested-by #t-nr36gz
+  // @tested-by #t-7gfxt9
+  // @tested-by #t-atthtx
+  // @tested-by #t-3iqwvs
   fAddUnmeasured( sKind, sText, vnUnit ){
     const sKey = sKind + "\0" + sText;
     const aEntry = this.aaUnmeasuredForKey.get( sKey )
@@ -365,7 +418,7 @@ const fPlaceRun = ( units, aRun ) => {
   }
 };
 
-// @implements s-yzz1r5@16c2353
+// @implements s-yzz1r5@8c1f740
 // @implements s-l38b55@a9d4313
 const fvvnUnitForStmt = ( vzTotal, vavzTest ) => vzTotal.map(( zTotal, n ) => {
   const vnUnit = [];
@@ -379,6 +432,7 @@ const fvvnUnitForStmt = ( vzTotal, vavzTest ) => vzTotal.map(( zTotal, n ) => {
 });
 
 // @implements s-exgipl@7205327
+// @tested-by #t-tue43h
 const faHitForRaised = ( vz ) => {
   const azHit = new Map();
   for( let n = 0; n < vz.length; n += 2 ){ azHit.set( vz[ n ], vz[ n + 1 ]);}
@@ -386,6 +440,11 @@ const faHitForRaised = ( vz ) => {
 };
 
 // @implements s-ficxlp@91445c0
+// @tested-by #t-78vx0o
+// @tested-by #t-mxggnu
+// @tested-by #t-rn1tjl
+// @tested-by #t-lj2q22
+// @tested-by #t-5cf0yi
 const fvvnUnitForCoverage = ( aFileCov, vazTest, bWindow ) => {
   const vzTotal = fvzCount( aFileCov );
   return bWindow
@@ -395,13 +454,43 @@ const fvvnUnitForCoverage = ( aFileCov, vazTest, bWindow ) => {
 
 // @implements s-exgipl@7205327
 // @implements s-ficxlp@91445c0
-// @implements s-yzz1r5@16c2353
+// @implements s-yzz1r5@8c1f740
 // @implements s-l38b55@a9d4313
+// @tested-by #t-78vx0o
+// @tested-by #t-0azpqq
+// @tested-by #t-gmxew1
+// @tested-by #t-xq4lle
+// @tested-by #t-i7meue
+// @tested-by #t-m3ixxy
+// @tested-by #t-tue43h
+// @tested-by #t-2ebl5q
+// @tested-by #t-mxggnu
+// @tested-by #t-rn1tjl
+// @tested-by #t-lj2q22
+// @tested-by #t-5cf0yi
 const faRecordForResult = ({
   sDirRoot, sSuite, sPathTest, aCoverage, aWindow, index
 }) => {
   const bWindow = aWindow !== null;
-  const vaTest = bWindow ? aWindow.vaTest : [];
+  const anLastTestForCallsite = new Map();
+  if( bWindow ){
+    aWindow.vaTest.forEach(( aTest, nTest ) => {
+      if( Number.isInteger( aTest.nSourceLine )
+        && Number.isInteger( aTest.nSourceColumn ) ){
+        anLastTestForCallsite.set(
+          aTest.nSourceLine + ":" + aTest.nSourceColumn, nTest
+        );
+      }
+    });
+  }
+  const vaTest = bWindow ? aWindow.vaTest.filter(( aTest, nTest ) => {
+    const sCallsite = Number.isInteger( aTest.nSourceLine )
+      && Number.isInteger( aTest.nSourceColumn )
+      ? aTest.nSourceLine + ":" + aTest.nSourceColumn
+      : null;
+    return sCallsite === null
+      || anLastTestForCallsite.get( sCallsite ) === nTest;
+  }) : [];
   const units = new LineUnits();
   Object.entries( aCoverage || {}).forEach(([ sPathAbs, aFileCov ]) => {
     const vazTest = vaTest.map(( aTest ) => (
@@ -425,6 +514,9 @@ const faRecordForResult = ({
     vaTest: vaTest.map(( aTest ) => ({
       sName: aTest.sName,
       nKey: aTest.nKey === undefined ? null : aTest.nKey,
+      nSourceLine: aTest.nSourceLine ?? null,
+      nSourceColumn: aTest.nSourceColumn ?? null,
+      bAttributionIncomplete: aTest.bAttributionIncomplete === true,
       vnLineFrame: aTest.vnLineFrame
     })),
     aFile: units.faFile( vaTest.length ),
@@ -458,6 +550,15 @@ const faSummaryForResults = ( aResults ) => ({
       aResult.testExecError !== undefined && aResult.testExecError !== null
     ))
     .map(( aResult ) => aResult.testFilePath ),
+  vsSuiteError: ( aResults.testResults || [])
+    .filter(( aResult ) => (
+      aResult.testExecError !== undefined && aResult.testExecError !== null
+    ))
+    .map(( aResult ) => {
+      const xError = aResult.testExecError;
+      if( typeof xError === "string" ){ return xError;}
+      return xError.stack || xError.message || JSON.stringify( xError );
+    }),
   vsTestFailed: fvsTestFailed( aResults )
 });
 
@@ -472,6 +573,7 @@ module.exports = {
   fsSha1,
   fbPathInScope,
   fbBashSourcePath,
+  fbNodeSourcePath,
   fvsDirSourceForRoot,
   fbInRootScope,
   fbPathInRoot,

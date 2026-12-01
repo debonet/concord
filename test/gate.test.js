@@ -11,6 +11,21 @@ const {
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "gate-" + process.pid );
+const sPathConcord = path.join( sDirRepo, "bin", "concord" );
+
+const fsWithTestIds = ( sPath, sBody ) => {
+  if( !/^test\/.*\.test\.js$/.test( sPath )){ return sBody;}
+  const sPrefix = crypto.createHash( "sha1" ).update( sPath ).digest( "hex" )
+    .slice( 0, 3 );
+  let nId = 0;
+  return sBody.split( "\n" ).map(( sLine ) => sLine.replace(
+    /^(\s*)(?=(?:test|it)\s*\()/g,
+    ( sMatch ) => {
+      nId++;
+      return sMatch + `/* {#t-${sPrefix}${nId.toString( 36 ).padStart( 3, "0" )}} */ `;
+    }
+  )).join( "\n" );
+};
 
 const fWriteTree = ( asBodyForPath ) => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
@@ -18,7 +33,7 @@ const fWriteTree = ( asBodyForPath ) => {
   Object.entries( asBodyForPath ).forEach(([ sPathRel, sBody ]) => {
     const sPath = path.join( sDirFixture, sPathRel );
     fs.mkdirSync( path.dirname( sPath ), { recursive: true });
-    fs.writeFileSync( sPath, sBody );
+    fs.writeFileSync( sPath, fsWithTestIds( sPathRel, sBody ));
   });
 };
 
@@ -26,6 +41,18 @@ const faRun = ( vsArg ) => {
   const aResult = spawnSync(
     process.execPath,
     [ sPathSpecMap, "--cache-checksum" ].concat( vsArg ),
+    { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+  );
+  return {
+    cExit: aResult.status,
+    sStdout: aResult.stdout,
+    sStderr: aResult.stderr
+  };
+};
+
+const faRunValidate = ( vsArg = [] ) => {
+  const aResult = spawnSync(
+    process.execPath, [ sPathConcord, "validate", ...vsArg ],
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
@@ -93,8 +120,9 @@ const sSpecComplete = [
 ].join( "\n" );
 
 // @proves s-8g5yno@c3ea2a8
+// @proves s-emmdvh@25164e5
 // @proves s-n1ztut@75bf716
-test( "not-yet-implemented statements report both missing links and pass "
+/* {#t-71xn8m} */ test( "not-yet-implemented statements report both missing links and pass "
   + "the gate in a complete spec", () => {
   const sText = "A planned requirement.";
   const sHash = fsHash( sText );
@@ -117,7 +145,7 @@ test( "not-yet-implemented statements report both missing links and pass "
 
 // @proves s-mn5and@058eb96
 // @proves s-2vgnq6@8323fcb
-test( "a pending statement with a test-implementation reference is a gate "
+/* {#t-abwy00} */ test( "a pending statement with a test-implementation reference is a gate "
   + "conflict", () => {
   const sText = "A test-backed planned requirement.";
   const sHash = fsHash( sText );
@@ -140,6 +168,89 @@ test( "a pending statement with a test-implementation reference is a gate "
   expect( aGate.sStdout ).toContain( "Gate: refused" );
 });
 
+// @proves s-y86kt5@2649010
+// @proves s-tghouh@f811aec
+/* {#t-sda9xt} */ test( "malformed, unresolved and stale implementation references refuse the gate", () => {
+  const sText = "The implementation reference must resolve to the current statement.";
+  const vsBadReference = [
+    "s-gatp03@0000000",
+    "not-a-reference",
+    "s-absent@" + fsHash( sText )
+  ];
+  vsBadReference.forEach(( sReference ) => {
+    fWriteTree({
+      "specs/a.md": [
+        "# A", "", "Statement ids: complete", "", "## API", "",
+        "* {#s-gatp03} " + sText, ""
+      ].join( "\n" ),
+      "test/a.test.js": [
+        "// @spec specs/a.md",
+        "// @proves s-gatp03@" + fsHash( sText ),
+        "test( \"proves the implementation rule\", () => {} );",
+        ""
+      ].join( "\n" ),
+      "src/a.js": [
+        "// @implements " + sReference,
+        "// @tested-by test/a.test.js",
+        "const implementation = true;",
+        ""
+      ].join( "\n" )
+    });
+    const aGate = faRun([ "--gate" ]);
+    expect( aGate.cExit ).toBe( 1 );
+    expect( aGate.sStdout ).toContain( "(33) src/a.js:1" );
+    expect( aGate.sStdout ).toContain( sReference );
+    expect( aGate.sStdout ).toContain( "Gate: refused" );
+  });
+});
+
+// @proves s-tdw4gj@8d6d23d
+/* {#t-k638f9} */ test( "a spec-path run enforces missing implementation links only for a complete spec", () => {
+  const sText = "A complete spec requires this statement to be implemented.";
+  const fRun = ( bComplete ) => {
+    fWriteTree({
+      "specs/a.md": [
+        "# A", "", bComplete ? "Statement ids: complete" : "Statement ids: open",
+        "", "## API", "", "* {#s-gatp04} " + sText, ""
+      ].join( "\n" )
+    });
+    return faRun([ "specs/a.md" ]);
+  };
+  const aIncomplete = fRun( false );
+  expect( aIncomplete.cExit ).toBe( 0 );
+  expect( aIncomplete.sStdout ).toContain( "s-gatp04" );
+  const aComplete = fRun( true );
+  expect( aComplete.cExit ).toBe( 1 );
+  expect( aComplete.sStdout ).toContain( "s-gatp04" );
+});
+
+// @proves s-dila0o@c18103b
+/* {#t-n8dpkz} */ test( "rulings reported by list 25 do not refuse the commit gate", () => {
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "## API", "",
+      "* {#s-gatp05} RULING (CEO) 2026-11-28: \"Keep this.\"", ""
+    ].join( "\n" )
+  });
+  expect( faRun([]).sStdout ).toContain( "s-gatp05  opening" );
+  const aGate = faRun([ "--gate" ]);
+  expect( aGate.sStdout ).toBe( "Gate: pass\n" );
+  expect( aGate.cExit ).toBe( 0 );
+});
+
+// @proves s-ol2dmr@37d4979
+/* {#t-l4435b} */ test( "an interactive check without an implementation link refuses the gate", () => {
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "## API", "",
+      "* {#i-gatp06} **Do:** Open the view. **Look for:** the result.", ""
+    ].join( "\n" )
+  });
+  const aGate = faRun([ "--gate" ]);
+  expect( aGate.cExit ).toBe( 1 );
+  expect( aGate.sStdout ).toContain( "(28) specs/a.md:5" );
+});
+
 // @proves s-9zllrl@4304abd
 // @proves s-x1kbkj@fff57a4
 // @proves s-1igmuk@d454589
@@ -147,7 +258,8 @@ test( "a pending statement with a test-implementation reference is a gate "
 // @proves s-vjgnay@5c0f583
 // @proves s-j8ahje@91cc810
 // @proves s-n7ky2n@7cec1a6
-test( "a package collection discovers child specs and accepts no matches", () => {
+// @proves s-dhs2hx@db209fb
+/* {#t-hcsjkf} */ test( "a package collection discovers child specs and accepts no matches", () => {
   fWriteTree({
     "specs/a.md": [
       "# A", "", "## API", "",
@@ -197,14 +309,17 @@ test( "a package collection discovers child specs and accepts no matches", () =>
 });
 
 // @proves s-y86kt5@2649010
-test( "the report lists a complete statement without an implementation "
+/* {#t-2omb8x} */ test( "the report lists a complete statement without an implementation "
   + "reference and an implementation file without links", () => {
   const sText = "The complete rule holds.";
   const sHash = fsHash( sText );
+  const sTextCode = "Every implemented code region needs a specific test link.";
+  const sHashCode = fsHash( sTextCode );
   fWriteTree({
     "specs/a.md": [
       "# A", "", "Statement ids: complete", "", "## API", "",
-      "* {#s-gatc01} " + sText, ""
+      "* {#s-gatc01} " + sText,
+      "* {#s-gatc02} " + sTextCode, ""
     ].join( "\n" ),
     "test/t.test.js": [
       "// @spec specs/a.md",
@@ -212,7 +327,12 @@ test( "the report lists a complete statement without an implementation "
       "test( \"proves the complete rule\", () => {} );",
       ""
     ].join( "\n" ),
-    "src/x.js": "const x = 1;\n"
+    "src/x.js": "const x = 1;\n",
+    "src/unverified.js": [
+      "// @implements s-gatc02@" + sHashCode,
+      "const unverified = true;",
+      ""
+    ].join( "\n" )
   });
   const aReport = faRun([]);
   expect( aReport.cExit ).toBe( 0 );
@@ -221,7 +341,8 @@ test( "the report lists a complete statement without an implementation "
   const aGate = faRun([ "--gate" ]);
   expect( aGate.cExit ).toBe( 1 );
   expect( aGate.sStdout ).toContain( "(31) specs/a.md" );
-  expect( aGate.sStdout ).toContain( "Gate: refused, 1 entries\n" );
+  expect( aGate.sStdout ).toContain( "(32) src/unverified.js" );
+  expect( aGate.sStdout ).toContain( "Gate: refused, 3 entries\n" );
 });
 
 const vsTestReporting = [
@@ -301,16 +422,17 @@ afterAll(() => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
 });
 
-// @proves s-nlm91d@4f76fd6
+// @proves s-nlm91d@9f11d7c
 // @proves s-ug5kvq@0033049
 // @proves s-rkd937@6d33bc3
+// @proves s-jie6z5@09cd30a
 // @proves s-u88ict@b5a6934
 // @proves s-nw4u9n@3b57e9b
 // @proves s-kkql92@90bba2d
 // @proves s-i2ip58@b70be7c
 // @proves s-t8un02@9839058
 describe( "gate — a tree with refusing entries", () => {
-  test( "prints each refusing entry once as its list names it, by list "
+  /* {#t-3vgho2} */ test( "prints each refusing entry once as its list names it, by list "
     + "number, path and line, then the refused count, and exits 1", () => {
     fWriteRefusing();
     const sReport = faRun([]).sStdout;
@@ -324,7 +446,7 @@ describe( "gate — a tree with refusing entries", () => {
     );
   });
 
-  test( "PAIRED: the entries no refusing rule names are in the report but "
+  /* {#t-sggtec} */ test( "PAIRED: the entries no refusing rule names are in the report but "
     + "not in the gate's output", () => {
     fWriteRefusing();
     const sReport = faRun([]).sStdout;
@@ -342,8 +464,10 @@ describe( "gate — a tree with refusing entries", () => {
 // @proves s-tlkzzq@39b39e7
 // @proves s-1u8bef@fa85be2
 // @proves s-u88ict@b5a6934
+// @proves s-1dcsf0@48b7449
+// @proves s-34nedm@2605ed2
 describe( "gate — a tree whose entries all only report", () => {
-  test( "prints `Gate: pass` as its only line and exits 0, though every "
+  /* {#t-rqy08w} */ test( "prints `Gate: pass` as its only line and exits 0, though every "
     + "other list holds an entry", () => {
     fWriteReporting();
     const sReport = faRun([]).sStdout;
@@ -355,9 +479,140 @@ describe( "gate — a tree whose entries all only report", () => {
   });
 });
 
+// @proves s-dawgi9@ae60f49
+// @proves s-91be28@9e4c584
+// @proves s-rgqhyo@8b4c878
+// @proves s-x77vur@70bbc56
+// @proves s-5d2kk8@b75d4cd
+// @proves s-mlemao@9eb3c4e
+// @proves s-70oy5k@77c6240
+// @proves s-ofpack@bba6aa6
+// @proves s-0i6dss@61df97e
+// @proves s-n2fa8c@d9b1832
+// @proves s-zsvqnc@2d67b4a
+// @proves s-4pq89a@7127ba0
+// @proves s-1dcsf0@48b7449
+// @proves s-fculuf@7a8a651
+// @proves s-cvcvj4@161206b
+/* {#t-lhxklu} */ test( "validate rejects file-wide relationships and code without a specific test unit, with independent opt-outs", () => {
+  const sText = "The implementation behavior is specified and tested.";
+  const sHash = fsHash( sText );
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "Statement ids: complete", "", "## API", "",
+      `* {#s-gatv01} ${sText}`, ""
+    ].join( "\n" ),
+    "test/a.test.js": [
+      "// @spec specs/a.md",
+      `// @proves s-gatv01@${sHash}`,
+      "test( \"proves the implementation behavior\", () => {} );",
+      ""
+    ].join( "\n" ),
+    "src/a.js": [
+      `// @implements s-gatv01@${sHash}`,
+      "// @tested-by test/a.test.js",
+      "const behavior = () => true;",
+      ""
+    ].join( "\n" )
+  });
+  expect( faRun([ "--gate" ])).toMatchObject({
+    cExit: 0, sStdout: "Gate: pass\n"
+  });
+  const aStrict = faRunValidate();
+  expect( aStrict.cExit ).toBe( 1 );
+  expect( aStrict.sStdout ).toContain( "(42) src/a.js" );
+  expect( aStrict.sStdout ).toContain( "run concord migrate link-refine --next" );
+  expect( aStrict.sStdout ).toContain( "(43) src/a.js" );
+  expect( aStrict.sStdout ).toContain( "run concord migrate test-refine --next" );
+
+  expect( faRunValidate([ "--allow-file-wide" ]).sStdout )
+    .toContain( "(43) src/a.js" );
+  expect( faRunValidate([ "--allow-uncovered-code" ]).sStdout )
+    .toContain( "(42) src/a.js" );
+  expect( faRunValidate([
+    "--allow-file-wide", "--allow-uncovered-code"
+  ])).toMatchObject({ cExit: 0, sStdout: "Gate: pass\n" });
+
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "Statement ids: complete", "", "## API", "",
+      "* {#s-gatv02} A required behavior.", ""
+    ].join( "\n" ),
+    "test/a.test.js": "test( \"runs without a proof marker\", () => {} );\n",
+    "src/a.js": "module.exports = () => true;\n"
+  });
+  const aMissingContractLinks = faRunValidate();
+  expect( aMissingContractLinks.cExit ).toBe( 1 );
+  expect( aMissingContractLinks.sStdout ).toContain( "(31) specs/a.md" );
+
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "Statement ids: complete", "", "## API", "",
+      `* {#s-gatv01} ${sText}`, ""
+    ].join( "\n" ),
+    "test/a.test.js": [
+      "// @spec specs/a.md",
+      `// @proves s-gatv01@${sHash}`,
+      "test( \"proves the implementation behavior\", () => {} );",
+      ""
+    ].join( "\n" )
+  });
+  fWriteConcord( sDirFixture, {
+    file_wide_relationship_exceptions: [ "site/CNAME" ],
+    read_directories: [ "src", "scripts", "test", "site", "packages/*", "lib", "web" ]
+  });
+  fs.mkdirSync( path.join( sDirFixture, "site" ), { recursive: true });
+  fs.writeFileSync( path.join( sDirFixture, "site/CNAME" ), "example.com\n" );
+  fs.writeFileSync( path.join( sDirFixture, "site/CNAME.concord" ), [
+    `@implements s-gatv01@${sHash}`,
+    "@tested-by test/a.test.js",
+    ""
+  ].join( "\n" ));
+  fs.mkdirSync( path.join( sDirFixture, "src" ), { recursive: true });
+  fs.writeFileSync( path.join( sDirFixture, "src/b.js" ), [
+    `// @implements s-gatv01@${sHash}`,
+    "// @tested-by test/a.test.js",
+    "const otherBehavior = () => true;",
+    ""
+  ].join( "\n" ));
+  const aException = faRunValidate([ "--allow-uncovered-code" ]);
+  expect( aException.cExit ).toBe( 1 );
+  expect( aException.sStdout ).toContain( "(42) site/CNAME.concord" );
+  expect( aException.sStdout ).toContain( "(42) src/b.js" );
+  expect( aException.sStdout ).toContain( "Gate: refused, 2 entries" );
+});
+
+// @proves s-2ll81p@07e2e07
+// @proves s-x77vur@70bbc56
+/* {#t-i3pn2a} */ test( "validate still rejects stale links when both transition flags are supplied", () => {
+  const sText = "The service returns an empty result.";
+  const sHash = fsHash( sText );
+  fWriteTree({
+    "specs/a.md": [
+      "# A", "", "Statement ids: complete", "", "## API", "",
+      `* {#s-gatv02} ${sText}`, ""
+    ].join( "\n" ),
+    "test/a.test.js": [
+      "// @spec specs/a.md",
+      "// @proves s-gatv02@0000000",
+      "test( \"proves the empty result\", () => {} );", ""
+    ].join( "\n" ),
+    "src/a.js": [
+      `// @implements s-gatv02@${sHash}`,
+      "// @tested-by test/a.test.js",
+      "module.exports = () => [];", ""
+    ].join( "\n" )
+  });
+  const aRun = faRunValidate([
+    "--allow-file-wide", "--allow-uncovered-code"
+  ]);
+  expect( aRun.cExit ).toBe( 1 );
+  expect( aRun.sStdout ).toContain( "recorded 0000000" );
+});
+
 // @proves s-eltyao@a23e292
 describe( "gate — what it reads", () => {
-  test( "it writes nothing, and reads the tree as it stands on disk when it "
+  /* {#t-8udpz7} */ test( "it writes nothing, and reads the tree as it stands on disk when it "
     + "runs", () => {
     fWriteRefusing();
     const vsBefore = vsTreeFile();
@@ -366,7 +621,7 @@ describe( "gate — what it reads", () => {
     expect( aRunBefore.sStdout ).toContain( "(9) " );
     fs.writeFileSync(
       path.join( sDirFixture, "test", "t.test.js" ),
-      vsTestReporting.join( "\n" )
+      fsWithTestIds( "test/t.test.js", vsTestReporting.join( "\n" ))
     );
     const aRunAfter = faRun([ "--gate" ]);
     expect( aRunAfter.sStdout ).not.toContain( "(9) " );
@@ -381,6 +636,7 @@ const fsHash = ( sText ) => (
 );
 
 // @proves s-qvdtqg@16f3fb4
+// @proves s-tlkzzq@39b39e7
 describe( "gate — guard lines", () => {
   const vsText = [ "A rule a test proves.", "A rule no test proves." ];
   const fWriteGuarded = ( vsGuard ) => fWriteTree({
@@ -402,7 +658,7 @@ describe( "gate — guard lines", () => {
     ]), [ "" ]).join( "\n" )
   });
 
-  test( "a stale guard line and one naming an id no marker holds refuse "
+  /* {#t-78lbtl} */ test( "a stale guard line and one naming an id no marker holds refuse "
     + "as link lines do, and an unbacked or misplaced one does not", () => {
     fWriteGuarded([
       "// @guards s-gag001@0000000",
@@ -427,7 +683,7 @@ describe( "gate — guard lines", () => {
     expect( aRun.sStdout ).not.toContain( "s-gag002" );
   });
 
-  test( "PAIRED: an unbacked guard does not refuse, but a stale guard does",
+  /* {#t-iztf4l} */ test( "PAIRED: an unbacked guard does not refuse, but a stale guard does",
   () => {
     fWriteGuarded([
       "// @guards s-gag002@" + fsHash( vsText[ 1 ]),
@@ -448,7 +704,7 @@ describe( "gate — guard lines", () => {
 
 // @proves s-uffk6s@99fde62
 describe( "gate — nothing beside it", () => {
-  test.each([
+  /* {#t-8zey5c} */ test.each([
     [[ "--gate", "specs/a.md" ]],
     [[ "specs/a.md", "--gate" ]],
     [[ "--gate", "--hashes" ]],

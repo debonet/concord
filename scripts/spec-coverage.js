@@ -1,4 +1,3 @@
-// @tested-by test/spec-coverage.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -30,8 +29,10 @@ const faMapForRoot = ( aCtx, aMeasurement ) => faMapJoined({
 });
 
 // @implements s-xd7yc0@45836a2
-// @implements s-vn5mcf@35ccc16
 // @implements s-g4fddq@4dae6be
+// @tested-by #t-68lgdx
+// @tested-by #t-42fcdv
+// @tested-by #t-mh20p2
 const fzReport = ( aCtx, aMeasurement ) => {
   const aMap = faMapForRoot( aCtx, aMeasurement );
   const sPathReview = aCtx.aCoverage.sPathReview;
@@ -45,14 +46,18 @@ const fzReport = ( aCtx, aMeasurement ) => {
   return 0;
 };
 
+// @implements s-q18fnp@16fcb05
+// @implements s-lhwdqe@03f70a8
+// @tested-by #t-hz4ze6
+// @tested-by #t-gzzc7m
+// @tested-by #t-ope517
+// @tested-by #t-cf7amt
 const fsProblemForId = ( sId, cMarker ) => (
   cMarker === 0
     ? "spec-coverage: no spec marks " + sId + "\n"
     : "spec-coverage: " + sId + " is marked at " + cMarker + " places\n"
 );
 
-// @implements s-q18fnp@16fcb05
-// @implements s-lhwdqe@03f70a8
 const fzSid = ( aCtx, aMeasurement, sId ) => {
   const aMap = faMapForRoot( aCtx, aMeasurement );
   const vaMarker = aMap.aLinks.aModel.avaMarkerForId.get( sId ) || [];
@@ -64,13 +69,16 @@ const fzSid = ( aCtx, aMeasurement, sId ) => {
   return 0;
 };
 
+// @implements s-kmdwax@72be12e
+// @implements s-sy3erx@af25b4e
+// @implements s-m9434k@ce26ae6
+// @tested-by #t-q4i8j4
+// @tested-by #t-1udr1p
+// @tested-by #t-zjjmpy
 const fsScopeShown = ( vsDirSource ) => vsDirSource
   .map(( sDir ) => sDir.replace( /\/*$/, "/" ))
   .join( ", " );
 
-// @implements s-kmdwax@72be12e
-// @implements s-sy3erx@af25b4e
-// @implements s-m9434k@ce26ae6
 const fzFile = ( aCtx, aMeasurement, sArg ) => {
   const vsDirSource = aCtx.aCoverage.vsDirSource;
   const sPath = fsPosix( path.relative(
@@ -96,6 +104,13 @@ const afzQueryForFlag = {
 // @implements s-q18fnp@16fcb05
 // @implements s-qmobm8@0f37080
 // @implements s-bbd75g@9d2bf8c
+// @tested-by #t-983hw4
+// @tested-by #t-npynki
+// @tested-by #t-42fcdv
+// @tested-by #t-hz4ze6
+// @tested-by #t-gzzc7m
+// @tested-by #t-ope517
+// @tested-by #t-cf7amt
 const fzQuery = ( aCtx, vsArg ) => {
   const aMeasurement = fxJsonRead( fsPathMeasurement( aCtx.sDirRoot ));
   if( aMeasurement === null ){
@@ -109,9 +124,14 @@ const fzQuery = ( aCtx, vsArg ) => {
 // @implements s-c4ht17@d637c42
 // @implements s-sywry8@9ecbcbb
 // @implements s-vn5mcf@35ccc16
-// @implements s-bbd75g@9d2bf8c
 // @implements s-k77gwh@280fec1
 // @implements s-toq51s@2181080
+// @tested-by #t-un3j77
+// @tested-by #t-jvpl25
+// @tested-by #t-wde2ol
+// @tested-by #t-rcis2u
+// @tested-by #t-gxm5w6
+// @tested-by #t-d0fom9
 const fzMeasureAndReport = ( aCtx ) => {
   fs.mkdirSync( fsDirOut( aCtx.sDirRoot ), { recursive: true });
   const zMeasure = fzMeasure( aCtx );
@@ -119,6 +139,8 @@ const fzMeasureAndReport = ( aCtx ) => {
   return fzReport( aCtx, fxJsonRead( fsPathMeasurement( aCtx.sDirRoot )));
 };
 
+// @implements s-4j8qm7@89b7c16
+// @tested-by #t-ab2crx
 const fsProblemForConfig = ( aRead ) => {
   if( aRead.sProblem !== null ){ return aRead.sProblem;}
   return aRead.aConfig.aCoverage === undefined
@@ -132,6 +154,22 @@ const fsProblemForConfig = ( aRead ) => {
 // @implements s-xd7yc0@45836a2
 // @implements s-bbd75g@9d2bf8c
 // @implements s-nk7r14@3eaebff
+// @implements s-itmj4d@a1e8c28
+// @implements s-toq51s@2181080
+// @implements s-w8ivpb@ffb0e3a
+// @implements s-4j8qm7@89b7c16
+// @tested-by #t-42fcdv
+// @tested-by #t-983hw4
+// @tested-by #t-hxc57m
+// @tested-by #t-h1wo7r
+// @tested-by #t-dal7u5
+// @tested-by #t-wde2ol
+// @tested-by #t-un3j77
+// @tested-by #t-d0fom9
+// @tested-by #t-mj5p4x
+// @tested-by #t-biutq5
+// @tested-by #t-6jky3h
+// @tested-by #t-zy0bmh
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
   const aRead = new ConfigReader( sDirRoot ).faConfig();
   const sProblem = fsProblemForConfig( aRead );

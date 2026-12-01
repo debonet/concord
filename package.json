@@ -1,6 +1,6 @@
 {
   "name": "@debonet/concord",
-  "version": "0.0.5",
+  "version": "0.0.7",
   "bin": {
     "concord": "bin/concord"
   },
@@ -14,19 +14,27 @@
     "intent/",
     "guidance/",
     "roles/",
+    "skills/concord/SKILL.md",
     "scripts/",
     "specs/"
   ],
   "scripts": {
     "test": "jest",
+    "test:website": "jest --runInBand test/website.test.js",
+    "install:website-browser": "PLAYWRIGHT_BROWSERS_PATH=./tmp/playwright-browsers playwright install chromium",
     "concord": "bin/concord",
-    "spec-map": "bin/concord spec-map",
+    "validate": "bin/concord validate",
+    "reamp": "bin/concord reamp",
+    "clean": "bin/concord clean",
+    "find-conflicts": "bin/concord find-conflicts",
+    "query": "bin/concord query",
+    "diagnostics": "bin/concord diagnostics",
     "spec-coverage": "bin/concord spec-coverage",
     "agents-sync": "bin/concord agents-sync",
     "hook-install": "bin/concord concord-hook install",
-    "link-propose": "bin/concord link-propose",
-    "link-refine": "bin/concord link-refine",
-    "test-refine": "bin/concord test-refine"
+    "link-propose": "bin/concord migrate link-propose",
+    "link-refine": "bin/concord migrate link-refine",
+    "test-refine": "bin/concord migrate test-refine"
   },
   "engines": {
     "node": ">=20"
@@ -46,7 +54,8 @@
   "devDependencies": {
     "esbuild": "0.21.5",
     "jest": "^29",
-    "jsdom": "20.0.3"
+    "jsdom": "20.0.3",
+    "playwright": "^1.65.1"
   },
   "jest": {
     "roots": [

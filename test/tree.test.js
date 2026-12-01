@@ -55,14 +55,14 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
       sKind: "test", nLine: 1, nStart: sTestText.indexOf( "it(" ),
       nEnd: sTestText.indexOf( "\n", sTestText.indexOf( "it(" )),
       sName: "proves a statement",
-      nFirstLine: 2, nLastLine: 2, sUnitId: "tu-1234abcd",
+      nFirstLine: 2, nLastLine: 2, sUnitId: "t-1234ab",
       vaStmt: [{ sId: "s-bbbbbb" }],
       vaStmtLinked: [{ sId: "s-bbbbbb" }],
       vaStmtGuard: [{ sId: "s-cccccc" }]
     }, {
       sKind: "test", nLine: 3, nStart: sTestText.lastIndexOf( "it(" ),
       nEnd: sTestText.length - 1, sName: "guards a statement",
-      nFirstLine: 4, nLastLine: 4, sUnitId: "tu-5678efab",
+      nFirstLine: 4, nLastLine: 4, sUnitId: "t-5678ef",
       vaStmt: [],
       vaStmtLinked: [], vaStmtGuard: [{ sId: "s-cccccc" }]
     }],
@@ -108,8 +108,8 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
           .createHash( "sha1" ).update( sGuidance ).digest( "hex" ).slice( 0, 7 ),
         sReason: null }],
       vaTestedBy: [{
-        sPath: "src/tree.js", sTarget: "test/tree.test.js#tu-1234abcd",
-        sTestPath: "test/tree.test.js", sTestUnitId: "tu-1234abcd",
+        sPath: "src/tree.js", sTarget: "#t-1234ab",
+        sTestPath: "test/tree.test.js", sTestUnitId: "t-1234ab",
         bLegacyTestFile: false, nLine: 1,
         nSourceStartLine: 1, nSourceEndLine: 3, bFileWide: true,
         sText: "// @tested-by test/tree.test.js", sReason: null
@@ -118,13 +118,21 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
   };
 };
 
+// @proves s-uffk6s@99fde62
+/* {#t-tc5pxc} */ test( "tree construction ignores a marker with an empty node key", () => {
+  const aModel = fModel();
+  aModel.vaMarker.push(faMarker( "s", "", "", "specs/tree.md" ));
+  const aData = faTreeData( aModel );
+  assert.ok( aData.vaNode.every(( aNode ) => aNode.sKey !== "" ));
+});
+
 const fTempRoot = () => fs.mkdtempSync(
   path.join( sDirRepo, "tmp", "concord-tree-" )
 );
 
 // @proves s-e4hinp@ceaad25
 // @proves s-ru39z3@5f5c95c
-test( "the executable forwards help and argument errors to the shell", () => {
+/* {#t-u95llp} */ test( "the executable forwards help and argument errors to the shell", () => {
   const sBin = path.join( sDirRepo, "bin", "tree" );
   const aHelp = spawnSync( process.execPath, [ sBin, "--help" ], {
     cwd: sDirRepo, encoding: "utf8"
@@ -142,17 +150,17 @@ test( "the executable forwards help and argument errors to the shell", () => {
 // @proves s-v76hlt@8f84f19
 // @proves s-66q4xz@6b89eca
 // @proves s-rhxy5e@4a64fdb
-// @proves s-3xlcr2@358acd7
+// @proves s-3xlcr2@b007491
 // @proves s-af3db1@ed94b35
 // @proves s-v76hlt@8f84f19
-test( "the graph contains all artifact types and preserves relationship direction", () => {
+/* {#t-6r4slb} */ test( "the graph contains all artifact types and preserves relationship direction", () => {
   const aData = faTreeData( fModel() );
   assert.deepStrictEqual(
     aData.vaNode.map(( aNode ) => aNode.id ),
     [
       "m:m-aaaaaa", "s:s-bbbbbb", "s:s-cccccc", "s:s-dddddd",
       "g:g-ffffff", "t:test/tree.test.js", "t:test/tree.test.js:L4-L4",
-      "tu:tu-1234abcd", "tu:tu-5678efab", "proof:#pf-740972e2",
+      "tu:t-1234ab", "tu:t-5678ef", "proof:#pf-740972e2",
       "impl:#im-d2a381db", "c:src/tree.js"
     ]
   );
@@ -189,7 +197,7 @@ test( "the graph contains all artifact types and preserves relationship directio
       && aEdge.sRelation === "follows"
   )));
   assert.ok( aData.vaEdge.some(( aEdge ) => (
-    aEdge.sFrom === "c:src/tree.js" && aEdge.sTo === "tu:tu-1234abcd"
+    aEdge.sFrom === "c:src/tree.js" && aEdge.sTo === "tu:t-1234ab"
       && aEdge.sRelation === "tested by"
   )));
   assert.deepStrictEqual(
@@ -203,10 +211,10 @@ test( "the graph contains all artifact types and preserves relationship directio
     ]
   );
   assert.match( aData.vaNode.find(( aNode ) => aNode.id === "m:m-aaaaaa").sText,
-    /^Human intent for a tree browser/ );
+    /^> Human intent for a tree browser/ );
   assert.strictEqual(
     aData.vaNode.find(( aNode ) => aNode.id === "m:m-aaaaaa").sText,
-    "Human intent for a tree browser\n>"
+    "> Human intent for a tree browser"
   );
   assert.doesNotMatch(
     aData.vaNode.find(( aNode ) => aNode.id === "m:m-aaaaaa").sText,
@@ -214,7 +222,7 @@ test( "the graph contains all artifact types and preserves relationship directio
   );
   assert.strictEqual(
     aData.vaNode.find(( aNode ) => aNode.id === "s:s-bbbbbb").sText,
-    "The tree browser shows linked nodes.\n*"
+    "* The tree browser shows linked nodes."
   );
   aData.vaNode.push({
     id: "impl:#im-extra1234", sType: "impl", sKey: "#im-extra1234",
@@ -262,7 +270,8 @@ test( "the graph contains all artifact types and preserves relationship directio
 });
 
 // @proves s-558tp9@19ec323
-test( "source-region relationships use a snippet label and retain their file range", () => {
+// @proves s-x5ol0d@e803f39
+/* {#t-ybn0le} */ test( "source-region relationships use a snippet label and retain their file range", () => {
   const aModel = fModel();
   const sText = "// @implements s-bbbbbb@0000000\n"
     + "function calculateThing() {}\n";
@@ -272,6 +281,12 @@ test( "source-region relationships use a snippet label and retain their file ran
     nSourceStartLine: 2, nSourceEndLine: 3,
     sText: "// @implements s-bbbbbb@0000000", sReason: null
   });
+  aModel.aLines.vaTestedBy.push({
+    sPath: "src/named.js", sTarget: "#t-1234ab",
+    sTestPath: "test/tree.test.js", sTestUnitId: "t-1234ab",
+    nLine: 2, nSourceStartLine: 2, nSourceEndLine: 3,
+    bFileWide: false, sReason: null
+  });
   const aData = faTreeData( aModel );
   const aRegion = aData.vaNode.find(( aNode ) => (
     aNode.id === "impl:#im-0ab40544"
@@ -280,6 +295,17 @@ test( "source-region relationships use a snippet label and retain their file ran
   assert.strictEqual( aRegion.sLabel, "#im-0ab40544" );
   assert.strictEqual( aRegion.nLine, 2 );
   assert.strictEqual( aRegion.nEndLine, 2 );
+  const aTestedRegion = aData.vaNode.find(( aNode ) => (
+    aNode.id === "c:src/named.js:L2-L2"
+  ));
+  assert.ok( aTestedRegion );
+  assert.ok( aData.vaEdge.some(( aEdge ) => (
+    aEdge.sFrom === aTestedRegion.id
+      && aEdge.sTo === "tu:t-1234ab"
+      && aEdge.sRelation === "tested by"
+      && aEdge.vaLocation[ 0 ].nStartLine === 2
+      && aEdge.vaLocation[ 0 ].nEndLine === 2
+  )));
 
   const aDom = new JSDOM( fsTreePage( aData ), { runScripts: "dangerously" });
   const aDoc = aDom.window.document;
@@ -294,9 +320,81 @@ test( "source-region relationships use a snippet label and retain their file ran
   aDom.window.close();
 });
 
+// @proves s-3xlcr2@b007491
+/* {#t-87igkv} */ test( "tag snippets keep their full tag line without tags and end before the next group line", () => {
+  const sMotive = "Human intent text on the tag line.";
+  const aData = faTreeData( fModel( sMotive ));
+  const aMotive = aData.vaNode.find(( aNode ) => aNode.id === "m:m-aaaaaa" );
+  assert.ok( aMotive );
+  assert.strictEqual( aMotive.sText, "> " + sMotive );
+  assert.doesNotMatch( aMotive.sText, /#m-aaaaaa|#d-eeeeee|A definition outside/ );
+  const aSourceTag = aData.vaSource.find(( aSource ) => (
+    aSource.sPath === "intent/tree.md"
+  )).vaTag.find(( aTag ) => aTag.sNodeId === "m:m-aaaaaa" );
+  assert.strictEqual( aSourceTag.sSnippetText, "> " + sMotive );
+  const aDom = new JSDOM( fsTreePage( aData ), { runScripts: "dangerously" });
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "#tab-m" ).click();
+  aDoc.querySelector( '[data-file-path="intent/tree.md"]' ).click();
+  aDoc.querySelector( "#file-tree .tag-button" ).click();
+  const eSnippet = aDoc.querySelector( "#source-file blockquote" );
+  assert.ok( eSnippet );
+  assert.strictEqual( eSnippet.textContent, sMotive );
+  assert.doesNotMatch( aDoc.querySelector( "#source-file" ).textContent,
+    /#m-aaaaaa/ );
+  aDom.window.close();
+});
+
+// @proves s-hux5ev@ce910fd
+// @proves s-x5ol0d@e803f39
+/* {#t-ydf76t} */ test( "sidecar source regions retain mapped target line numbers", () => {
+  const aModel = fModel();
+  const sVirtual = [
+    "// @implements s-bbbbbb@0000000",
+    "// @tested-by #t-1234ab",
+    "virtual line one",
+    "virtual line two",
+    ""
+  ].join( "\n" );
+  const sTarget = '"first"\n"second"\n"third"\n';
+  aModel.vaCode.push({
+    sPath: "assets/data.json", sText: sVirtual, sTextTarget: sTarget,
+    bSide: true, vnLineMap: [ null, null, 2, 3 ]
+  });
+  aModel.aLines.vaImplements.push({
+    sId: "s-bbbbbb", sPath: "assets/data.json", nLine: 1,
+    nSourceStartLine: 1, nSourceEndLine: 5, bFileWide: false,
+    sText: "// @implements s-bbbbbb@0000000", sReason: null
+  });
+  aModel.aLines.vaTestedBy.push({
+    sPath: "assets/data.json", sTarget: "#t-1234ab",
+    sTestPath: "test/tree.test.js", sTestUnitId: "t-1234ab", nLine: 2,
+    nSourceStartLine: 1, nSourceEndLine: 5, bFileWide: false,
+    sText: "// @tested-by #t-1234ab", sReason: null
+  });
+  const aData = faTreeData( aModel );
+  const aImplementation = aData.vaNode.find(( aNode ) => (
+    aNode.sType === "impl" && aNode.sPath === "assets/data.json"
+  ));
+  assert.ok( aImplementation );
+  assert.strictEqual( aImplementation.nLine, 2 );
+  assert.strictEqual( aImplementation.nEndLine, 3 );
+  const aCodeRegion = aData.vaNode.find(( aNode ) => (
+    aNode.id === "c:assets/data.json:L2-L3"
+  ));
+  assert.ok( aCodeRegion );
+  assert.ok( aData.vaEdge.some(( aEdge ) => (
+    aEdge.sFrom === aCodeRegion.id
+      && aEdge.sTo === "tu:t-1234ab"
+      && aEdge.sRelation === "tested by"
+      && aEdge.vaLocation[ 0 ].nStartLine === 2
+      && aEdge.vaLocation[ 0 ].nEndLine === 3
+  )));
+});
+
 // @proves s-e4hinp@ceaad25
 // @proves s-bsz0yt@5632c2a
-test( "the command writes its default or selected output and creates parent directories", () => {
+/* {#t-hun7yr} */ test( "the command writes its default or selected output and creates parent directories", () => {
   const sRoot = fTempRoot();
   const aDeps = { faTreeModel: () => ({ sProblem: null, aModel: fModel() }) };
   let sOut = "";
@@ -320,7 +418,7 @@ test( "the command writes its default or selected output and creates parent dire
 });
 
 // @proves s-ru39z3@5f5c95c
-test( "the command reports invalid arguments, project errors, and output failures", () => {
+/* {#t-q1b8u0} */ test( "the command reports invalid arguments, project errors, and output failures", () => {
   let sErr = "";
   let cExit = fzTree(
     [ "--other" ], ".", () => {}, ( s ) => { sErr += s; }
@@ -334,6 +432,13 @@ test( "the command reports invalid arguments, project errors, and output failure
   );
   assert.strictEqual( cExit, 2 );
   assert.match( sErr, /missing concord\.json/ );
+  sErr = "";
+  cExit = fzTree(
+    [], ".", () => {}, ( s ) => { sErr += s; },
+    { faTreeModel: () => { throw new Error( "fixture map read failed" ); } }
+  );
+  assert.strictEqual( cExit, 2 );
+  assert.match( sErr, /tree: unable to read the project Concord map: fixture map read failed/ );
   sErr = "";
   cExit = fzTree(
     [], ".", () => {}, ( s ) => { sErr += s; },
@@ -359,16 +464,15 @@ test( "the command reports invalid arguments, project errors, and output failure
 // @proves s-krpml7@e342090
 // @proves s-1xji25@cf98878
 // @proves s-po5x3x@3737857
-// @proves s-0scbtx@335f19f
 // @proves s-p7cquo@02302ec
 // @proves s-n2fi4h@daa455b
 // @proves s-vg8mup@d04d2d8
 // @proves s-fjsmy1@23f2f82
 // @proves s-492yro@a2ad089
-// @proves s-wtqhwy@12a20e2
+// @proves s-wtqhwy@8d1f634
 // @proves s-fjnkuo@f4faa67
 // @proves s-znpy76@6235307
-test( "collapsed context ancestors display their graph key, not snippet text", () => {
+/* {#t-c0utsm} */ test( "collapsed context ancestors display their graph key, not snippet text", () => {
   const aData = faTreeData( fModel());
   const aCode = {
     id: "c:src/hidden.js:L4-L5", sType: "c",
@@ -411,8 +515,8 @@ test( "collapsed context ancestors display their graph key, not snippet text", (
 // @proves s-i9jl91@d8b6327
 // @proves s-zfoabw@9492c91
 // @proves s-u5vc2t@12a57fb
-// @proves s-f6hd06@9bd776f
-test( "tested-by navigation keeps its graph path and opens the test tab", () => {
+// @proves s-f6hd06@7ed340e
+/* {#t-qy1vbg} */ test( "tested-by navigation keeps its graph path and opens the test tab", () => {
   const aDom = new JSDOM(
     fsTreePage( faTreeData( fModel())), { runScripts: "dangerously" }
   );
@@ -432,17 +536,17 @@ test( "tested-by navigation keeps its graph path and opens the test tab", () => 
   assert.ok( aDoc.querySelectorAll( ".context-heading a" ).length >= 2 );
   assert.ok( aDoc.querySelectorAll( ".context-locations a" ).length >= 4 );
   const aCodeHistory = aDom.window.history.state;
-  fClickRelation( "#tu-1234abcd" );
+  fClickRelation( "#t-1234ab" );
 
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
-    "#tu-1234abcd" );
+    "#t-1234ab" );
   assert.match( aDoc.querySelector( "#source-file" ).textContent,
     /proves a statement/ );
   const eTestFile = aDoc.querySelector( "#source-location a" );
   assert.strictEqual( eTestFile.textContent, "test/tree.test.js" );
   const vaBreadcrumb = Array.from( aDom.window.history.state.vaBreadcrumb );
   assert.deepStrictEqual( vaBreadcrumb, [
-    "m:m-aaaaaa", "s:s-bbbbbb", "impl:#im-d2a381db", "tu:tu-1234abcd"
+    "m:m-aaaaaa", "s:s-bbbbbb", "impl:#im-d2a381db", "tu:t-1234ab"
   ]);
   eTestFile.click();
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
@@ -498,7 +602,10 @@ test( "tested-by navigation keeps its graph path and opens the test tab", () => 
 });
 
 // @proves s-bmmmrm@ba80c44
-test( "the file browser groups files by tab and expands navigable tag trees", () => {
+// @proves s-fnp72m@24bf7f0
+// @proves s-1xji25@cf98878
+// @proves s-0scbtx@4f74d02
+/* {#t-ohe6qc} */ test( "the file browser groups files by tab and expands navigable tag trees", () => {
   const sEvil = "</script><img id=\"injected\" src=\"x\" onerror=\"window.pwned=true\"> $'";
   const sHtml = fsTreePage( faTreeData( fModel( sEvil )));
   assert.doesNotMatch( sHtml, /<script\s+src=/i );
@@ -537,6 +644,17 @@ test( "the file browser groups files by tab and expands navigable tag trees", ()
   eMotiveFile.click();
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
     "intent/tree.md" );
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="intent/tree.md"]' )
+      .getAttribute( "aria-expanded" ),
+    "true"
+  );
+  aDoc.querySelector( '[data-file-path="intent/tree.md"]' ).click();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="intent/tree.md"]' )
+      .getAttribute( "aria-expanded" ),
+    "true"
+  );
   assert.strictEqual( aDoc.querySelector( "#source-file" ).hidden, false );
   assert.strictEqual( eLeftPane.scrollTop, 43 );
   const eMotiveTag = aDoc.querySelector( "#file-tree .tag-button" );
@@ -545,8 +663,12 @@ test( "the file browser groups files by tab and expands navigable tag trees", ()
   assert.doesNotMatch( eMotiveTag.textContent, /[{}]/ );
   assert.strictEqual( aDoc.querySelectorAll( "#source-file a.source-tag" ).length,
     aDoc.querySelectorAll( "#file-tree .tag-button" ).length );
-  assert.match( eMotiveTag.title, /injected/ );
+  assert.strictEqual( eMotiveTag.title, "> " + sEvil );
+  assert.strictEqual( eMotiveTag.textContent, "#m-aaaaaa" );
+  assert.strictEqual( eMotiveTag.parentElement.querySelector( ".tag-preview" ), null );
+  assert.strictEqual( aDoc.querySelector( "#file-tree .tag-preview" ), null );
   eMotiveTag.focus();
+  assert.strictEqual( aDoc.querySelector( "#file-tree .tag-preview" ), null );
   eMotiveTag.click();
   assert.strictEqual( eLeftPane.scrollTop, 43 );
   assert.strictEqual( aDoc.activeElement.dataset.tagKey, eMotiveTag.dataset.tagKey );
@@ -591,6 +713,14 @@ test( "the file browser groups files by tab and expands navigable tag trees", ()
   );
   assert.match( sHtml, /\.source-tag \.tag \{ color:var\(--accent\); font-weight:700;/ );
   assert.ok( aDoc.querySelector( '#source-file a.source-tag[href^="#source-snippet-"]' ));
+  const eMotiveSourceTag = aDoc.querySelector( "#source-file a.source-tag" );
+  eMotiveSourceTag.focus();
+  eMotiveSourceTag.click();
+  assert.strictEqual( aDoc.activeElement.dataset.tagKey,
+    eMotiveSourceTag.dataset.tagKey );
+  assert.strictEqual( aDoc.activeElement.getAttribute( "aria-current" ), "page" );
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "#m-aaaaaa" );
 
   aDoc.querySelector( "#tab-s" ).click();
   const eSpecFile = aDoc.querySelector( '[data-file-path="specs/tree.md"]' );
@@ -662,8 +792,127 @@ test( "the file browser groups files by tab and expands navigable tag trees", ()
   aDom.window.close();
 });
 
+// @proves s-fjsmy1@23f2f82
+/* {#t-4ldtw5} */ test(
+  "long breadcrumbs retain the motive and latest nodes", () => {
+  const aDom = new JSDOM(
+    fsTreePage( faTreeData( fModel())), { runScripts: "dangerously" }
+  );
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "#tab-t" ).click();
+  aDoc.querySelector( '[data-file-path="test/tree.test.js"]' ).click();
+  const eTestTag = Array.from(
+    aDoc.querySelectorAll( "#file-tree .tag-button" )
+  ).find(( eTag ) => eTag.textContent === "#t-1234ab" );
+  assert.ok( eTestTag );
+  eTestTag.click();
+  const aState = aDom.window.history.state;
+  const fShowPath = ( vaBreadcrumb ) => {
+    const aNext = { ...aState, vaBreadcrumb };
+    aDom.window.history.replaceState( aNext, "", "#tag=" +
+      encodeURIComponent( aNext.sTagKey ));
+    aDom.window.dispatchEvent( new aDom.window.PopStateEvent( "popstate", {
+      state: aNext
+    }));
+    return Array.from(
+      aDoc.querySelectorAll( "#breadcrumbs li" ),
+      ( eItem ) => eItem.textContent
+    );
+  };
+  const sImpl = "impl:#im-d2a381db";
+  const sTest = "tu:t-1234ab";
+  assert.deepStrictEqual( fShowPath([
+    "m:m-aaaaaa", "s:s-bbbbbb", "s:s-cccccc", sImpl, sTest
+  ]), [ "#m-aaaaaa", "…", "#im-d2a381db", "#t-1234ab" ]);
+  assert.deepStrictEqual( fShowPath([
+    "s:s-bbbbbb", "s:s-cccccc", "s:s-dddddd", sImpl, sTest
+  ]), [ "…", "#s-dddddd", "#im-d2a381db", "#t-1234ab" ]);
+  aDom.window.close();
+  }
+);
+
+// @proves s-vg8mup@d04d2d8
+/* {#t-lik7je} */ test( "browser Back and Forward restore tree selection", async () => {
+  const aDom = new JSDOM(
+    fsTreePage( faTreeData( fModel() )),
+    { runScripts: "dangerously", url: "https://concord.test/" }
+  );
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "[data-file-path='intent/tree.md']" ).click();
+  aDoc.querySelector( "#file-tree .tag-button" ).click();
+
+  const fNextPopState = () => new Promise(( fResolve ) => {
+    aDom.window.addEventListener( "popstate", fResolve, { once: true });
+  });
+  const pBack = fNextPopState();
+  aDom.window.history.back();
+  await pBack;
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "intent/tree.md" );
+  assert.strictEqual( aDoc.querySelector( "#breadcrumbs" ).hidden, true );
+
+  const pForward = fNextPopState();
+  aDom.window.history.forward();
+  await pForward;
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "#m-aaaaaa" );
+  assert.ok( aDoc.querySelector( "#breadcrumbs" ).textContent.includes(
+    "#m-aaaaaa"
+  ));
+  assert.ok( aDoc.querySelector( "#source-file" ).textContent.includes(
+    "Human intent for a tree browser"
+  ));
+  aDom.window.close();
+});
+
+// @proves s-vg8mup@d04d2d8
+/* {#t-xyssyg} */ test( "same-file selection with a different breadcrumb is history", async () => {
+  const aData = faTreeData( fModel());
+  const aImplementation = aData.vaNode.find(( aNode ) => (
+    aNode.sType === "impl" && aNode.sPath === "src/tree.js"
+  ));
+  assert.ok( aImplementation );
+  const aDom = new JSDOM(
+    fsTreePage( aData ),
+    { runScripts: "dangerously", url: "https://concord.test/" }
+  );
+  const aDoc = aDom.window.document;
+  const aState = {
+    sPath: "src/tree.js",
+    sTagKey: null,
+    sNodeId: aImplementation.id,
+    sTab: "c",
+    vaBreadcrumb: [ "m:m-aaaaaa", "s:s-bbbbbb", aImplementation.id ]
+  };
+  aDom.window.history.replaceState( aState, "", "#file=src%2Ftree.js" );
+  aDom.window.dispatchEvent( new aDom.window.PopStateEvent( "popstate", {
+    state: aState
+  }));
+
+  const fNextPopState = () => new Promise(( fResolve ) => {
+    aDom.window.addEventListener( "popstate", fResolve, { once: true });
+  });
+  aDoc.querySelector( '[data-file-path="src/tree.js"]' ).click();
+  assert.deepStrictEqual(
+    Array.from( aDom.window.history.state.vaBreadcrumb ), []
+  );
+  assert.strictEqual( aDom.window.history.state.sNodeId, null );
+
+  const pBack = fNextPopState();
+  aDom.window.history.back();
+  await pBack;
+  assert.deepStrictEqual(
+    Array.from( aDom.window.history.state.vaBreadcrumb ),
+    [ "m:m-aaaaaa", "s:s-bbbbbb", aImplementation.id ]
+  );
+  assert.ok( aDoc.querySelector( "#context-path" ).textContent.includes(
+    "Human intent for a tree browser"
+  ));
+  aDom.window.close();
+});
+
 // @proves s-e4hinp@ceaad25
-test( "tree help returns usage without loading project configuration", () => {
+/* {#t-xmdpl9} */ test( "tree help returns usage without loading project configuration", () => {
   let sOut = "";
   let sErr = "";
   const cExit = fzTree(
@@ -673,4 +922,95 @@ test( "tree help returns usage without loading project configuration", () => {
   assert.strictEqual( cExit, 0 );
   assert.match( sOut, /usage: concord tree/ );
   assert.strictEqual( sErr, "" );
+});
+
+// @proves s-hl3adp@f21acde
+// @proves s-77jgxd@162ac6c
+// @proves s-les80t@46a7edf
+/* {#t-93zh4n} */ test( "selected snippets render Markdown and highlight code without executing source", () => {
+  const aModel = fModel( "Human **intent** for a tree browser" );
+  const sTick = String.fromCharCode( 96 );
+  const sMarkdown = "# Rendered **title**\n\n"
+    + "* {#s-fmt001} A **bold** phrase with " + sTick
+    + "inline code" + sTick + ".\n"
+    + "* {#s-fmt002} <script>window.pwned=true</script>\n";
+  const aMarkdown = {
+    sPath: "specs/render.md", sText: sMarkdown,
+    vaMarker: [
+      faMarker( "s", "s-fmt001", "A bold phrase with inline code.",
+        "specs/render.md", 3, sMarkdown.indexOf( "{#s-fmt001}" )),
+      faMarker( "s", "s-fmt002", "<script>window.pwned=true</script>",
+        "specs/render.md", 4, sMarkdown.indexOf( "{#s-fmt002}" ))
+    ]
+  };
+  aModel.vaSpecParsed.push( aMarkdown );
+  aModel.vaMarker.push( ...aMarkdown.vaMarker );
+  aModel.aRootRefs.vaList.push({
+    aMarker: aMarkdown.vaMarker[ 0 ],
+    sReason: null,
+    vaRef: [{ aTarget: aModel.vaMarker.find(( aMarker ) => (
+      aMarker.sType === "m"
+    )), sReason: null }]
+  });
+  const sJs = "// @implements s-bbbbbb@0000000\nconst answer = 42;\n";
+  aModel.vaCode.push({ sPath: "src/render.js", sText: sJs });
+  aModel.aLines.vaImplements.push({
+    sId: "s-bbbbbb", sPath: "src/render.js", nLine: 1,
+    nSourceStartLine: 1, nSourceEndLine: 3, bFileWide: true,
+    sText: "// @implements s-bbbbbb@0000000", sReason: null
+  });
+
+  const aDom = new JSDOM( fsTreePage( faTreeData( aModel )), {
+    runScripts: "dangerously"
+  });
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "#tab-s" ).click();
+  aDoc.querySelector( '[data-file-path="specs/render.md"]' ).click();
+  assert.ok( aDoc.querySelector( "#source-file.markdown-snippet h1 strong" ));
+  assert.strictEqual(
+    aDoc.querySelectorAll( "#source-file a.source-tag" ).length, 2
+  );
+  assert.strictEqual( aDoc.querySelector( "#source-file script" ), null );
+  assert.ok( aDoc.querySelector( "#source-file" ).textContent.includes(
+    "<script>window.pwned=true</script>"
+  ));
+  const aTag = Array.from( aDoc.querySelectorAll( "#file-tree .tag-button" ) )
+    .find(( eTag ) => eTag.textContent === "#s-fmt001" );
+  assert.ok( aTag );
+  aTag.click();
+  assert.ok( aDoc.querySelector( "#source-file.markdown-snippet strong" ));
+  assert.ok( aDoc.querySelector( "#source-file.markdown-snippet code" ));
+  assert.ok( aDoc.querySelector( "#context-path .context-text strong" ));
+
+  const aRawHtmlTag = Array.from(
+    aDoc.querySelectorAll( "#file-tree .tag-button" )
+  ).find(( eTag ) => eTag.textContent === "#s-fmt002" );
+  assert.ok( aRawHtmlTag );
+  aRawHtmlTag.click();
+  assert.strictEqual( aDoc.querySelector( "#source-file script" ), null );
+  assert.ok( aDoc.querySelector( "#source-file" ).textContent.includes(
+    "<script>window.pwned=true</script>"
+  ));
+  assert.notStrictEqual( aDom.window.pwned, true );
+
+  aDoc.querySelector( "#tab-c" ).click();
+  aDoc.querySelector( '[data-file-path="src/render.js"]' ).click();
+  assert.ok( aDoc.querySelector( "#source-file.code-snippet code.language-javascript" ));
+  assert.ok( aDoc.querySelector( "#source-file .token-keyword" ).textContent
+    .includes( "const" ));
+  assert.ok( aDoc.querySelector( "#source-file a.source-tag" ));
+  assert.strictEqual( aDoc.querySelector( "#source-file .token-number" ).textContent,
+    "42" );
+  const aImplementationTag = Array.from(
+    aDoc.querySelectorAll( "#file-tree .tag-button" )
+  ).find(( eTag ) => eTag.textContent.startsWith( "#im-" ));
+  assert.ok( aImplementationTag );
+  aImplementationTag.click();
+  assert.ok( aDoc.querySelector( "#source-file.code-snippet code.language-javascript" ));
+  assert.ok( aDoc.querySelector( "#source-file .token-keyword" ));
+  assert.ok( aDoc.querySelector( "#source-file .token-keyword" ).textContent
+    .includes( "const" ));
+  assert.strictEqual( aDoc.querySelector( "#source-file .token-number" ).textContent,
+    "42" );
+  aDom.window.close();
 });

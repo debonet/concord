@@ -5,11 +5,11 @@ Statement ids: complete
 ## Purpose
 
 `concord-hook` installs in an adopting project, and checks, the git
-pre-commit hook kept under version control that runs the Concord gate.
+pre-commit hook kept under version control that runs `concord validate`.
 
 ## API
 
-* {#s-khifjg <arch,s-s4l32i@b41f304} **Forms.** `concord concord-hook install`
+* {#s-khifjg <arch,s-s4l32i@5bd50a1} **Forms.** `concord concord-hook install`
   installs the hook and `concord concord-hook check` reports whether it is
   installed, each acting on the adopting project whose root is its working
   directory (`specs/concord-process.md`, Where Concord lives).
@@ -27,23 +27,28 @@ pre-commit hook kept under version control that runs the Concord gate.
 
 ## The hook
 
-* {#s-auxyb0 <arch,s-s4l32i@b41f304} **The hook file.** The hook is the file
+* {#s-auxyb0 <arch,s-s4l32i@5bd50a1} **The hook file.** The hook is the file
   `.githooks/pre-commit` at the project root, which the project commits as
   it commits any file, so every clone carries it.
-* {#s-w7hypm <arch,s-nlm91d@4f76fd6,m-0wj07d@0e9aaa0} **The gate line.** A hook file's gate line is
-  a whole line exactly `if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord spec-map --gate || exit 1; else concord spec-map --gate || exit 1; fi`.
+* {#s-w7hypm <arch,s-nlm91d@9f11d7c,m-0wj07d@0e9aaa0} **The gate line.** A hook file's gate line is
+  a whole line exactly `if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi`.
   This uses the checkout's own Concord in Concord's source tree and the
   master command in an adopting project.
   {#s-f15bz3 <arch,m-0wj07d@0e9aaa0} The hook file `install` writes is exactly two lines,
   `#!/bin/sh` and then the gate line, each ending in a newline, with mode
   `0755`.
-* {#s-xu5wfs <arch,s-s4l32i@b41f304} **Git runs it.** `install` sets the repository's
+* {#s-xu5wfs <arch,s-s4l32i@5bd50a1} **Git runs it.** `install` sets the repository's
   `core.hooksPath` to `.githooks`, the setting under which git runs the
   hook, from the work tree's root, before every commit and refuses the
   commit when it exits non-zero.
 
 ## Installing
 
+* {#s-25zex1 <arch} **Git setting unreadable.** When Git cannot read `core.hooksPath`
+  for a reason other than the setting being absent, `install` and `check`
+  print one stderr line saying the setting could not be read and exit 1.
+  `install` makes no file or Git setting changes and does not run the gate.
+  Only Git's missing-setting result is treated as an absent setting.
 * {#s-64wie3 <arch} **What it will not replace.** `install` prints to stderr one
   line naming what it found, writes nothing, changes no git setting and
   exits 2 when `core.hooksPath` is set to a value other than `.githooks`;
@@ -54,12 +59,12 @@ pre-commit hook kept under version control that runs the Concord gate.
   {#s-f79qxz <arch} It makes these checks before it runs the gate.
 * {#s-nqgv3l <arch,m-f9xsif@e917ff9} **The gate first.** `install` then runs
   the gate over the project through the `concord` master command with
-  `spec-map --gate`; when the gate exits other than 0, `install` prints
+  `validate`; when the gate exits other than 0, `install` prints
   the gate's stdout, then one line saying the hook was not installed
   because the gate refuses, writes nothing, changes no git setting and
   exits 1, so no project is left with a hook that refuses its next commit
   for an entry older than the hook.
-* {#s-gfxphd <arch,s-s4l32i@b41f304} **What it does.** When the gate exits 0, `install`
+* {#s-gfxphd <arch,s-s4l32i@5bd50a1} **What it does.** When the gate exits 0, `install`
   writes `.githooks/pre-commit`, creating `.githooks/` if needed, when that
   file is absent, and leaves an existing one holding a gate line as it is
   but for its mode, which it sets to `0755` when the file is not executable;

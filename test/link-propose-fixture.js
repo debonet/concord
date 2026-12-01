@@ -16,7 +16,7 @@ let cFixture = 0;
 
 const aConfigLinkFixture = {
   suites: [{ name: "root", directories: [ "test" ]}],
-  languages: [ "javascript", "css", "html" ],
+  languages: [ "javascript", "typescript", "css", "html", "rust", "bash" ],
   read_directories: [ "src", "test" ]
 };
 

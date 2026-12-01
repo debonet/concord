@@ -1,4 +1,3 @@
-// @tested-by test/link-propose.test.js
 "use strict";
 
 const babelParser = require( "@babel/parser" );
@@ -43,6 +42,7 @@ const faFileParsed = ( sText, sPath ) => {
       return babelParser.parse( sText, {
         sourceType: "unambiguous",
         errorRecovery: true,
+        createImportExpressions: true,
         allowReturnOutsideFunction: true,
         plugins: vsPlugin
       });
@@ -73,7 +73,9 @@ const fbLiteral = ( x ) => (
   x !== null && typeof x === "object" && x.type === "StringLiteral"
 );
 
-// @implements s-kb99wj@9e816c1
+// @implements s-kb99wj@dde0990
+// @tested-by #t-31ege5
+// @tested-by #t-mdgm6o
 const fxSpecifierForCall = ( x ) => {
   const bRequire = x.callee.type === "Identifier"
     && x.callee.name === "require";
@@ -96,7 +98,13 @@ const fxSpecifierForNode = ( x ) => {
   return null;
 };
 
+const fsModeForNode = ( x ) => (
+  x.type === "CallExpression" && x.callee.type === "Identifier"
+    && x.callee.name === "require" ? "require" : "import"
+);
+
 // @implements s-50fqg8@d697296
+// @tested-by #t-31ege5
 const fvsNameForPattern = ( x ) => {
   if( x === null || typeof x !== "object" ){ return [];}
   if( x.type === "Identifier" ){ return [ x.name ];}
@@ -128,6 +136,7 @@ const fvsDefinedForNode = ( x ) => {
 class FactCollector {
   constructor(){
     this.vsSpecifier = [];
+    this.vaLoad = [];
     this.vsLiteral = [];
     this.asDefine = new Set();
     this.asxSpecifier = new Set();
@@ -137,6 +146,10 @@ class FactCollector {
     const xSpecifier = fxSpecifierForNode( x );
     if( xSpecifier !== null ){
       this.vsSpecifier.push( xSpecifier.value );
+      this.vaLoad.push({
+        sSpecifier: xSpecifier.value,
+        sMode: fsModeForNode( x )
+      });
       this.asxSpecifier.add( xSpecifier );
     }
     if( x.type === "StringLiteral" && !this.asxSpecifier.has( x )){
@@ -179,10 +192,11 @@ class FactCollector {
 }
 
 const faFactsNone = ( sCode ) => ({
-  vsSpecifier: [], vsLiteral: [], asDefine: new Set(), sCode
+  vsSpecifier: [], vaLoad: [], vsLiteral: [], asDefine: new Set(), sCode
 });
 
 // @implements s-x28dlo@eaa2cb6
+// @tested-by #t-31ege5
 const faFactsForScript = ( sPath, sText ) => {
   const aFile = faFileParsed( sText, sPath );
   if( aFile === null ){
@@ -191,6 +205,7 @@ const faFactsForScript = ( sPath, sText ) => {
   const collector = new FactCollector().fVisit( aFile.program );
   return {
     vsSpecifier: collector.vsSpecifier,
+    vaLoad: collector.vaLoad,
     vsLiteral: collector.vsLiteral,
     asDefine: collector.asDefine,
     sCode: fsBlankedRanges( sText, ( aFile.comments || []).map(( x ) => [
@@ -211,6 +226,7 @@ const fsCodeForText = ( sPath, sText ) => {
 };
 
 // @implements s-ebmvdj@1e3219b
+// @tested-by #t-31ege5
 const faFactsForFile = ( sPath, sText ) => (
   fbScript( sPath )
     ? faFactsForScript( sPath, sText )
@@ -218,6 +234,8 @@ const faFactsForFile = ( sPath, sText ) => (
 );
 
 // @implements s-x28dlo@eaa2cb6
+// @tested-by #t-4da09a
+// @tested-by #t-lc7a4p
 class TermIndex {
   constructor( vsTerm ){
     this.vaNode = [{ aChild: new Map(), nFail: 0, vsOut: [] }];

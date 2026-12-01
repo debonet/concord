@@ -2,18 +2,19 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-// @implements s-wx8o4v@de91e1a
 const { faModel, TreeReader } = require( "./spec-map.js" );
 const { ConfigReader } = require( "./concord-config.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 const {
   CoverageReader, LoadGraph, EvidenceReader, Proposer, faExecution,
+  faTestUnitExecution,
   fbPathSpaced
 } = require( "./link-propose-evidence.js" );
 const { faConfirmParsed, LinkWriter } = require( "./link-propose-apply.js" );
 
 const sName = "link-propose";
 // @implements s-ms5aa9@80076b2
+// @tested-by #t-sn90ef
 const cTopDefault = 5;
 const reTop = /^[1-9][0-9]*$/;
 const vcTopEvaluated = [ 1, 3, 5 ];
@@ -31,7 +32,7 @@ const sUsage = (
 const fbFlagArgBad = ( s ) => s === undefined || s.startsWith( "--" );
 
 // @implements s-ms5aa9@80076b2
-// @tested-by test/link-propose.test.js#tu-d6b3cf49
+// @tested-by #t-sn90ef
 const faArgsStep = ( aArgs, vsArg, n ) => {
   const s = vsArg[ n ];
   if( s === "--top" ){
@@ -51,7 +52,7 @@ const faArgsStep = ( aArgs, vsArg, n ) => {
 };
 
 // @implements s-xtahx4@5a052db
-// @tested-by test/link-propose.test.js#tu-61d97fb2
+// @tested-by #t-348jrm
 const faArgs = ( vsArg ) => {
   let aArgs = { sMode: "propose", sPathSpec: null, sPath: null, nTop: null };
   let n = 0;
@@ -67,7 +68,6 @@ const faArgs = ( vsArg ) => {
   return aArgs.nTop !== null && !asModeTop.has( aArgs.sMode ) ? null : aArgs;
 };
 
-// @implements s-wx8o4v@de91e1a
 class ProjectReading {
   constructor( sDirRoot, aConfig ){
     const reader = new TreeReader( sDirRoot, aConfig );
@@ -102,6 +102,7 @@ class ProjectReading {
   }
 
   // @implements s-u56cnv@5620146
+  // @tested-by #t-kakong
   faMeasurement(){
     if( this.aMeasurement === undefined ){
       this.aMeasurement = new CoverageReader( this.sDirRoot ).faMeasurement();
@@ -117,6 +118,10 @@ class ProjectReading {
     this.evidence = new EvidenceReader({
       aModel: this.aModel,
       graph,
+      aTestExecution: faTestUnitExecution(
+        this.faMeasurement(), this.aModel,
+        ( sPath ) => graph.fsText( sPath ), new Set( this.vsPathImpl )
+      ),
       aExecution: faExecution(
         this.faMeasurement(),
         this.aModel,
@@ -163,6 +168,7 @@ const fsLineSummary = ( c, cWith ) => (
 );
 
 // @implements s-fchiq4@ec7418c
+// @tested-by #t-6jars1
 const fvaMarkerUnlinked = ( aModel, sPathSpec ) => aModel.aLines
   .vaNoImplementation
   .filter(( aMarker ) => sPathSpec === null || aMarker.sPath === sPathSpec )
@@ -188,6 +194,11 @@ const fvaCandidateFor = ( proposer, aMarker ) => (
 // @implements s-ae8jdy@607e4e4
 // @implements s-577ckm@21f72df
 // @implements s-gbgn3f@f4cbab4
+// @tested-by #t-34bfvg
+// @tested-by #t-cse67v
+// @tested-by #t-bh0h29
+// @tested-by #t-z4gh4a
+// @tested-by #t-2cgz9d
 const fsProposals = ( reading, vaMarker, fvaShown ) => {
   const proposer = faProposer( reading, vaMarker );
   const vsLine = [ fsLineCoverage( reading.faMeasurement()) ];
@@ -229,8 +240,8 @@ const favsPathForId = ( aModel ) => {
 // @implements s-n1ht3r@d1f80fd
 // @implements s-k5ttgk@52242db
 // @implements s-u56cnv@5620146
-// @tested-by test/link-propose.test.js#tu-c8fb5e95
-// @tested-by test/link-propose.test.js#tu-d1fcd456
+// @tested-by #t-z0nm2n
+// @tested-by #t-kakong
 const fsEvaluation = ( reading, sPathSpec ) => {
   const avsPathForId = favsPathForId( reading.aModel );
   const vaMarker = reading.aModel.vaMarker
@@ -269,6 +280,7 @@ const fsEvaluation = ( reading, sPathSpec ) => {
 };
 
 // @implements s-fbr7pr@356ffee
+// @tested-by #t-mbi45k
 const fWarnSpaced = ( reading, fWriteErr ) => reading.vsPathImpl
   .filter( fbPathSpaced )
   .forEach(( sPath ) => fWriteErr(
@@ -282,12 +294,12 @@ const fWarnSpaced = ( reading, fWriteErr ) => reading.vsPathImpl
 // @implements s-gizegg@e0e4146
 // @implements s-k5ttgk@52242db
 // @implements s-u56cnv@5620146
-// @tested-by test/link-propose.test.js#tu-e236fd60
-// @tested-by test/link-propose.test.js#tu-55931c13
-// @tested-by test/link-propose.test.js#tu-8e9daf2b
-// @tested-by test/link-propose.test.js#tu-80cabba2
-// @tested-by test/link-propose.test.js#tu-c8fb5e95
-// @tested-by test/link-propose.test.js#tu-d1fcd456
+// @tested-by #t-cse67v
+// @tested-by #t-6jars1
+// @tested-by #t-vocss7
+// @tested-by #t-mbi45k
+// @tested-by #t-z0nm2n
+// @tested-by #t-kakong
 const fzPropose = ( reading, aArgs, aOut ) => {
   const cTop = aArgs.nTop === null ? cTopDefault : aArgs.nTop;
   fWarnSpaced( reading, aOut.fWriteErr );
@@ -311,12 +323,12 @@ const fzPropose = ( reading, aArgs, aOut ) => {
   return 0;
 };
 
-// @implements s-vmwsli@d444cbb
+// @implements s-vmwsli@2dac85f
 // @implements s-5eou7w@05eaa15
 // @implements s-wx8o4v@de91e1a
-// @tested-by test/link-propose-apply.test.js#tu-1a1c0400
-// @tested-by test/link-propose-apply.test.js#tu-8d2dc753
-// @tested-by test/link-propose-apply.test.js#tu-170bc957
+// @tested-by #t-67yo0k
+// @tested-by #t-02tmo6
+// @tested-by #t-porchg
 const fzWrite = ( reading, aArgs, aOut, aConfirm ) => {
   const writer = new LinkWriter({
     sDirRoot: reading.sDirRoot,
@@ -340,6 +352,7 @@ const fzWrite = ( reading, aArgs, aOut, aConfirm ) => {
 };
 
 // @implements s-ner018@a3a30a2
+// @tested-by #t-h9ez22
 const fsProblemForArgs = ( reading, aArgs ) => {
   if( aArgs.sPathSpec !== null
     && !reading.vsPathSpec.includes( reading.fsPathRel( aArgs.sPathSpec ))
@@ -369,7 +382,8 @@ const fzConfirmBad = ( aArgs, aConfirm, fWriteErr ) => {
 
 // @implements s-5eou7w@05eaa15
 // @implements s-ner018@a3a30a2
-// @tested-by test/link-propose-apply.test.js#tu-1a1c0400
+// @tested-by #t-67yo0k
+// @tested-by #t-h9ez22
 const fzRun = ( sDirRoot, aConfig, aArgs, aOut ) => {
   let aConfirm = null;
   if( aArgs.sMode === "--apply" ){
@@ -395,6 +409,8 @@ const fzRun = ( sDirRoot, aConfig, aArgs, aOut ) => {
   const aArgsRel = { ...aArgs, sPathSpec };
   // @implements s-wr76ai@453246a
   // @implements s-ffxkxt@1c8d35f
+  // @tested-by #t-47l5u1
+  // @tested-by #t-z0nm2n
   if( aArgs.sMode === "--evaluate" ){
     aOut.fWrite( fsEvaluation( reading, sPathSpec ));
     return 0;
@@ -405,12 +421,12 @@ const fzRun = ( sDirRoot, aConfig, aArgs, aOut ) => {
   return fzPropose( reading, aArgsRel, aOut );
 };
 
-// @implements s-58lkl7@02b2533
+// @implements s-58lkl7@2396dc8
 // @implements s-xtahx4@5a052db
 // @implements s-8qvv6k@4068ad2
-// @tested-by test/link-propose.test.js#tu-eefbf4e5
-// @tested-by test/link-propose.test.js#tu-61d97fb2
-// @tested-by test/link-propose.test.js#tu-174ba0ae
+// @tested-by #t-9xgb38
+// @tested-by #t-348jrm
+// @tested-by #t-h9ez22
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const aRead = new ConfigReader( sDirRoot ).faConfig();
   if( aRead.sProblem !== null ){

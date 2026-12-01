@@ -1,4 +1,3 @@
-// @tested-by test/tree.test.js
 "use strict";
 
 const fs = require( "fs" );
@@ -11,6 +10,10 @@ const asType = new Set([ "m", "s", "i", "g", "proof", "impl", "tu", "t", "c" ]);
 
 // @implements s-ru39z3@5f5c95c
 // @implements s-e4hinp@ceaad25
+// @tested-by #t-u95llp
+// @tested-by #t-hun7yr
+// @tested-by #t-q1b8u0
+// @tested-by #t-xmdpl9
 const faArgs = ( vsArg ) => {
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
     return { bHelp: true };
@@ -27,11 +30,28 @@ const faArgs = ( vsArg ) => {
 };
 
 const fsNodeId = ( sType, sKey ) => sType + ":" + sKey;
+const fnLineStartOffset = ( sText, nOffset ) => (
+  sText.lastIndexOf( "\n", nOffset - 1 ) + 1
+);
+const fsSnippetWithoutTags = ( sText, vaTag, nStart, nEnd ) => {
+  let sResult = "";
+  let nAt = nStart;
+  vaTag.filter(( aTag ) => !aTag.bVirtual && aTag.nStart >= nStart
+    && aTag.nEnd <= nEnd )
+    .sort(( aA, aB ) => aA.nStart - aB.nStart)
+    .forEach(( aTag ) => {
+      sResult += sText.slice( nAt, aTag.nStart );
+      nAt = Math.max( nAt, aTag.nEnd );
+    });
+  return ( sResult + sText.slice( nAt, nEnd )).trim();
+};
 const fnLineOffset = ( sText, nLine ) => {
   const vsLine = sText.split( "\n" );
   return vsLine.slice( 0, nLine - 1 ).reduce(( n, sLine ) => n + sLine.length + 1, 0 );
 };
 // @implements s-hux5ev@ce910fd
+// @tested-by #t-0e7gjp
+// @tested-by #t-ydf76t
 const faSourceRegion = ( aFile, aRef ) => {
   const nStart = aRef.nSourceStartLine || 1;
   const nEnd = aRef.nSourceEndLine || nStart + 1;
@@ -60,7 +80,6 @@ const faSourceRegion = ( aFile, aRef ) => {
   };
 };
 
-// @implements s-3xlcr2@358acd7
 const faTreeSources = ( aModel ) => {
   const maSource = new Map();
   const fAddDirectiveTag = ( aSource, aRef, sNodeId = null ) => {
@@ -126,6 +145,7 @@ const faTreeSources = ( aModel ) => {
     ));
   });
   // @implements s-hux5ev@ce910fd
+// @tested-by #t-ydf76t
   ( aModel.vaCode || []).filter(( aFile ) => aFile.bSide).forEach(( aFile ) => {
     const aSource = maSource.get( aFile.sPath );
     const sGroupKey = aSource?.vaTag[ 0 ]?.sGroupKey || "sidecar";
@@ -141,8 +161,10 @@ const faTreeSources = ( aModel ) => {
   return maSource;
 };
 
-// @implements s-3xlcr2@358acd7
+// @implements s-3xlcr2@b007491
 // @implements s-fnp72m@24bf7f0
+// @tested-by #t-87igkv
+// @tested-by #t-ohe6qc
 const fApplyTaggedSnippets = ( maSource, maNode ) => {
   maSource.forEach(( aSource ) => {
     aSource.vaTag.filter(( aTag ) => aTag.bVirtual).forEach(( aTag ) => {
@@ -165,15 +187,22 @@ const fApplyTaggedSnippets = ( maSource, maNode ) => {
       aGroup.vaTag.push( aTag );
     });
     vaGroup.forEach(( aGroup, nGroup ) => {
-      const aLastTag = aGroup.vaTag[ aGroup.vaTag.length - 1 ];
-      const nStart = aLastTag.nEnd;
-      const nEnd = vaGroup[ nGroup + 1 ]?.vaTag[ 0 ].nStart ?? aSource.sText.length;
+      const aFirstTag = aGroup.vaTag[ 0 ];
+      const nStart = fnLineStartOffset( aSource.sText, aFirstTag.nStart );
+      const nNextStart = vaGroup[ nGroup + 1 ]?.vaTag[ 0 ].nStart;
+      const nEnd = nNextStart === undefined
+        ? aSource.sText.length
+        : fnLineStartOffset( aSource.sText, nNextStart );
+      const sSnippetText = fsSnippetWithoutTags(
+        aSource.sText, aGroup.vaTag, nStart, nEnd
+      );
       aGroup.vaTag.forEach(( aTag ) => {
         aTag.nSnippetStart = nStart;
         aTag.nSnippetEnd = nEnd;
+        aTag.sSnippetText = sSnippetText;
         const aNode = aTag.sNodeId === null ? null : maNode.get( aTag.sNodeId );
         if( aNode === null || aNode === undefined ){ return;}
-        aNode.sText = aSource.sText.slice( nStart, nEnd ).trim();
+        aNode.sText = sSnippetText;
         aNode.sSourcePath = aSource.sPath;
         aNode.nSnippetStart = nStart;
         aNode.nSnippetEnd = nEnd;
@@ -183,6 +212,7 @@ const fApplyTaggedSnippets = ( maSource, maNode ) => {
 };
 
 // @implements s-558tp9@19ec323
+// @tested-by #t-ybn0le
 const fsNodeLabel = ( aNode ) => {
   if( [ "impl", "proof" ].includes( aNode.sType ) ){ return aNode.sKey;}
   if( aNode.sType === "tu" ){ return "#" + aNode.sKey;}
@@ -202,6 +232,7 @@ const fsNodeLabel = ( aNode ) => {
 };
 
 // @implements s-af3db1@ed94b35
+// @tested-by #t-6r4slb
 const fsSyntheticKey = ( sType, sPath, nStart, nEnd, bWholeFile = false ) => {
   const sRange = bWholeFile
     ? "whole-file"
@@ -217,7 +248,13 @@ const fsSyntheticKey = ( sType, sPath, nStart, nEnd, bWholeFile = false ) => {
 // @implements s-66q4xz@6b89eca
 // @implements s-rhxy5e@4a64fdb
 // @implements s-1xji25@cf98878
-// @implements s-f6hd06@9bd776f
+// @implements s-f6hd06@7ed340e
+// @tested-by #t-6r4slb
+// @tested-by #t-ybn0le
+// @tested-by #t-ydf76t
+// @tested-by #t-c0utsm
+// @tested-by #t-qy1vbg
+// @tested-by #t-ohe6qc
 const faTreeData = ( aModel ) => {
   const maNode = new Map();
   const maEdge = new Map();
@@ -549,6 +586,8 @@ const faTreeData = ( aModel ) => {
   });
   ( aModel.vaTestParsed || []).forEach(( aTest ) => fAddFileKind( aTest.sPath, "t" ));
   ( aModel.vaCode || []).forEach(( aFile ) => fAddFileKind( aFile.sPath, "c" ));
+  // @implements s-3xlcr2@b007491
+  // @tested-by #t-ohe6qc
   return {
     vaNode, vaEdge,
     vaSource: Array.from( maSource.values()).map(( aSource ) => {
@@ -561,11 +600,26 @@ const faTreeData = ( aModel ) => {
         ){
           nGroupEnd++;
         }
-        const nSnippetStart = vaTag[ nGroupEnd - 1 ].nEnd;
-        const nSnippetEnd = vaTag[ nGroupEnd ]?.nStart ?? aSource.sText.length;
+        const nSnippetStart = fnLineStartOffset(
+          aSource.sText, vaTag[ nGroupStart ].nStart
+        );
+        const nNextStart = vaTag[ nGroupEnd ]?.nStart;
+        const nSnippetEnd = nNextStart === undefined
+          ? aSource.sText.length
+          : fnLineStartOffset( aSource.sText, nNextStart );
+        const sSnippetText = fsSnippetWithoutTags(
+          aSource.sText, vaTag.slice( nGroupStart, nGroupEnd ),
+          nSnippetStart, nSnippetEnd
+        );
         for( let n = nGroupStart; n < nGroupEnd; n++ ){
+          const sTagSnippetText = vaTag[ n ].bVirtual
+            ? aSource.sText.slice(
+              vaTag[ n ].nSnippetStart, vaTag[ n ].nSnippetEnd
+            ).trim()
+            : sSnippetText;
           vaTag[ n ].nSnippetStart = nSnippetStart;
           vaTag[ n ].nSnippetEnd = nSnippetEnd;
+          vaTag[ n ].sSnippetText = sTagSnippetText;
         }
         nGroupStart = nGroupEnd;
       }
@@ -578,7 +632,7 @@ const faTreeData = ( aModel ) => {
   };
 };
 
-// @implements s-wtqhwy@12a20e2
+// @implements s-wtqhwy@8d1f634
 const fsJsonForHtml = ( aData ) => JSON.stringify( aData )
   .replace( /</g, "\\u003c" )
   .replace( />/g, "\\u003e" )
@@ -595,18 +649,24 @@ const fsJsonForHtml = ( aData ) => JSON.stringify( aData )
 // @implements s-idz0d3@54e2048
 // @implements s-0jh0fh@0536080
 // @implements s-po5x3x@3737857
-// @implements s-0scbtx@335f19f
+// @implements s-0scbtx@4f74d02
 // @implements s-p7cquo@02302ec
 // @implements s-n2fi4h@daa455b
 // @implements s-vg8mup@d04d2d8
 // @implements s-fjsmy1@23f2f82
 // @implements s-492yro@a2ad089
-// @implements s-wtqhwy@12a20e2
+// @implements s-wtqhwy@8d1f634
 // @implements s-fjnkuo@f4faa67
 // @implements s-znpy76@6235307
 // @implements s-bmmmrm@ba80c44
 // @implements s-i9jl91@d8b6327
-// @implements s-f6hd06@9bd776f
+// @implements s-f6hd06@7ed340e
+// @tested-by #t-ohe6qc
+// @tested-by #t-c0utsm
+// @tested-by #t-qy1vbg
+// @tested-by #t-4ldtw5
+// @tested-by #t-lik7je
+// @tested-by #t-xyssyg
 const fsTreePage = ( aData ) => {
   const sTemplate = `<!doctype html>
 <html lang="en">
@@ -652,6 +712,18 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospac
 #source-location a { color:var(--accent); }
 #source-view { min-width:0; overflow:auto; }
 #source-file { min-height:12rem; }
+#source-file.source-plain { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; padding:1rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); }
+#source-file.markdown-snippet { white-space:normal; overflow-wrap:anywhere; font:inherit; padding:0; border:0; background:transparent; }
+#source-file.markdown-snippet h1,#source-file.markdown-snippet h2,#source-file.markdown-snippet h3,#source-file.markdown-snippet h4,#source-file.markdown-snippet h5,#source-file.markdown-snippet h6 { line-height:1.25; }
+#source-file.markdown-snippet blockquote { margin:.75rem 0; padding:.2rem .9rem; border-left:3px solid var(--line); color:var(--muted); }
+#source-file.markdown-snippet ul,#source-file.markdown-snippet ol { padding-left:1.5rem; }
+#source-file.markdown-snippet code { padding:.08rem .25rem; border-radius:.25rem; background:var(--soft); font: .9em ui-monospace,SFMono-Regular,Menlo,monospace; }
+#source-file .source-code { margin:0; }
+.token-comment { color:#6b7280; font-style:italic; }
+.token-string { color:#13804a; }
+.token-keyword { color:#7757b7; font-weight:650; }
+.token-number { color:#b05b12; }
+.token-markup { color:#146c7a; font-weight:650; }
 #source-file a { color:inherit; text-decoration:none; }
 #source-file a:focus-visible { outline:3px solid var(--accent); }
 .source-tag .tag { color:var(--accent); font-weight:700; }
@@ -696,7 +768,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospac
     <h2 id="source-title">Choose a file</h2>
     <div id="source-location" hidden></div>
     <p id="source-empty" class="empty">Select a file from the tree on the left to inspect its source and tags.</p>
-    <pre id="source-file" hidden></pre>
+    <div id="source-file" hidden></div>
     <section id="node-relations" class="node-relations" aria-label="Tag relationships" hidden>
       <h3>Relationships</h3>
       <ul id="node-relations-list"></ul>
@@ -809,6 +881,10 @@ const fRenderBreadcrumb = () => {
 
 // @implements s-u5vc2t@12a57fb
 // @implements s-zfoabw@9492c91
+// @implements s-les80t@46a7edf
+// @tested-by #t-c0utsm
+// @tested-by #t-qy1vbg
+// @tested-by #t-93zh4n
 const fRenderContextPath = ( aSelected ) => {
   const ePath = document.getElementById( "context-path" );
   ePath.replaceChildren();
@@ -872,7 +948,10 @@ const fRenderContextPath = ( aSelected ) => {
       eHeading.appendChild( fe( "strong", aTypeName[ aNode.sType ] + " · " ));
       eHeading.appendChild( eHeadingLink );
       eCard.appendChild( eHeading );
-      eCard.appendChild( fe( "p", aNode.sText, "context-text" ));
+      const eText = fe( "div", null, "context-text" );
+      fRenderSelectedSnippet( aNode.sSourcePath || aNode.sPath, aNode.sText, eText );
+      eText.classList.add( "context-text" );
+      eCard.appendChild( eText );
       const aLocation = faNodeSourceTag( aNode );
       if( aLocation ){
         const eLocations = fe( "div", null, "context-locations" );
@@ -942,7 +1021,7 @@ const fsTreeTagDisplay = ( aTag ) => {
 };
 
 const fsTagPreview = ( aSource, aTag ) => fsClipPreview(
-  aSource.sText.slice(
+  aTag.sSnippetText ?? aSource.sText.slice(
     aTag.nSnippetStart ?? aTag.nEnd,
     aTag.nSnippetEnd ?? aSource.sText.length
   ).trim()
@@ -977,12 +1056,7 @@ const fRenderFileTree = () => {
     eFile.appendChild( fe( "span", bExpanded ? "▾" : "▸", "file-caret" ));
     eFile.appendChild( fe( "span", aSource.sPath ));
     eFile.addEventListener( "click", () => {
-      if( asExpandedFile.has( aSource.sPath )){
-        asExpandedFile.delete( aSource.sPath );
-      }
-      else{
-        asExpandedFile.add( aSource.sPath );
-      }
+      asExpandedFile.add( aSource.sPath );
       fSelectFile( aSource.sPath, { bPushHistory: true });
     });
     eItem.appendChild( eFile );
@@ -1044,6 +1118,10 @@ const fSetHistory = ( aState, aOptions ) => {
   const aCurrent = window.history.state;
   if( aOptions.bPushHistory && aCurrent?.sPath === aState.sPath
     && aCurrent?.sTagKey === aState.sTagKey
+    && aCurrent?.sNodeId === aState.sNodeId
+    && aCurrent?.sTab === aState.sTab
+    && JSON.stringify( aCurrent?.vaBreadcrumb || [] )
+      === JSON.stringify( aState.vaBreadcrumb || [] )
   ){ return;}
   const sHash = aState.sTagKey
     ? "#tag=" + encodeURIComponent( aState.sTagKey )
@@ -1058,7 +1136,7 @@ const fSetHistory = ( aState, aOptions ) => {
 
 // @implements s-h4734p@ff80843
 // @implements s-9o22fp@7cf17b6
-// @implements s-f6hd06@9bd776f
+// @implements s-f6hd06@7ed340e
 const fSelectFile = ( sPath, aOptions = {}) => {
   const aSource = maSource.get( sPath );
   if( aSource === undefined ){ return;}
@@ -1117,6 +1195,12 @@ const fSelectTag = ( aSource, aTag, aOptions = {}) => {
   fRenderBreadcrumb();
   fSetHistory({ sPath, sTagKey, sNodeId, sTab: sActiveTab, vaBreadcrumb }, aOptions);
   fRenderFileTree();
+  if( aOptions.bFromSource ){
+    const eSelectedTag = Array.from(
+      eFileTree.querySelectorAll( "[data-tag-key]" )
+    ).find(( eTag ) => eTag.dataset.tagKey === sTagKey );
+    eSelectedTag?.focus({ preventScroll: true });
+  }
   fShowTagSnippet( sPath, aTag );
 };
 
@@ -1184,7 +1268,11 @@ window.addEventListener( "popstate", ( e ) => {
 });
 
 // @implements s-xqmdu3@a942669
-// @implements s-f6hd06@9bd776f
+// @implements s-f6hd06@7ed340e
+// @implements s-77jgxd@162ac6c
+// @tested-by #t-c0utsm
+// @tested-by #t-qy1vbg
+// @tested-by #t-93zh4n
 function fShowSource(
   sPath, sFocusTagKey = null, bScrollToTag = false, bFocusTag = false
 ){
@@ -1198,53 +1286,142 @@ function fShowSource(
   eNodeRelationsList.replaceChildren();
   eSourceFile.hidden = false;
   eSourceFile.replaceChildren();
-  let nAt = 0;
-  aSource.vaTag.forEach(( aTag, nIndex ) => {
-    if( aTag.nStart < nAt || aTag.nEnd > aSource.sText.length ){ return;}
-    eSourceFile.appendChild( document.createTextNode( aSource.sText.slice( nAt, aTag.nStart )));
-    if( aTag.bVirtual ){
-      nAt = aTag.nEnd;
-      return;
-    }
-    const sTagKey = fsTagKey( sPath, aTag );
-    const bCurrent = sTagKey === sSelectedTagKey;
-    const eLink = fe( bCurrent ? "span" : "a", null,
-      "source-tag" + ( bCurrent ? " source-tag-current" : "" ));
-    if( !bCurrent ){ eLink.href = "#source-snippet-" + nIndex;}
-    eLink.dataset.tagKey = sTagKey;
-    eLink.title = fsTagPreview( aSource, aTag ) || aTag.sToken;
-    if( eLink.dataset.tagKey === sSelectedTagKey ){
-      eLink.classList.add( "source-tag-selected" );
-    }
-    eLink.setAttribute( "aria-label", bCurrent
-      ? "Current tag " + aTag.sToken
-      : "View " + aTag.sToken + " snippet" );
-    if( bCurrent ){ eLink.setAttribute( "aria-current", "page" );}
-    fAppendTaggedText( eLink, aTag.sToken );
-    if( !bCurrent ){
-      eLink.addEventListener( "click", ( e ) => {
-        e.preventDefault();
-        fSelectTag( aSource, aTag, {
-          bPushHistory: true,
-          bFromSource: true
-        });
-      });
-    }
-    eSourceFile.appendChild( eLink );
-    const eAnchor = fe( "span", null );
-    eAnchor.id = "source-snippet-" + nIndex;
-    eAnchor.dataset.tagKey = fsTagKey( sPath, aTag );
-    eAnchor.tabIndex = -1;
-    eSourceFile.appendChild( eAnchor );
-    nAt = aTag.nEnd;
-  });
-  eSourceFile.appendChild( document.createTextNode( aSource.sText.slice( nAt )));
+  const sExtension = sPath.slice( sPath.lastIndexOf( "." ) + 1 ).toLowerCase();
+  const sLanguage = fLanguageForSnippet( sPath );
+  if( sExtension === "md" || sExtension === "markdown" ){
+    fRenderFullMarkdownSource( eSourceFile, aSource );
+  }
+  else if( sLanguage !== null ){
+    fRenderFullCodeSource( eSourceFile, aSource, sLanguage );
+  }
+  else{
+    fRenderFullPlainSource( eSourceFile, aSource );
+  }
   if( bScrollToTag && sFocusTagKey !== null ){
     const eAnchor = Array.from( eSourceFile.querySelectorAll( "[data-tag-key]" ) )
       .find(( eEntry ) => eEntry.dataset.tagKey === sFocusTagKey );
     if( bFocusTag ){ eAnchor?.focus({ preventScroll: true });}
     eAnchor?.scrollIntoView?.({ block: "nearest" });
   }
+}
+
+function fSourceTagControl( aSource, aTag, nIndex ){
+  const sPath = aSource.sPath;
+  const sTagKey = fsTagKey( sPath, aTag );
+  const bCurrent = sTagKey === sSelectedTagKey;
+  const eLink = fe( bCurrent ? "span" : "a", null,
+    "source-tag" + ( bCurrent ? " source-tag-current" : "" ));
+  if( !bCurrent ){ eLink.href = "#source-snippet-" + nIndex;}
+  eLink.dataset.tagKey = sTagKey;
+  eLink.title = fsTagPreview( aSource, aTag ) || aTag.sToken;
+  if( bCurrent ){ eLink.classList.add( "source-tag-selected" );}
+  eLink.setAttribute( "aria-label", bCurrent
+    ? "Current tag " + aTag.sToken
+    : "View " + aTag.sToken + " snippet" );
+  if( bCurrent ){ eLink.setAttribute( "aria-current", "page" );}
+  fAppendTaggedText( eLink, aTag.sToken );
+  if( !bCurrent ){
+    eLink.addEventListener( "click", ( e ) => {
+      e.preventDefault();
+      fSelectTag( aSource, aTag, {
+        bPushHistory: true,
+        bFromSource: true
+      });
+    });
+  }
+  const eFragment = document.createDocumentFragment();
+  eFragment.appendChild( eLink );
+  const eAnchor = fe( "span", null );
+  eAnchor.id = "source-snippet-" + nIndex;
+  eAnchor.dataset.tagKey = sTagKey;
+  eAnchor.tabIndex = -1;
+  eFragment.appendChild( eAnchor );
+  return eFragment;
+}
+
+function fRenderFullPlainSource( eParent, aSource ){
+  eParent.className = "source-plain";
+  let nAt = 0;
+  aSource.vaTag.forEach(( aTag, nIndex ) => {
+    if( aTag.bVirtual || aTag.nStart < nAt
+      || aTag.nEnd > aSource.sText.length
+    ){ return;}
+    eParent.appendChild( document.createTextNode(
+      aSource.sText.slice( nAt, aTag.nStart )
+    ));
+    if( aTag.bVirtual ){
+      nAt = aTag.nEnd;
+      return;
+    }
+    eParent.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
+    nAt = aTag.nEnd;
+  });
+  eParent.appendChild( document.createTextNode( aSource.sText.slice( nAt )));
+}
+
+function fRenderFullCodeSource( eParent, aSource, sLanguage ){
+  eParent.className = "code-snippet";
+  const ePre = fe( "pre", null, "source-code" );
+  const eCode = fe( "code", null, "language-" + sLanguage );
+  let nAt = 0;
+  aSource.vaTag.forEach(( aTag, nIndex ) => {
+    if( aTag.bVirtual || aTag.nStart < nAt
+      || aTag.nEnd > aSource.sText.length
+    ){ return;}
+    fAppendHighlightedCode(
+      eCode, aSource.sText.slice( nAt, aTag.nStart ), sLanguage
+    );
+    eCode.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
+    nAt = aTag.nEnd;
+  });
+  fAppendHighlightedCode( eCode, aSource.sText.slice( nAt ), sLanguage );
+  ePre.appendChild( eCode );
+  eParent.appendChild( ePre );
+}
+
+function fRenderFullMarkdownSource( eParent, aSource ){
+  eParent.className = "markdown-snippet";
+  const vaTag = aSource.vaTag.map(( aTag, nIndex ) => ({ aTag, nIndex }))
+    .filter(( aEntry ) => !aEntry.aTag.bVirtual);
+  let sMarkdown = "";
+  let nAt = 0;
+  vaTag.forEach(({ aTag }, nIndex ) => {
+    if( aTag.nStart < nAt || aTag.nEnd > aSource.sText.length ){ return;}
+    sMarkdown += aSource.sText.slice( nAt, aTag.nStart )
+      + "ZZCONCORDTAG" + nIndex + "ZZ";
+    nAt = aTag.nEnd;
+  });
+  sMarkdown += aSource.sText.slice( nAt );
+  fRenderMarkdownSnippet( eParent, sMarkdown );
+  const aWalker = document.createTreeWalker( eParent, NodeFilter.SHOW_TEXT );
+  const vaText = [];
+  while( aWalker.nextNode()){ vaText.push( aWalker.currentNode );}
+  vaText.forEach(( eText ) => {
+    const rTag = /ZZCONCORDTAG(\\d+)ZZ/g;
+    const sText = eText.textContent;
+    let nTextAt = 0;
+    let aMatch;
+    if( !rTag.test( sText )){
+      rTag.lastIndex = 0;
+      return;
+    }
+    rTag.lastIndex = 0;
+    const eFragment = document.createDocumentFragment();
+    while(( aMatch = rTag.exec( sText )) !== null ){
+      eFragment.appendChild( document.createTextNode(
+        sText.slice( nTextAt, aMatch.index )
+      ));
+      const aEntry = vaTag[ Number( aMatch[ 1 ] ) ];
+      if( aEntry ){
+        eFragment.appendChild( fSourceTagControl(
+          aSource, aEntry.aTag, aEntry.nIndex
+        ));
+      }
+      nTextAt = aMatch.index + aMatch[ 0 ].length;
+    }
+    eFragment.appendChild( document.createTextNode( sText.slice( nTextAt )));
+    eText.parentNode.replaceChild( eFragment, eText );
+  });
 }
 
 function fAppendTaggedText( eParent, sText ){
@@ -1257,6 +1434,331 @@ function fAppendTaggedText( eParent, sText ){
     nAt = aMatch.index + aMatch[ 0 ].length;
   }
   eParent.appendChild( document.createTextNode( sText.slice( nAt )));
+}
+
+// @implements s-hl3adp@f21acde
+// @implements s-77jgxd@162ac6c
+// @tested-by #t-93zh4n
+function fLanguageForSnippet( sPath ){
+  const nDot = sPath.lastIndexOf( "." );
+  if( nDot < 0 ){ return null;}
+  const sExtension = sPath.slice( nDot + 1 ).toLowerCase();
+  const maLanguage = {
+    js: "javascript", cjs: "javascript", mjs: "javascript", jsx: "javascript",
+    javascript: "javascript",
+    ts: "typescript", cts: "typescript", mts: "typescript", tsx: "typescript",
+    typescript: "typescript", css: "css", html: "html", htm: "html",
+    rs: "rust", rust: "rust", sh: "bash", bash: "bash", shell: "bash"
+  };
+  return maLanguage[ sExtension ] || null;
+}
+
+function fAppendInlineMarkdown( eParent, sText ){
+  const fAppendText = ( sValue ) => eParent.appendChild(
+    document.createTextNode( sValue )
+  );
+  const fFindClosing = ( sDelimiter, nStart ) => (
+    sText.indexOf( sDelimiter, nStart + sDelimiter.length )
+  );
+  let nAt = 0;
+  let nPlain = 0;
+  while( nAt < sText.length ){
+    let sDelimiter = null;
+    let sTag = null;
+    if( sText.startsWith( "**", nAt )){ sDelimiter = "**"; sTag = "strong";}
+    else if( sText.startsWith( "__", nAt )){ sDelimiter = "__"; sTag = "strong";}
+    else if( sText.startsWith( String.fromCharCode( 96 ), nAt )){
+      sDelimiter = String.fromCharCode( 96 ); sTag = "code";
+    }
+    else if( sText[ nAt ] === "*" ){ sDelimiter = "*"; sTag = "em";}
+    else if( sText[ nAt ] === "_" ){ sDelimiter = "_"; sTag = "em";}
+    if( sDelimiter !== null ){
+      const nClose = fFindClosing( sDelimiter, nAt );
+      if( nClose > nAt + sDelimiter.length ){
+        fAppendText( sText.slice( nPlain, nAt ));
+        eParent.appendChild( fe(
+          sTag, sText.slice( nAt + sDelimiter.length, nClose ),
+          sTag === "code" ? "markdown-inline-code" : ""
+        ));
+        nAt = nClose + sDelimiter.length;
+        nPlain = nAt;
+        continue;
+      }
+    }
+    if( sText[ nAt ] === "[" ){
+      const nLabelEnd = sText.indexOf( "](", nAt + 1 );
+      const nHrefEnd = nLabelEnd < 0 ? -1 : sText.indexOf( ")", nLabelEnd + 2 );
+      if( nLabelEnd > nAt && nHrefEnd > nLabelEnd ){
+        const sHref = sText.slice( nLabelEnd + 2, nHrefEnd ).trim();
+        const sHrefLower = sHref.toLowerCase();
+        if( sHrefLower.startsWith( "https://" )
+          || sHrefLower.startsWith( "http://" )
+          || sHrefLower.startsWith( "mailto:" ) || sHref.startsWith( "#" )
+        ){
+          fAppendText( sText.slice( nPlain, nAt ));
+          const eLink = fe( "a", sText.slice( nAt + 1, nLabelEnd ));
+          eLink.href = sHref;
+          if( sHrefLower.startsWith( "https://" )
+            || sHrefLower.startsWith( "http://" )
+          ){
+            eLink.target = "_blank";
+            eLink.rel = "noopener noreferrer";
+          }
+          eParent.appendChild( eLink );
+          nAt = nHrefEnd + 1;
+          nPlain = nAt;
+          continue;
+        }
+      }
+    }
+    nAt++;
+  }
+  fAppendText( sText.slice( nPlain ));
+}
+
+function fMarkdownHeading( sLine ){
+  let nAt = 0;
+  while( sLine[ nAt ] === "#" && nAt < 6 ){ nAt++;}
+  return nAt > 0 && ( sLine[ nAt ] === " " || sLine[ nAt ] === "\\t" )
+    ? nAt : 0;
+}
+
+function fMarkdownListItem( sLine ){
+  let nAt = 0;
+  while( sLine[ nAt ] === " " ){ nAt++;}
+  if( [ "-", "+", "*" ].includes( sLine[ nAt ] )
+    && ( sLine[ nAt + 1 ] === " " || sLine[ nAt + 1 ] === "\\t" )
+  ){
+    return { sType: "ul", nContent: nAt + 2 };
+  }
+  let nDigits = nAt;
+  while( sLine[ nDigits ] >= "0" && sLine[ nDigits ] <= "9" ){ nDigits++;}
+  if( nDigits > nAt && sLine[ nDigits ] === "."
+    && ( sLine[ nDigits + 1 ] === " " || sLine[ nDigits + 1 ] === "\\t" )
+  ){
+    return { sType: "ol", nContent: nDigits + 2 };
+  }
+  return null;
+}
+
+function faMarkdownFence( sLine ){
+  const sTrimmed = sLine.trimStart();
+  const cMarker = sTrimmed.charCodeAt( 0 ) === 96 ? 96
+    : sTrimmed[ 0 ] === "~" ? 126 : 0;
+  if( cMarker === 0 ){ return null;}
+  let nLength = 0;
+  while( sTrimmed.charCodeAt( nLength ) === cMarker ){ nLength++;}
+  if( nLength < 3 ){ return null;}
+  return {
+    sMarker: String.fromCharCode( cMarker ),
+    nLength,
+    sLanguage: sTrimmed.slice( nLength ).trim().split( /\\s+/ )[ 0 ] || ""
+  };
+}
+
+function fbMarkdownBlockStart( sLine ){
+  const sTrimmed = sLine.trimStart();
+  return fMarkdownHeading( sTrimmed ) > 0
+    || sTrimmed.startsWith( ">" )
+    || faMarkdownFence( sLine ) !== null
+    || fMarkdownListItem( sLine ) !== null;
+}
+
+function fRenderMarkdownSnippet( eParent, sText ){
+  eParent.className = "markdown-snippet";
+  const vaLine = sText.split( "\\n" );
+  let nLine = 0;
+  while( nLine < vaLine.length ){
+    if( vaLine[ nLine ].trim() === "" ){ nLine++; continue;}
+    const aFence = faMarkdownFence( vaLine[ nLine ] );
+    if( aFence !== null ){
+      nLine++;
+      const vaCode = [];
+      while( nLine < vaLine.length ){
+        const sCandidate = vaLine[ nLine ].trimStart();
+        let nCloseLength = 0;
+        while( sCandidate[ nCloseLength ] === aFence.sMarker ){
+          nCloseLength++;
+        }
+        if( nCloseLength >= aFence.nLength
+          && sCandidate.slice( nCloseLength ).trim() === ""
+        ){
+          nLine++;
+          break;
+        }
+        vaCode.push( vaLine[ nLine++ ] );
+      }
+      const ePre = fe( "pre", null, "source-code" );
+      const eCode = fe( "code", null );
+      const sLanguage = aFence.sLanguage === ""
+        ? null : fLanguageForSnippet( "source." + aFence.sLanguage );
+      if( sLanguage === null ){
+        eCode.textContent = vaCode.join( "\\n" );
+      }
+      else{
+        eCode.className = "language-" + sLanguage;
+        fAppendHighlightedCode( eCode, vaCode.join( "\\n" ), sLanguage );
+      }
+      ePre.appendChild( eCode );
+      eParent.appendChild( ePre );
+      continue;
+    }
+    const nHeading = fMarkdownHeading( vaLine[ nLine ].trimStart() );
+    if( nHeading > 0 ){
+      const sTrimmed = vaLine[ nLine ].trimStart();
+      const eHeading = fe( "h" + nHeading, null );
+      fAppendInlineMarkdown( eHeading, sTrimmed.slice( nHeading ).trim() );
+      eParent.appendChild( eHeading );
+      nLine++;
+      continue;
+    }
+    if( vaLine[ nLine ].trimStart().startsWith( ">" )){
+      const eQuote = fe( "blockquote", null );
+      while( nLine < vaLine.length && vaLine[ nLine ].trimStart().startsWith( ">" )){
+        const sQuote = vaLine[ nLine ].trimStart().slice( 1 ).replace( /^ /, "" );
+        const eParagraph = fe( "p", null );
+        fAppendInlineMarkdown( eParagraph, sQuote );
+        eQuote.appendChild( eParagraph );
+        nLine++;
+      }
+      eParent.appendChild( eQuote );
+      continue;
+    }
+    const aListItem = fMarkdownListItem( vaLine[ nLine ] );
+    if( aListItem !== null ){
+      const eList = fe( aListItem.sType, null );
+      while( nLine < vaLine.length ){
+        const aNextItem = fMarkdownListItem( vaLine[ nLine ] );
+        if( aNextItem === null || aNextItem.sType !== aListItem.sType ){ break;}
+        const eItem = fe( "li", null );
+        fAppendInlineMarkdown( eItem, vaLine[ nLine ].slice( aNextItem.nContent ));
+        eList.appendChild( eItem );
+        nLine++;
+      }
+      eParent.appendChild( eList );
+      continue;
+    }
+    const vaParagraph = [];
+    while( nLine < vaLine.length && vaLine[ nLine ].trim() !== ""
+      && !fbMarkdownBlockStart( vaLine[ nLine ] )
+    ){
+      vaParagraph.push( vaLine[ nLine ].trim() );
+      nLine++;
+    }
+    if( vaParagraph.length === 0 ){
+      vaParagraph.push( vaLine[ nLine ].trim() );
+      nLine++;
+    }
+    const eParagraph = fe( "p", null );
+    fAppendInlineMarkdown( eParagraph, vaParagraph.join( " " ));
+    eParent.appendChild( eParagraph );
+  }
+}
+
+function fAppendHighlightedCode( eCode, sText, sLanguage ){
+  const asKeywords = {
+    javascript: "async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield true false null undefined",
+    typescript: "abstract any as asserts async await boolean break case catch class const continue declare default delete do else enum export extends finally for from function if implements import in infer instanceof interface is keyOf let module namespace never new number object of package private protected public readonly require return set static string super switch symbol this throw try type typeof undefined unique unknown var void while with yield true false null",
+    css: "@media @supports important inherit initial unset auto none block inline flex grid absolute relative fixed sticky",
+    rust: "as async await break const continue crate else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while",
+    bash: "case do done elif else esac fi for function if in local readonly select then time until while export return shift set unset",
+    html: ""
+  };
+  const asKeyword = new Set(( asKeywords[ sLanguage ] || "" ).split( " " ));
+  const fIdentifier = ( sChar ) => ( sChar >= "a" && sChar <= "z" )
+    || ( sChar >= "A" && sChar <= "Z" ) || sChar === "_" || sChar === "$";
+  const fDigit = ( sChar ) => sChar >= "0" && sChar <= "9";
+  const fAppendToken = ( sClass, sToken ) => eCode.appendChild(
+    fe( "span", sToken, sClass )
+  );
+  let nAt = 0;
+  let nPlain = 0;
+  while( nAt < sText.length ){
+    let nEnd = nAt;
+    let sClass = "";
+    if( sLanguage === "html" && sText.startsWith( "<!--", nAt )){
+      const nClose = sText.indexOf( "-->", nAt + 4 );
+      nEnd = nClose < 0 ? sText.length : nClose + 3;
+      sClass = "token-comment";
+    }
+    else if( sLanguage === "html" && sText[ nAt ] === "<"
+      && ( sText[ nAt + 1 ] === "/" || fIdentifier( sText[ nAt + 1 ] ))
+    ){
+      const nClose = sText.indexOf( ">", nAt + 1 );
+      nEnd = nClose < 0 ? sText.length : nClose + 1;
+      sClass = "token-markup";
+    }
+    else if(( sText.startsWith( "/*", nAt )
+        || sText.startsWith( "//", nAt )
+        || ( sLanguage === "bash" && sText[ nAt ] === "#" ))
+    ){
+      const nNewline = sText.indexOf( "\\n", nAt );
+      const nCommentEnd = sText.startsWith( "/*", nAt )
+        ? sText.indexOf( "*/", nAt + 2 ) : -1;
+      nEnd = nCommentEnd >= 0 && ( nNewline < 0 || nCommentEnd < nNewline )
+        ? nCommentEnd + 2 : ( nNewline < 0 ? sText.length : nNewline );
+      sClass = "token-comment";
+    }
+    else if( sText[ nAt ] === "\\\"" || sText[ nAt ] === "'"
+      || ( sLanguage === "javascript" && sText.charCodeAt( nAt ) === 96 )
+      || ( sLanguage === "typescript" && sText.charCodeAt( nAt ) === 96 )
+    ){
+      const sQuote = sText[ nAt ];
+      nEnd = nAt + 1;
+      while( nEnd < sText.length ){
+        if( sText[ nEnd ] === "\\\\" ){ nEnd += 2; continue;}
+        if( sText[ nEnd ] === sQuote ){ nEnd++; break;}
+        nEnd++;
+      }
+      sClass = "token-string";
+    }
+    else if( fDigit( sText[ nAt ] )){
+      nEnd++;
+      while( nEnd < sText.length
+        && ( fDigit( sText[ nEnd ] ) || sText[ nEnd ] === "." )
+      ){ nEnd++;}
+      sClass = "token-number";
+    }
+    else if( fIdentifier( sText[ nAt ] )){
+      nEnd++;
+      while( nEnd < sText.length
+        && ( fIdentifier( sText[ nEnd ] ) || fDigit( sText[ nEnd ] ))
+      ){ nEnd++;}
+      if( asKeyword.has( sText.slice( nAt, nEnd ))) sClass = "token-keyword";
+    }
+    if( nEnd > nAt && sClass !== "" ){
+      eCode.appendChild( document.createTextNode( sText.slice( nPlain, nAt )));
+      fAppendToken( sClass, sText.slice( nAt, nEnd ));
+      nAt = nEnd;
+      nPlain = nAt;
+    }
+    else{ nAt++;}
+  }
+  eCode.appendChild( document.createTextNode( sText.slice( nPlain )));
+}
+
+function fRenderCodeSnippet( eParent, sText, sLanguage ){
+  eParent.className = "code-snippet";
+  const ePre = fe( "pre", null, "source-code" );
+  const eCode = fe( "code", null, "language-" + sLanguage );
+  fAppendHighlightedCode( eCode, sText, sLanguage );
+  ePre.appendChild( eCode );
+  eParent.appendChild( ePre );
+}
+
+function fRenderSelectedSnippet( sPath, sText, eParent = eSourceFile ){
+  const sExtension = sPath.slice( sPath.lastIndexOf( "." ) + 1 ).toLowerCase();
+  if( sExtension === "md" || sExtension === "markdown" ){
+    fRenderMarkdownSnippet( eParent, sText );
+    return;
+  }
+  const sLanguage = fLanguageForSnippet( sPath );
+  if( sLanguage === null ){
+    eParent.className = "source-plain";
+    eParent.appendChild( document.createTextNode( sText ));
+    return;
+  }
+  fRenderCodeSnippet( eParent, sText, sLanguage );
 }
 
 function fShowTagSnippet( sPath, aTag ){
@@ -1293,9 +1795,9 @@ function fShowTagSnippet( sPath, aTag ){
   eSourceLocation.hidden = false;
   eSourceEmpty.hidden = true;
   eSourceFile.hidden = false;
-  eSourceFile.replaceChildren(
-    document.createTextNode( aSource.sText.slice( nStart, nEnd ).trim())
-  );
+  eSourceFile.replaceChildren();
+  fRenderSelectedSnippet( sPath, aTag.sSnippetText
+    ?? aSource.sText.slice( nStart, nEnd ).trim());
   fRenderTagRelationships( aTag.sNodeId );
 }
 
@@ -1396,6 +1898,9 @@ fRenderFileTree();
 };
 
 // @implements s-e4hinp@ceaad25
+// @tested-by #t-u95llp
+// @tested-by #t-hun7yr
+// @tested-by #t-xmdpl9
 const fzTree = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   // @implements s-ru39z3@5f5c95c
   const aArgs = faArgs( vsArg );
