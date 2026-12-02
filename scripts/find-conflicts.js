@@ -282,7 +282,11 @@ const fsClaimForMarker = ( aMarker ) => (
 // @tested-by #t-scat3g
 // @tested-by #t-042u4c
 const fvaClaimForModel = ( aModel, faRoots ) => {
-  const vaSpec = aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "s" );
+  const asObsoleteSpec = new Set(( aModel.vaObsoleteSpec || [])
+    .map(( aEntry ) => aEntry.sId ));
+  const vaSpec = aModel.vaMarker.filter(( aMarker ) => (
+    aMarker.sType === "s" && !asObsoleteSpec.has( aMarker.sId )
+  ));
   const maAnchorForSpec = new Map();
   vaSpec.forEach(( aMarker ) => {
     const sId = aMarker.sId === null ? aMarker.sIdPart : aMarker.sId;
@@ -305,7 +309,13 @@ const fvaClaimForModel = ( aModel, faRoots ) => {
     )
   }));
   const aRoot = faRoots( aModel, new Set()).vaRoot;
-  aModel.vaMarker.filter(( aMarker ) => aMarker.sType === "m" ).forEach(( aMarker ) => {
+  // @implements s-4ourqh@0f7f2f4
+  // @tested-by #t-jkvy9n
+  const asSuperseded = new Set(( aModel.vaSupersession || [])
+    .map(( aEntry ) => aEntry.sOld ));
+  aModel.vaMarker.filter(( aMarker ) => (
+    aMarker.sType === "m" && !asSuperseded.has( aMarker.sId )
+  )).forEach(( aMarker ) => {
     const aFound = aRoot.find(( aEntry ) => aEntry.aMarker === aMarker );
     const asAnchor = aFound === undefined ? [] : aFound.vaConclusion
       .filter(( aConclusion ) => aConclusion.aMarker.sType === "s" )
@@ -829,6 +839,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   }
   const reader = new TreeReader( sDirRoot, aRead.aConfig, undefined );
   const aModel = faModel({
+    sDirRoot,
     vaSpec: reader.fvaSpec(),
     vaTest: reader.fvaTest(),
     ...reader.faFilesRead(),
@@ -839,7 +850,9 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     aParseCache: reader.aParseCache
   });
   const vaClaim = aModel.vaMarker.filter(( aMarker ) => (
-    [ "s", "m", "g" ].includes( aMarker.sType )
+    [ "s", "g" ].includes( aMarker.sType )
+      || aMarker.sType === "m" && !( aModel.vaSupersession || [])
+        .some(( aEntry ) => aEntry.sOld === aMarker.sId )
   ));
   const vaAnchoredClaim = fvaClaimForModel( aModel, faRoots );
   const vaPair = faCandidatePairs( vaAnchoredClaim );

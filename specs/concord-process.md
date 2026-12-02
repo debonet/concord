@@ -129,6 +129,7 @@ Concord where it stands.
 * {#s-yk5sse <m-39ylta@b0e861b} The public command for conflict detection is `find-conflicts`; Concord does not expose a `spec-conflicts` command.
 * {#s-dsbbn8 <m-97esna@265db3e} `diagnostics` is the canonical command for the project-wide relationship and checker report; `validate` is the canonical validation and gate command.
 * {#s-p0iqya <m-97esna@265db3e} `query` is the canonical entry point for targeted map lookups, including `--guidance`; interactive-check actions are also available through `query`.
+* {#s-lv9sfv <m-q5zmcy@ccaac94,m-cujp57@bdb49fb} `concord query --supersession <m-id>` traces a recorded motive supersession chain and names its current terminal motive (`specs/spec-map.md`, Motive supersession query).
 * {#s-6171kw <m-97esna@265db3e} `migrate` owns migration operations: with no subcommand it updates a legacy adoption marker; `migrate --split-parts` converts legacy part lists; `migrate link-refine ...`, `migrate test-refine ...` and `migrate link-propose ...` run link migration or refinement. The former direct utility commands and `spec-map --split-parts` remain compatibility aliases.
 * {#s-futppm <m-97esna@265db3e} Interactive-check listing, verdict recording and worklist creation remain under `query`; they track ongoing manual verification and are not project migrations.
 * {#s-vl53fd <m-3xe0af@a486502} `diagnostics` accepts no arguments for the complete project-wide relationship and checker report, or one spec path for that spec's report; it does not accept query, migration or gate options.
@@ -255,14 +256,14 @@ Concord where it stands.
 * {#s-dawgi9 <m-97esna@265db3e} `concord validate` refuses every reported file-wide code relationship by default and refuses every implementation region without a resolving specific test-unit link by default; `--allow-file-wide` and `--allow-uncovered-code` independently disable those two additional refusals.
 * {#s-2ll81p <m-97esna@265db3e} `concord validate --allow-file-wide --allow-uncovered-code` still checks all references, ids, hashes, required implementation links, and all other ordinary gate conditions.
 * {#s-91be28 <m-97esna@265db3e} A validation failure prints each refusing entry and exits 1; entries for file-wide links direct the agent to `concord migrate link-refine --next`, and uncovered implementation regions direct it to `concord migrate test-refine --next`.
-* {#s-ug5kvq <s-nw4u9n@3b57e9b,s-kkql92@90bba2d,s-i2ip58@b70be7c,m-2794qp@4644928} **The refusing entries.** In the
+* {#s-d5pkxu <s-nw4u9n@3b57e9b,s-kkql92@90bba2d,s-i2ip58@b70be7c,m-skitwz@616bf9d} **The refusing entries.** In the
   numbered lists of `specs/spec-map.md`, `specs/spec-map-line-types.md` and
   `specs/spec-map-interactive.md`, the entries that refuse a commit are:
   every entry of (9); every entry of (16); every entry of (26) for a
   reference that is stale or names an id no marker holds; every entry of (8)
   for a link line naming an id no marker holds; every entry of (13) for a
   root list holding a reference that names an id no marker holds; every
-  entry of (22); every entry of (33); every entry of (28); every entry of
+  entry of (22); every entry of (33); every entry of (44); every entry of (28); every entry of
   (34), (35) (`specs/observations.md`), (36) and (38)
   (`specs/spec-map-line-types.md`, Sidecar files); every (31) entry in a complete spec unless the statement carries the `not-yet-implemented` flag;
   every (32) entry for an implementation file naming a statement in a

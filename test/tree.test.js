@@ -151,7 +151,7 @@ const fTempRoot = () => fs.mkdtempSync(
 // @proves s-66q4xz@6b89eca
 // @proves s-rhxy5e@4a64fdb
 // @proves s-3xlcr2@b007491
-// @proves s-af3db1@ed94b35
+// @proves s-af3db1@c961e94
 // @proves s-v76hlt@8f84f19
 /* {#t-6r4slb} */ test( "the graph contains all artifact types and preserves relationship direction", () => {
   const aData = faTreeData( fModel() );
@@ -269,42 +269,104 @@ const fTempRoot = () => fs.mkdtempSync(
   aDom.window.close();
 });
 
+// @proves s-9eh7mg@8812896
+/* {#t-sgesif} */ test( "tree data exposes direct motive supersession in both directions", () => {
+  const aModel = fModel();
+  const aOld = aModel.vaMarker.find(( aMarker ) => aMarker.sId === "m-aaaaaa" );
+  const aNew = faMarker(
+    "m", "m-gggggg", "Replacement motive", "intent/tree.md", 4
+  );
+  aModel.vaMarker.push( aNew );
+  aModel.vaSupersession = [{
+    sOld: aOld.sId, sNew: aNew.sId, aOld, aNew, nLine: 1
+  }];
+  const aData = faTreeData( aModel );
+  const aSupersedes = aData.vaEdge.find(( aEdge ) => (
+    aEdge.sFrom === "m:m-aaaaaa" && aEdge.sTo === "m:m-gggggg"
+      && aEdge.sRelation === "superseded by"
+  ));
+  assert.ok( aSupersedes );
+  assert.strictEqual( aSupersedes.vaLocation[ 0 ].sPath, aOld.sPath );
+  assert.strictEqual( aSupersedes.vaLocation[ 0 ].nLine, aOld.nLine );
+  assert.match( fsTreePage( aData ), /supersedes/ );
+});
+
 // @proves s-558tp9@19ec323
 // @proves s-x5ol0d@e803f39
+// @proves s-af3db1@c961e94
+// @proves s-e0cgqs@842c695
+// @proves s-5emu6e@aa92ff5
+// @proves s-b5yw5x@678c30d
 /* {#t-ybn0le} */ test( "source-region relationships use a snippet label and retain their file range", () => {
   const aModel = fModel();
   const sText = "// @implements s-bbbbbb@0000000\n"
+    + "// @tested-by #t-1234ab\n"
     + "function calculateThing() {}\n";
   aModel.vaCode.push({ sPath: "src/named.js", sText });
   aModel.aLines.vaImplements.push({
     sId: "s-bbbbbb", sPath: "src/named.js", nLine: 1,
-    nSourceStartLine: 2, nSourceEndLine: 3,
+    nSourceStartLine: 2, nSourceEndLine: 4,
     sText: "// @implements s-bbbbbb@0000000", sReason: null
+  });
+
+  const sMarkdownDirectives = "---\nname: concord-demo\n"
+    + "@implements s-bbbbbb@0000000\n"
+    + "@tested-by #t-1234ab\n"
+    + "description: A skill description.\n---\n";
+  aModel.vaCode.push({ sPath: "skills/demo.md", sText: sMarkdownDirectives });
+  aModel.aLines.vaImplements.push({
+    sId: "s-bbbbbb", sPath: "skills/demo.md", nLine: 3,
+    nSourceStartLine: 1, nSourceEndLine: 7, bFileWide: true,
+    sText: "@implements s-bbbbbb@0000000", sReason: null
+  });
+  aModel.aLines.vaTestedBy.push({
+    sPath: "skills/demo.md", sTarget: "#t-1234ab",
+    sTestPath: "test/tree.test.js", sTestUnitId: "t-1234ab",
+    bLegacyTestFile: false, nLine: 4,
+    nSourceStartLine: 1, nSourceEndLine: 7, bFileWide: true,
+    sText: "@tested-by #t-1234ab", sReason: null
   });
   aModel.aLines.vaTestedBy.push({
     sPath: "src/named.js", sTarget: "#t-1234ab",
     sTestPath: "test/tree.test.js", sTestUnitId: "t-1234ab",
-    nLine: 2, nSourceStartLine: 2, nSourceEndLine: 3,
+    nLine: 2, nSourceStartLine: 3, nSourceEndLine: 4,
+    sText: "// @tested-by #t-1234ab",
     bFileWide: false, sReason: null
   });
   const aData = faTreeData( aModel );
+  assert.ok( aData.vaSource.find(( aSource ) => (
+    aSource.sPath === "skills/demo.md"
+  )).vaTag.some(( aTag ) => aTag.bPseudo ), JSON.stringify(
+    aData.vaSource.find(( aSource ) => aSource.sPath === "skills/demo.md" )?.vaTag
+  ));
   const aRegion = aData.vaNode.find(( aNode ) => (
-    aNode.id === "impl:#im-0ab40544"
+    aNode.sType === "impl" && aNode.sPath === "src/named.js"
   ));
   assert.ok( aRegion );
-  assert.strictEqual( aRegion.sLabel, "#im-0ab40544" );
+  assert.strictEqual( aRegion.sLabel, aRegion.sKey );
   assert.strictEqual( aRegion.nLine, 2 );
-  assert.strictEqual( aRegion.nEndLine, 2 );
+  assert.strictEqual( aRegion.nEndLine, 3 );
+  assert.strictEqual( aRegion.sText, "function calculateThing() {}" );
+  const aImplementationTag = aData.vaSource.find(( aSource ) => (
+    aSource.sPath === "src/named.js"
+  )).vaTag.find(( aTag ) => aTag.sNodeId === aRegion.id );
+  assert.ok( aImplementationTag );
+  assert.strictEqual( aImplementationTag.sSnippetText,
+    "function calculateThing() {}" );
+  assert.strictEqual(
+    sText.slice( 0, aImplementationTag.nSnippetStart ).split( "\n" ).length,
+    3
+  );
   const aTestedRegion = aData.vaNode.find(( aNode ) => (
-    aNode.id === "c:src/named.js:L2-L2"
+    aNode.id === "c:src/named.js:L3-L3"
   ));
   assert.ok( aTestedRegion );
   assert.ok( aData.vaEdge.some(( aEdge ) => (
     aEdge.sFrom === aTestedRegion.id
       && aEdge.sTo === "tu:t-1234ab"
       && aEdge.sRelation === "tested by"
-      && aEdge.vaLocation[ 0 ].nStartLine === 2
-      && aEdge.vaLocation[ 0 ].nEndLine === 2
+      && aEdge.vaLocation[ 0 ].nStartLine === 3
+      && aEdge.vaLocation[ 0 ].nEndLine === 3
   )));
 
   const aDom = new JSDOM( fsTreePage( aData ), { runScripts: "dangerously" });
@@ -317,6 +379,34 @@ const fTempRoot = () => fs.mkdtempSync(
     "src/named.js" );
   assert.match( aDoc.querySelector( "#source-file" ).textContent,
     /function calculateThing\(\)/ );
+  const eCodeSource = aDoc.querySelector( "#source-file" );
+  assert.ok( Array.from( eCodeSource.querySelectorAll( "a.source-tag" ) )
+    .some(( eTag ) => eTag.textContent.startsWith( "// #im-" )));
+  assert.ok( eCodeSource.textContent.indexOf( "// @tested-by" )
+    < eCodeSource.textContent.indexOf( "// #im-" ));
+  aDoc.querySelector( '[data-file-path="skills/demo.md"]' ).click();
+  const vaMarkdownTagLine = aDoc.querySelectorAll(
+    "#source-file.markdown-snippet > .markdown-tag-line"
+  );
+  assert.strictEqual( vaMarkdownTagLine.length, 3,
+    JSON.stringify( aData.vaSource.find(( aSource ) => (
+      aSource.sPath === "skills/demo.md"
+    )).vaTag.map(( aTag ) => ({ sToken: aTag.sToken, nStart: aTag.nStart,
+      bVirtual: aTag.bVirtual, bPseudo: aTag.bPseudo, sNodeId: aTag.sNodeId }))
+    ) + "\n" + aDoc.querySelector( "#source-file" ).innerHTML );
+  const vaTagLineText = Array.from(
+    vaMarkdownTagLine, ( eLine ) => eLine.textContent
+  );
+  assert.deepStrictEqual( vaTagLineText, [
+    "@implements s-bbbbbb@0000000", "@tested-by #t-1234ab", "#im-" +
+      aData.vaNode.find(( aNode ) => aNode.sType === "impl"
+        && aNode.sPath === "skills/demo.md" ).sKey.slice( 4 )
+  ]);
+  assert.strictEqual( new Set( vaMarkdownTagLine ).size, 3 );
+  aDoc.querySelector( "#tab-t" ).click();
+  aDoc.querySelector( '[data-file-path="test/tree.test.js"]' ).click();
+  assert.ok( Array.from( aDoc.querySelectorAll( "#source-file a.source-tag" ) )
+    .some(( eTag ) => eTag.textContent.startsWith( "// #pf-" )));
   aDom.window.close();
 });
 
@@ -488,7 +578,7 @@ const fTempRoot = () => fs.mkdtempSync(
   const aSource = aData.vaSource.find(( aFile ) => (
     aFile.sPath === "test/tree.test.js"
   ));
-  const aTag = aSource.vaTag[ 0 ];
+  const aTag = aSource.vaTag.find(( aEntry ) => !aEntry.bPseudo );
   aTag.sNodeId = aTest.id;
   const aDom = new JSDOM( fsTreePage( aData ), { runScripts: "dangerously" });
   const aState = {
@@ -925,14 +1015,17 @@ const fTempRoot = () => fs.mkdtempSync(
 });
 
 // @proves s-hl3adp@f21acde
+// @proves s-87u29g@cced9c4
 // @proves s-77jgxd@162ac6c
 // @proves s-les80t@46a7edf
+// @proves s-ou7iko@18747da
 /* {#t-93zh4n} */ test( "selected snippets render Markdown and highlight code without executing source", () => {
   const aModel = fModel( "Human **intent** for a tree browser" );
   const sTick = String.fromCharCode( 96 );
   const sMarkdown = "# Rendered **title**\n\n"
     + "* {#s-fmt001} A **bold** phrase with " + sTick
     + "inline code" + sTick + ".\n"
+    + "  continuation text stays in the same bullet.\n"
     + "* {#s-fmt002} <script>window.pwned=true</script>\n";
   const aMarkdown = {
     sPath: "specs/render.md", sText: sMarkdown,
@@ -940,7 +1033,7 @@ const fTempRoot = () => fs.mkdtempSync(
       faMarker( "s", "s-fmt001", "A bold phrase with inline code.",
         "specs/render.md", 3, sMarkdown.indexOf( "{#s-fmt001}" )),
       faMarker( "s", "s-fmt002", "<script>window.pwned=true</script>",
-        "specs/render.md", 4, sMarkdown.indexOf( "{#s-fmt002}" ))
+        "specs/render.md", 5, sMarkdown.indexOf( "{#s-fmt002}" ))
     ]
   };
   aModel.vaSpecParsed.push( aMarkdown );
@@ -967,6 +1060,12 @@ const fTempRoot = () => fs.mkdtempSync(
   aDoc.querySelector( "#tab-s" ).click();
   aDoc.querySelector( '[data-file-path="specs/render.md"]' ).click();
   assert.ok( aDoc.querySelector( "#source-file.markdown-snippet h1 strong" ));
+  const eBullet = aDoc.querySelector( "#source-file.markdown-snippet li" );
+  assert.ok( eBullet );
+  assert.ok( eBullet.textContent.includes( "continuation text stays in the same bullet." ));
+  assert.strictEqual(
+    aDoc.querySelectorAll( "#source-file.markdown-snippet > p" ).length, 0
+  );
   assert.strictEqual(
     aDoc.querySelectorAll( "#source-file a.source-tag" ).length, 2
   );
@@ -981,6 +1080,10 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.ok( aDoc.querySelector( "#source-file.markdown-snippet strong" ));
   assert.ok( aDoc.querySelector( "#source-file.markdown-snippet code" ));
   assert.ok( aDoc.querySelector( "#context-path .context-text strong" ));
+  const eContextQuote = aDoc.querySelector( "#context-path .context-text blockquote" );
+  assert.ok( eContextQuote );
+  assert.match( aDoc.querySelector( "style" ).textContent,
+    /#source-file\.markdown-snippet blockquote,\.context-text\.markdown-snippet blockquote \{[^}]*border-left:3px solid var\(--accent\)/ );
 
   const aRawHtmlTag = Array.from(
     aDoc.querySelectorAll( "#file-tree .tag-button" )

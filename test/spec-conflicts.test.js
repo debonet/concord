@@ -139,6 +139,43 @@ const faClaims = () => [
   }
 });
 
+// @proves s-4ourqh@0f7f2f4
+/* {#t-jkvy9n} */ test( "superseded motives remain historical but leave active conflict candidates", () => {
+  fWriteTree({ bCode: false, bTests: false });
+  const sOld = "The service accepts blue uploads.";
+  const sCurrent = "The service rejects blue uploads.";
+  const sOldSpec = "The service accepts blue uploads.";
+  const sNewSpec = "The service rejects blue uploads.";
+  fWrite( "intent/motives.md", [
+    `* {#m-aaaaaa superseded-by=m-bbbbbb} ${sOld}`,
+    `* {#m-bbbbbb} ${sCurrent}`,
+    ""
+  ].join( "\n" ));
+  fWrite( "specs/current.md", [
+    "# Current behavior", "", "Statement ids: complete", "", "## API", "",
+    `* {#s-aaa001 <m-aaaaaa@${fHash( sOld )}} ${sOldSpec}`,
+    `* {#s-bbb001 <m-bbbbbb@${fHash( sCurrent )}} ${sNewSpec}`,
+    ""
+  ].join( "\n" ));
+  fWrite( "src/service.js", [
+    `// @implements s-aaa001@${fHash( sOldSpec )}`,
+    `// @implements s-bbb001@${fHash( sNewSpec )}`,
+    "module.exports = {};", ""
+  ].join( "\n" ));
+  const aRun = faRun();
+  assert.strictEqual( aRun.nExit, 0, aRun.sErr );
+  const vaPair = faReadReview( sDirFixture ).aReview.conflicts;
+  assert.ok( vaPair.every(( aPair ) => (
+    aPair.first.claim_id !== "m-aaaaaa" && aPair.second.claim_id !== "m-aaaaaa"
+  )));
+  assert.ok( vaPair.every(( aPair ) => (
+    aPair.first.claim_id !== "s-aaa001" && aPair.second.claim_id !== "s-aaa001"
+  )));
+  assert.ok( vaPair.some(( aPair ) => (
+    aPair.first.claim_id === "m-bbbbbb" || aPair.second.claim_id === "m-bbbbbb"
+  )));
+});
+
 // @proves s-1o8t4f@8aa8457
 // @proves s-l1ejuq@1deedca
 // @proves s-mdie6i@36eaf6e

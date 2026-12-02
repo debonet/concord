@@ -207,6 +207,43 @@ is marked, and how Concord checks that each is satisfied.
   spec, the line, the id and its opening words. {#s-f1np35 <arch} With no argument
   it reports (24) over the whole tree and exits 0; with a spec path, for
   that spec's motives.
+* {#s-06hocw <m-q5zmcy@ccaac94,m-cujp57@bdb49fb} **Motive supersession.** A motive marker may carry the visible
+  metadata attribute `superseded-by=m-xxxxxx`, for example
+  `{#m-aaaaaa superseded-by=m-bbbbbb}`. The attribute records that the
+  marked motive was replaced by the named motive; it is not part of the
+  motive's text and does not change its hash. A motive without this
+  attribute is not superseded.
+  {#s-bzlx4r <arch,m-q5zmcy@ccaac94,m-cujp57@bdb49fb} The `superseded-by` value must resolve to exactly one
+  motive in the project's indexed intent or specification files. A missing,
+  ambiguous, malformed or non-motive reference is an error reported by
+  `concord validate`. Only a motive may carry this attribute; it may carry
+  at most one, and it may not name itself.
+  {#s-m46ilp <arch,m-q5zmcy@ccaac94,m-cujp57@bdb49fb} A valid chain such as `m-aaaaaa → m-bbbbbb → m-cccccc` records
+  direct edges only; the current motive is the chain's terminal motive. Every
+  older motive remains indexed, queryable and visible with its verbatim text
+  and direct relationship. The checker does not infer or edit supersession
+  from wording or file order.
+  {#s-sxksqw <arch,m-q5zmcy@ccaac94,m-cujp57@bdb49fb} The checker reports each invalid supersession attribute in
+  diagnostic list (37), with its source path, line and reason. A malformed
+  attribute, unresolved or ambiguous endpoint, non-motive endpoint, multiple
+  replacements on one motive, a self-edge, or a cycle (including an incoming
+  chain that reaches the cycle) is invalid; `concord validate` exits non-zero
+  while any (37) entry remains. No invalid edge is used by queries, the tree
+  or conflict finding.
+* {#s-uet4sd <m-skitwz@616bf9d} **Requirements derived from superseded motives.** A marked
+  specification statement is obsolete when its derivation ancestry reaches a
+  motive with a valid `superseded-by` relationship. Ancestry follows statement
+  roots and statement inclusions transitively. Concord reports each obsolete
+  statement in (44), naming the statement and the superseded motive that makes
+  it obsolete; every (44) entry refuses `concord validate`. Remove obsolete
+  statements instead of editing them in place. Specification statements are
+  immutable: a changed requirement gets a new statement id. If a requirement remains under
+  the replacement motive, add a new statement with a new id and derive it from
+  current roots. Superseded motives remain intact.
+  {#s-2xqt09 <m-skitwz@616bf9d} When an obsolete statement is removed, each test or code
+  reference that still names its id is unresolved and refuses validation under
+  the existing link rules. Retarget a still-valid implementation or test to a
+  new replacement statement, or remove the obsolete implementation or test.
 * {#s-wc98ss <arch} **Rulings outside motives.** A ruling label is the text
   `RULING (CEO)` or `RULING (architect)`. A text holds a ruling when it
   holds a ruling label outside code spans, wherever it sits, or when it

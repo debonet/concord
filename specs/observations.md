@@ -132,7 +132,7 @@ shows it fixed.
 * {#s-l0wfl7 <arch} **When they are reported.** A run with no argument reports
   (34), (35), (36) and (37) and exits 0; a run with a spec path reports
   none of them, and none changes its exit code.
-* {#p-rg86d6 >s-ug5kvq} Which of these entries refuse a commit is given by The
+* {#p-rg86d6 >s-d5pkxu} Which of these entries refuse a commit is given by The
   refusing entries (`specs/concord-process.md`).
 
 ## Assigning and querying

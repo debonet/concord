@@ -49,6 +49,51 @@ const fnLineOffset = ( sText, nLine ) => {
   const vsLine = sText.split( "\n" );
   return vsLine.slice( 0, nLine - 1 ).reduce(( n, sLine ) => n + sLine.length + 1, 0 );
 };
+const fbDirectiveLine = ( sLine ) => (
+  /^\s*(?:(?:\/\/|#|--)\s*|\/\*\s*|<!--\s*)@(?:spec|implements|tested-by|checks|proves|guards|follows|test-implements)\b/.test( sLine )
+);
+const fbConcordDirectiveLine = ( sLine ) => (
+  /^\s*(?:(?:\/\/|#|--)\s*|\/\*\s*|<!--\s*)?@(?:spec|implements|tested-by|checks|proves|guards|follows|test-implements)\b/.test( sLine )
+);
+const faOwnedRegionSnippet = ( aSource, aOwner ) => {
+  const nRegionStart = Number.isInteger( aOwner.nLine )
+    ? fnLineOffset( aSource.sText, aOwner.nLine ) : 0;
+  const nRegionEnd = Number.isInteger( aOwner.nEndLine )
+    ? fnLineOffset( aSource.sText, aOwner.nEndLine + 1 )
+    : aSource.sText.length;
+  let nAt = nRegionStart;
+  const vaLine = aSource.sText.slice( nRegionStart, nRegionEnd )
+    .split( "\n" ).flatMap(( sLine ) => {
+      const aLine = { sText: sLine.replace( /\r$/, "" ), nStart: nAt };
+      nAt += sLine.length + 1;
+      return fbDirectiveLine( sLine ) ? [] : [ aLine ];
+    });
+  while( vaLine[ 0 ]?.sText.trim() === "" ){ vaLine.shift();}
+  while( vaLine[ vaLine.length - 1 ]?.sText.trim() === "" ){ vaLine.pop();}
+  const sText = vaLine.map(( aLine ) => aLine.sText ).join( "\n" ).trim();
+  const nStart = vaLine[ 0 ]?.nStart ?? nRegionStart;
+  const aLastLine = vaLine[ vaLine.length - 1 ];
+  const nEnd = aLastLine === undefined ? nRegionEnd
+    : aLastLine.nStart + aLastLine.sText.trimEnd().length;
+  return { nStart, nEnd, sText };
+};
+const faSnippetForGroup = ( aSource, vaTag, nDefaultStart, nDefaultEnd, maNode ) => {
+  const aOwner = vaTag.map(( aTag ) => aTag.sNodeId === null
+    ? null : maNode.get( aTag.sNodeId ))
+    .find(( aNode ) => aNode !== null && aNode !== undefined);
+  if( aOwner && [ "impl", "proof" ].includes( aOwner.sType )
+    && !aSource.sPathSidecar
+  ){
+    return faOwnedRegionSnippet( aSource, aOwner );
+  }
+  return {
+    nStart: nDefaultStart,
+    nEnd: nDefaultEnd,
+    sText: fsSnippetWithoutTags(
+      aSource.sText, vaTag, nDefaultStart, nDefaultEnd
+    )
+  };
+};
 // @implements s-hux5ev@ce910fd
 // @tested-by #t-0e7gjp
 // @tested-by #t-ydf76t
@@ -193,19 +238,19 @@ const fApplyTaggedSnippets = ( maSource, maNode ) => {
       const nEnd = nNextStart === undefined
         ? aSource.sText.length
         : fnLineStartOffset( aSource.sText, nNextStart );
-      const sSnippetText = fsSnippetWithoutTags(
-        aSource.sText, aGroup.vaTag, nStart, nEnd
+      const aSnippet = faSnippetForGroup(
+        aSource, aGroup.vaTag, nStart, nEnd, maNode
       );
       aGroup.vaTag.forEach(( aTag ) => {
-        aTag.nSnippetStart = nStart;
-        aTag.nSnippetEnd = nEnd;
-        aTag.sSnippetText = sSnippetText;
+        aTag.nSnippetStart = aSnippet.nStart;
+        aTag.nSnippetEnd = aSnippet.nEnd;
+        aTag.sSnippetText = aSnippet.sText;
         const aNode = aTag.sNodeId === null ? null : maNode.get( aTag.sNodeId );
         if( aNode === null || aNode === undefined ){ return;}
-        aNode.sText = sSnippetText;
+        aNode.sText = aSnippet.sText;
         aNode.sSourcePath = aSource.sPath;
-        aNode.nSnippetStart = nStart;
-        aNode.nSnippetEnd = nEnd;
+        aNode.nSnippetStart = aSnippet.nStart;
+        aNode.nSnippetEnd = aSnippet.nEnd;
       });
     });
   });
@@ -231,7 +276,7 @@ const fsNodeLabel = ( aNode ) => {
   return sFirstLine.length <= 88 ? sFirstLine : sFirstLine.slice( 0, 85 ) + "…";
 };
 
-// @implements s-af3db1@ed94b35
+// @implements s-af3db1@c961e94
 // @tested-by #t-6r4slb
 const fsSyntheticKey = ( sType, sPath, nStart, nEnd, bWholeFile = false ) => {
   const sRange = bWholeFile
@@ -249,6 +294,8 @@ const fsSyntheticKey = ( sType, sPath, nStart, nEnd, bWholeFile = false ) => {
 // @implements s-rhxy5e@4a64fdb
 // @implements s-1xji25@cf98878
 // @implements s-f6hd06@7ed340e
+// @implements s-5emu6e@aa92ff5
+// @implements s-b5yw5x@678c30d
 // @tested-by #t-6r4slb
 // @tested-by #t-ybn0le
 // @tested-by #t-ydf76t
@@ -439,6 +486,15 @@ const faTreeData = ( aModel ) => {
         { sPath: aList.aMarker.sPath, nLine: aList.aMarker.nLine }
       )));
 
+  // @implements s-9eh7mg@8812896
+  // @tested-by #t-sgesif
+  ( aModel.vaSupersession || []).forEach(( aEntry ) => fAddEdge(
+    fsNodeId( "m", aEntry.sOld ), fsNodeId( "m", aEntry.sNew ),
+    "superseded by", {
+      sPath: aEntry.aOld.sPath, nLine: aEntry.aOld.nLine
+    }
+  ));
+
   ( aModel.aRootRefs?.vaInclusion || [])
     .filter(( aInclusion ) => (
       aInclusion.sReason === null
@@ -558,6 +614,50 @@ const faTreeData = ( aModel ) => {
 
   fApplyTaggedSnippets( maSource, maNode );
 
+  maNode.forEach(( aNode ) => {
+    if( ![ "impl", "proof" ].includes( aNode.sType )){ return;}
+    const aSource = maSource.get( aNode.sPath );
+    const aDirective = aSource?.vaTag.find(( aTag ) => (
+      aTag.sNodeId === aNode.id && !aTag.bVirtual
+    ));
+    if( !aSource || !aDirective ){ return;}
+    const vsLine = aSource.sText.split( "\n" );
+    let nLastLineIndex = aSource.sText.slice( 0, aDirective.nStart )
+      .split( "\n" ).length - 1;
+    while( nLastLineIndex + 1 < vsLine.length
+      && fbConcordDirectiveLine( vsLine[ nLastLineIndex + 1 ] )
+    ){
+      nLastLineIndex++;
+    }
+    const nLastLineStart = fnLineOffset( aSource.sText, nLastLineIndex + 1 );
+    const nAfterLastLine = fnLineOffset( aSource.sText, nLastLineIndex + 2 );
+    let aLastDirective = aDirective;
+    aSource.vaTag.forEach(( aTag ) => {
+      if( aTag.bVirtual || !aTag.sToken.startsWith( "@" )
+        || aTag.nStart < nLastLineStart || aTag.nStart >= nAfterLastLine
+        || aTag.nStart < aLastDirective.nStart
+      ){ return;}
+      aLastDirective = aTag;
+    });
+    const sLastLine = vsLine[ nLastLineIndex ] || "";
+    const nTagLineStart = fnLineOffset( aSource.sText, nLastLineIndex + 1 );
+    const nTokenStart = aLastDirective.nStart - nTagLineStart;
+    const nTokenEnd = aLastDirective.nEnd - nTagLineStart;
+    const sCommentedPseudo = sLastLine.slice( 0, nTokenStart )
+      + aNode.sKey + sLastLine.slice( nTokenEnd );
+    aSource.vaTag.push({
+      sToken: sCommentedPseudo,
+      nStart: nAfterLastLine, nEnd: nAfterLastLine,
+      nSnippetStart: aNode.nSnippetStart ?? aDirective.nSnippetStart ?? nStart,
+      nSnippetEnd: aNode.nSnippetEnd ?? aDirective.nSnippetEnd ?? nStart,
+      sSnippetText: aNode.sText,
+      sGroupKey: "synthetic-tag:" + aNode.id,
+      sNodeId: aNode.id,
+      bVirtual: true,
+      bPseudo: true
+    });
+  });
+
   const vaNode = Array.from( maNode.values()).sort(( aA, aB ) => (
     [ "m", "s", "g", "i", "t", "tu", "proof", "impl", "c" ].indexOf( aA.sType )
       - [ "m", "s", "g", "i", "t", "tu", "proof", "impl", "c" ].indexOf( aB.sType )
@@ -591,35 +691,41 @@ const faTreeData = ( aModel ) => {
   return {
     vaNode, vaEdge,
     vaSource: Array.from( maSource.values()).map(( aSource ) => {
-      const vaTag = aSource.vaTag.slice().sort(( aA, aB ) => aA.nStart - aB.nStart );
+      const vaTag = aSource.vaTag.slice().sort(( aA, aB ) => (
+        aA.nStart !== aB.nStart ? aA.nStart - aB.nStart
+          : aA.bPseudo ? -1 : aB.bPseudo ? 1 : 0
+      ));
+      const vaSnippetTag = vaTag.filter(( aTag ) => !aTag.bPseudo);
       let nGroupStart = 0;
-      while( nGroupStart < vaTag.length ){
+      while( nGroupStart < vaSnippetTag.length ){
         let nGroupEnd = nGroupStart + 1;
-        while( nGroupEnd < vaTag.length
-          && vaTag[ nGroupEnd ].sGroupKey === vaTag[ nGroupStart ].sGroupKey
+        while( nGroupEnd < vaSnippetTag.length
+          && vaSnippetTag[ nGroupEnd ].sGroupKey
+            === vaSnippetTag[ nGroupStart ].sGroupKey
         ){
           nGroupEnd++;
         }
         const nSnippetStart = fnLineStartOffset(
-          aSource.sText, vaTag[ nGroupStart ].nStart
+          aSource.sText, vaSnippetTag[ nGroupStart ].nStart
         );
-        const nNextStart = vaTag[ nGroupEnd ]?.nStart;
+        const nNextStart = vaSnippetTag[ nGroupEnd ]?.nStart;
         const nSnippetEnd = nNextStart === undefined
           ? aSource.sText.length
           : fnLineStartOffset( aSource.sText, nNextStart );
-        const sSnippetText = fsSnippetWithoutTags(
-          aSource.sText, vaTag.slice( nGroupStart, nGroupEnd ),
-          nSnippetStart, nSnippetEnd
+        const aSnippet = faSnippetForGroup(
+          aSource, vaSnippetTag.slice( nGroupStart, nGroupEnd ),
+          nSnippetStart, nSnippetEnd, maNode
         );
         for( let n = nGroupStart; n < nGroupEnd; n++ ){
-          const sTagSnippetText = vaTag[ n ].bVirtual
+          const sTagSnippetText = vaSnippetTag[ n ].bVirtual
             ? aSource.sText.slice(
-              vaTag[ n ].nSnippetStart, vaTag[ n ].nSnippetEnd
+              vaSnippetTag[ n ].nSnippetStart,
+              vaSnippetTag[ n ].nSnippetEnd
             ).trim()
-            : sSnippetText;
-          vaTag[ n ].nSnippetStart = nSnippetStart;
-          vaTag[ n ].nSnippetEnd = nSnippetEnd;
-          vaTag[ n ].sSnippetText = sTagSnippetText;
+            : aSnippet.sText;
+          vaSnippetTag[ n ].nSnippetStart = aSnippet.nStart;
+          vaSnippetTag[ n ].nSnippetEnd = aSnippet.nEnd;
+          vaSnippetTag[ n ].sSnippetText = sTagSnippetText;
         }
         nGroupStart = nGroupEnd;
       }
@@ -715,7 +821,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospac
 #source-file.source-plain { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; padding:1rem; border:1px solid var(--line); border-radius:.5rem; background:var(--bg); }
 #source-file.markdown-snippet { white-space:normal; overflow-wrap:anywhere; font:inherit; padding:0; border:0; background:transparent; }
 #source-file.markdown-snippet h1,#source-file.markdown-snippet h2,#source-file.markdown-snippet h3,#source-file.markdown-snippet h4,#source-file.markdown-snippet h5,#source-file.markdown-snippet h6 { line-height:1.25; }
-#source-file.markdown-snippet blockquote { margin:.75rem 0; padding:.2rem .9rem; border-left:3px solid var(--line); color:var(--muted); }
+#source-file.markdown-snippet blockquote,.context-text.markdown-snippet blockquote { margin:.75rem 0; padding:.2rem .9rem; border-left:3px solid var(--accent); color:var(--muted); }
+#context-path .context-text.markdown-snippet { white-space:normal; }
 #source-file.markdown-snippet ul,#source-file.markdown-snippet ol { padding-left:1.5rem; }
 #source-file.markdown-snippet code { padding:.08rem .25rem; border-radius:.25rem; background:var(--soft); font: .9em ui-monospace,SFMono-Regular,Menlo,monospace; }
 #source-file .source-code { margin:0; }
@@ -823,7 +930,9 @@ const fe = ( sTag, sText, sClass = "" ) => {
   return e;
 };
 
-const fsTagKey = ( sPath, aTag ) => sPath + "#" + aTag.nStart;
+const fsTagKey = ( sPath, aTag ) => aTag.bPseudo
+  ? sPath + "#pseudo:" + aTag.sNodeId
+  : sPath + "#" + aTag.nStart;
 
 const fRenderBreadcrumb = () => {
   const eBreadcrumb = document.getElementById( "breadcrumbs" );
@@ -882,6 +991,7 @@ const fRenderBreadcrumb = () => {
 // @implements s-u5vc2t@12a57fb
 // @implements s-zfoabw@9492c91
 // @implements s-les80t@46a7edf
+// @implements s-ou7iko@18747da
 // @tested-by #t-c0utsm
 // @tested-by #t-qy1vbg
 // @tested-by #t-93zh4n
@@ -1343,9 +1453,18 @@ function fRenderFullPlainSource( eParent, aSource ){
   eParent.className = "source-plain";
   let nAt = 0;
   aSource.vaTag.forEach(( aTag, nIndex ) => {
-    if( aTag.bVirtual || aTag.nStart < nAt
+    if(( aTag.bVirtual && !aTag.bPseudo ) || aTag.nStart < nAt
       || aTag.nEnd > aSource.sText.length
     ){ return;}
+    if( aTag.bPseudo ){
+      eParent.appendChild( document.createTextNode(
+        aSource.sText.slice( nAt, aTag.nStart )
+      ));
+      eParent.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
+      eParent.appendChild( document.createTextNode( "\\n" ));
+      nAt = aTag.nStart;
+      return;
+    }
     eParent.appendChild( document.createTextNode(
       aSource.sText.slice( nAt, aTag.nStart )
     ));
@@ -1365,9 +1484,18 @@ function fRenderFullCodeSource( eParent, aSource, sLanguage ){
   const eCode = fe( "code", null, "language-" + sLanguage );
   let nAt = 0;
   aSource.vaTag.forEach(( aTag, nIndex ) => {
-    if( aTag.bVirtual || aTag.nStart < nAt
+    if(( aTag.bVirtual && !aTag.bPseudo ) || aTag.nStart < nAt
       || aTag.nEnd > aSource.sText.length
     ){ return;}
+    if( aTag.bPseudo ){
+      fAppendHighlightedCode(
+        eCode, aSource.sText.slice( nAt, aTag.nStart ), sLanguage
+      );
+      eCode.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
+      eCode.appendChild( document.createTextNode( "\\n" ));
+      nAt = aTag.nStart;
+      return;
+    }
     fAppendHighlightedCode(
       eCode, aSource.sText.slice( nAt, aTag.nStart ), sLanguage
     );
@@ -1382,11 +1510,17 @@ function fRenderFullCodeSource( eParent, aSource, sLanguage ){
 function fRenderFullMarkdownSource( eParent, aSource ){
   eParent.className = "markdown-snippet";
   const vaTag = aSource.vaTag.map(( aTag, nIndex ) => ({ aTag, nIndex }))
-    .filter(( aEntry ) => !aEntry.aTag.bVirtual);
+    .filter(( aEntry ) => !aEntry.aTag.bVirtual || aEntry.aTag.bPseudo);
   let sMarkdown = "";
   let nAt = 0;
   vaTag.forEach(({ aTag }, nIndex ) => {
     if( aTag.nStart < nAt || aTag.nEnd > aSource.sText.length ){ return;}
+    if( aTag.bPseudo ){
+      const sBetween = aSource.sText.slice( nAt, aTag.nStart );
+      sMarkdown += sBetween + "ZZCONCORDTAG" + nIndex + "ZZ\\n";
+      nAt = aTag.nStart;
+      return;
+    }
     sMarkdown += aSource.sText.slice( nAt, aTag.nStart )
       + "ZZCONCORDTAG" + nIndex + "ZZ";
     nAt = aTag.nEnd;
@@ -1523,20 +1657,22 @@ function fMarkdownHeading( sLine ){
     ? nAt : 0;
 }
 
+// @implements s-87u29g@cced9c4
+// @tested-by #t-93zh4n
 function fMarkdownListItem( sLine ){
   let nAt = 0;
   while( sLine[ nAt ] === " " ){ nAt++;}
   if( [ "-", "+", "*" ].includes( sLine[ nAt ] )
     && ( sLine[ nAt + 1 ] === " " || sLine[ nAt + 1 ] === "\\t" )
   ){
-    return { sType: "ul", nContent: nAt + 2 };
+    return { sType: "ul", nIndent: nAt, nContent: nAt + 2 };
   }
   let nDigits = nAt;
   while( sLine[ nDigits ] >= "0" && sLine[ nDigits ] <= "9" ){ nDigits++;}
   if( nDigits > nAt && sLine[ nDigits ] === "."
     && ( sLine[ nDigits + 1 ] === " " || sLine[ nDigits + 1 ] === "\\t" )
   ){
-    return { sType: "ol", nContent: nDigits + 2 };
+    return { sType: "ol", nIndent: nAt, nContent: nDigits + 2 };
   }
   return null;
 }
@@ -1556,20 +1692,34 @@ function faMarkdownFence( sLine ){
   };
 }
 
+const fbMarkdownTagLine = ( sLine ) => /^\\s*ZZCONCORDTAG\\d+ZZ\\s*$/.test( sLine );
+
 function fbMarkdownBlockStart( sLine ){
   const sTrimmed = sLine.trimStart();
-  return fMarkdownHeading( sTrimmed ) > 0
+  return fbMarkdownTagLine( sLine )
+    || fMarkdownHeading( sTrimmed ) > 0
     || sTrimmed.startsWith( ">" )
     || faMarkdownFence( sLine ) !== null
     || fMarkdownListItem( sLine ) !== null;
 }
 
+// @implements s-87u29g@cced9c4
+// @implements s-e0cgqs@842c695
+// @tested-by #t-ybn0le
+// @tested-by #t-93zh4n
 function fRenderMarkdownSnippet( eParent, sText ){
   eParent.className = "markdown-snippet";
   const vaLine = sText.split( "\\n" );
   let nLine = 0;
   while( nLine < vaLine.length ){
     if( vaLine[ nLine ].trim() === "" ){ nLine++; continue;}
+    if( fbMarkdownTagLine( vaLine[ nLine ] )){
+      const eTagLine = fe( "p", null, "markdown-tag-line" );
+      fAppendInlineMarkdown( eTagLine, vaLine[ nLine ].trim());
+      eParent.appendChild( eTagLine );
+      nLine++;
+      continue;
+    }
     const aFence = faMarkdownFence( vaLine[ nLine ] );
     if( aFence !== null ){
       nLine++;
@@ -1629,11 +1779,23 @@ function fRenderMarkdownSnippet( eParent, sText ){
       const eList = fe( aListItem.sType, null );
       while( nLine < vaLine.length ){
         const aNextItem = fMarkdownListItem( vaLine[ nLine ] );
-        if( aNextItem === null || aNextItem.sType !== aListItem.sType ){ break;}
+        if( aNextItem === null || aNextItem.sType !== aListItem.sType
+          || aNextItem.nIndent !== aListItem.nIndent
+        ){ break;}
         const eItem = fe( "li", null );
-        fAppendInlineMarkdown( eItem, vaLine[ nLine ].slice( aNextItem.nContent ));
-        eList.appendChild( eItem );
+        const vsItem = [ vaLine[ nLine ].slice( aNextItem.nContent ).trim() ];
         nLine++;
+        while( nLine < vaLine.length && vaLine[ nLine ].trim() !== "" ){
+          if( fbMarkdownTagLine( vaLine[ nLine ] )){ break;}
+          if( fMarkdownListItem( vaLine[ nLine ] ) !== null ){ break;}
+          let nIndent = 0;
+          while( vaLine[ nLine ][ nIndent ] === " " ){ nIndent++;}
+          if( nIndent < aNextItem.nContent ){ break;}
+          vsItem.push( vaLine[ nLine ].slice( aNextItem.nContent ).trim());
+          nLine++;
+        }
+        fAppendInlineMarkdown( eItem, vsItem.join( " " ));
+        eList.appendChild( eItem );
       }
       eParent.appendChild( eList );
       continue;
@@ -1802,6 +1964,7 @@ function fShowTagSnippet( sPath, aTag ){
 }
 
 const asRelationLabel = {
+  "superseded by": [ "superseded by", "supersedes" ],
   "derived from": [ "derived-from", "derived-by" ],
   includes: [ "includes", "included-by" ],
   proves: [ "proof-of", "proved-by" ],

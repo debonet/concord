@@ -98,6 +98,7 @@ Find related specification, motive and guidance claims that deserve a human or a
 ## Claims and candidates
 
 * {#s-iib1an <arch} The command considers marked `s`, `m` and `g` lines as claims; it does not consider pointers, definitions, other marker types or unmarked prose.
+* {#s-4ourqh <m-skitwz@616bf9d} A motive carrying a valid `superseded-by` attribute is historical and is excluded as a motive claim from candidate generation. A supersession chain therefore excludes every nonterminal motive in that chain and considers its terminal motive normally. Specification statements whose derivation ancestry reaches a superseded motive are obsolete, reported in (44), and excluded from candidate generation until removed; guidance claims remain eligible under their own rules.
 * {#s-l1ejuq <arch} A specification claim's implementation-file anchors are the implementation files holding a resolving `@implements` reference to it.
 * {#s-mdie6i <arch} A specification claim's test-unit anchors are the test units whose source ranges overlap a resolving `@proves` region naming it; test-framework nesting does not extend a proof group's range.
 * {#s-x8rqkl <arch} A motive claim inherits the union of implementation-file and test-unit anchors of specification statements derived from that motive.

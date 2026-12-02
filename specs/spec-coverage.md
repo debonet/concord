@@ -130,11 +130,13 @@ shows exactly which lines its tests touch."
   none of the bundle's execution is attributed to any source file, and the
   bundle is listed under Unmeasured execution with the test that executed
   it.
-* {#s-itmj4d <arch} The measurement records the git revision, whether the tree
-  was dirty, the time it was taken, and each suite's passed, failed and
-  skipped test counts. {#s-vhve0l <arch} A failing test's executed lines still
-  count; the report states the failing count so a measurement taken on a red
-  tree is visible.
+* {#s-itmj4d <arch} A completed measurement records the git revision, whether
+  the tree was dirty, the time it was taken, and each suite's passed, failed
+  and skipped test counts. {#s-vhve0l <arch} If any test fails, the run is
+  incomplete: the command reports that suite's passed, failed and skipped
+  counts, keeps the previous completed measurement, and exits non-zero. Lines
+  executed by passing or failing tests may be collected during the run, but a
+  run with failures does not replace the completed measurement.
 * {#s-2bk6kc <arch} The measurement records a content hash for every test file run.
 * {#s-mrpnyc <arch probe} A real jest run of a fixture suite, started as a child
   process under the measurement's setup, completes and leaves the per-test
@@ -142,9 +144,9 @@ shows exactly which lines its tests touch."
   no in-process call produces that record, and the run's start takes seconds
   whatever fixture it runs, so a case that waits on it is a real-process
   probe (`specs/test-plan.md`, Case unit).
-* {#s-9prjr2 <arch} When a run fails to start or complete, the command names
-  the run on stderr, keeps the previous completed measurement and exits
-  non-zero.
+* {#s-9prjr2 <arch} When a suite fails to start, is interrupted, or cannot
+  produce complete execution records, the command names the suite and reason
+  on stderr, keeps the previous completed measurement and exits non-zero.
 * {#s-1cabsl <m-84wkyp@31d83f9} A Bash coverage run executes each discovered test script with
   Bash execution tracing enabled and attributes every traced source line in
   the declared source scope to that script's test unit. It records failing

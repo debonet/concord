@@ -22,7 +22,8 @@ file, which spec owns each test, and how every other type of spec line
   prints its project-wide report or one spec's report. Targeted lookup forms
   live under `concord query`, including
   `--hash <id>`, `--sid <id>`, `--candidates <id>`, `--root <id>`,
-  `--cross-suite`, `--hashes`, `--probes`, `--interactive` and `--guidance`.
+  `--cross-suite`, `--hashes`, `--probes`, `--interactive`, `--guidance` and
+  `--supersession <m-id>`.
   `concord migrate --split-parts` is the canonical split migration; `concord
   reamp` assigns IDs; `concord validate` is the gate. The deprecated
   `concord spec-map` alias preserves former checker options with a warning.
@@ -322,6 +323,7 @@ file, which spec owns each test, and how every other type of spec line
 * {#s-0i6dss <m-97esna@265db3e} List (42) reports every otherwise valid file-wide `@implements`, `@tested-by` or `@checks` relationship, naming its source and directive line. `validate` refuses each entry unless `--allow-file-wide` is supplied; `spec-map` only reports it.
 * {#s-n2fa8c <m-97esna@265db3e} List (43) reports every implementation region that lacks a resolving stable test-unit `@tested-by #t-xxxxxx` link proving a statement implemented by that region. `validate` refuses each entry unless `--allow-uncovered-code` is supplied; legacy path-only links do not satisfy it.
 * {#s-zsvqnc <m-97esna@265db3e} For each (42) entry, `validate` directs the agent to `concord migrate link-refine --next`; for each (43) entry, it directs the agent to `concord migrate test-refine --next`.
+* {#s-g5pdw8 <m-skitwz@616bf9d} List (44) reports each specification statement whose derivation ancestry reaches a superseded motive, following statement roots and inclusions transitively. It names the obsolete statement and the superseded motive; every entry refuses `concord validate` and directs the agent to remove the obsolete statement, add a newly identified replacement statement if the requirement remains, then update or remove affected links.
 * {#s-1dcsf0 <m-97esna@265db3e} `spec-map --gate` remains a compatibility gate with its former refusal set; only `concord validate` applies the file-wide and specific test-unit coverage policies.
 * {#s-tvuwev <arch,m-154s6w@bb3a5e5} **Unlinked tests.** Beside the other lists the command reports (21) each discovered test call whose source range intersects no resolving `@proves` region. It reports one count per test file and an overall count. Link regions are determined only from directive groups and indentation; test declarations are used only to identify a test call intersecting the region.
   {#s-ggaonb <arch} With no argument it reports (21) over the whole tree; with a spec path, over that spec's test files; (21) never changes the exit code. {#s-zvzlp8 <arch} A test call in overlapping proof regions receives the union of their effective statements and is unlinked only if that union is empty.
@@ -477,6 +479,13 @@ in part names `arch` beside the references to them.
   spec marks, or a duplicate id, it names the problem on stderr, prints
   nothing on stdout and exits non-zero. {#s-8wn2ou <m-ert2k3@07303b1} `--root arch`
   prints list (15) over the whole tree and exits 0.
+* {#s-nx9ksh <m-q5zmcy@ccaac94,m-cujp57@bdb49fb} **Motive supersession query.** `concord query --supersession
+  <m-id>` prints the direct supersession chain beginning at that motive,
+  including each motive's path, line and id, and identifies the terminal
+  motive as current. An unknown, ambiguous or non-motive id prints a diagnostic
+  to standard error, nothing to standard output and exits non-zero. `--sid` and
+  `--root` also include a motive's direct `superseded by` and `supersedes`
+  relationships; they retain all existing root and conclusion results.
 * {#s-jhjrqa <arch} **Assigning roots.** `--assign` gives a labelled
   placeholder its fresh id as it does any placeholder, and replaces every
   label reference to it in its spec with that id stamped with the root's

@@ -495,7 +495,7 @@ const sObsGated = [
   ""
 ].join( "\n" );
 
-// @proves s-ug5kvq@0033049
+// @proves s-d5pkxu@61310c5
 describe( "observations — the gate", () => {
   /* {#t-xz9t7y} */ test( "refuses on each malformed entry (34) and dangling citation (35)",
   () => {

@@ -134,18 +134,20 @@ const reMarkerOpen = /\{#[a-z]-/g;
 // @tested-by #t-alzn0v
 const reMarkerToken = new RegExp(
   "\\{#([a-z]-[^}\\s{]*)"
-  + "(?: <((?:(?! >| parts=| surface=| via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: >((?:(?! parts=| surface=| via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: parts=((?:(?! surface=| via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: surface=((?:(?! via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: via=((?:(?! via=| for=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: for=((?:(?! via=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
-  + "(?: via=((?:(?! via=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: <((?:(?! >| parts=| surface=| via=| for=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: >((?:(?! parts=| surface=| via=| for=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: parts=((?:(?! surface=| via=| for=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: surface=((?:(?! via=| for=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: via=((?:(?! via=| for=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: for=((?:(?! via=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: via=((?:(?! via=| superseded-by=| probe(?: |\\})| not-yet-implemented\\})[^}{\\n])*))?"
+  + "(?: superseded-by=([^}\\s]+))?"
   + "( probe(?= not-yet-implemented\\}|\\}))?"
   + "( not-yet-implemented(?=\\}))?(\\})?",
   "y"
 );
 const rePartLabel = /^[a-z0-9-]+$/;
+const reStableLineId = /^[a-z]-[a-z0-9]{6}$/;
 const reInclusionOpen = /\{[a-z]-/g;
 const reInclusionToken = /\{([a-z]-[^}\s{]*)(\})?/y;
 const reInclusionId = /^[a-z]-(?:[a-z0-9]{6}|\?[a-z0-9]+)$/;
@@ -526,9 +528,10 @@ const faTokenAt = ( sText, nPos ) => {
       ? fsGroup( vsGroup, 8 )
       : fsGroup( vsGroup, 6 ),
     bViaEarly: vsGroup[ 6 ] !== undefined,
-    bProbe: vsGroup[ 9 ] !== undefined,
-    bNotImplemented: vsGroup[ 10 ] !== undefined,
-    bClosed: vsGroup[ 11 ] !== undefined,
+    sSupersededBy: fsGroup( vsGroup, 9 ),
+    bProbe: vsGroup[ 10 ] !== undefined,
+    bNotImplemented: vsGroup[ 11 ] !== undefined,
+    bClosed: vsGroup[ 12 ] !== undefined,
     bWell: vsWell !== null && sTypeLine.includes( vsGroup[ 1 ][ 0 ]),
     sBody: vsWell === null ? null : fsGroup( vsWell, 2 ),
     sLabel: vsWell === null ? null : fsGroup( vsWell, 3 )
@@ -642,6 +645,22 @@ const fsReasonForVia = ( aToken ) => {
     : null;
 };
 
+// @implements s-06hocw@d2a2d21
+// @implements s-bzlx4r@51ce5a4
+// @tested-by #t-x0ohf0
+// @tested-by #t-gaoaym
+const fvsReasonForSupersededBy = ( aToken ) => {
+  if( aToken.sSupersededBy === null ){ return [];}
+  if( aToken.sType !== "m" ){
+    return [ "superseded-by attribute may only be carried by a motive" ];
+  }
+  if( !aToken.bClosed ){
+    return [ "malformed or repeated superseded-by attribute" ];
+  }
+  return reStableLineId.test( aToken.sSupersededBy )
+    ? [] : [ "superseded-by must name a complete motive id" ];
+};
+
 // @implements s-k4mfcb@f02be14
 // @tested-by #t-g64rwx
 const fbViaPrompt = ( aToken ) => (
@@ -694,7 +713,8 @@ const fvsReasonForAttr = ( aToken, cInclusion ) => [
   fsReasonForVia( aToken )
 ].filter( Boolean ).concat(
   fvsReasonForTargets( aToken ),
-  fvsReasonForAudience( aToken )
+  fvsReasonForAudience( aToken ),
+  fvsReasonForSupersededBy( aToken )
 );
 
 // @implements s-7llevg@6c2799e
@@ -2115,7 +2135,7 @@ const fvaSpecIncluded = ( vaSpecRaw, aParseCache ) => {
 
 const faModel = ({
   vaSpec, vaTest, vaCiter, vaGuided, vaSideBad, vaRecord, fbExists, aFiles, aObsInput,
-  aParseCache
+  aParseCache, sDirRoot
 }) => {
   const faParseSpecCached = ( aSpec ) => {
     const aInput = { sPath: fsPosix( aSpec.sPath ), sText: aSpec.sText };
@@ -2128,13 +2148,22 @@ const faModel = ({
   );
   const vaMarker = vaSpecParsed.flatMap(( aSpec ) => aSpec.vaMarker );
   const aIndex = faIndexForMarkers( vaMarker );
+  const aMotiveSupersession = faMotiveSupersession(
+    vaMarker, aIndex.avaMarkerForId
+  );
+  const aRootRefs = faRootRefs({ vaMarker, ...aIndex });
   const vaTestParsed = fvaTestResolved( vaTest, aIndex, aParseCache );
   const vaCode = vaCiter || [];
   const aModel = {
     vaSpecParsed,
     vaMarker,
     ...aIndex,
-    aRootRefs: faRootRefs({ vaMarker, ...aIndex }),
+    vaSupersession: aMotiveSupersession.vaSupersession,
+    vaSupersessionBad: aMotiveSupersession.vaBad,
+    aRootRefs,
+    vaObsoleteSpec: fvaObsoleteSpecForModel({
+      vaMarker, vaSupersession: aMotiveSupersession.vaSupersession, aRootRefs
+    }),
     vaTestParsed,
     vaCallTest: vaTestParsed.flatMap(( aTest ) => (
       aTest.vaCall.filter(( aCall ) => aCall.sKind === "test" )
@@ -2202,6 +2231,83 @@ const fvaMarkerBad = ( aModel ) => (
         sId: aMarker.sId
       })))
 );
+
+// @implements s-06hocw@d2a2d21
+// @implements s-bzlx4r@51ce5a4
+// @implements s-m46ilp@e1a7f86
+// @implements s-sxksqw@751e050
+// @tested-by #t-x0ohf0
+// @tested-by #t-gaoaym
+const faMotiveSupersession = ( vaMarker, avaMarkerForId ) => {
+  const vaBad = [];
+  const vaEntry = [];
+  const vaMarked = vaMarker.filter(( aMarker ) => (
+    aMarker.sSupersededBy !== null
+  ));
+  vaMarked.forEach(( aMarker ) => {
+    const sText = aMarker.sId + " superseded-by=" + aMarker.sSupersededBy;
+    const fBad = ( sReason ) => vaBad.push({
+      sPath: aMarker.sPath, nLine: aMarker.nLine, sText, sReason
+    });
+    if( aMarker.sType !== "m" ){
+      fBad( "superseded-by attribute may only be carried by a motive" );
+      return;
+    }
+    if( !aMarker.bClosed || !reStableLineId.test( aMarker.sSupersededBy )){
+      fBad( "malformed superseded-by attribute" );
+      return;
+    }
+    const vaOld = avaMarkerForId.get( aMarker.sId ) || [];
+    const vaNew = avaMarkerForId.get( aMarker.sSupersededBy ) || [];
+    if( vaOld.length !== 1 || vaOld[ 0 ].sType !== "m" ){
+      fBad( vaOld.length === 0 ? "superseded motive does not resolve"
+        : vaOld.length > 1 ? "superseded motive is ambiguous"
+          : "superseded reference is not a motive" );
+      return;
+    }
+    if( vaNew.length !== 1 || vaNew[ 0 ].sType !== "m" ){
+      fBad( vaNew.length === 0 ? "replacement motive does not resolve"
+        : vaNew.length > 1 ? "replacement motive is ambiguous"
+          : "replacement reference is not a motive" );
+      return;
+    }
+    if( aMarker.sId === aMarker.sSupersededBy ){
+      fBad( "a motive cannot supersede itself" );
+      return;
+    }
+    vaEntry.push({
+      sOld: aMarker.sId,
+      sNew: aMarker.sSupersededBy,
+      aOld: vaOld[ 0 ],
+      aNew: vaNew[ 0 ],
+      sPath: aMarker.sPath,
+      nLine: aMarker.nLine,
+      sText
+    });
+  });
+  const maNext = new Map( vaEntry.map(( aEntry ) => [ aEntry.sOld, aEntry.sNew ]) );
+  const fbHasCycleFrom = ( sFrom ) => {
+    const asSeen = new Set();
+    let sAt = sFrom;
+    while( maNext.has( sAt )){
+      if( asSeen.has( sAt )){ return true;}
+      asSeen.add( sAt );
+      sAt = maNext.get( sAt );
+    }
+    return false;
+  };
+  const asCycle = new Set( vaEntry.filter(( aEntry ) => (
+    fbHasCycleFrom( aEntry.sOld )
+  )));
+  asCycle.forEach(( aEntry ) => vaBad.push({
+    sPath: aEntry.sPath, nLine: aEntry.nLine,
+    sText: aEntry.sText, sReason: "supersession relationships contain a cycle"
+  }));
+  return {
+    vaSupersession: vaEntry.filter(( aEntry ) => !asCycle.has( aEntry )),
+    vaBad
+  };
+};
 
 const fvaLineWell = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
   !aMarker.bMalformed
@@ -3964,9 +4070,69 @@ const faRootRefs = ( aModel ) => {
   )));
 };
 
+// @implements s-uet4sd@f702015
+// @implements s-2xqt09@b7373a7
+// @tested-by #t-cascad
+// @tested-by #t-casgad
+const fvaObsoleteSpecForModel = ( aModel ) => {
+  const asSuperseded = new Set(( aModel.vaSupersession || [])
+    .map(( aEntry ) => aEntry.sOld ));
+  if( asSuperseded.size === 0 ){ return [];}
+  const maParent = new Map();
+  const fAddParent = ( aMarker, aParent ) => {
+    if( aMarker === null || aParent === null ){ return;}
+    const vaParent = maParent.get( aMarker ) || [];
+    vaParent.push( aParent );
+    maParent.set( aMarker, vaParent );
+  };
+  ( aModel.aRootRefs.vaList || [])
+    .filter(( aList ) => aList.sReason === null )
+    .forEach(( aList ) => aList.vaRef.forEach(( aRef ) => (
+      fAddParent( aList.aMarker, aRef.aTarget )
+    )));
+  ( aModel.aRootRefs.vaInclusion || [])
+    .filter(( aInclusion ) => aInclusion.sReason === null )
+    .forEach(( aInclusion ) => (
+      fAddParent( aInclusion.aMarker, aInclusion.aTarget )
+    ));
+  return aModel.vaMarker
+    .filter(( aMarker ) => (
+      aMarker.sType === "s" && aMarker.sId !== null && !aMarker.bMalformed
+    ))
+    .map(( aMarker ) => {
+      const vaFound = new Set();
+      const asSeen = new Set();
+      const vaToVisit = [ aMarker ];
+      while( vaToVisit.length > 0 ){
+        const aAt = vaToVisit.pop();
+        if( asSeen.has( aAt )){ continue;}
+        asSeen.add( aAt );
+        if( aAt.sType === "m" && asSuperseded.has( aAt.sId )){
+          vaFound.add( aAt.sId );
+        }
+        ( maParent.get( aAt ) || []).forEach(( aParent ) => (
+          vaToVisit.push( aParent )
+        ));
+      }
+      return vaFound.size === 0 ? null : {
+        sPath: aMarker.sPath,
+        nLine: aMarker.nLine,
+        sId: aMarker.sId,
+        vaSupersededMotive: Array.from( vaFound ).sort()
+      };
+    })
+    .filter( Boolean )
+    .sort(( aA, aB ) => (
+      aA.sPath.localeCompare( aB.sPath ) || aA.nLine - aB.nLine
+    ));
+};
+
 // @implements s-cid631@c71dd26
 // @implements s-gymqyq@6187733
 // @implements s-13qcjo@38e295c
+// @tested-by #t-93ufpm
+// @tested-by #t-ae4gs6
+// @tested-by #t-drbjys
 const favaConclusionForRefs = ( vaRefEntry, vaInclusion ) => {
   const avaConclusionForRoot = favxGrouped(
     vaRefEntry
@@ -4269,6 +4435,8 @@ const fvaRulingForModel = ( aModel ) => fvaRulingForMarkers( aModel )
 const faTypeLists = ( aModel, aRoots ) => {
   const aLines = aModel.aLines;
   return {
+    vaSupersessionBad: aModel.vaSupersessionBad || [],
+    vaObsoleteSpec: aModel.vaObsoleteSpec || [],
     vaDangling: aLines.vaTarget.filter(( aTarget ) => (
       aTarget.bForm && aTarget.sReason !== null
     )),
@@ -4424,6 +4592,8 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
     vaMarkerBad: aStmtList.vaMarkerBad.filter(( aEntry ) => (
       fbSpec( aEntry ) || aScope.asIdStmt.has( aEntry.sId )
     )),
+    vaSupersessionBad: aStmtList.vaSupersessionBad,
+    vaObsoleteSpec: aStmtList.vaObsoleteSpec.filter( fbSpec ),
     vaUnproved: aStmtList.vaUnproved.filter( fbSpec ),
     vaLinkBad: aStmtList.vaLinkBad.filter(( aEntry ) => (
       aScope.asPathTest.has( aEntry.sPath )
@@ -4990,6 +5160,14 @@ const fsLineForDangling = ( aTarget ) => (
   + aTarget.sReason + ")"
 );
 
+// @implements s-g5pdw8@d31ba7d
+// @tested-by #t-casgad
+const fsLineForObsoleteSpec = ( aEntry ) => (
+  fsPlace( aEntry ) + "  " + aEntry.sId
+  + "  derives from superseded motive(s) "
+  + aEntry.vaSupersededMotive.join( ", " )
+);
+
 // @implements s-ocpfpw@c6adf07
 // @tested-by #t-frhmea
 const fsLineForNoCode = ( aCheck ) => fsLineForMarker( aCheck.aMarker );
@@ -5037,6 +5215,8 @@ const fsLineForSide = ( aSide ) => aSide.sPath + "  (" + aSide.sState + ")";
 // @tested-by #t-he4q1k
 // @tested-by #t-1fmsk6
 const fvsSectionLines = ( aMap ) => [
+  fsSection( "invalid motive supersession entries", aMap.vaSupersessionBad.map( fsLineForBad )),
+  fsSection( "specifications derived from superseded motives", aMap.vaObsoleteSpec.map( fsLineForObsoleteSpec )),
   fsSection( "dangling targets", aMap.vaDangling.map( fsLineForDangling )),
   fsSection( "unused definitions", aMap.vaUnused.map(( aEntry ) => (
     fsLineForMarker( aEntry.aMarker ) + "  " + aEntry.sTerm
@@ -5253,6 +5433,13 @@ const aListTestIdentityBad = {
     + "  " + aEntry.sProblem,
   faPlace: ( aEntry ) => aEntry
 };
+// @implements s-bzlx4r@51ce5a4
+// @implements s-sxksqw@751e050
+// @tested-by #t-gaoaym
+const aListSupersessionBad = {
+  nList: 37, sKey: "vaSupersessionBad", fsLine: fsLineForBad,
+  faPlace: ( aEntry ) => aEntry
+};
 
 // @implements s-99gqqj@edc33c6
 // @tested-by #t-gr3ze5
@@ -5266,7 +5453,7 @@ const aListCitationDangling = {
 
 // @implements s-dila0o@c18103b
 // @implements s-mbcxy1@de2395f
-// @implements s-ug5kvq@0033049
+// @implements s-d5pkxu@61310c5
 // @implements s-2vgnq6@8323fcb
 // @implements s-tdw4gj@8d6d23d
 // @tested-by #t-u09qph
@@ -5281,6 +5468,7 @@ const vaListFence = [
   aListUnresolved, aListMarkerBad, aListUnproved, aListLinkBad, aListStale,
   aListIncomplete, aListRootBad, aListFence, aListDangling, aListFollowsBad,
   aListNoCode, aListNoImplementation, aListNoTestedBy, aListCodeRefBad,
+  aListSupersessionBad,
   aListStatusConflict, aListSideBad
 ];
 
@@ -5292,7 +5480,7 @@ const fbIdAbsent = ( aEntry ) => aEntry.bIdAbsent;
 // @implements s-nlm91d@9f11d7c
 // @implements s-nw4u9n@3b57e9b
 // @implements s-y86kt5@2649010
-// @implements s-ug5kvq@0033049
+// @implements s-d5pkxu@61310c5
 // @implements s-880seq@40723b9
 // @implements s-tghouh@f811aec
 // @tested-by #t-3vgho2
@@ -5312,6 +5500,7 @@ const vtListRefusing = [
   [ aListDangling, fbAlways ],
   [ aListObsBad, fbAlways ], [ aListCitationDangling, fbAlways ],
   [ aListStatusConflict, fbAlways ],
+  [ aListSupersessionBad, fbAlways ],
   // @implements s-r95w4f@6a28bae
   // @tested-by #t-he4q1k
   [ aListSideBad, fbAlways ],
@@ -5389,7 +5578,7 @@ const fzCompareGate = ( aA, aB ) => (
 // @implements s-nlm91d@9f11d7c
 // @implements s-y86kt5@2649010
 // @implements s-kkql92@90bba2d
-// @implements s-ug5kvq@0033049
+// @implements s-d5pkxu@61310c5
 // @tested-by #t-n8dpkz
 // @tested-by #t-l4435b
 // @tested-by #t-sda9xt
@@ -5429,7 +5618,12 @@ const fvsLineStrictGate = ( aMap, aOptions ) => {
       sLine: `(43) ${fsPlace( aRef )}${fsRegion( aRef )}  @implements ${aRef.sId}`
         + "; run concord migrate test-refine --next",
       bRefuses: true
-    })))
+    }))),
+    ...aMap.vaObsoleteSpec.map(( aEntry ) => ({
+      sLine: `(44) ${fsLineForObsoleteSpec( aEntry )}`
+        + "; remove this obsolete spec, then retarget or remove its code and tests",
+      bRefuses: true
+    }))
   ];
 };
 
@@ -5601,12 +5795,49 @@ const fsCandidates = ( aModel, aStmt ) => {
 // @tested-by #t-nsyabp
 // @tested-by #t-cxqrws
 // @tested-by #t-drbjys
+
+// @implements s-nx9ksh@d44aa65
+// @tested-by #t-ntlra4
 const fsRoot = ( aModel, aStmt ) => {
+  const vsSupersession = ( aModel.vaSupersession || []).flatMap(( aEntry ) => {
+    if( aEntry.sOld === aStmt.sId ){
+      return [ "superseded by  " + aEntry.sNew + "  " + fsPlace( aEntry.aNew ) ];
+    }
+    if( aEntry.sNew === aStmt.sId ){
+      return [ "supersedes  " + aEntry.sOld + "  " + fsPlace( aEntry.aOld ) ];
+    }
+    return [];
+  });
   const aRoot = faRoots( aModel, fasIdProved( aModel )).vaRoot
     .find(( aRootT ) => aRootT.aMarker === aStmt );
-  return aRoot === undefined
+  const sRoot = aRoot === undefined
     ? fsPlace( aStmt ) + "  " + aStmt.sId + "  has no conclusions\n"
     : fvsLineForRoot( aRoot ).join( "\n" ) + "\n";
+  return sRoot + vsSupersession.map(( sLine ) => sLine + "\n").join( "" );
+};
+
+// @implements s-nx9ksh@d44aa65
+// @tested-by #t-ntlra4
+const fsSupersession = ( aModel, aMarker ) => {
+  if( aMarker.sType !== "m" ){ return fsProblemForType( aMarker.sId, aMarker.sType );}
+  const maNext = new Map(( aModel.vaSupersession || []).map(( aEntry ) => [
+    aEntry.sOld, aEntry
+  ]));
+  const vaLine = [];
+  const asSeen = new Set();
+  let aAt = aMarker;
+  while( !asSeen.has( aAt.sId )){
+    asSeen.add( aAt.sId );
+    const aNext = maNext.get( aAt.sId );
+    if( aNext === undefined ){ break;}
+    vaLine.push(
+      aNext.sOld + "  " + fsPlace( aNext.aOld ) + "  superseded by  "
+      + aNext.sNew + "  " + fsPlace( aNext.aNew )
+    );
+    aAt = aNext.aNew;
+  }
+  vaLine.push( "current motive: " + aAt.sId + "  " + fsPlace( aAt ));
+  return vaLine.join( "\n" ) + "\n";
 };
 
 const fsStateForFollows = ( aFollows ) => {
@@ -5672,7 +5903,8 @@ const afsQueryForFlag = {
   "--hash": ( aModel, aStmt ) => aStmt.sHash + "\n",
   "--sid": fsSidAny,
   "--candidates": fsCandidates,
-  "--root": fsRoot
+  "--root": fsRoot,
+  "--supersession": fsSupersession
 };
 
 // @implements s-kzyb2a@f30bbf3
@@ -6384,6 +6616,7 @@ const faRecordForLine = ( sLine ) => {
 };
 
 const faModelForReader = ( reader, bTest ) => faModel({
+  sDirRoot: reader.sDirRoot,
   vaSpec: reader.fvaSpec(),
   vaTest: bTest ? reader.fvaTest() : [],
   ...reader.faFilesRead(),
@@ -7026,6 +7259,10 @@ const fzQuery = ( reader, vsArg, fWrite, fWriteErr ) => {
     fWriteErr( fsProblemForType( vsArg[ 1 ], vaMarker[ 0 ].sType ));
     return 1;
   }
+  if( vsArg[ 0 ] === "--supersession" && vaMarker[ 0 ].sType !== "m" ){
+    fWriteErr( fsProblemForType( vsArg[ 1 ], vaMarker[ 0 ].sType ));
+    return 1;
+  }
   fWrite( afsQueryForFlag[ vsArg[ 0 ]]( aModel, vaMarker[ 0 ]));
   return 0;
 };
@@ -7564,6 +7801,7 @@ const fzArch = ( reader, fWrite ) => {
 // @implements s-eltyao@a23e292
 // @tested-by #t-8udpz7
 const faInputForReader = ( reader, vaSpec ) => ({
+  sDirRoot: reader.sDirRoot,
   vaSpec,
   vaTest: reader.fvaTest(),
   ...reader.faFilesRead(),
@@ -7588,7 +7826,7 @@ const faInputForReader = ( reader, vaSpec ) => ({
 // @implements s-b8vvpd@9e72e40
 // @implements s-xuw25u@ed827df
 // @implements s-vcpu9h@6d6ac07
-// @implements s-ug5kvq@0033049
+// @implements s-d5pkxu@61310c5
 // @implements s-cov7pg@e6a079b
 // @implements s-n8uc4k@a405885
 // @implements s-e287lm@a1b403a
@@ -7698,7 +7936,7 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
 
 const sUsage = (
   "usage: concord spec-map [--cache-checksum] [<spec path>] | --gate | --hash <id> | --sid <id> "
-  + "| --candidates <id> | --root <id> | --cross-suite | --probes "
+  + "| --candidates <id> | --root <id> | --supersession <m-id> | --cross-suite | --probes "
   + "| --interactive | --guidance [--for <label>] | --pass <id> [--note <text>] "
   + "| --fail <id> [--note <text>] | --unable <id> [--note <text>] "
   + "| --reopen <id> | --answers <file> | --worklist <path> [--work <file>] "

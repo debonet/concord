@@ -98,6 +98,8 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-11-25 | [Separate intent and guidance files](docs/migration-20261125.md) |
 | 2026-11-26 | [Specific test-unit links](docs/migration-20261126.md) |
 | 2026-11-27 | [Stable test-unit identities, strict validation and diagnostics command](docs/migration-20261127.md) |
+| 2026-12-01 | [Failed test runs do not produce completed coverage measurements](docs/migration-20261201.md) |
+| 2026-12-02 | [Remove specifications derived from superseded motives](docs/migration-20261202.md) |
 
 ## Instructions for agents
 
@@ -127,7 +129,7 @@ Run commands from the adopting project root:
 | `concord reamp` | Assigns missing semantic ids and refreshes stamps and retyped references. |
 | `concord clean` | Clears the current project's persistent Concord cache. |
 | `concord diagnostics` | Produces the project-wide relationship and checker report; add one spec path for a report on that spec. |
-| `concord query <option>` | Looks up IDs, roots, test candidates, probes, cross-suite links, guidance, and interactive-check status. Also records interactive-check results and creates/imports their worklist. |
+| `concord query <option>` | Looks up IDs, roots, test candidates, probes, cross-suite links, guidance, motive supersession chains, and interactive-check status. Also records interactive-check results and creates/imports their worklist. |
 | `concord migrate` | Converts legacy project markers. Use its subcommands for part splitting, link proposals, and link/test refinement. |
 | `concord spec-coverage` | Checks test execution coverage against linked statements. |
 | `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
@@ -145,6 +147,18 @@ Run commands from the adopting project root:
 `concord query --interactive` lists checks that need a person to observe behavior directly. For example, a check might say to open the generated tree in a browser and look for usable navigation. `Do` is the action; `Look for` is the expected visible result. These checks complement automated tests when a human needs to confirm the real user-facing behavior.
 
 After performing a check, use `concord query --pass <id>` if the expected result appeared, `--fail <id> --note "..."` if it did not, or `--unable <id> --note "..."` if you could not perform it. `--reopen <id>` puts it back into the unchecked list for another try. Concord records the result; if the instruction or linked code later changes, an earlier pass becomes stale and needs to be repeated. `concord query --worklist <path>` creates the HTML checklist, and `concord query --answers <file>` imports the submitted results. This is ongoing manual verification, so it stays under `query`, not `migrate`.
+
+### Recording superseded motives
+
+Motive text stays verbatim. Put the relationship in the older motive's visible marker metadata:
+
+```markdown
+* {#m-aaaaaa superseded-by=m-bbbbbb} The earlier motive's unchanged text.
+```
+
+The attribute is optional; existing motives without it remain unchanged. Its target must resolve to one motive. An older motive may have only one replacement, multiple older motives may share a replacement, and chains are allowed. For example, `m-aaaaaa → m-bbbbbb → m-cccccc` makes `m-cccccc` the current motive while retaining both earlier motives and their text. Self-links, missing or ambiguous IDs, multiple replacements for one motive, malformed attributes, and cycles fail `concord validate`.
+
+Use `concord query --supersession <m-id>` to follow the direct chain and see its current terminal motive. `concord query --sid <m-id>` and `--root <m-id>` include direct supersession relationships. In `concord tree`, the edge reads “superseded by” from the older motive and “supersedes” from the replacement. `concord find-conflicts` excludes superseded motives as current motive claims. Specification statements are immutable: changed requirements receive new statement IDs rather than rewriting the old statement. Specs whose derivation ancestry reaches a superseded motive must be removed; `concord validate` reports them in list (44). Replace a still-current requirement with a new statement and a new id rooted in current motives/specs. Links from tests and code to a removed spec become unresolved and block validation until the code/test is retargeted to its replacement or removed. This preserves motive history without keeping obsolete specs active.
 
 ### Reviewing implementation regions without specific tests
 

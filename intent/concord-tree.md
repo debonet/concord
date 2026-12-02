@@ -153,3 +153,7 @@
 > {#m-thy101} USER: "Ah, I see what's wrong. Snippets are being formatted, but when I view the entire file, it is not being formatted. Please format the entire-file view as well."
 > {#m-sfmbo2} USER: "Also, when viewing a snippet, the earlier (anticedent) tags should also be formatted. E.g. when viewing a spec, the motive from which it is derived should also be formatted. Currently it is not."
 > {#m-6fm7fs} USER: "So the rule becomes: snippets include the full-line containing the tag, but the tag itself is omitted."
+> {#m-l8c3oa} USER: "Markdown bullets don't seem to be working properly for subsequent lines."
+> {#m-bdj2nh} USER: "Tags in Markdown need a special rule that they always stay on their own line. For example, @i-123 and @j-123 on separate lines must not render as `@i-123 @j-123`."
+> {#m-kvyv42} USER: "Then we should play that same trick to show the pseudo tags in all the files as well, e.g. #im-1234"
+> {#m-0ctk3u} USER: "Yup, they're there. But they should follow the commenting convention of the file. An easy way to do that is to put them at the end of the tag-group instead of the beginning (or do a look-ahead) and use whatever commenting mechanism the preceeding tag use. E.g. put `// #im-1a900fb9` after the `// @implements` and `// @tested-by` lines."

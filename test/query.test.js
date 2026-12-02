@@ -6,6 +6,7 @@ const { fzMain } = require( "../scripts/query.js" );
 
 // @spec specs/concord-process.md
 // @proves s-p0iqya@b90052d
+// @proves s-lv9sfv@dee2a71
 // @proves s-futppm@e53942d
 /* {#t-q610zp} */ test( "query forwards supported forms and rejects malformed arguments", () => {
   let vaForward = null;
@@ -14,6 +15,7 @@ const { fzMain } = require( "../scripts/query.js" );
   [
     [ "--hash", "s-aaaaaa" ], [ "--sid", "s-aaaaaa" ],
     [ "--candidates", "s-aaaaaa" ], [ "--root", "s-aaaaaa" ],
+    [ "--supersession", "m-aaaaaa" ],
     [ "--hashes" ], [ "--cross-suite" ], [ "--probes" ],
     [ "--interactive" ], [ "--guidance" ],
     [ "--guidance", "--for", "fixer" ],

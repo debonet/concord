@@ -150,7 +150,7 @@ const aFileUnusedRun = {
 
 const faFakeDefault = () => ({
   root: {
-    aCount: { cPassed: 2, cFailed: 1, cSkipped: 1 },
+    aCount: { cPassed: 3, cFailed: 0, cSkipped: 1 },
     vaFile: [
       {
         sPathTest: "test/alpha.test.js",
@@ -685,7 +685,7 @@ const fsHashUnused = () => {
   expect( aInstrumented.code ).toContain( "__concordCoverageRecord" );
 });
 
-// @proves s-itmj4d@a1e8c28
+// @proves s-itmj4d@3ddad3d
 /* {#t-fcrto6} */ test( "the suite runner records the revision and dirty state returned by git", () => {
   const vaCall = [];
   const fxGit = ( sCommand, vsArg, aOptions ) => {
@@ -702,7 +702,7 @@ const fsHashUnused = () => {
   expect( vaCall.every(( aCall ) => aCall.aOptions.cwd === sDir)).toBe( true );
 });
 
-// @proves s-itmj4d@a1e8c28
+// @proves s-itmj4d@3ddad3d
 /* {#t-dzycwa} */ test( "the suite runner treats absent git output as a clean empty revision", () => {
   expect( new SuiteRunner( sDir, () => {}, () => ({})).ftGit()).toEqual({
     sRevision: "", bDirty: false
@@ -1776,13 +1776,13 @@ describe( "spec-coverage-reports-uncovered-region", () => {
     expect( sOut ).not.toContain( "node_modules" );
   });
 
-  // @proves s-itmj4d@a1e8c28
+  // @proves s-itmj4d@3ddad3d
   /* {#t-wde2ol} */ test( "the report opens with the measurement and the suite counts, then "
     + "four lists", () => {
     const vsLine = faMeasure().sOut.split( "\n" );
     expect( vsLine.slice( 1, 4 )).toEqual([
       "revision: abc1234def  dirty: yes  measured: " + sTime,
-      "root suite: 2 passed, 1 failed, 1 skipped",
+      "root suite: 3 passed, 0 failed, 1 skipped",
       "web suite: 0 passed, 0 failed, 0 skipped"
     ]);
     expect( vsLine.filter(( s ) => /^\([a-z]\)/.test( s ))
@@ -2215,7 +2215,7 @@ describe( "spec-coverage-writes-only-tmp", () => {
   expect( sErr ).toBe( "" );
 });
 
-// @proves s-9prjr2@1a46cc4
+// @proves s-9prjr2@7f0aa6a
 describe( "a suite that does not run to completion keeps the previous "
   + "measurement", () => {
   /* {#t-0pqnb8} */ test( "jest erroring names the suite and exits non-zero", () => {
@@ -2241,7 +2241,7 @@ describe( "a suite that does not run to completion keeps the previous "
       .toBe( false );
   });
 
-  // @proves s-9prjr2@1a46cc4
+  // @proves s-9prjr2@7f0aa6a
   /* {#t-y7bor2} */ test( "an interrupted suite preserves the previous measurement", () => {
     faMeasure();
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
@@ -2274,10 +2274,8 @@ describe( "a suite that does not run to completion keeps the previous "
   });
 });
 
-// @proves s-itmj4d@a1e8c28
-// @proves s-vhve0l@f211a16
-/* {#t-trs1jw} */ test( "the measurement records revision, dirtiness, time and counts, and "
-  + "a red tree's lines still count", () => {
+// @proves s-itmj4d@3ddad3d
+/* {#t-trs1jw} */ test( "the measurement records revision, dirtiness, time and counts", () => {
   const aOut = faMeasure();
   const aMeasurement = fxJsonRead(
     fsPathAbs( "tmp/spec-coverage/measurement.json" )
@@ -2287,17 +2285,34 @@ describe( "a suite that does not run to completion keeps the previous "
     bDirty: true,
     sTime,
     aSuite: {
-      root: { cPassed: 2, cFailed: 1, cSkipped: 1 },
+      root: { cPassed: 3, cFailed: 0, cSkipped: 1 },
       web: { cPassed: 0, cFailed: 0, cSkipped: 0 }
     }
   });
-  expect( aOut.sOut ).toContain( "root suite: 2 passed, 1 failed, 1 skipped" );
+  expect( aOut.sOut ).toContain( "root suite: 3 passed, 0 failed, 1 skipped" );
   const nDouble = fnLineOf( sSourceAlpha, "return z * 2" );
   expect( faRegionAt( faMapRead(), "src/alpha.js", nDouble ).vsTest )
     .toEqual([ "test/alpha.test.js:9  doubles" ]);
 });
 
-// @proves s-itmj4d@a1e8c28
+// @proves s-vhve0l@af4d898
+/* {#t-05gfpw} */ test( "a failed test run preserves the previous completed measurement", () => {
+  faMeasure();
+  const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
+  const aFake = faFakeDefault();
+  aFake.root.aCount.cFailed = 3;
+  aFake.root.aCount.cPassed = 915;
+  aFake.root.aCount.cSkipped = 0;
+  const aOut = faMeasure( aFake );
+  expect( aOut.z ).not.toBe( 0 );
+  expect( aOut.sOut ).toBe( "" );
+  expect( aOut.sErr ).toContain(
+    "the root suite did not run to completion (915 passed, 3 failed, 0 skipped)"
+  );
+  expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
+});
+
+// @proves s-itmj4d@3ddad3d
 describe( "the measurement records the time it was taken", () => {
   /* {#t-hxc57m} */ test( "with no clock given, the time is the moment of measuring", () => {
     const sBefore = new Date().toISOString();

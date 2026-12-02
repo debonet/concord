@@ -1,5 +1,6 @@
 "use strict";
 
+const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
@@ -390,6 +391,241 @@ describe( "tree entries and worklist paths", () => {
     ].join( "\n" ));
     const aRun = faRun([ "--pass", "i-check1" ]);
     expect( aRun.cExit ).toBe( 0 );
+  });
+});
+
+describe( "motive supersession metadata", () => {
+  const fModelForSupersession = ( vaMotive, vaSupersession ) => {
+    const maNewForOld = new Map( vaSupersession.map(( aEntry ) => [
+      aEntry.superseded, aEntry.by
+    ]));
+    const sText = vaMotive.map(( sId ) => (
+      `> {#${sId}${maNewForOld.has( sId )
+        ? " superseded-by=" + maNewForOld.get( sId ) : ""}} ${sId}\n`
+    )).join( "" );
+    return faModel({
+      sDirRoot: sDirFixture,
+      vaSpec: [{ sPath: "intent/supersession.md", sText }],
+      vaTest: []
+    });
+  };
+
+  // @proves s-06hocw@d2a2d21
+  // @proves s-m46ilp@e1a7f86
+  // @proves s-bzlx4r@51ce5a4
+  // @proves s-sxksqw@751e050
+  /* {#t-x0ohf0} */ test( "valid chains resolve directly and retain their terminal motive", () => {
+    const aModel = fModelForSupersession(
+      [ "m-aaaaaa", "m-bbbbbb", "m-cccccc" ], [
+        { superseded: "m-aaaaaa", by: "m-bbbbbb" },
+        { superseded: "m-bbbbbb", by: "m-cccccc" }
+      ]
+    );
+    expect( aModel.vaSupersession.map(( aEntry ) => [
+      aEntry.sOld, aEntry.sNew
+    ])).toEqual([
+      [ "m-aaaaaa", "m-bbbbbb" ], [ "m-bbbbbb", "m-cccccc" ]
+    ]);
+    expect( aModel.vaSupersessionBad ).toEqual([]);
+  });
+
+  // @proves s-06hocw@d2a2d21
+  /* {#t-9rlv7h} */ test( "supersession metadata does not change the motive text hash", () => {
+    const aPlain = faModel({
+      vaSpec: [{ sPath: "intent/plain.md", sText: "> {#m-aaaaaa} Blue\n" }],
+      vaTest: []
+    });
+    const aSuperseded = faModel({
+      vaSpec: [{ sPath: "intent/superseded.md",
+        sText: "> {#m-aaaaaa superseded-by=m-bbbbbb} Blue\n> {#m-bbbbbb} Red\n" }],
+      vaTest: []
+    });
+    expect( aSuperseded.vaMarker[ 0 ].sHash ).toBe( aPlain.vaMarker[ 0 ].sHash );
+  });
+
+  // @proves s-bzlx4r@51ce5a4
+  // @proves s-sxksqw@751e050
+  /* {#t-gaoaym} */ test( "invalid, ambiguous and cyclic motive references are rejected", () => {
+    const aMalformed = faModel({
+      sDirRoot: sDirFixture,
+      vaSpec: [{ sPath: "intent/supersession.md",
+        sText: "> {#m-aaaaaa superseded-by=m-?} Blue\n" }],
+      vaTest: []
+    });
+    expect( aMalformed.vaSupersessionBad[ 0 ].sReason ).toMatch( /superseded-by/ );
+
+    const aUnresolved = fModelForSupersession(
+      [ "m-aaaaaa" ], [{ superseded: "m-aaaaaa", by: "m-ffffff" }]
+    );
+    expect( aUnresolved.vaSupersession ).toEqual([]);
+    expect( aUnresolved.vaSupersessionBad[ 0 ].sReason )
+      .toMatch( /replacement motive does not resolve/ );
+
+    const aSelf = fModelForSupersession(
+      [ "m-aaaaaa" ], [{ superseded: "m-aaaaaa", by: "m-aaaaaa" }]
+    );
+    expect( aSelf.vaSupersessionBad[ 0 ].sReason )
+      .toMatch( /cannot supersede itself/ );
+
+    const aNonMotive = fModelForSupersession(
+      [ "m-aaaaaa", "s-bbbbbb" ], [
+        { superseded: "m-aaaaaa", by: "s-bbbbbb" }
+      ]
+    );
+    expect( aNonMotive.vaSupersessionBad[ 0 ].sReason )
+      .toMatch( /replacement reference is not a motive/ );
+
+    const aAmbiguous = fModelForSupersession(
+      [ "m-aaaaaa", "m-aaaaaa", "m-bbbbbb" ], [
+        { superseded: "m-aaaaaa", by: "m-bbbbbb" }
+      ]
+    );
+    expect( aAmbiguous.vaSupersessionBad[ 0 ].sReason )
+      .toMatch( /superseded motive is ambiguous/ );
+
+    const aDuplicate = faModel({
+      sDirRoot: sDirFixture,
+      vaSpec: [{ sPath: "intent/supersession.md", sText:
+        "> {#m-aaaaaa superseded-by=m-bbbbbb superseded-by=m-cccccc} Blue\n"
+          + "> {#m-bbbbbb} Red\n> {#m-cccccc} Green\n"
+      }],
+      vaTest: []
+    });
+    expect( aDuplicate.vaSupersession ).toEqual([]);
+    expect( aDuplicate.vaSupersessionBad ).toHaveLength( 1 );
+
+    const aCycle = fModelForSupersession(
+      [ "m-aaaaaa", "m-bbbbbb", "m-cccccc" ], [
+        { superseded: "m-aaaaaa", by: "m-bbbbbb" },
+        { superseded: "m-bbbbbb", by: "m-cccccc" },
+        { superseded: "m-cccccc", by: "m-bbbbbb" }
+      ]
+    );
+    expect( aCycle.vaSupersession ).toEqual([]);
+    expect( aCycle.vaSupersessionBad ).toHaveLength( 3 );
+    const aWrongType = faModel({
+      sDirRoot: sDirFixture,
+      vaSpec: [{ sPath: "intent/supersession.md", sText:
+        "* {#s-aaaaaa superseded-by=m-bbbbbb} A statement.\n* {#m-bbbbbb} Red\n"
+      }],
+      vaTest: []
+    });
+    expect( aWrongType.vaSupersessionBad[ 0 ].sReason ).toMatch( /only be carried by a motive/ );
+    fWriteFixture( "specs/supersession.md",
+      "> {#m-bad001 superseded-by=m-missing} Blue\n" );
+    const aGate = faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]);
+    expect( aGate.cExit ).not.toBe( 0 );
+    expect( aGate.sOut ).toMatch( /\(37\).*specs\/supersession\.md/ );
+  });
+
+  // @proves s-uet4sd@f702015
+  // @proves s-2xqt09@b7373a7
+  // @proves s-g5pdw8@d31ba7d
+  /* {#t-cascad} */ test( "obsolete specs are found through derivation and inclusion ancestry", () => {
+    const aModel = faModel({
+      vaSpec: [{ sPath: "specs/cascade.md", sText: [
+        "> {#m-old001 superseded-by=m-new001} Make it blue.",
+        "> {#m-new001} Make it red.",
+        "* {#s-dir001 <m-old001} The blue requirement.",
+        "* {#s-desc01 <s-dir001} A specification derived from that requirement.",
+        "* {#s-live01 <m-new001} The red requirement.",
+        "* {#s-inc001 <m-new001} A new statement including {s-dir001}.",
+        ""
+      ].join( "\n" ) }],
+      vaTest: []
+    });
+    expect( aModel.vaObsoleteSpec.map(( aEntry ) => [
+      aEntry.sId, aEntry.vaSupersededMotive
+    ])).toEqual([
+      [ "s-dir001", [ "m-old001" ] ],
+      [ "s-desc01", [ "m-old001" ] ],
+      [ "s-inc001", [ "m-old001" ] ]
+    ]);
+  });
+
+  // @proves s-d5pkxu@61310c5
+  // @proves s-2xqt09@b7373a7
+  // @proves s-g5pdw8@d31ba7d
+  /* {#t-casgad} */ test( "validation requires removing obsolete specs and addressing their links", () => {
+    fs.rmSync( sDirFixture, { recursive: true, force: true });
+    fWriteConcord( sDirFixture, {
+      spec_directories: [ "specs" ],
+      intent_directories: [ "intent" ],
+      suites: [{ name: "root", directories: [ "test" ] }],
+      languages: [ "javascript" ],
+      read_directories: [ "src", "test" ],
+      ignored_directories: [ "node_modules" ]
+    });
+    const sOldSpecText = "Make it blue.";
+    const sNewSpecText = "Make it red.";
+    fWriteFixture( "intent/motives.md", [
+      "> {#m-old001 superseded-by=m-new001} Make it blue.",
+      "> {#m-new001} Make it red.", ""
+    ].join( "\n" ));
+    fWriteFixture( "specs/old.md", fsSpecStmt( "Old", [
+      `* {#s-spec01 <m-old001@${fsHash( sOldSpecText )}} ${sOldSpecText}`
+    ], true ));
+    const fWriteLinks = ( sId, sHash, sOwnerPath ) => {
+      fWriteFixture( "src/service.js", [
+        `// @implements ${sId}@${sHash}`,
+        "// @tested-by #t-unit01",
+        "module.exports = true;", ""
+      ].join( "\n" ));
+      fWriteFixture( "test/service.test.js", [
+        `// @spec ${sOwnerPath}`,
+        fsLink( sId, sHash ),
+        "/* {#t-unit01} */ test( \"service behavior\", () => {} );", ""
+      ].join( "\n" ));
+    };
+    fWriteLinks( "s-spec01", fsHash( sOldSpecText ), "specs/old.md" );
+    const aObsolete = faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]);
+    expect( aObsolete.cExit ).toBe( 1 );
+    expect( aObsolete.sOut ).toMatch( /\(44\) specs\/old\.md/ );
+    expect( faRun([ "--gate" ]).cExit ).toBe( 0 );
+
+    fs.unlinkSync( path.join( sDirFixture, "specs", "old.md" ));
+    const aDangling = faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]);
+    expect( aDangling.cExit ).toBe( 1 );
+    expect( aDangling.sOut ).toMatch( /\(8\).*s-spec01/ );
+    expect( aDangling.sOut ).toMatch( /\(33\).*s-spec01/ );
+
+    fWriteFixture( "specs/new.md", fsSpecStmt( "New", [
+      `* {#s-spec02 <m-new001@${fsHash( sNewSpecText )}} ${sNewSpecText}`
+    ], true ));
+    fWriteLinks( "s-spec02", fsHash( sNewSpecText ), "specs/new.md" );
+    const aRetargeted = faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]);
+    expect( aRetargeted.cExit ).toBe( 0 );
+  });
+
+  // @proves s-nx9ksh@d44aa65
+  /* {#t-ntlra4} */ test( "supersession query reports the full chain and current terminal motive", () => {
+    fWriteFixture( "specs/supersession.md", [
+      "> {#m-vv0001 superseded-by=m-vv0002} Blue behavior.",
+      "> {#m-vv0002 superseded-by=m-vv0003} Red behavior.",
+      "> {#m-vv0003} Green behavior.",
+      "* {#s-vv0004} A specification statement.",
+      ""
+    ].join( "\n" ));
+    const aRun = faRun([ "--supersession", "m-vv0001" ]);
+    assert.strictEqual( aRun.cExit, 0, aRun.sOut );
+    expect( aRun.sStdout ).toContain( "m-vv0001  specs/supersession.md:1  superseded by  m-vv0002" );
+    expect( aRun.sStdout ).toContain( "m-vv0002  specs/supersession.md:2  superseded by  m-vv0003" );
+    expect( aRun.sStdout ).toContain( "current motive: m-vv0003  specs/supersession.md:3" );
+    const aOld = faRun([ "--sid", "m-vv0001" ]);
+    const aNew = faRun([ "--root", "m-vv0002" ]);
+    expect( aOld.sStdout ).toContain( "superseded by  m-vv0002" );
+    expect( aNew.sStdout ).toContain( "supersedes  m-vv0001" );
+    const aWrongType = faRun([ "--supersession", "s-vv0004" ]);
+    expect( aWrongType.cExit ).not.toBe( 0 );
+    expect( aWrongType.sOut ).toMatch( /is a line of type statement/ );
   });
 });
 

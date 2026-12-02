@@ -3,12 +3,15 @@
 const { fzMain: fzSpecMap } = require( "./spec-map.js" );
 
 const sUsage = (
-  "usage: concord query --hash|--sid|--candidates|--root <id> | --hashes "
+  "usage: concord query --hash|--sid|--candidates|--root <id> | --supersession <m-id> | --hashes "
+  + "| --supersession <m-id> "
   + "| --cross-suite | --probes | --interactive | --guidance [--for <label>] "
   + "| --pass|--fail|--unable <id> [--note <text>] | --reopen <id> "
   + "| --worklist <path> [--work <file>] | --answers <file>\n"
 );
-const asIdQuery = new Set([ "--hash", "--sid", "--candidates", "--root" ]);
+// @implements s-lv9sfv@dee2a71
+// @tested-by #t-q610zp
+const asIdQuery = new Set([ "--hash", "--sid", "--candidates", "--root", "--supersession" ]);
 const asListQuery = new Set([
   "--hashes", "--cross-suite", "--probes", "--interactive"
 ]);

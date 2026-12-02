@@ -293,8 +293,7 @@ const fvaRegionForFile = ( sPath, sText, aasnUnit ) => {
   }));
 };
 
-// @implements s-itmj4d@a1e8c28
-// @implements s-vhve0l@f211a16
+// @implements s-itmj4d@3ddad3d
 // @implements s-ii54an@ee79563
 // @tested-by #t-trs1jw
 // @tested-by #t-un3j77
@@ -326,7 +325,7 @@ const faMeasurementForRecords = ({
     : Object.fromEntries( Array.from( avsTextForTestFile.entries())
       .sort(([ sA ], [ sB ]) => sA.localeCompare( sB ))
       .map(([ sPath, sText ]) => [ sPath, { sHash: fsSha1( sText )} ]));
-  // @implements s-itmj4d@a1e8c28
+  // @implements s-itmj4d@3ddad3d
   return {
     sGranularity: vaRecord.some(( aRecord ) => aRecord.bWindow )
       ? "test"
@@ -517,7 +516,7 @@ class SuiteRunner {
     return { xStatus: 0, aSummary };
   }
 
-  // @implements s-itmj4d@a1e8c28
+  // @implements s-itmj4d@3ddad3d
   // @tested-by #t-fcrto6
   // @tested-by #t-dzycwa
   ftGit(){
@@ -531,23 +530,31 @@ class SuiteRunner {
   }
 }
 
-// @implements s-9prjr2@1a46cc4
+// @implements s-9prjr2@7f0aa6a
+// @implements s-vhve0l@af4d898
 // @tested-by #t-0pqnb8
 // @tested-by #t-mrxh2o
 // @tested-by #t-y7bor2
+// @tested-by #t-05gfpw
 const fsWhyIncomplete = ( aRun ) => {
   const aSummary = aRun.aSummary;
   if( aSummary === null ){ return "jest exited " + aRun.xStatus;}
   if( aSummary.bInterrupted ){ return "the run was interrupted";}
-  if( aSummary.cSuiteRuntimeError === 0 ){ return null;}
-  return aSummary.cSuiteRuntimeError + " test file(s) failed with no failing "
-    + "test: " + aSummary.vsPathSuiteError.map(( sPath, n ) => (
-      aSummary.vsSuiteError?.[ n ]
-        ? sPath + " (" + aSummary.vsSuiteError[ n ].split( /\r?\n/ )
-          .slice( 0, 3 ).join( " | " )
-          + ")"
-        : sPath
-    )).join( ", " );
+  if( aSummary.cSuiteRuntimeError > 0 ){
+    return aSummary.cSuiteRuntimeError + " test file(s) failed with no failing "
+      + "test: " + aSummary.vsPathSuiteError.map(( sPath, n ) => (
+        aSummary.vsSuiteError?.[ n ]
+          ? sPath + " (" + aSummary.vsSuiteError[ n ].split( /\r?\n/ )
+            .slice( 0, 3 ).join( " | " )
+            + ")"
+          : sPath
+      )).join( ", " );
+  }
+  if( aSummary.cFailed > 0 ){
+    return aSummary.cPassed + " passed, " + aSummary.cFailed + " failed, "
+      + aSummary.cSkipped + " skipped";
+  }
+  return null;
 };
 
 const fvaRecordForRun = ( sDirRun, sDirRoot ) => {
