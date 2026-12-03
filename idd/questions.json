@@ -90,30 +90,5 @@
       }
     ],
     "createdAt": "2026-11-29T14:08:33.106Z"
-  },
-  {
-    "id": "fe38eb2e046aae62608fd400859b966333003cab468336d099cde6256315ce82",
-    "branchHash": "fb49ccdbe99d11e1b957acb3b50636ab19c29a32b14ab59b0341825395c746d0",
-    "title": "Move Concord IDD coordination to GitHub Issues",
-    "body": "Concord is now on the main code branch, but the existing idd-main page still has the branch hash for refs/heads/html-tree-old-way. IDD 0.1.48 requires a matching repository id and full code ref for GitHub Issues coordination, and its supported `idd source` command refuses to associate this page with main when the hashes differ. Setting `.idd/config.json` alone would make coordination commands fail. The current configuration selects one provider for both agent status and work claims; it has no status-only provider setting. Which path should we take?",
-    "options": [
-      {
-        "key": "keep-files",
-        "text": "Keep status and claims on github-files until IDD has a safe way to move the existing questionnaire identity to main."
-      },
-      {
-        "key": "migrate-all",
-        "text": "Migrate the existing questionnaire identity and its answered history to main, then use GitHub Issues for status and claims."
-      },
-      {
-        "key": "status-only",
-        "text": "Have IDD add a separate GitHub Issues provider for status while keeping claims on github-files, then migrate the questionnaire identity to main."
-      },
-      {
-        "key": "X",
-        "text": "None of the above are right. Let me explain:"
-      }
-    ],
-    "createdAt": "2026-12-03T22:44:49.196Z"
   }
 ]
