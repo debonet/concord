@@ -88,6 +88,40 @@ const ftMaskRust = ( sText ) => {
   }];
 };
 
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+const fvaNamedFunctionForRust = ( sText ) => {
+  const [ sMasked ] = ftMaskRust( sText );
+  const reFunction = /\bfn\s+([A-Za-z_]\w*)\s*(?:<[^;{}]*>)?\s*\(/g;
+  const vaFunction = [];
+  let aMatch;
+  while(( aMatch = reFunction.exec( sMasked )) !== null ){
+    let nParen = reFunction.lastIndex - 1, cParen = 1;
+    while( nParen + 1 < sMasked.length && cParen > 0 ){
+      const ch = sMasked[ ++nParen ];
+      if( ch === "(" ){ cParen++;}
+      else if( ch === ")" ){ cParen--;}
+    }
+    if( cParen !== 0 ){ continue;}
+    const nOpen = sMasked.indexOf( "{", nParen + 1 );
+    const nSemi = sMasked.indexOf( ";", nParen + 1 );
+    if( nOpen < 0 || ( nSemi >= 0 && nSemi < nOpen )){ continue;}
+    let nEnd = nOpen + 1, cBrace = 1;
+    while( nEnd < sMasked.length && cBrace > 0 ){
+      if( sMasked[ nEnd ] === "{" ){ cBrace++;}
+      else if( sMasked[ nEnd ] === "}" ){ cBrace--;}
+      nEnd++;
+    }
+    if( cBrace !== 0 ){ continue;}
+    vaFunction.push({
+      sName: aMatch[ 1 ], nStart: aMatch.index, nEnd,
+      nStartLine: sText.slice( 0, aMatch.index ).split( "\n" ).length,
+      nEndLine: sText.slice( 0, nEnd ).split( "\n" ).length
+    });
+  }
+  return vaFunction;
+};
+
 // @implements s-k9xdwy@0bf1515
 // @tested-by #t-fifuae
 const fvsClassRust = ( sText ) => {
@@ -236,6 +270,7 @@ const fCreate = ( f ) => ({
   },
   // @implements s-rdpnaf@73910e3
   fvaTestUnit: ( aSource ) => fvaCallForRust( aSource, f.fnLineAt ),
+  fvaNamedFunction: ( aFile ) => fvaNamedFunctionForRust( aFile.sText ),
   fInsertTestIdentity: ( sText, aCall, sId ) => sText.slice( 0, aCall.nStart )
     + `/* {#${sId}} */ ` + sText.slice( aCall.nStart ),
   fsNormal: ( sPath, sText ) => f.fsCodeNormal( sText, fvsClassRust( sText )),
@@ -253,9 +288,11 @@ const fCreate = ( f ) => ({
 // @implements s-rh750h@cc70238
 // @tested-by #t-tybit5
 fCreate.sLanguageName = "rust";
+fCreate.vsExtension = [ ".rs" ];
 fCreate.ftMaskRust = ftMaskRust;
 fCreate.fvsClassRust = fvsClassRust;
 fCreate.fnRustBlockEnd = fnRustBlockEnd;
 fCreate.fvaCallForRust = fvaCallForRust;
 fCreate.fvaCodeReferenceForRust = fvaCodeReferenceForRust;
+fCreate.fvaNamedFunctionForPath = ( sText ) => fvaNamedFunctionForRust( sText );
 module.exports = fCreate;

@@ -695,6 +695,7 @@ const fTempRoot = () => fs.mkdtempSync(
 // @proves s-fnp72m@24bf7f0
 // @proves s-1xji25@cf98878
 // @proves s-0scbtx@4f74d02
+// @proves s-4ke08t@ca350c6
 /* {#t-ohe6qc} */ test( "the file browser groups files by tab and expands navigable tag trees", () => {
   const sEvil = "</script><img id=\"injected\" src=\"x\" onerror=\"window.pwned=true\"> $'";
   const sHtml = fsTreePage( faTreeData( fModel( sEvil )));
@@ -816,6 +817,23 @@ const fTempRoot = () => fs.mkdtempSync(
   const eSpecFile = aDoc.querySelector( '[data-file-path="specs/tree.md"]' );
   assert.ok( eSpecFile );
   eSpecFile.click();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="specs/tree.md"]' )
+      .getAttribute( "aria-expanded" ),
+    "true"
+  );
+  aDoc.querySelector( "#tab-m" ).click();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="intent/tree.md"]' )
+      .getAttribute( "aria-expanded" ),
+    "false"
+  );
+  aDoc.querySelector( "#tab-s" ).click();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="specs/tree.md"]' )
+      .getAttribute( "aria-expanded" ),
+    "true"
+  );
   assert.strictEqual( aDoc.querySelectorAll( "#source-file a.source-tag" ).length,
     aDoc.querySelectorAll( "#file-tree .tag-button" ).length );
   const eSpecTag = Array.from(
@@ -879,6 +897,303 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.strictEqual( aDoc.querySelector( "#tab-g" ).getAttribute( "aria-selected" ),
     "true" );
   assert.ok( aDoc.querySelector( '[data-file-path="guidance/tree.md"]' ));
+  aDom.window.close();
+});
+
+// @proves s-futoa8@319ac67
+// @proves s-pcwu6w@3777760
+/* {#t-welhyr} */ test( "file switches roll closed and open contents around a stationary row", () => {
+  const vaFrame = [];
+  const vaAnimation = [];
+  const aDom = new JSDOM( fsTreePage( faTreeData( fModel() )), {
+    runScripts: "dangerously",
+    beforeParse( aWindow ){
+      aWindow.matchMedia = () => ({ matches: false });
+      aWindow.requestAnimationFrame = ( fCallback ) => {
+        vaFrame.push( fCallback );
+        return vaFrame.length;
+      };
+      aWindow.HTMLElement.prototype.getBoundingClientRect = function(){
+        if( this.matches( ".file-tags" )){
+          const nHeight = Number( this.dataset.mockHeight );
+          return { height: Number.isFinite( nHeight ) ? nHeight : 100 };
+        }
+        if( this.matches( ".file-button" )){
+          const ePane = aWindow.document.getElementById( "left-pane" );
+          let nTop = 0;
+          for( const eEntry of aWindow.document.querySelectorAll(
+            "#file-tree > .file-entry"
+          )){
+            if( eEntry.querySelector( ".file-button" ) === this ){ break;}
+            nTop += 40;
+            const eTags = eEntry.querySelector( ":scope > .file-tags" );
+            if( eTags ){
+              const nHeight = Number( eTags.dataset.mockHeight );
+              nTop += Number.isFinite( nHeight ) ? nHeight : 100;
+            }
+          }
+          const nViewportTop = nTop - ePane.scrollTop;
+          return { top: nViewportTop, bottom: nViewportTop + 40, height: 40 };
+        }
+        return { top: 0, bottom: 40, height: 40 };
+      };
+      aWindow.Element.prototype.animate = function( vaKeyframe, aOptions ){
+        const aAnimation = {
+          eElement: this, vaKeyframe, aOptions, playState: "running"
+        };
+        this.dataset.mockHeight = String(
+          Number.parseFloat( vaKeyframe[ 0 ].height ) || 0
+        );
+        vaAnimation.push( aAnimation );
+        return aAnimation;
+      };
+    }
+  });
+  const aDoc = aDom.window.document;
+  const eLeftPane = aDoc.querySelector( "#left-pane" );
+  aDoc.querySelector( '[data-file-path="intent/tree.md"]' ).click();
+  const aInitialRollDown = vaAnimation[ 0 ];
+  assert.deepStrictEqual(
+    Array.from( aInitialRollDown.vaKeyframe, ( aFrame ) => aFrame.height ),
+    [ "0px", "100px" ]
+  );
+  aInitialRollDown.eElement.dataset.mockHeight = "100";
+  aInitialRollDown.playState = "finished";
+  vaFrame.shift()();
+
+  aDoc.querySelector( "#tab-s" ).click();
+  eLeftPane.scrollTop = 250;
+  const eSpecFile = aDoc.querySelector( '[data-file-path="specs/tree.md"]' );
+  const nClickedTop = eSpecFile.getBoundingClientRect().top;
+  eSpecFile.click();
+  const aRollUp = vaAnimation.find(( aAnimation ) => (
+    aAnimation.eElement.classList.contains( "file-tags-rolling-up" )
+  ));
+  const aRollDown = vaAnimation.find(( aAnimation ) => (
+    aAnimation.eElement.parentElement?.querySelector( ".file-button" )
+      ?.dataset.filePath === "specs/tree.md"
+  ));
+  assert.ok( aRollUp );
+  assert.ok( aRollDown );
+  assert.deepStrictEqual(
+    Array.from( aRollUp.vaKeyframe, ( aFrame ) => aFrame.height ),
+    [ "100px", "0px" ]
+  );
+  assert.deepStrictEqual(
+    Array.from( aRollDown.vaKeyframe, ( aFrame ) => aFrame.height ),
+    [ "0px", "100px" ]
+  );
+  aRollUp.eElement.dataset.mockHeight = "35";
+  vaFrame.shift()();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="specs/tree.md"]' )
+      .getBoundingClientRect().top,
+    nClickedTop
+  );
+  aRollUp.eElement.dataset.mockHeight = "0";
+  aRollDown.eElement.dataset.mockHeight = "100";
+  aRollUp.playState = "finished";
+  aRollDown.playState = "finished";
+  vaFrame.shift()();
+  assert.strictEqual(
+    aDoc.querySelector( '[data-file-path="specs/tree.md"]' )
+      .getBoundingClientRect().top,
+    nClickedTop
+  );
+  aDom.window.close();
+});
+
+// @proves s-s906ft@3ce402b
+// @proves s-y7h3u2@e248d41
+/* {#t-48xluy} */ test( "Markdown file navigation groups specification tags by headings", () => {
+  const aModel = fModel();
+  const aSpec = aModel.vaSpecParsed.find(( aFile ) => aFile.sPath === "specs/tree.md" );
+  aSpec.sText = "# Purpose\n"
+    + "* {#s-bbbbbb}The tree browser shows linked nodes.\n"
+    + "## Navigation\n"
+    + "* {#s-cccccc}The browser makes the links navigable.\n"
+    + "# Other\n"
+    + "* {#s-dddddd}An unrelated isolated statement.\n";
+  aSpec.vaMarker.forEach(( aMarker ) => {
+    const nOffset = aSpec.sText.indexOf( aMarker.sToken );
+    aMarker.nOffset = nOffset;
+    aMarker.nLine = aSpec.sText.slice( 0, nOffset ).split( "\n" ).length;
+  });
+  const aSource = faTreeData( aModel ).vaSource.find(( aFile ) => (
+    aFile.sPath === "specs/tree.md"
+  ));
+  assert.deepStrictEqual(
+    aSource.vaNavigationGroup.map(( aGroup ) => aGroup.sName ),
+    [ "Purpose", "Navigation", "Other" ]
+  );
+  assert.deepStrictEqual(
+    aSource.vaNavigationGroup.map(( aGroup ) => (
+      aGroup.vaTag.map(( aTag ) => aTag.sToken.match( /#s-[a-z]+/ )?.[ 0 ] )
+    )),
+    [[ "#s-bbbbbb" ], [ "#s-cccccc" ], [ "#s-dddddd" ]]
+  );
+  const aDom = new JSDOM( fsTreePage( faTreeData( aModel )), {
+    runScripts: "dangerously",
+    beforeParse( aWindow ){
+      aWindow.HTMLElement.prototype.scrollIntoView = function(){
+        this.dataset.scrolled = "true";
+      };
+    }
+  });
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "#tab-s" ).click();
+  aDoc.querySelector( '[data-file-path="specs/tree.md"]' ).click();
+  aDoc.querySelector( ".navigation-group-button" ).click();
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "specs/tree.md" );
+  assert.ok( aDoc.querySelector( '[data-source-line="1"]' ));
+  assert.strictEqual( aDom.window.history.state.nAnchorLine, 1 );
+  aDom.window.close();
+});
+
+// @proves s-o5uz5a@9fe1c5c
+// @proves s-y7h3u2@e248d41
+/* {#t-irdg8w} */ test( "scoped implementation tags nest under overlapping functions and navigate to source", () => {
+  const aModel = fModel();
+  const aCode = aModel.vaCode[ 0 ];
+  aCode.sText = "// @implements s-bbbbbb@0000000\n"
+    + "// @tested-by test/tree.test.js\n\n"
+    + "// @implements s-cccccc@0000000\n"
+    + "function tree() {\n  return 1;\n}\n";
+  aModel.aLines.vaImplements = [{
+    sId: "s-bbbbbb", sPath: aCode.sPath, nLine: 1,
+    nSourceStartLine: 1, nSourceEndLine: 7, bFileWide: true,
+    sText: "// @implements s-bbbbbb@0000000", sReason: null
+  }, {
+    sId: "s-cccccc", sPath: aCode.sPath, nLine: 4,
+    nSourceStartLine: 5, nSourceEndLine: 7, bFileWide: false,
+    sText: "// @implements s-cccccc@0000000", sReason: null
+  }];
+  const aTreeData = faTreeData( aModel );
+  const aSource = aTreeData.vaSource.find(( aFile ) => aFile.sPath === aCode.sPath );
+  const aFunction = aSource.vaNavigationGroup.find(( aGroup ) => (
+    aGroup.sName === "tree"
+  ));
+  assert.ok( aFunction );
+  assert.ok( aFunction.vaTag.some(( aTag ) => aTag.sToken.includes( "s-cccccc" )));
+  assert.ok( aSource.vaTag.some(( aTag ) => aTag.sToken.includes( "s-bbbbbb" )
+    && !aTag.sNavigationGroupKey ));
+
+  const sHtml = fsTreePage( aTreeData );
+  const aDom = new JSDOM( sHtml, {
+    runScripts: "dangerously",
+    beforeParse( aWindow ){
+      aWindow.HTMLElement.prototype.scrollIntoView = function(){
+        this.dataset.scrolled = "true";
+      };
+    }
+  });
+  const aDoc = aDom.window.document;
+  aDoc.querySelector( "#tab-c" ).click();
+  aDoc.querySelector( '[data-file-path="src/tree.js"]' ).click();
+  const eFunction = aDoc.querySelector( '[data-navigation-group^="function:"]' );
+  assert.ok( eFunction );
+  eFunction.click();
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "src/tree.js" );
+  assert.ok( aDoc.querySelector( "#source-file .source-code" )
+    .querySelector( '[data-source-line="5"]' ));
+  assert.strictEqual( aDom.window.history.state.nAnchorLine, 5 );
+  aDom.window.close();
+});
+
+// @proves s-g26vpi@638e2d0
+// @proves s-mj7kdq@56dfa72
+// @proves s-56duwf@d2daae1
+// @proves s-46e2n8@39e7a8d
+/* {#t-ovux5z} */ test( "left selections preserve position while source aligns", () => {
+  const aDom = new JSDOM( fsTreePage( faTreeData( fModel() )), {
+    runScripts: "dangerously",
+    beforeParse( aWindow ){
+      Object.defineProperty( aWindow.HTMLElement.prototype, "clientHeight", {
+        get(){
+          return this.id === "left-pane" ? 600
+            : this.id === "source-view" ? 900 : 40;
+        }
+      });
+      aWindow.HTMLElement.prototype.getBoundingClientRect = function(){
+        const ePane = [ "left-pane", "source-view" ].includes( this.id )
+          ? this : this.closest( "#left-pane, #source-view" );
+        const nScrollTop = ePane === this ? 0 : ePane?.scrollTop || 0;
+        const nLayoutTop = this.id === "left-pane"
+          || this.id === "source-view" ? 0
+          : this.id === "source-file" ? 600
+          : this.matches( ".file-button" ) ? 400
+              : this.matches( ".tag-button" ) ? 900
+              : this.matches( ".navigation-group-button[aria-current='page']" )
+                ? 300
+                : this.matches( ".navigation-group-button" ) ? 1000
+                  : this.hasAttribute( "data-source-line" ) ? 1500 : 0;
+        const nTop = nLayoutTop - nScrollTop;
+        return {
+          top: nTop, bottom: nTop + 40, left: 0, right: 400,
+          width: 400, height: 40, x: 0, y: nTop
+        };
+      };
+    }
+  });
+  const eDoc = aDom.window.document;
+  const eLeft = eDoc.querySelector( "#left-pane" );
+  const eRight = eDoc.querySelector( "#source-view" );
+  eDoc.querySelector( "#tab-s" ).click();
+  eDoc.querySelector( '[data-file-path="specs/tree.md"]' ).click();
+  assert.strictEqual( eLeft.scrollTop, 0 );
+  assert.strictEqual( eRight.scrollTop, 300 );
+  const eSelectedFile = eDoc.querySelector( ".file-button[aria-current]" );
+  assert.strictEqual( eSelectedFile.getBoundingClientRect().top, 400 );
+  assert.strictEqual( eDoc.querySelector( "#source-file" )
+    .getBoundingClientRect().top, 300 );
+
+  eLeft.scrollTop = 550;
+  const eTag = Array.from( eDoc.querySelectorAll( ".tag-button" )).find(
+    ( eEntry ) => eEntry.textContent.includes( "s-bbbbbb" )
+  );
+  const nTagTopBefore = eTag.getBoundingClientRect().top;
+  eTag.click();
+  const eSelectedTag = eDoc.querySelector( ".tag-button[aria-current]" );
+  assert.strictEqual( eSelectedTag.getBoundingClientRect().top, nTagTopBefore );
+  assert.strictEqual( eDoc.querySelector( "#source-file" )
+    .getBoundingClientRect().top, 300 );
+
+  const eOtherTag = Array.from( eDoc.querySelectorAll( ".tag-button" )).find(
+    ( eEntry ) => !eEntry.hasAttribute( "aria-current" )
+  );
+  const aStyle = aDom.window.getComputedStyle;
+  assert.strictEqual( aStyle( eSelectedTag ).display, "block" );
+  assert.strictEqual( aStyle( eSelectedTag ).lineHeight,
+    aStyle( eOtherTag ).lineHeight );
+  assert.strictEqual( aStyle( eSelectedTag ).paddingTop,
+    aStyle( eOtherTag ).paddingTop );
+  assert.strictEqual( aStyle( eSelectedTag ).paddingBottom,
+    aStyle( eOtherTag ).paddingBottom );
+  assert.strictEqual( aStyle( eLeft ).overflow, "auto" );
+  assert.strictEqual( aStyle( eRight ).overflow, "auto" );
+  const nRightScroll = eRight.scrollTop;
+  eLeft.scrollTop += 50;
+  assert.strictEqual( eRight.scrollTop, nRightScroll );
+
+  eDoc.querySelector( "#tab-c" ).click();
+  eDoc.querySelector( '[data-file-path="src/tree.js"]' ).click();
+  eLeft.scrollTop = 500;
+  const eGroup = eDoc.querySelector(
+    '[data-navigation-group^="function:"]'
+  );
+  const nGroupTopBefore = eGroup.getBoundingClientRect().top;
+  eGroup.click();
+  const eSelectedGroup = eDoc.querySelector(
+    ".navigation-group-button[aria-current='page']"
+  );
+  assert.strictEqual( eLeft.scrollTop, 0 );
+  assert.notStrictEqual( eSelectedGroup.getBoundingClientRect().top,
+    nGroupTopBefore );
+  assert.strictEqual( eSelectedGroup.getBoundingClientRect().top, 300 );
+  assert.strictEqual( eDoc.querySelector( "#source-file [data-source-line]" )
+    .getBoundingClientRect().top, 300 );
   aDom.window.close();
 });
 

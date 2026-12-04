@@ -205,6 +205,31 @@ const ftMaskBash = ( sText ) => {
   }];
 };
 
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+const fvaNamedFunctionForBash = ( sText ) => {
+  const [ sMasked ] = ftMaskBash( sText );
+  const reFunction = /^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(\s*\))?\s*\{/gm;
+  const vaFunction = [];
+  let aMatch;
+  while(( aMatch = reFunction.exec( sMasked )) !== null ){
+    const nOpen = reFunction.lastIndex - 1;
+    let nEnd = nOpen + 1, cBrace = 1;
+    while( nEnd < sMasked.length && cBrace > 0 ){
+      if( sMasked[ nEnd ] === "{" ){ cBrace++;}
+      else if( sMasked[ nEnd ] === "}" ){ cBrace--;}
+      nEnd++;
+    }
+    if( cBrace !== 0 ){ continue;}
+    vaFunction.push({
+      sName: aMatch[ 1 ], nStart: aMatch.index, nEnd,
+      nStartLine: sText.slice( 0, aMatch.index ).split( "\n" ).length,
+      nEndLine: sText.slice( 0, nEnd ).split( "\n" ).length
+    });
+  }
+  return vaFunction;
+};
+
 const fvsClassBash = ( sText ) => {
   const aRanges = ftMaskBash( sText )[ 2 ];
   const vsClass = new Array( sText.length ).fill( "c" );
@@ -380,6 +405,9 @@ const fCreate = ( f ) => ({
       nIdentityLine: aSource.sText.slice( 0, nIdentityEnd ).split( "\n" ).length
     }];
   },
+  // @implements s-5sx69i@8713b08
+  // @tested-by #t-zkm850
+  fvaNamedFunction: ( aFile ) => fvaNamedFunctionForBash( aFile.sText ),
   // @implements s-55ezqi@e87348e
   // @tested-by #t-hua4fu
   fInsertTestIdentity: ( sText, aCall, sId ) => {
@@ -406,4 +434,5 @@ fCreate.ftMaskBash = ftMaskBash;
 fCreate.fvsClassBash = fvsClassBash;
 fCreate.fvnExecutableLineBash = fvnExecutableLineBash;
 fCreate.fvaTraceBash = fvaTraceBash;
+fCreate.fvaNamedFunctionForPath = ( sText ) => fvaNamedFunctionForBash( sText );
 module.exports = fCreate;

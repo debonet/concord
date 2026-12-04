@@ -157,3 +157,23 @@
 > {#m-bdj2nh} USER: "Tags in Markdown need a special rule that they always stay on their own line. For example, @i-123 and @j-123 on separate lines must not render as `@i-123 @j-123`."
 > {#m-kvyv42} USER: "Then we should play that same trick to show the pseudo tags in all the files as well, e.g. #im-1234"
 > {#m-0ctk3u} USER: "Yup, they're there. But they should follow the commenting convention of the file. An easy way to do that is to put them at the end of the tag-group instead of the beginning (or do a look-ahead) and use whatever commenting mechanism the preceeding tag use. E.g. put `// #im-1a900fb9` after the `// @implements` and `// @tested-by` lines."
+
+> {#m-edoxhm} USER: "In that case, the tree viewer should show those groupings in the left hand pane when a file that has them is expanded. We could do something similar in code files using function names as headers. It would be language dependent, but would it be clean? WDYT? Yes, I meant just as navigation structure. They can both show up as groupings, and they can be links to that part of the file (open the file and scroll to that header)"
+>
+> Referent: “Those groupings” means Markdown headings that organize specification statements. In the tree's expanded file entry, headings and language-recognized function or method names are navigation groups, not Concord graph nodes; their labels link to the corresponding location in the full file view.
+
+> {#m-9vv4ay} USER: "Ah, the two panels should scroll separately. When clicking on a left hand item, the currently selected item should be scrolled to about the 1/3 point on the left panel, and the content should be scrolled to the 1/3 point on the right panel. While you're in there: the selection highlight in the left hand pane should not change the line height. (So selecting should not move the things up and down by the pixel or two they're moving now)"
+>
+> Referent: In the Concord tree, keep the file navigation and source content panes independently scrollable. When a file, tag, or navigation group is selected from the left pane, position that selected entry and its corresponding source location about one-third of the way down their respective panes. Selection styling must preserve each left-pane entry's layout height so neighboring entries do not shift.
+
+> {#m-q15axd} USER: "Yeah, that's not quite right. When clicking on something in the left pane IT SHOULD NEVER MOVE whenever possible. Expansion and contraction happens such that the clicked item stays still when it can. Note this is not always possible, because if expanding a file collapses a formerly expanded file above it, it is possible that there is not enough above the new file to keep it in the position it was in when clicked. In this case the left pane should be scrolled to the top and the item will move. But except for this condition the item should not move."
+>
+> Referent: On a click in the left tree, preserve the clicked entry's viewport position through the tree update whenever the pane's scroll range allows. If a contraction above it would require scrolling past the top, scroll to the top and allow the clicked entry to move. The right pane continues to position its selected source content about one-third down its viewport.
+
+> {#m-3w33tb} USER: "The left panel is working well. But only one file should be opened at a time. When you open a file, it should collapse any previously opened file"
+>
+> Referent: In the Concord tree's left pane, only one source file may be expanded to show its tags or navigation groups at a time. Opening another file closes the previously expanded file.
+
+> {#m-fjsasz} USER: "Nice. It's a little bit abrupt. Use roll-up and roll-down for closing and opening files, respectively. Be sure to keep the clicked item at the same point even during the roll"
+>
+> Referent: When a file is opened in the Concord tree's left pane, animate its contents rolling down into view and the previously open file's contents rolling up out of view. Keep the clicked file row at the same viewport position throughout both animations, subject to the pane's scroll limits.

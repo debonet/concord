@@ -210,6 +210,74 @@ const faProgramForPath = ( sText, sPath ) => {
     }).program;
   } catch( xErr ){ return null;}
 };
+
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+const fsNamedFunctionKey = ( aKey ) => {
+  if( aKey === null || aKey === undefined ){ return null;}
+  if( aKey.type === "Identifier" || aKey.type === "PrivateName" ){
+    return aKey.name || aKey.id?.name || null;
+  }
+  return typeof aKey.value === "string" || typeof aKey.value === "number"
+    ? String( aKey.value ) : null;
+};
+
+const fsNamedFunctionForNode = ( x, xParent ) => {
+  if( x.type === "FunctionDeclaration" || x.type === "FunctionExpression" ){
+    return x.id?.name
+      || ( xParent?.type === "VariableDeclarator"
+        ? fsNamedFunctionKey( xParent.id ) : null )
+      || ( xParent?.type === "AssignmentExpression"
+        ? fsNamedFunctionKey( xParent.left ) : null )
+      || ( [ "ObjectProperty", "ClassProperty", "ClassPrivateProperty" ]
+        .includes( xParent?.type ) ? fsNamedFunctionKey( xParent.key ) : null );
+  }
+  if( x.type === "ArrowFunctionExpression" ){
+    return ( xParent?.type === "VariableDeclarator"
+      ? fsNamedFunctionKey( xParent.id ) : null )
+      || ( xParent?.type === "AssignmentExpression"
+        ? fsNamedFunctionKey( xParent.left ) : null )
+      || ( [ "ObjectProperty", "ClassProperty", "ClassPrivateProperty" ]
+        .includes( xParent?.type ) ? fsNamedFunctionKey( xParent.key ) : null );
+  }
+  if( [ "ClassMethod", "ClassPrivateMethod", "ObjectMethod" ]
+    .includes( x.type ) ){
+    return fsNamedFunctionKey( x.key );
+  }
+  return null;
+};
+
+const fvaNamedFunctionForProgram = ( aProgram ) => {
+  if( aProgram === null || typeof aProgram !== "object" ){ return [];}
+  const vaFunction = [];
+  const fVisit = ( x, xParent = null ) => {
+    if( x === null || typeof x !== "object" ){ return;}
+    if( Array.isArray( x )){ x.forEach(( xItem ) => fVisit( xItem, xParent )); return;}
+    if( typeof x.type === "string" ){
+      const sName = fsNamedFunctionForNode( x, xParent );
+      if( sName && x.loc?.start?.line && x.loc?.end?.line ){
+        vaFunction.push({ sName, nStart: x.start, nEnd: x.end,
+          nStartLine: x.loc.start.line, nEndLine: x.loc.end.line });
+      }
+      Object.keys( x ).filter(( sKey ) => !asKeyUnvisited.has( sKey ))
+        .forEach(( sKey ) => fVisit( x[ sKey ], x ));
+      return;
+    }
+    Object.keys( x ).forEach(( sKey ) => fVisit( x[ sKey ], xParent ));
+  };
+  fVisit( aProgram );
+  return vaFunction.sort(( aA, aB ) => aA.nStart - aB.nStart
+    || aB.nEnd - aA.nEnd );
+};
+
+const fvaNamedFunctionForJavaScript = ( sText, sPath ) => {
+  try{
+    return fvaNamedFunctionForProgram( babelParser.parse( sText, {
+      sourceType: "unambiguous", errorRecovery: true,
+      plugins: reFileJsx.test( sPath ) ? [ "jsx" ] : []
+    }).program );
+  } catch( xErr ){ return [];}
+};
 // @implements s-lwbls1@62d3bb8
 // @tested-by #t-nynzyr
 const fsBlankedForRanges = ( sText, vtRange ) => {
@@ -373,6 +441,9 @@ const fCreate = ( f ) => ({
   ).concat( aSource.reCallWrapper === null ? []
     : f.fvaCallForRe( aSource, aSource.reCallWrapper, true )
   ).sort(( aA, aB ) => aA.nStart - aB.nStart ),
+  fvaNamedFunction: ( aFile ) => fvaNamedFunctionForJavaScript(
+    aFile.sText, aFile.sPath
+  ),
   // @implements s-ai27le@cd405d1
   // @tested-by #t-61yis3
   fInsertTestIdentity: ( sText, aCall, sId ) => sText.slice( 0, aCall.nStart )
@@ -415,6 +486,8 @@ const fCreate = ( f ) => ({
 fCreate.sLanguageName = "javascript";
 fCreate.faProgramForPath = faProgramForPath;
 fCreate.faReadingForPath = faReadingForPath;
+fCreate.fvaNamedFunctionForPath = fvaNamedFunctionForJavaScript;
+fCreate.fvaNamedFunctionForProgram = fvaNamedFunctionForProgram;
 fCreate.ftMaskForSource = ftMaskForSource;
 fCreate.fvsClassForReading = fvsClassForReading;
 fCreate.ftRangeJsx = ftRangeJsx;

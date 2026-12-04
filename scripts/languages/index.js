@@ -31,10 +31,23 @@ const faProgramForPath = ( sText, sPath ) => {
   return fCreate === undefined ? null : fCreate.faProgramForPath( sText, sPath );
 };
 
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+const fvaNamedFunctionForPath = ( sText, sPath ) => {
+  const fCreate = afCreateReader.find(( fModule ) => (
+    typeof fModule.fbCanReadPath === "function"
+      ? fModule.fbCanReadPath( sPath, sText )
+      : ( fModule.vsExtension || []).some(( sExt ) => sPath.endsWith( sExt ))
+  ));
+  return typeof fCreate?.fvaNamedFunctionForPath === "function"
+    ? fCreate.fvaNamedFunctionForPath( sText, sPath ) : [];
+};
+
 module.exports = {
   faReaders,
   asLanguageName,
   faProgramForPath,
+  fvaNamedFunctionForPath,
   ftMaskRust: fCreateRust.ftMaskRust,
   fvsClassRust: fCreateRust.fvsClassRust,
   fnRustBlockEnd: fCreateRust.fnRustBlockEnd,

@@ -102,6 +102,9 @@ const fCreate = ( f ) => {
     faHeader: () => ({ nLineCode: Infinity, nLineDoc: 0 }),
     faSource: ( sText ) => ({ sMasked: sText, asnComment: new Set() }),
     fvaTestUnit: () => [],
+    // @implements s-5sx69i@8713b08
+    // @tested-by #t-zkm850
+    fvaNamedFunction: () => [],
     fsNormal: ( sPath, sText ) => f.fsCodeNormal(
       sText, new CssClassifier( sText ).fvsClass()
     ),
@@ -119,6 +122,10 @@ const fCreate = ( f ) => {
 // @implements s-rh750h@cc70238
 // @tested-by #t-tybit5
 fCreate.sLanguageName = "css";
+fCreate.vsExtension = [ ".css" ];
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+fCreate.fvaNamedFunctionForPath = () => [];
 fCreate.CssClassifier = CssClassifier;
 fCreate.fvnCommentCss = fvnCommentCss;
 module.exports = fCreate;

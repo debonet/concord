@@ -280,3 +280,7 @@
 
 * {#g-7yqvxh <m-c9ebz3@6ad3d71 for=architect via=prompt} **Only Concord's forms.** Porting
   rewrites a spec only into the forms Concord's specs require.
+
+## Retroactive adoption motives
+
+* {#g-d5i1wu <m-n3lwuf@e9f726b for=main,architect via=prompt} During retroactive adoption, record motives only when durable human sources establish the intent; do not infer motives from existing code or tests. When documenting a requirement without human-source support, root the architect-authored decision in `<arch` so the human can ratify or overrule it.

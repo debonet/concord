@@ -113,3 +113,7 @@
 
 > {#m-y2l3xm} USER 2026-11-15: "Looks like we need to add a bash support module"
 > {#m-kq3ywd} USER: "Why are guidance #g- tags intermingled with spec #s- tags? We should tease them apart exactly the same way we did for motives #m-. intents/ specs/ guidance/ etc."
+
+> {#m-n3lwuf} USER: "One gap: the existing-project adoption guidance discusses reconciling specs, tests, and code, but doesn’t explicitly explain this motive policy. The rules imply it, but the onboarding docs should say it plainly."
+>
+> Referent: During retroactive adoption, record motives only when durable human sources establish the intent; do not infer motives from existing code or tests. An architect-authored requirement without human-source support is rooted in `<arch` and surfaced for human ratification or overruling.

@@ -174,6 +174,9 @@ const fCreate = ( f ) => ({
   // @implements s-uhmyhr@5d69172
   // @tested-by #t-8d97xl
   fvaTestUnit: () => [],
+  // @implements s-5sx69i@8713b08
+  // @tested-by #t-zkm850
+  fvaNamedFunction: () => [],
   // @implements s-zsxa7g@af4b09e
   // @tested-by #t-mg9k2a
   fsNormal: ( sPath, sText ) => f.fsNormal(
@@ -215,5 +218,9 @@ const fCreate = ( f ) => ({
 // @implements s-rh750h@cc70238
 // @tested-by #t-tybit5
 fCreate.sLanguageName = "html";
+fCreate.vsExtension = [ ".html", ".htm" ];
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+fCreate.fvaNamedFunctionForPath = () => [];
 fCreate.faHtmlForText = faHtmlForText;
 module.exports = fCreate;

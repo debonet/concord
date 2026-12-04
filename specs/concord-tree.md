@@ -45,6 +45,17 @@ Statement ids: complete
 
 ## Navigation
 
+* {#s-s906ft <m-edoxhm@944a707} Expanding a Markdown file in the left pane shows its heading hierarchy as navigation groups, with each tag nested under the nearest heading that contains it; tags outside headings remain directly under the file.
+* {#s-o5uz5a <m-edoxhm@944a707} Expanding an implementation file in the left pane shows the named function or method declarations supplied by its language reading as navigation groups. A scoped code tag group appears under the innermost declaration whose source range overlaps the code region owned by that group; a file-wide tag or group with no matching declaration remains directly under the file.
+* {#s-y7h3u2 <m-edoxhm@944a707} Selecting a heading or function navigation group displays its enclosing full source file in the right pane and scrolls that view to the heading or declaration; it does not select a tag snippet.
+* {#s-g26vpi <m-9vv4ay@0435676} The left navigation pane and right content pane have independent scroll positions; scrolling one pane does not scroll the other.
+* {#s-mj7kdq <m-9vv4ay@0435676} After selecting a file, tag, or navigation group from the left pane, the corresponding source location is positioned about one-third of the way down the visible right pane. The location is the start of the full file for a file selection, the selected snippet for a tag selection, and the heading or declaration for a navigation-group selection.
+* {#s-56duwf <m-9vv4ay@0435676} Selection styling does not change the layout height of left-pane entries or shift neighboring entries.
+* {#s-46e2n8 <m-9vv4ay@0435676,m-q15axd@10cc552} After a left-pane item is clicked and the tree updates, its top remains at the same viewport position whenever the pane's scroll range permits. If preserving that position would require scrolling above the pane's top, the pane scrolls to the top and the item may move with the updated layout.
+* {#s-4ke08t <m-3w33tb@76e3f83} At most one source file is expanded in the left pane at a time. Opening a file expands it and collapses any previously expanded file.
+* {#s-futoa8 <m-fjsasz@aaaa3ee} Opening a file rolls its contents down into view while the previously expanded file's contents roll up out of view.
+* {#s-pcwu6w <m-fjsasz@aaaa3ee} During file expansion and collapse animations, the clicked file row remains at the same viewport position whenever the left pane's scroll range permits; if preserving the position would require scrolling above the pane's top, the pane scrolls to the top.
+
 * {#s-492yro <arch} Artifact tabs, file expansion, tag selection, and source-tag navigation are usable by keyboard and expose their control names to assistive technology.
 * {#s-wtqhwy <arch} The page includes its styles, graph data, and behavior in the output file and makes no network requests, so it works when opened from disk without a server; project code and raw HTML embedded in Markdown are rendered as text and never executed.
 * {#s-vg8mup <arch,m-dm8b5w@8e39eb8} Selecting a file or tag adds that selection to browser history; browser Back and Forward restore the file, selected tag, and breadcrumb trail.

@@ -186,6 +186,11 @@ const fCreate = ( f ) => {
     // @implements s-qkq11z@1273ca2
     // @tested-by #t-gzmspd
     fvaTestUnit: ( aSource ) => aJavaScript.fvaTestUnit( aSource ),
+    // @implements s-5sx69i@8713b08
+    // @tested-by #t-zkm850
+    fvaNamedFunction: ( aFile ) => fCreateJavaScript.fvaNamedFunctionForProgram(
+      faProgramForPath( aFile.sText, aFile.sPath )
+    ),
     fInsertTestIdentity: ( sText, aCall, sId ) => (
       aJavaScript.fInsertTestIdentity( sText, aCall, sId )
     ),
@@ -227,6 +232,13 @@ const fCreate = ( f ) => {
 fCreate.sLanguageName = "typescript";
 fCreate.faProgramForPath = faProgramForPath;
 fCreate.faReadingForPath = faReadingForPath;
+// @implements s-5sx69i@8713b08
+// @tested-by #t-zkm850
+fCreate.fvaNamedFunctionForPath = ( sText, sPath ) => (
+  fCreateJavaScript.fvaNamedFunctionForProgram(
+    faProgramForPath( sText, sPath )
+  )
+);
 // @implements s-qap8tu@d02b68f
 // @tested-by #t-5hln8r
 fCreate.fbCanReadPath = ( sPath ) => /\.(?:ts|tsx)$/.test( sPath );

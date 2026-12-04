@@ -4,6 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { faContextModel } = require( "./spec-map.js" );
+const { fvaNamedFunctionForPath } = require( "./languages" );
 
 const sUsage = "usage: concord tree [--output <path>]\n";
 const asType = new Set([ "m", "s", "i", "g", "proof", "impl", "tu", "t", "c" ]);
@@ -139,6 +140,9 @@ const faTreeSources = ( aModel ) => {
     const aExisting = aSource.vaTag.find(( aTag ) => aTag.nStart === nStart );
     if( aExisting ){
       if( aRef.sGroupKey ){ aExisting.sGroupKey = aRef.sGroupKey;}
+      aExisting.nSourceStartLine = aRef.nSourceStartLine;
+      aExisting.nSourceEndLine = aRef.nSourceEndLine;
+      aExisting.bFileWide = aRef.bFileWide === true;
       return;
     }
     aSource.vaTag.push({
@@ -146,6 +150,9 @@ const faTreeSources = ( aModel ) => {
       sGroupKey: aRef.sGroupKey || ( aRef.nSourceStartLine === undefined
         ? `directive:${aRef.nLine}`
         : `directive:${aRef.nSourceStartLine}:${aRef.nSourceEndLine}` ),
+      nSourceStartLine: aRef.nSourceStartLine,
+      nSourceEndLine: aRef.nSourceEndLine,
+      bFileWide: aRef.bFileWide === true,
       sNodeId
     });
   };
@@ -174,9 +181,10 @@ const faTreeSources = ( aModel ) => {
       });
     });
   });
-  ( aModel.vaCode || []).forEach(( aFile ) => fAddFile(
-    aFile.sPath, aFile.sText, aFile.sPathSidecar
-  ));
+  ( aModel.vaCode || []).forEach(( aFile ) => {
+    const aSource = fAddFile( aFile.sPath, aFile.sText, aFile.sPathSidecar );
+    if( aSource ){ aSource.bCode = true;}
+  });
   ( aModel.vaTestParsed || []).forEach(( aFile ) => fAddFile( aFile.sPath, aFile.sText ));
   ( aModel.vaTestParsed || []).forEach(( aFile ) => {
     const aSource = fFindSource( aFile.sPath );
@@ -254,6 +262,142 @@ const fApplyTaggedSnippets = ( maSource, maNode ) => {
       });
     });
   });
+};
+
+// @implements s-s906ft@3ce402b
+// @tested-by #t-48xluy
+const faNavigationGroups = ( aSource ) => {
+  if( /\.(?:md|markdown)$/i.test( aSource.sPath )){
+    const vaLine = aSource.sText.split( "\n" );
+    const vaGroup = [];
+    let aFence = null;
+    vaLine.forEach(( sLine, nIndex ) => {
+      const aFoundFence = faNavigationFence( sLine );
+      if( aFence !== null ){
+        if( aFoundFence && aFoundFence.sMarker === aFence.sMarker
+          && aFoundFence.nLength >= aFence.nLength
+        ){ aFence = null;}
+        return;
+      }
+      if( aFoundFence ){ aFence = aFoundFence; return;}
+      const sHeading = sLine.trimStart();
+      const aHeading = /^(#{1,6})[ \t]+/.exec( sHeading );
+      const nLevel = aHeading?.[ 1 ].length || 0;
+      if( nLevel === 0 ){ return;}
+      const sName = sHeading.slice( nLevel ).trim()
+        .replace( /\s+#+\s*$/, "" ).replace( /[`*_]/g, "" );
+      while( vaGroup.length > 0
+        && vaGroup[ vaGroup.length - 1 ].nLevel >= nLevel
+      ){
+        vaGroup[ vaGroup.length - 1 ].nEndLine = nIndex + 1;
+        vaGroup.pop();
+      }
+      const aParent = vaGroup[ vaGroup.length - 1 ] || null;
+      const aGroup = {
+        sKey: `heading:${nIndex + 1}`, sType: "heading", sName,
+        nLevel, nStartLine: nIndex + 1, nEndLine: vaLine.length + 1,
+        sParentKey: aParent?.sKey || null, vaTag: []
+      };
+      aSource.vaNavigationGroup.push( aGroup );
+      vaGroup.push( aGroup );
+    });
+    return;
+  }
+  if( !aSource.bCode ){ return;}
+  const vaFunction = fvaNamedFunctionForPath( aSource.sText, aSource.sPath );
+  aSource.vaNavigationGroup = vaFunction.map(( aFunction, nIndex ) => {
+    const aParent = vaFunction.filter(( aCandidate ) => (
+      aCandidate.nStart < aFunction.nStart
+      && aCandidate.nEnd >= aFunction.nEnd
+      && ( aCandidate.nStart !== aFunction.nStart
+        || aCandidate.nEnd !== aFunction.nEnd )
+    )).sort(( aA, aB ) => ( aA.nEnd - aA.nStart )
+      - ( aB.nEnd - aB.nStart ))[ 0 ];
+    const nParentIndex = aParent ? vaFunction.indexOf( aParent ) : -1;
+    return {
+      sKey: `function:${aFunction.nStartLine}:${nIndex}`,
+      sType: "function", sName: aFunction.sName,
+      nStartLine: aFunction.nStartLine, nEndLine: aFunction.nEndLine,
+      nStart: aFunction.nStart, nEnd: aFunction.nEnd,
+      sParentKey: nParentIndex >= 0
+        ? `function:${aParent.nStartLine}:${nParentIndex}` : null,
+      vaTag: []
+    };
+  });
+};
+
+const faNavigationFence = ( sLine ) => {
+  const sTrimmed = sLine.trimStart();
+  const sMarker = sTrimmed[ 0 ];
+  if( sMarker !== "`" && sMarker !== "~" ){ return null;}
+  let nLength = 0;
+  while( sTrimmed[ nLength ] === sMarker ){ nLength++;}
+  return nLength < 3 ? null : { sMarker, nLength };
+};
+
+// @implements s-o5uz5a@9fe1c5c
+// @implements s-s906ft@3ce402b
+// @tested-by #t-48xluy
+// @tested-by #t-irdg8w
+const fAssignNavigationTags = ( aSource, maNode ) => {
+  if( !aSource.vaNavigationGroup?.length ){ return;}
+  aSource.vaTag.forEach(( aTag ) => {
+    if( /\.(?:md|markdown)$/i.test( aSource.sPath )){
+      const nTagLine = aSource.sText.slice( 0, aTag.nStart ).split( "\n" ).length;
+      const aContaining = aSource.vaNavigationGroup
+        .filter(( aGroup ) => aGroup.nStartLine <= nTagLine
+          && nTagLine < aGroup.nEndLine )
+        .sort(( aA, aB ) => bDepth( aSource.vaNavigationGroup, aB )
+          - bDepth( aSource.vaNavigationGroup, aA ))[ 0 ];
+      if( aContaining ){
+        aTag.sNavigationGroupKey = aContaining.sKey;
+        aContaining.vaTag.push( aTag );
+      }
+      return;
+    }
+    let nStartLine = aTag.nSourceStartLine;
+    let nEndLine = aTag.nSourceEndLine;
+    if(( nStartLine === undefined || nEndLine === undefined ) && aTag.sNodeId ){
+      const aNode = maNode.get( aTag.sNodeId );
+      if( aNode?.nSnippetStart !== undefined ){
+        nStartLine = aSource.sText.slice( 0, aNode.nSnippetStart )
+          .split( "\n" ).length;
+        nEndLine = aSource.sText.slice( 0, aNode.nSnippetEnd )
+          .split( "\n" ).length;
+      }
+    }
+    if( nStartLine === undefined || nEndLine === undefined || aTag.bFileWide ){
+      const nTagLine = aSource.sText.slice( 0, aTag.nStart ).split( "\n" ).length;
+      const aContaining = aSource.vaNavigationGroup
+        .filter(( aGroup ) => aGroup.sType === "heading"
+          && aGroup.nStartLine <= nTagLine && nTagLine < aGroup.nEndLine )
+        .sort(( aA, aB ) => bDepth( aSource.vaNavigationGroup, aB )
+          - bDepth( aSource.vaNavigationGroup, aA ))[ 0 ];
+      if( aContaining ){
+        aTag.sNavigationGroupKey = aContaining.sKey;
+        aContaining.vaTag.push( aTag );
+      }
+      return;
+    }
+    const vaOverlap = aSource.vaNavigationGroup.filter(( aGroup ) => (
+      aGroup.sType === "function"
+      && aGroup.nStartLine < nEndLine && aGroup.nEndLine >= nStartLine
+    )).sort(( aA, aB ) => ( aA.nEnd - aA.nStart ) - ( aB.nEnd - aB.nStart ));
+    const aInnermost = vaOverlap[ 0 ];
+    if( aInnermost ){
+      aTag.sNavigationGroupKey = aInnermost.sKey;
+      aInnermost.vaTag.push( aTag );
+    }
+  });
+};
+
+const bDepth = ( vaGroup, aGroup ) => {
+  let nDepth = 0, sParent = aGroup.sParentKey;
+  while( sParent ){
+    nDepth++;
+    sParent = vaGroup.find(( aEntry ) => aEntry.sKey === sParent )?.sParentKey;
+  }
+  return nDepth;
 };
 
 // @implements s-558tp9@19ec323
@@ -686,6 +830,11 @@ const faTreeData = ( aModel ) => {
   });
   ( aModel.vaTestParsed || []).forEach(( aTest ) => fAddFileKind( aTest.sPath, "t" ));
   ( aModel.vaCode || []).forEach(( aFile ) => fAddFileKind( aFile.sPath, "c" ));
+  maSource.forEach(( aSource ) => {
+    aSource.vaNavigationGroup = [];
+    faNavigationGroups( aSource );
+    fAssignNavigationTags( aSource, maNode );
+  });
   // @implements s-3xlcr2@b007491
   // @tested-by #t-ohe6qc
   return {
@@ -732,7 +881,7 @@ const faTreeData = ( aModel ) => {
       return {
         ...aSource,
         vaKind: Array.from( maFileKind.get( aSource.sPath ) || [] ),
-        vaTag
+        vaTag, vaNavigationGroup: aSource.vaNavigationGroup
       };
     })
   };
@@ -767,12 +916,16 @@ const fsJsonForHtml = ( aData ) => JSON.stringify( aData )
 // @implements s-bmmmrm@ba80c44
 // @implements s-i9jl91@d8b6327
 // @implements s-f6hd06@7ed340e
+// @implements s-g26vpi@638e2d0
+// @implements s-mj7kdq@56dfa72
+// @implements s-56duwf@d2daae1
 // @tested-by #t-ohe6qc
 // @tested-by #t-c0utsm
 // @tested-by #t-qy1vbg
 // @tested-by #t-4ldtw5
 // @tested-by #t-lik7je
 // @tested-by #t-xyssyg
+// @tested-by #t-ovux5z
 const fsTreePage = ( aData ) => {
   const sTemplate = `<!doctype html>
 <html lang="en">
@@ -784,24 +937,27 @@ const fsTreePage = ( aData ) => {
 :root { color-scheme: light dark; --bg:#f3f6fa; --panel:#fff; --text:#16283c; --muted:#53677c; --line:#d9e1e9; --accent:#146c7a; --soft:#e4f1f3; font:16px/1.5 system-ui,-apple-system,sans-serif; }
 @media (prefers-color-scheme: dark) { :root { --bg:#101922; --panel:#182532; --text:#e6edf4; --muted:#9eb0c0; --line:#344757; --accent:#77c6d2; --soft:#203a43; } }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); }
+body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); color:var(--text); }
 header { padding:1.4rem clamp(1rem,4vw,3rem); border-bottom:1px solid var(--line); background:var(--panel); }
 h1 { margin:0; font-size:1.5rem; }
 .lede { color:var(--muted); margin:.3rem 0 1rem; }
-.layout { display:grid; grid-template-columns:minmax(18rem, 34%) 1fr; gap:1rem; padding:1rem clamp(.7rem,2vw,1.5rem); min-height:calc(100vh - 130px); }
-nav,.detail { background:var(--panel); border:1px solid var(--line); border-radius:.7rem; }
-nav { max-height:calc(100vh - 150px); overflow:auto; }
+.layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(18rem, 34%) 1fr; gap:1rem; padding:1rem clamp(.7rem,2vw,1.5rem); }
+nav,.detail { min-height:0; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:.7rem; }
+nav { height:100%; }
 #file-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); position:sticky; top:0; z-index:1; padding:.45rem; gap:.2rem; background:var(--panel); border-bottom:1px solid var(--line); }
 #file-tabs button { border:0; border-radius:.4rem; padding:.5rem .2rem; color:var(--muted); background:transparent; font:inherit; font-size:.82rem; cursor:pointer; }
 #file-tabs button[aria-selected="true"] { color:var(--text); background:var(--soft); font-weight:700; }
 #file-tree { list-style:none; margin:0; padding:.5rem; display:grid; gap:.3rem; }
 .file-entry { min-width:0; }
 .file-button,.tag-button { width:100%; text-align:left; border:0; border-radius:.4rem; padding:.5rem .55rem; color:var(--text); background:transparent; font:inherit; overflow-wrap:anywhere; cursor:pointer; }
-.file-button:hover,.tag-button:hover,.file-button[aria-current="true"],.tag-button[aria-current="page"] { background:var(--soft); }
+.navigation-group-button { display:block; width:100%; text-align:left; border:0; border-radius:.35rem; padding:.35rem .45rem; color:var(--muted); background:transparent; font:600 .9rem/1.35 system-ui,-apple-system,sans-serif; text-decoration:none; overflow-wrap:anywhere; cursor:pointer; }
+.navigation-group-button:hover { color:var(--accent); background:var(--soft); }
+.file-button:hover,.tag-button:hover,.file-button[aria-current="true"],.tag-button[aria-current="page"],.navigation-group-button[aria-current="page"] { background:var(--soft); }
 .file-button { font-weight:650; }
+.file-button[aria-current="true"],.tag-button[aria-current="page"],.navigation-group-button[aria-current="page"] { box-shadow:inset 3px 0 var(--accent); }
 .file-caret { display:inline-block; width:1.1em; color:var(--accent); }
 .file-tags { list-style:none; margin:0 0 0 .65rem; padding:.2rem 0 .4rem .5rem; border-left:1px solid var(--line); }
-.tag-button { color:var(--accent); font:700 .88rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; text-decoration:none; }
+.tag-button { display:block; color:var(--accent); font:700 .88rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; text-decoration:none; }
 .tag-button[aria-current="true"] { box-shadow:inset 3px 0 var(--accent); }
 button:focus-visible,a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .detail { padding:clamp(1rem,3vw,2rem); min-width:0; }
@@ -850,7 +1006,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospac
 .context-text { margin:0; padding:.2rem .7rem .7rem; white-space:pre-wrap; overflow-wrap:anywhere; }
 .context-collapsed { width:100%; min-height:2.5rem; padding:.45rem .7rem; border:1px solid var(--line); border-radius:.45rem; background:var(--bg); color:var(--accent); text-align:left; font:inherit; cursor:pointer; }
 .context-arrow { height:1.7rem; color:var(--accent); text-align:center; line-height:1.7rem; font-weight:700; }
-@media(max-width:760px) { .layout { grid-template-columns:1fr; } nav { max-height:42vh; } }
+@media(max-width:760px) { body { height:auto; min-height:100vh; overflow:auto; } .layout { flex:none; grid-template-columns:1fr; } nav { height:auto; max-height:42vh; } .detail { height:58vh; } }
 </style>
 </head>
 <body>
@@ -910,7 +1066,30 @@ let vaBreadcrumb = [];
 let sActiveTab = "m";
 let sCurrentPath = null;
 let sSelectedTagKey = null;
+let sSelectedNavigationGroupKey = null;
 const asExpandedFile = new Set();
+let aExpandedFileView = null;
+let nFileMotionId = 0;
+let vaFileAnimations = [];
+let vaFileMotionNodes = [];
+
+// @implements s-futoa8@319ac67
+// @tested-by #t-welhyr
+const fCancelFileTransition = () => {
+  nFileMotionId++;
+  vaFileAnimations.forEach(( aAnimation ) => aAnimation.cancel?.());
+  vaFileMotionNodes.forEach(( eNode ) => {
+    if( eNode.classList.contains( "file-tags-rolling-up" )){
+      eNode.remove();
+      return;
+    }
+    eNode.style.removeProperty( "height" );
+    eNode.style.removeProperty( "overflow" );
+    eNode.style.removeProperty( "opacity" );
+  });
+  vaFileAnimations = [];
+  vaFileMotionNodes = [];
+};
 
 const faNodeSourceTag = ( aNode ) => {
   const aSource = aNode?.sPath ? maSource.get( aNode.sPath ) : null;
@@ -992,7 +1171,6 @@ const fRenderBreadcrumb = () => {
 // @implements s-zfoabw@9492c91
 // @implements s-les80t@46a7edf
 // @implements s-ou7iko@18747da
-// @tested-by #t-c0utsm
 // @tested-by #t-qy1vbg
 // @tested-by #t-93zh4n
 const fRenderContextPath = ( aSelected ) => {
@@ -1137,13 +1315,50 @@ const fsTagPreview = ( aSource, aTag ) => fsClipPreview(
   ).trim()
 );
 
-const fRenderFileTree = () => {
+// @implements s-s906ft@3ce402b
+// @implements s-o5uz5a@9fe1c5c
+// @implements s-46e2n8@39e7a8d
+// @implements s-futoa8@319ac67
+// @tested-by #t-48xluy
+// @tested-by #t-irdg8w
+// @tested-by #t-ovux5z
+// @tested-by #t-welhyr
+const fRenderFileTree = ( aMotion = null ) => {
   const nScrollTop = eLeftPane.scrollTop;
   const bFocusInside = eLeftPane.contains( document.activeElement );
   const eOldFocus = document.activeElement;
   const sFocusFile = eOldFocus?.dataset.filePath;
   const sFocusTag = eOldFocus?.dataset.tagKey;
+  const sFocusNavigationGroup = eOldFocus?.dataset.navigationGroup;
   const sFocusTab = eOldFocus?.dataset.kind;
+  const sPreviousExpanded = asExpandedFile.values().next().value || null;
+  if( sPreviousExpanded ){
+    const ePreviousEntry = Array.from(
+      eFileTree.querySelectorAll( ".file-button" )
+    ).find(( eFile ) => eFile.dataset.filePath === sPreviousExpanded )
+      ?.parentElement;
+    const ePreviousTags = ePreviousEntry?.querySelector(
+      ":scope > .file-tags"
+    );
+    if( ePreviousTags ){
+      aExpandedFileView = {
+        sPath: sPreviousExpanded, eTags: ePreviousTags.cloneNode( true )
+      };
+    }
+  }
+  if( aMotion?.sClosingPath ){
+    const eOldEntry = Array.from( eFileTree.querySelectorAll( ".file-button" ))
+      .find(( eFile ) => eFile.dataset.filePath === aMotion.sClosingPath )
+      ?.parentElement;
+    aMotion.eClosingTags = eOldEntry?.querySelector( ":scope > .file-tags" )
+      ?.cloneNode( true ) || ( aExpandedFileView?.sPath
+        === aMotion.sClosingPath ? aExpandedFileView.eTags.cloneNode( true ) : null );
+    if( aMotion.eClosingTags ){
+      aMotion.eClosingTags.classList.add( "file-tags-rolling-up" );
+      aMotion.eClosingTags.setAttribute( "aria-hidden", "true" );
+      aMotion.eClosingTags.inert = true;
+    }
+  }
   eFileTabs.querySelectorAll( "[role=tab]" ).forEach(( eTab ) => {
     eTab.setAttribute( "aria-selected", String( eTab.dataset.kind === sActiveTab ));
   });
@@ -1160,21 +1375,23 @@ const fRenderFileTree = () => {
     eFile.type = "button";
     eFile.dataset.filePath = aSource.sPath;
     eFile.setAttribute( "aria-expanded", String( bExpanded ));
-    if( sCurrentPath === aSource.sPath && sSelectedTagKey === null ){
+    if( sCurrentPath === aSource.sPath && sSelectedTagKey === null
+      && sSelectedNavigationGroupKey === null
+    ){
       eFile.setAttribute( "aria-current", "true" );
     }
     eFile.appendChild( fe( "span", bExpanded ? "▾" : "▸", "file-caret" ));
     eFile.appendChild( fe( "span", aSource.sPath ));
-    eFile.addEventListener( "click", () => {
-      asExpandedFile.add( aSource.sPath );
-      fSelectFile( aSource.sPath, { bPushHistory: true });
+    eFile.addEventListener( "click", ( e ) => {
+      fSelectFile( aSource.sPath, {
+        bPushHistory: true, bFromTree: true,
+        nLeftViewportTop: e.currentTarget.getBoundingClientRect().top
+      });
     });
     eItem.appendChild( eFile );
     if( bExpanded ){
-      const eTags = fe( "ul", null );
-      eTags.className = "file-tags";
       const asShownSynthetic = new Set();
-      aSource.vaTag.forEach(( aTag ) => {
+      const fRenderTag = ( eParent, aTag ) => {
         const aTagNode = aTag.sNodeId ? maNode.get( aTag.sNodeId ) : null;
         if( aTagNode && [ "impl", "proof" ].includes( aTagNode.sType )){
           if( asShownSynthetic.has( aTagNode.id )){ return;}
@@ -1193,15 +1410,74 @@ const fRenderFileTree = () => {
         eTag.setAttribute( "aria-label", aTag.sToken + " in " + aSource.sPath );
         if( bCurrent ){ eTag.setAttribute( "aria-current", "page" );}
         else{
-          eTag.addEventListener( "click", () => fSelectTag( aSource, aTag, {
-            bPushHistory: true,
-            bFromTree: true
+          eTag.addEventListener( "click", ( e ) => fSelectTag( aSource, aTag, {
+            bPushHistory: true, bFromTree: true,
+            nLeftViewportTop: e.currentTarget.getBoundingClientRect().top
           }));
         }
         eTagItem.appendChild( eTag );
-        eTags.appendChild( eTagItem );
-      });
+        eParent.appendChild( eTagItem );
+      };
+      const vaGroup = aSource.vaNavigationGroup || [];
+      const fRenderGroups = ( eParent, sParentKey = null ) => {
+        const vaChild = vaGroup.filter(( aGroup ) => (
+          aGroup.sParentKey === sParentKey
+        ));
+        vaChild.forEach(( aGroup ) => {
+          const eGroupItem = fe( "li", null, "navigation-group" );
+          const bCurrentGroup = sCurrentPath === aSource.sPath
+            && sSelectedNavigationGroupKey === aGroup.sKey;
+          const eGroup = fe( bCurrentGroup ? "span" : "a", aGroup.sName,
+            "navigation-group-button" );
+          if( !bCurrentGroup ){
+            eGroup.href = "#file=" + encodeURIComponent( aSource.sPath )
+              + "&line=" + aGroup.nStartLine;
+          }
+          eGroup.dataset.filePath = aSource.sPath;
+          eGroup.dataset.navigationGroup = aGroup.sKey;
+          eGroup.setAttribute( "aria-label", "Open " + aGroup.sType + " "
+            + aGroup.sName );
+          if( bCurrentGroup ){
+            eGroup.tabIndex = -1;
+            eGroup.setAttribute( "aria-current", "page" );
+          }
+          else{
+            eGroup.addEventListener( "click", ( e ) => {
+              e.preventDefault();
+              fSelectFile( aSource.sPath, {
+                bPushHistory: true, nAnchorLine: aGroup.nStartLine,
+                sNavigationGroupKey: aGroup.sKey, bFromTree: true,
+                nLeftViewportTop: e.currentTarget.getBoundingClientRect().top
+              });
+            });
+          }
+          eGroupItem.appendChild( eGroup );
+          const eChildren = fe( "ul", null, "file-tags navigation-group-children" );
+          aGroup.vaTag.forEach(( aTag ) => fRenderTag( eChildren, aTag ));
+          fRenderGroups( eChildren, aGroup.sKey );
+          if( eChildren.childElementCount > 0 ){
+            eGroupItem.appendChild( eChildren );
+          }
+          eParent.appendChild( eGroupItem );
+        });
+      };
+      const eTags = fe( "ul", null );
+      eTags.className = "file-tags";
+      aSource.vaTag.filter(( aTag ) => !aTag.sNavigationGroupKey)
+        .forEach(( aTag ) => fRenderTag( eTags, aTag ));
+      fRenderGroups( eTags );
       eItem.appendChild( eTags );
+      if( aMotion?.sOpeningPath === aSource.sPath ){
+        aMotion.eOpeningTags = eTags;
+        aExpandedFileView = {
+          sPath: aSource.sPath, eTags: eTags.cloneNode( true )
+        };
+      }
+    }
+    else if( aMotion?.sClosingPath === aSource.sPath
+      && aMotion.eClosingTags
+    ){
+      eItem.appendChild( aMotion.eClosingTags );
     }
     eFileTree.appendChild( eItem );
   });
@@ -1212,6 +1488,10 @@ const fRenderFileTree = () => {
     const eFocus = sFocusTag
       ? Array.from( eFileTree.querySelectorAll( "[data-tag-key]" ) )
         .find(( eNode ) => eNode.dataset.tagKey === sFocusTag )
+      : sFocusNavigationGroup
+        ? Array.from( eFileTree.querySelectorAll( "[data-navigation-group]" ) )
+          .find(( eNode ) => eNode.dataset.navigationGroup
+            === sFocusNavigationGroup )
       : sFocusFile
         ? Array.from( eFileTree.querySelectorAll( "[data-file-path]" ) )
           .find(( eNode ) => eNode.dataset.filePath === sFocusFile )
@@ -1221,6 +1501,93 @@ const fRenderFileTree = () => {
     eFocus?.focus({ preventScroll: true });
   }
   eLeftPane.scrollTop = nScrollTop;
+  if( aMotion ){
+    aMotion.eAnchor = Array.from( eFileTree.querySelectorAll( ".file-button" ))
+      .find(( eFile ) => eFile.dataset.filePath === aMotion.sOpeningPath ) || null;
+  }
+};
+
+// @implements s-futoa8@319ac67
+// @implements s-pcwu6w@3777760
+// @tested-by #t-welhyr
+const fAnimateFileTransition = ( aMotion ) => {
+  fCancelFileTransition();
+  if( aMotion === null ){ return;}
+  const nMotionId = nFileMotionId;
+  const eClosing = aMotion.eClosingTags;
+  const eOpening = aMotion.eOpeningTags;
+  const eAnchor = aMotion.eAnchor;
+  const nAnchorTop = aMotion.nAnchorTop;
+  const fKeepAnchor = () => {
+    if( !eAnchor || !Number.isFinite( nAnchorTop )){ return;}
+    const nDelta = eAnchor.getBoundingClientRect().top - nAnchorTop;
+    if( Math.abs( nDelta ) > 0.1 ){
+      eLeftPane.scrollTop = Math.max( 0, eLeftPane.scrollTop + nDelta );
+    }
+  };
+  const fRemoveClosing = () => eClosing?.remove();
+  const fResetOpening = () => {
+    if( !eOpening ){ return;}
+    eOpening.style.removeProperty( "height" );
+    eOpening.style.removeProperty( "overflow" );
+    eOpening.style.removeProperty( "opacity" );
+  };
+  const bMotionAllowed = !window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+  if( !bMotionAllowed || typeof Element.prototype.animate !== "function" ){
+    fRemoveClosing();
+    fKeepAnchor();
+    return;
+  }
+  const vaAnimation = [];
+  if( eClosing ){
+    const nHeight = eClosing.getBoundingClientRect().height
+      || eClosing.scrollHeight;
+    eClosing.style.overflow = "hidden";
+    vaAnimation.push( eClosing.animate([
+      { height: nHeight + "px", opacity: 1 },
+      { height: "0px", opacity: 0 }
+    ], { duration: 180, easing: "ease-in", fill: "forwards" }));
+    vaFileMotionNodes.push( eClosing );
+  }
+  if( eOpening ){
+    const nHeight = eOpening.scrollHeight
+      || eOpening.getBoundingClientRect().height;
+    eOpening.style.height = "0px";
+    eOpening.style.overflow = "hidden";
+    vaAnimation.push( eOpening.animate([
+      { height: "0px", opacity: 0 },
+      { height: nHeight + "px", opacity: 1 }
+    ], { duration: 180, easing: "ease-out", fill: "forwards" }));
+    eOpening.classList.add( "file-tags-rolling-down" );
+    vaFileMotionNodes.push( eOpening );
+  }
+  vaFileAnimations = vaAnimation;
+  fKeepAnchor();
+  const fTrackAnchor = () => {
+    if( nMotionId !== nFileMotionId ){ return;}
+    fKeepAnchor();
+    if( vaAnimation.some(( aAnimation ) => (
+      aAnimation.playState !== "finished" && aAnimation.playState !== "idle"
+    ))){
+      window.requestAnimationFrame( fTrackAnchor );
+      return;
+    }
+    fRemoveClosing();
+    fResetOpening();
+    eOpening?.classList.remove( "file-tags-rolling-down" );
+    vaFileAnimations = [];
+    vaFileMotionNodes = [];
+    fKeepAnchor();
+  };
+  if( vaAnimation.length > 0 ){
+    window.requestAnimationFrame( fTrackAnchor );
+  }
+  else{
+    fRemoveClosing();
+    fKeepAnchor();
+  }
 };
 
 const fSetHistory = ( aState, aOptions ) => {
@@ -1230,12 +1597,15 @@ const fSetHistory = ( aState, aOptions ) => {
     && aCurrent?.sTagKey === aState.sTagKey
     && aCurrent?.sNodeId === aState.sNodeId
     && aCurrent?.sTab === aState.sTab
+    && aCurrent?.nAnchorLine === aState.nAnchorLine
+    && aCurrent?.sNavigationGroupKey === aState.sNavigationGroupKey
     && JSON.stringify( aCurrent?.vaBreadcrumb || [] )
       === JSON.stringify( aState.vaBreadcrumb || [] )
   ){ return;}
   const sHash = aState.sTagKey
     ? "#tag=" + encodeURIComponent( aState.sTagKey )
-    : "#file=" + encodeURIComponent( aState.sPath );
+    : "#file=" + encodeURIComponent( aState.sPath )
+      + ( aState.nAnchorLine ? "&line=" + aState.nAnchorLine : "" );
   if( aOptions.bPushHistory ){
     window.history.pushState( aState, "", sHash );
   }
@@ -1244,22 +1614,77 @@ const fSetHistory = ( aState, aOptions ) => {
   }
 };
 
+// @implements s-mj7kdq@56dfa72
+// @tested-by #t-ovux5z
+const fScrollElementToThird = ( ePane, eTarget ) => {
+  if( !eTarget || ePane.clientHeight === 0 ){ return;}
+  const aPane = ePane.getBoundingClientRect();
+  const aTarget = eTarget.getBoundingClientRect();
+  ePane.scrollTop = Math.max( 0, ePane.scrollTop + aTarget.top - aPane.top
+    - ePane.clientHeight / 3 );
+};
+
+// @implements s-46e2n8@39e7a8d
+// @tested-by #t-ovux5z
+const fPreserveLeftSelectionPosition = ( aOptions ) => {
+  if( !Number.isFinite( aOptions.nLeftViewportTop )){ return;}
+  let eTarget = null;
+  if( sSelectedTagKey !== null ){
+    eTarget = Array.from( eFileTree.querySelectorAll( "[data-tag-key]" ))
+      .find(( eEntry ) => eEntry.dataset.tagKey === sSelectedTagKey );
+  }
+  else if( sSelectedNavigationGroupKey !== null ){
+    eTarget = Array.from( eFileTree.querySelectorAll(
+      "[data-navigation-group]"
+    )).find(( eEntry ) => eEntry.dataset.navigationGroup
+      === sSelectedNavigationGroupKey );
+  }
+  else{
+    eTarget = eFileTree.querySelector( ".file-button[aria-current='true']" );
+  }
+  if( !eTarget ){ return;}
+  const nTargetTop = eTarget.getBoundingClientRect().top;
+  eLeftPane.scrollTop = Math.max( 0, eLeftPane.scrollTop
+    + nTargetTop - aOptions.nLeftViewportTop );
+};
+
 // @implements s-h4734p@ff80843
 // @implements s-9o22fp@7cf17b6
 // @implements s-f6hd06@7ed340e
+// @implements s-y7h3u2@e248d41
+// @implements s-mj7kdq@56dfa72
+// @implements s-46e2n8@39e7a8d
+// @implements s-4ke08t@ca350c6
+// @implements s-futoa8@319ac67
+// @implements s-pcwu6w@3777760
+// @tested-by #t-c0utsm
+// @tested-by #t-qy1vbg
+// @tested-by #t-48xluy
+// @tested-by #t-irdg8w
+// @tested-by #t-ovux5z
+// @tested-by #t-ohe6qc
+// @tested-by #t-welhyr
 const fSelectFile = ( sPath, aOptions = {}) => {
   const aSource = maSource.get( sPath );
   if( aSource === undefined ){ return;}
+  const sPreviouslyExpanded = asExpandedFile.values().next().value || null;
+  const aMotion = aOptions.bFromTree ? {
+    sOpeningPath: sPreviouslyExpanded === sPath ? null : sPath,
+    sClosingPath: sPreviouslyExpanded !== sPath ? sPreviouslyExpanded : null,
+    nAnchorTop: aOptions.nLeftViewportTop
+  } : null;
   const aNode = aOptions.sNodeId ? maNode.get( aOptions.sNodeId ) : null;
   if( aOptions.sTab ){
     sActiveTab = aOptions.sTab;
   }
   else if( aNode ){
     sActiveTab = fsKindForTag( aSource, { sNodeId: aNode.id });
-    asExpandedFile.add( sPath );
   }
+  asExpandedFile.clear();
+  asExpandedFile.add( sPath );
   sCurrentPath = sPath;
   sSelectedTagKey = null;
+  sSelectedNavigationGroupKey = aOptions.sNavigationGroupKey || null;
   sSelected = aNode?.id || null;
   vaBreadcrumb = aOptions.vaBreadcrumb || ( aNode
     ? vaBreadcrumb.concat( aNode.id )
@@ -1275,19 +1700,34 @@ const fSelectFile = ( sPath, aOptions = {}) => {
     eContext.hidden = true;
   }
   fSetHistory({
-    sPath, sTagKey: null, sNodeId: sSelected, sTab: sActiveTab, vaBreadcrumb
+    sPath, sTagKey: null, sNodeId: sSelected, sTab: sActiveTab, vaBreadcrumb,
+    nAnchorLine: aOptions.nAnchorLine || null,
+    sNavigationGroupKey: sSelectedNavigationGroupKey
   }, aOptions);
-  fRenderFileTree();
-  fShowSource( sPath );
+  fRenderFileTree( aMotion );
+  if( aOptions.bFromTree ){ fPreserveLeftSelectionPosition( aOptions );}
+  fAnimateFileTransition( aMotion );
+  fShowSource( sPath, null, false, false, aOptions.nAnchorLine || null );
+  if( aOptions.bFromTree && !Number.isInteger( aOptions.nAnchorLine )){
+    fScrollElementToThird( eSourceView, eSourceFile );
+  }
 };
 
+// @implements s-mj7kdq@56dfa72
+// @implements s-46e2n8@39e7a8d
+// @implements s-4ke08t@ca350c6
+// @tested-by #t-ovux5z
+// @tested-by #t-ohe6qc
 const fSelectTag = ( aSource, aTag, aOptions = {}) => {
+  fCancelFileTransition();
   const sPath = aSource.sPath;
   const sTagKey = fsTagKey( sPath, aTag );
   const sNodeId = aTag.sNodeId || null;
   sCurrentPath = sPath;
   sSelectedTagKey = sTagKey;
+  sSelectedNavigationGroupKey = null;
   sSelected = sNodeId;
+  asExpandedFile.clear();
   asExpandedFile.add( sPath );
   sActiveTab = fsKindForTag( aSource, aTag );
   if( sNodeId ){
@@ -1303,8 +1743,10 @@ const fSelectTag = ( aSource, aTag, aOptions = {}) => {
     eContext.hidden = true;
   }
   fRenderBreadcrumb();
-  fSetHistory({ sPath, sTagKey, sNodeId, sTab: sActiveTab, vaBreadcrumb }, aOptions);
+  fSetHistory({ sPath, sTagKey, sNodeId, sTab: sActiveTab, vaBreadcrumb,
+    sNavigationGroupKey: null }, aOptions);
   fRenderFileTree();
+  if( aOptions.bFromTree ){ fPreserveLeftSelectionPosition( aOptions );}
   if( aOptions.bFromSource ){
     const eSelectedTag = Array.from(
       eFileTree.querySelectorAll( "[data-tag-key]" )
@@ -1312,6 +1754,9 @@ const fSelectTag = ( aSource, aTag, aOptions = {}) => {
     eSelectedTag?.focus({ preventScroll: true });
   }
   fShowTagSnippet( sPath, aTag );
+  if( aOptions.bFromTree ){
+    fScrollElementToThird( eSourceView, eSourceFile );
+  }
 };
 
 const fsClipPreview = ( sText ) => {
@@ -1371,11 +1816,34 @@ window.addEventListener( "popstate", ( e ) => {
         bFromHistory: true,
         sNodeId: e.state.sNodeId || null,
         sTab: e.state.sTab,
+        nAnchorLine: e.state.nAnchorLine || null,
+        sNavigationGroupKey: e.state.sNavigationGroupKey || null,
         vaBreadcrumb: e.state.vaBreadcrumb || []
       });
     }
   }
 });
+
+// @implements s-y7h3u2@e248d41
+// @implements s-mj7kdq@56dfa72
+// @tested-by #t-48xluy
+// @tested-by #t-irdg8w
+// @tested-by #t-ovux5z
+const fScrollToSourceLine = ( aSource, nAnchorLine ) => {
+  if( /\.(?:md|markdown)$/i.test( aSource.sPath )){
+    ( aSource.vaNavigationGroup || []).filter(( aGroup ) => (
+      aGroup.sType === "heading"
+    )).forEach(( aGroup, nIndex ) => {
+      const eHeading = eSourceFile.querySelectorAll(
+        "h1,h2,h3,h4,h5,h6"
+      )[ nIndex ];
+      if( eHeading ){ eHeading.dataset.sourceLine = aGroup.nStartLine;}
+    });
+  }
+  fScrollElementToThird( eSourceView, eSourceFile.querySelector(
+    '[data-source-line="' + nAnchorLine + '"]'
+  ));
+};
 
 // @implements s-xqmdu3@a942669
 // @implements s-f6hd06@7ed340e
@@ -1384,7 +1852,8 @@ window.addEventListener( "popstate", ( e ) => {
 // @tested-by #t-qy1vbg
 // @tested-by #t-93zh4n
 function fShowSource(
-  sPath, sFocusTagKey = null, bScrollToTag = false, bFocusTag = false
+  sPath, sFocusTagKey = null, bScrollToTag = false, bFocusTag = false,
+  nAnchorLine = null
 ){
   const aSource = maSource.get( sPath );
   if( aSource === undefined ){ return;}
@@ -1412,6 +1881,9 @@ function fShowSource(
       .find(( eEntry ) => eEntry.dataset.tagKey === sFocusTagKey );
     if( bFocusTag ){ eAnchor?.focus({ preventScroll: true });}
     eAnchor?.scrollIntoView?.({ block: "nearest" });
+  }
+  else if( Number.isInteger( nAnchorLine )){
+    fScrollToSourceLine( aSource, nAnchorLine );
   }
 }
 
@@ -1482,6 +1954,11 @@ function fRenderFullCodeSource( eParent, aSource, sLanguage ){
   eParent.className = "code-snippet";
   const ePre = fe( "pre", null, "source-code" );
   const eCode = fe( "code", null, "language-" + sLanguage );
+  const fAppendSourceRange = ( nStart, nEnd ) => {
+    const nLine = aSource.sText.slice( 0, nStart ).split( "\\n" ).length;
+    fAppendHighlightedCode( eCode, aSource.sText.slice( nStart, nEnd ),
+      sLanguage, nLine );
+  };
   let nAt = 0;
   aSource.vaTag.forEach(( aTag, nIndex ) => {
     if(( aTag.bVirtual && !aTag.bPseudo ) || aTag.nStart < nAt
@@ -1496,13 +1973,11 @@ function fRenderFullCodeSource( eParent, aSource, sLanguage ){
       nAt = aTag.nStart;
       return;
     }
-    fAppendHighlightedCode(
-      eCode, aSource.sText.slice( nAt, aTag.nStart ), sLanguage
-    );
+    fAppendSourceRange( nAt, aTag.nStart );
     eCode.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
     nAt = aTag.nEnd;
   });
-  fAppendHighlightedCode( eCode, aSource.sText.slice( nAt ), sLanguage );
+  fAppendSourceRange( nAt, aSource.sText.length );
   ePre.appendChild( eCode );
   eParent.appendChild( ePre );
 }
@@ -1817,7 +2292,7 @@ function fRenderMarkdownSnippet( eParent, sText ){
   }
 }
 
-function fAppendHighlightedCode( eCode, sText, sLanguage ){
+function fAppendHighlightedCode( eCode, sText, sLanguage, nStartLine = null ){
   const asKeywords = {
     javascript: "async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield true false null undefined",
     typescript: "abstract any as asserts async await boolean break case catch class const continue declare default delete do else enum export extends finally for from function if implements import in infer instanceof interface is keyOf let module namespace never new number object of package private protected public readonly require return set static string super switch symbol this throw try type typeof undefined unique unknown var void while with yield true false null",
@@ -1830,9 +2305,28 @@ function fAppendHighlightedCode( eCode, sText, sLanguage ){
   const fIdentifier = ( sChar ) => ( sChar >= "a" && sChar <= "z" )
     || ( sChar >= "A" && sChar <= "Z" ) || sChar === "_" || sChar === "$";
   const fDigit = ( sChar ) => sChar >= "0" && sChar <= "9";
-  const fAppendToken = ( sClass, sToken ) => eCode.appendChild(
-    fe( "span", sToken, sClass )
-  );
+  let nLine = nStartLine;
+  const fAppendLineAnchor = () => {
+    if( nLine === null ){ return;}
+    const eAnchor = fe( "span", null, "source-line-anchor" );
+    eAnchor.dataset.sourceLine = String( nLine++ );
+    eCode.appendChild( eAnchor );
+  };
+  const fAppendText = ( sPart, sClass = "" ) => {
+    const vaPart = sPart.split( "\\n" );
+    vaPart.forEach(( sLine, nIndex ) => {
+      if( nIndex > 0 ){
+        eCode.appendChild( document.createTextNode( "\\n" ));
+        fAppendLineAnchor();
+      }
+      if( sLine !== "" ){
+        eCode.appendChild( sClass === ""
+          ? document.createTextNode( sLine ) : fe( "span", sLine, sClass ));
+      }
+    });
+  };
+  fAppendLineAnchor();
+  const fAppendToken = ( sClass, sToken ) => fAppendText( sToken, sClass );
   let nAt = 0;
   let nPlain = 0;
   while( nAt < sText.length ){
@@ -1889,14 +2383,14 @@ function fAppendHighlightedCode( eCode, sText, sLanguage ){
       if( asKeyword.has( sText.slice( nAt, nEnd ))) sClass = "token-keyword";
     }
     if( nEnd > nAt && sClass !== "" ){
-      eCode.appendChild( document.createTextNode( sText.slice( nPlain, nAt )));
+      fAppendText( sText.slice( nPlain, nAt ));
       fAppendToken( sClass, sText.slice( nAt, nEnd ));
       nAt = nEnd;
       nPlain = nAt;
     }
     else{ nAt++;}
   }
-  eCode.appendChild( document.createTextNode( sText.slice( nPlain )));
+  fAppendText( sText.slice( nPlain ));
 }
 
 function fRenderCodeSnippet( eParent, sText, sLanguage ){
@@ -2034,6 +2528,7 @@ function fRenderTagRelationships( sSelectedId ){
 eFileTabs.addEventListener( "click", ( e ) => {
   const eTab = e.target.closest( "[role=tab]" );
   if( eTab === null ){ return;}
+  fCancelFileTransition();
   sActiveTab = eTab.dataset.kind;
   fRenderFileTree();
 });

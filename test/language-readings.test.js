@@ -7,7 +7,7 @@ const { spawnSync } = require( "child_process" );
 const { sPathSpecMap, fsConcordJson } = require( "./concord-fixture.js" );
 const {
   asLanguageName, faReaders, faProgramForPath, ftMaskRust, fvsClassRust, fnRustBlockEnd,
-  fvaCallForRust
+  fvaCallForRust, fvaNamedFunctionForPath
 } = require( "../scripts/languages" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -28,6 +28,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
 // @proves s-k9xdwy@0bf1515
 // @proves s-3fzgrr@cc19c25
 // @proves s-nl54ky@df0ac52
+// @proves s-5sx69i@8713b08
 /* {#t-tybit5} */ test( "language readings — each language has one registered reader with the "
   + "common operations", () => {
   const fStub = new Proxy({}, { get: () => () => ({}) });
@@ -61,7 +62,8 @@ const sTitleOwnerBad = "owner lines that do not resolve";
   for( const aReader of maReader.values() ){
     for( const sOperation of [
       "faSource", "faHeader", "fvaTestUnit", "fsNormal", "fvsClass",
-      "fvaCodeReference", "fvaFollows", "ftComments", "freCallWrapper"
+      "fvaNamedFunction", "fvaCodeReference", "fvaFollows", "ftComments",
+      "freCallWrapper"
     ]){
       expect( typeof aReader[ sOperation ]).toBe( "function" );
     }
@@ -157,6 +159,54 @@ const sTitleOwnerBad = "owner lines that do not resolve";
   const sRust = "fn f() { let s = \"literal\"; // comment\n}";
   expect( aRust.fvsClass( "src/file.rs", sRust )[ sRust.indexOf( "literal" )])
     .toBe( "l" );
+});
+
+// @proves s-5sx69i@8713b08
+/* {#t-zkm850} */ test( "language readers return named declarations in source order", () => {
+  const maReader = faReaders( new Proxy({}, { get: () => () => ({}) }));
+  const sJavaScript = "const outer = () => { function inner() {} };\n"
+    + "class Worker { run() {} }\n";
+  const vaJavaScript = fvaNamedFunctionForPath( sJavaScript, "src/work.js" );
+  expect( vaJavaScript ).toEqual([
+    expect.objectContaining({ sName: "outer", nStartLine: 1, nEndLine: 1 }),
+    expect.objectContaining({ sName: "inner", nStartLine: 1, nEndLine: 1 }),
+    expect.objectContaining({ sName: "run", nStartLine: 2, nEndLine: 2 })
+  ]);
+  expect( maReader.get( "javascript" ).fvaNamedFunction({
+    sPath: "src/work.js", sText: sJavaScript
+  })).toEqual( vaJavaScript );
+  const sTypeScript = "export function run(): void {}";
+  expect( fvaNamedFunctionForPath( "export function run(): void {}", "src/run.ts" ))
+    .toEqual([ expect.objectContaining({ sName: "run", nStartLine: 1 }) ]);
+  expect( maReader.get( "typescript" ).fvaNamedFunction({
+    sPath: "src/run.ts", sText: sTypeScript
+  })).toEqual( fvaNamedFunctionForPath( sTypeScript, "src/run.ts" ));
+  const sRust = "fn run() {}";
+  expect( fvaNamedFunctionForPath( sRust, "src/run.rs" ))
+    .toEqual([ expect.objectContaining({ sName: "run", nStartLine: 1 }) ]);
+  expect( maReader.get( "rust" ).fvaNamedFunction({
+    sPath: "src/run.rs", sText: sRust
+  })).toEqual( fvaNamedFunctionForPath( sRust, "src/run.rs" ));
+  const sBash = "run() { echo ready; }";
+  expect( fvaNamedFunctionForPath( sBash, "src/run.sh" ))
+    .toEqual([ expect.objectContaining({ sName: "run", nStartLine: 1 }) ]);
+  expect( maReader.get( "bash" ).fvaNamedFunction({
+    sPath: "src/run.sh", sText: sBash
+  })).toEqual( fvaNamedFunctionForPath( sBash, "src/run.sh" ));
+  const sCss = ".box { color: red; }";
+  expect( fvaNamedFunctionForPath( sCss, "src/page.css" ))
+    .toEqual([]);
+  expect( maReader.get( "css" ).fvaNamedFunction({
+    sPath: "src/page.css", sText: sCss
+  })).toEqual([]);
+  const sHtml = "<p>Hello</p>";
+  expect( fvaNamedFunctionForPath( sHtml, "src/page.html" ))
+    .toEqual([]);
+  expect( maReader.get( "html" ).fvaNamedFunction({
+    sPath: "src/page.html", sText: sHtml
+  })).toEqual([]);
+  expect( fvaNamedFunctionForPath( "function nope() {}", "README.md" ))
+    .toEqual([]);
 });
 
 // @proves s-ycwj4o@7836a5a

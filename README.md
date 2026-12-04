@@ -19,6 +19,8 @@ That is how a project can grow beyond a convincing demo: keep the intent, proof,
 
 Retroactively adopting Concord is recommended. The conversion can take substantial work: a mature codebase may contain conflicting specifications, inconsistent behavior, and gaps in test coverage. Treat that effort as the cost of paying down the project's existing technical debt. As the contract, tests, and code are reconciled, the project gains a reliable foundation for future changes.
 
+Record a motive only when a durable human source establishes the intent; do not infer motives from existing code or tests. When an architect documents a requirement without human-source support, root it in `<arch`; Concord surfaces it for the human to ratify or overrule. See [the agent guidance for motive handling during retroactive adoption](guidance/concord-process.md#retroactive-adoption-motives).
+
 Projects adopted before November 23, 2026 should read the [migration guide for earlier Concord projects](docs/migration-20261123.md). It explains the new source-region links and `.concord` diff sidecars; existing directive-list sidecars continue to work.
 
 ## The Concord model
