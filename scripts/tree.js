@@ -990,6 +990,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:.92rem/1.55 ui-monospac
 #source-file a { color:inherit; text-decoration:none; }
 #source-file a:focus-visible { outline:3px solid var(--accent); }
 .source-tag .tag { color:var(--accent); font-weight:700; }
+#source-file .source-tag a.source-tag-local { color:inherit; text-decoration:none; }
+#source-file a.source-reference-tag { color:var(--accent); text-decoration:underline; }
 .node-relations { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); }
 .node-relations h3 { margin:0 0 .5rem; font-size:1rem; }
 .node-relations ul { list-style:none; margin:0; padding:0; display:grid; gap:.35rem; }
@@ -1876,6 +1878,7 @@ function fShowSource(
   else{
     fRenderFullPlainSource( eSourceFile, aSource );
   }
+  fLinkifySourceReferences( eSourceFile );
   if( bScrollToTag && sFocusTagKey !== null ){
     const eAnchor = Array.from( eSourceFile.querySelectorAll( "[data-tag-key]" ) )
       .find(( eEntry ) => eEntry.dataset.tagKey === sFocusTagKey );
@@ -1887,32 +1890,23 @@ function fShowSource(
   }
 }
 
+// @implements s-paybrj@253689b
+// @implements s-1uk931@9a08eb7
+// @tested-by #t-p35gr6
 function fSourceTagControl( aSource, aTag, nIndex ){
   const sPath = aSource.sPath;
   const sTagKey = fsTagKey( sPath, aTag );
   const bCurrent = sTagKey === sSelectedTagKey;
-  const eLink = fe( bCurrent ? "span" : "a", null,
+  const eTag = fe( "span", null,
     "source-tag" + ( bCurrent ? " source-tag-current" : "" ));
-  if( !bCurrent ){ eLink.href = "#source-snippet-" + nIndex;}
-  eLink.dataset.tagKey = sTagKey;
-  eLink.title = fsTagPreview( aSource, aTag ) || aTag.sToken;
-  if( bCurrent ){ eLink.classList.add( "source-tag-selected" );}
-  eLink.setAttribute( "aria-label", bCurrent
-    ? "Current tag " + aTag.sToken
-    : "View " + aTag.sToken + " snippet" );
-  if( bCurrent ){ eLink.setAttribute( "aria-current", "page" );}
-  fAppendTaggedText( eLink, aTag.sToken );
-  if( !bCurrent ){
-    eLink.addEventListener( "click", ( e ) => {
-      e.preventDefault();
-      fSelectTag( aSource, aTag, {
-        bPushHistory: true,
-        bFromSource: true
-      });
-    });
-  }
+  eTag.dataset.tagKey = sTagKey;
+  eTag.title = fsTagPreview( aSource, aTag ) || aTag.sToken;
+  eTag.tabIndex = -1;
+  if( bCurrent ){ eTag.classList.add( "source-tag-selected" );}
+  if( bCurrent ){ eTag.setAttribute( "aria-current", "page" );}
+  fAppendTaggedText( eTag, aTag.sToken, aSource, aTag, nIndex, bCurrent );
   const eFragment = document.createDocumentFragment();
-  eFragment.appendChild( eLink );
+  eFragment.appendChild( eTag );
   const eAnchor = fe( "span", null );
   eAnchor.id = "source-snippet-" + nIndex;
   eAnchor.dataset.tagKey = sTagKey;
@@ -2033,17 +2027,128 @@ function fRenderFullMarkdownSource( eParent, aSource ){
   });
 }
 
-function fAppendTaggedText( eParent, sText ){
-  const rTag = /(?:im|pf|m|s|g|i|p|t|c)-[a-z0-9]+/g;
+// @implements s-paybrj@253689b
+// @implements s-1uk931@9a08eb7
+// @tested-by #t-p35gr6
+function fAppendTaggedText( eParent, sText, aSource, aTag, nIndex, bCurrent ){
+  const rTag = /(?:^|[^A-Za-z0-9_])((?:#)?(?:im|pf|tu|m|s|g|i|p|t|c)-[a-z0-9]+(?:@[a-f0-9]{7})?)/g;
   let nAt = 0;
   let aMatch;
   while(( aMatch = rTag.exec( sText )) !== null ){
-    eParent.appendChild( document.createTextNode( sText.slice( nAt, aMatch.index )));
-    eParent.appendChild( fe( "span", aMatch[ 0 ], "tag" ));
-    nAt = aMatch.index + aMatch[ 0 ].length;
+    const nStart = aMatch.index + aMatch[ 0 ].length - aMatch[ 1 ].length;
+    fAppendSourceSnippetPart( eParent, sText.slice( nAt, nStart ),
+      aSource, aTag, nIndex, bCurrent );
+    const sToken = aMatch[ 1 ];
+    const sNodeId = fsNodeIdForArtifactReference( sToken );
+    const bCurrentReference = bCurrent && sNodeId !== null
+      && sNodeId === aTag.sNodeId;
+    if( sNodeId !== null && !bCurrentReference ){
+      const eLink = fe( "a", sToken, "tag source-reference-tag" );
+      eLink.href = "#node=" + encodeURIComponent( sNodeId );
+      eLink.dataset.nodeId = sNodeId;
+      eLink.setAttribute( "aria-label", "Open " + sToken );
+      eLink.addEventListener( "click", ( e ) => {
+        e.preventDefault();
+        fSelectNode( sNodeId, { bPushHistory: true });
+      });
+      eParent.appendChild( eLink );
+    }
+    else{
+      const eLabel = fe( "span", sToken, "tag" );
+      if( bCurrentReference ){
+        eLabel.setAttribute( "aria-current", "page" );
+      }
+      eParent.appendChild( eLabel );
+    }
+    nAt = nStart + sToken.length;
   }
-  eParent.appendChild( document.createTextNode( sText.slice( nAt )));
+  fAppendSourceSnippetPart( eParent, sText.slice( nAt ),
+    aSource, aTag, nIndex, bCurrent );
 }
+
+const fsNodeIdForArtifactReference = ( sToken ) => {
+  const sReference = sToken.replace( /^#/, "" ).split( "@", 1 )[ 0 ];
+  const vsPart = /^(im|pf|tu|m|s|g|i|t|p|c)-/.exec( sReference );
+  if( vsPart === null ){ return null;}
+  const sPrefix = vsPart[ 1 ];
+  const sType = {
+    im: "impl", pf: "proof", tu: "tu", m: "m", s: "s", g: "g",
+    i: "i", t: "tu", p: "proof", c: "c"
+  }[ sPrefix ];
+  const sKey = [ "im", "pf" ].includes( sPrefix )
+    ? "#" + sReference : sReference;
+  const sNodeId = sType + ":" + sKey;
+  return maNode.has( sNodeId ) ? sNodeId : null;
+};
+
+// @implements s-paybrj@253689b
+// @implements s-1uk931@9a08eb7
+// @tested-by #t-p35gr6
+function fLinkifySourceReferences( eSource ){
+  const aWalker = document.createTreeWalker( eSource, NodeFilter.SHOW_TEXT );
+  const vaText = [];
+  while( aWalker.nextNode()){ vaText.push( aWalker.currentNode );}
+  vaText.forEach(( eText ) => {
+    if( eText.parentElement?.closest( "a, .source-tag" )){ return;}
+    const sText = eText.textContent;
+    const rTag = /(?:^|[^A-Za-z0-9_])((?:#)?(?:im|pf|tu|m|s|g|i|p|t|c)-[a-z0-9]+(?:@[a-f0-9]{7})?)/g;
+    const eFragment = document.createDocumentFragment();
+    let nAt = 0;
+    let bChanged = false;
+    let aMatch;
+    while(( aMatch = rTag.exec( sText )) !== null ){
+      const sToken = aMatch[ 1 ];
+      const nStart = aMatch.index + aMatch[ 0 ].length - sToken.length;
+      const sNodeId = fsNodeIdForArtifactReference( sToken );
+      if( sNodeId === null ){
+        continue;
+      }
+      bChanged = true;
+      eFragment.appendChild( document.createTextNode(
+        sText.slice( nAt, nStart )
+      ));
+      if( sNodeId === sSelected ){
+        const eLabel = fe( "span", sToken, "tag source-reference-tag" );
+        eLabel.setAttribute( "aria-current", "page" );
+        eFragment.appendChild( eLabel );
+      }
+      else{
+        const eLink = fe( "a", sToken, "tag source-reference-tag" );
+        eLink.href = "#node=" + encodeURIComponent( sNodeId );
+        eLink.dataset.nodeId = sNodeId;
+        eLink.setAttribute( "aria-label", "Open " + sToken );
+        eLink.addEventListener( "click", ( e ) => {
+          e.preventDefault();
+          fSelectNode( sNodeId, { bPushHistory: true });
+        });
+        eFragment.appendChild( eLink );
+      }
+      nAt = nStart + sToken.length;
+    }
+    if( bChanged ){
+      eFragment.appendChild( document.createTextNode( sText.slice( nAt )));
+      eText.parentNode.replaceChild( eFragment, eText );
+    }
+  });
+}
+
+const fAppendSourceSnippetPart = (
+  eParent, sText, aSource, aTag, nIndex, bCurrent
+) => {
+  if( sText === "" ){ return;}
+  if( bCurrent ){
+    eParent.appendChild( document.createTextNode( sText ));
+    return;
+  }
+  const eLink = fe( "a", sText, "source-tag-local" );
+  eLink.href = "#source-snippet-" + nIndex;
+  eLink.setAttribute( "aria-label", "View source snippet for " + aTag.sToken );
+  eLink.addEventListener( "click", ( e ) => {
+    e.preventDefault();
+    fSelectTag( aSource, aTag, { bPushHistory: true, bFromSource: true });
+  });
+  eParent.appendChild( eLink );
+};
 
 // @implements s-hl3adp@f21acde
 // @implements s-77jgxd@162ac6c

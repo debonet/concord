@@ -43,7 +43,7 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
     "g", "g-ffffff", sGuidance, "guidance/tree.md", 1,
     2
   );
-  const sGuidanceText = `* {#g-ffffff for=fixer} ${sGuidance}\n`;
+  const sGuidanceText = `* {#g-ffffff <m-aaaaaa@0000000,<s-bbbbbb@0000000 for=fixer} ${sGuidance}\n`;
   const sTestText = "// @proves s-bbbbbb@0000000\n"
     + "it( \"proves a statement\", () => {} );\n"
     + "// @guards s-cccccc@0000000\n"
@@ -380,7 +380,7 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.match( aDoc.querySelector( "#source-file" ).textContent,
     /function calculateThing\(\)/ );
   const eCodeSource = aDoc.querySelector( "#source-file" );
-  assert.ok( Array.from( eCodeSource.querySelectorAll( "a.source-tag" ) )
+  assert.ok( Array.from( eCodeSource.querySelectorAll( ".source-tag" ) )
     .some(( eTag ) => eTag.textContent.startsWith( "// #im-" )));
   assert.ok( eCodeSource.textContent.indexOf( "// @tested-by" )
     < eCodeSource.textContent.indexOf( "// #im-" ));
@@ -405,8 +405,38 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.strictEqual( new Set( vaMarkdownTagLine ).size, 3 );
   aDoc.querySelector( "#tab-t" ).click();
   aDoc.querySelector( '[data-file-path="test/tree.test.js"]' ).click();
-  assert.ok( Array.from( aDoc.querySelectorAll( "#source-file a.source-tag" ) )
+  assert.ok( Array.from( aDoc.querySelectorAll( "#source-file .source-tag" ) )
     .some(( eTag ) => eTag.textContent.startsWith( "// #pf-" )));
+  aDom.window.close();
+});
+
+// @proves s-paybrj@253689b
+// @proves s-1uk931@9a08eb7
+/* {#t-p35gr6} */ test( "full-file artifact references link to their graph nodes with or without #", () => {
+  const aDom = new JSDOM(
+    fsTreePage( faTreeData( fModel())), { runScripts: "dangerously" }
+  );
+  const aDoc = aDom.window.document;
+  const fCheckReference = ( sTab, sPath, sNodeId, sToken ) => {
+    aDoc.querySelector( "#tab-" + sTab ).click();
+    aDoc.querySelector( '[data-file-path="' + sPath + '"]' ).click();
+    const eLink = Array.from(
+      aDoc.querySelectorAll( "#source-file a.source-reference-tag" )
+    ).find(( eEntry ) => (
+      eEntry.dataset.nodeId === sNodeId && eEntry.textContent === sToken
+    ));
+    assert.ok( eLink, sPath + " should link " + sToken + " to " + sNodeId );
+    eLink.click();
+    assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+      "#" + sNodeId.split( ":" )[ 1 ] );
+  };
+  fCheckReference( "g", "guidance/tree.md", "m:m-aaaaaa", "m-aaaaaa@0000000" );
+  fCheckReference( "t", "test/tree.test.js", "s:s-bbbbbb",
+    "s-bbbbbb@0000000" );
+  fCheckReference( "c", "src/tree.js", "s:s-bbbbbb",
+    "s-bbbbbb@0000000" );
+  fCheckReference( "g", "guidance/tree.md", "s:s-bbbbbb",
+    "s-bbbbbb@0000000" );
   aDom.window.close();
 });
 
@@ -648,7 +678,7 @@ const fTempRoot = () => fs.mkdtempSync(
       .getAttribute( "aria-expanded" ), "true"
   );
   assert.ok( Array.from(
-    aDoc.querySelectorAll( "#source-file a.source-tag" )
+    aDoc.querySelectorAll( "#source-file .source-tag" )
   ).some(( eTag ) => eTag.textContent.includes( "@proves" )));
   assert.ok( aDoc.querySelector( "#context-path" ).textContent.includes(
     "Human intent for a tree browser"
@@ -752,7 +782,7 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.ok( eMotiveTag );
   assert.strictEqual( eMotiveTag.textContent, "#m-aaaaaa" );
   assert.doesNotMatch( eMotiveTag.textContent, /[{}]/ );
-  assert.strictEqual( aDoc.querySelectorAll( "#source-file a.source-tag" ).length,
+  assert.strictEqual( aDoc.querySelectorAll( "#source-file .source-tag" ).length,
     aDoc.querySelectorAll( "#file-tree .tag-button" ).length );
   assert.strictEqual( eMotiveTag.title, "> " + sEvil );
   assert.strictEqual( eMotiveTag.textContent, "#m-aaaaaa" );
@@ -795,21 +825,23 @@ const fTempRoot = () => fs.mkdtempSync(
   aDoc.querySelector( "#source-location a" ).click();
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
     "intent/tree.md" );
-  const eSourceMarker = aDoc.querySelector( "#source-file a.source-tag" );
+  const eSourceMarker = aDoc.querySelector( "#source-file .source-tag" );
   assert.ok( eSourceMarker );
   assert.ok( eSourceMarker.textContent.includes( "{#m-aaaaaa}" ));
   assert.deepStrictEqual(
     Array.from( eSourceMarker.querySelectorAll( ".tag" ), ( eTag ) => eTag.textContent ),
-    [ "m-aaaaaa" ]
+    [ "#m-aaaaaa" ]
   );
   assert.match( sHtml, /\.source-tag \.tag \{ color:var\(--accent\); font-weight:700;/ );
-  assert.ok( aDoc.querySelector( '#source-file a.source-tag[href^="#source-snippet-"]' ));
-  const eMotiveSourceTag = aDoc.querySelector( "#source-file a.source-tag" );
-  eMotiveSourceTag.focus();
-  eMotiveSourceTag.click();
-  assert.strictEqual( aDoc.activeElement.dataset.tagKey,
-    eMotiveSourceTag.dataset.tagKey );
-  assert.strictEqual( aDoc.activeElement.getAttribute( "aria-current" ), "page" );
+  assert.ok( aDoc.querySelector(
+    '#source-file .source-tag a.source-reference-tag[href^="#node="]'
+  ));
+  const eMotiveSourceTag = aDoc.querySelector( "#source-file .source-tag" );
+  const eMotiveReference = eMotiveSourceTag.querySelector(
+    "a.source-reference-tag"
+  );
+  eMotiveReference.focus();
+  eMotiveReference.click();
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
     "#m-aaaaaa" );
 
@@ -834,7 +866,7 @@ const fTempRoot = () => fs.mkdtempSync(
       .getAttribute( "aria-expanded" ),
     "true"
   );
-  assert.strictEqual( aDoc.querySelectorAll( "#source-file a.source-tag" ).length,
+  assert.strictEqual( aDoc.querySelectorAll( "#source-file .source-tag" ).length,
     aDoc.querySelectorAll( "#file-tree .tag-button" ).length );
   const eSpecTag = Array.from(
     aDoc.querySelectorAll( "#file-tree .tag-button" )
@@ -864,10 +896,10 @@ const fTempRoot = () => fs.mkdtempSync(
   const aSpecTagHistory = aDom.window.history.state;
   aDoc.querySelector( "#source-location a" ).click();
   const eSpecSourceTag = Array.from(
-    aDoc.querySelectorAll( "#source-file a.source-tag" )
+    aDoc.querySelectorAll( "#source-file .source-tag" )
   ).find(( eTag ) => eTag.dataset.tagKey === eSpecTag.dataset.tagKey );
   assert.ok( eSpecSourceTag );
-  eSpecSourceTag.click();
+  eSpecSourceTag.querySelector( "a.source-reference-tag" ).click();
   assert.strictEqual( eLeftPane.scrollTop, 71 );
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
     "#s-bbbbbb" );
@@ -1382,7 +1414,7 @@ const fTempRoot = () => fs.mkdtempSync(
     aDoc.querySelectorAll( "#source-file.markdown-snippet > p" ).length, 0
   );
   assert.strictEqual(
-    aDoc.querySelectorAll( "#source-file a.source-tag" ).length, 2
+    aDoc.querySelectorAll( "#source-file .source-tag" ).length, 2
   );
   assert.strictEqual( aDoc.querySelector( "#source-file script" ), null );
   assert.ok( aDoc.querySelector( "#source-file" ).textContent.includes(
@@ -1416,7 +1448,7 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.ok( aDoc.querySelector( "#source-file.code-snippet code.language-javascript" ));
   assert.ok( aDoc.querySelector( "#source-file .token-keyword" ).textContent
     .includes( "const" ));
-  assert.ok( aDoc.querySelector( "#source-file a.source-tag" ));
+  assert.ok( aDoc.querySelector( "#source-file .source-tag" ));
   assert.strictEqual( aDoc.querySelector( "#source-file .token-number" ).textContent,
     "42" );
   const aImplementationTag = Array.from(
