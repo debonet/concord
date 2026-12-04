@@ -133,6 +133,9 @@ Run commands from the adopting project root:
 | `concord migrate` | Converts legacy project markers. Use its subcommands for part splitting, link proposals, and link/test refinement. |
 | `concord spec-coverage` | Checks test execution coverage against linked statements. |
 | `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
+| `concord review-content` | Counts statement-granularity and motive self-containment reviews waiting for an agent. |
+| `concord review-content --nextreview` | Hands one statement or motive to a content-reviewer agent with review criteria and loop instructions. |
+| `concord review-content --mark <id> <verdict> --note "..."` | Records the reviewer's finding; reviewers do not edit source files or review records. |
 | `concord context --for <role> --intent "<description>" --budget <tokens>` | Finds related recorded motives from new intent text, then builds a role-specific context pack with details and pointers within the budget. |
 | `concord tree [--output <path>]` | Writes a self-contained, searchable HTML browser for the project's Concord graph to `tmp/concord-tree.html` or the selected path. |
 | `concord migrate link-propose ...` | Suggests likely implementation or test links for migration review. |
@@ -199,6 +202,12 @@ For Bash projects, `concord init` configures source-line measurement when it can
 Run `concord find-conflicts` first. While `concord find-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord find-conflicts --nextreview`; the coordinator records returned verdicts with `concord find-conflicts --mark <id> <status>`.
 
 **Never inspect or edit `spec-conflicts.json` manually.** `find-conflicts` owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/spec-conflicts.md).
+
+### Reviewing statement granularity and motive context
+
+Concord's content review checks whether each specification statement is one coherent, independently testable obligation and whether each motive carries its full human intent without relying on prior conversation. Start with `concord review-content`; while `concord review-content --count` is greater than zero, launch parallel `content-reviewer` agents up to the harness limit. Each reviewer runs `concord review-content --nextreview`, examines one item, and returns an evidence-based verdict with the returned `remaining_count`. Reviewers are read-only and do not record findings. The coordinator verifies the returned candidate and records its verdict with `concord review-content --mark <id> <verdict> --note "<evidence>"`; every verdict, including `adequate`, requires an evidence note. The queue tells the reviewer and coordinator when to continue. Use the normal architect-then-fixer process to split broad specifications or correct a motive. If the referent for a motive cannot be established from durable human-source artifacts, the reviewer reports `human-clarification` rather than guessing.
+
+**Do not inspect or edit `.concord/content-reviews/` manually.** Use `concord review-content` to count, claim, and record findings. See the [content-reviewer role](roles/content-reviewer.md) and [content-review specification](specs/content-review.md).
 
 Concord enforces traceability and coverage rules; people still decide whether a specification is right and whether a test meaningfully exercises it. The goal is to make those judgments reviewable and durable instead of implicit.
 

@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzMain } = require( "../scripts/review-content.js" );
+
+// @implements s-kjlp5v@5506361
+// @implements s-g9swct@2407334
+// @tested-by #t-iwlmc7
+// @tested-by #t-jitpfd
+process.exitCode = fzMain(
+  process.argv.slice( 2 ), process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

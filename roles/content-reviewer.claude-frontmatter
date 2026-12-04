@@ -1,0 +1,7 @@
+---
+name: content-reviewer
+description: Reviews one Concord specification statement for obligation granularity or one motive for self-contained human intent. Read-only; returns evidence and a verdict.
+model: inherit
+color: yellow
+tools: Read, Glob, Grep, Bash
+---

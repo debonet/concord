@@ -2932,6 +2932,7 @@ const fvaRegionScope = (
 // @implements s-wt7bpq@0641ffa
 // @implements s-dkjdl0@511a833
 // @implements s-gkhfa4@3deac5b
+// @implements s-tmfilh@07417cb
 // @tested-by #t-u2xynh
 // @tested-by #t-fxm9f7
 // @tested-by #t-0rbd15
@@ -2941,6 +2942,7 @@ const fvaRegionScope = (
 // @tested-by #t-y4bnx6
 // @tested-by #t-knl4op
 // @tested-by #t-ma9qjw
+// @tested-by #t-abub43
 const fvaCodeReferenceForFile = ( aFile ) => {
   const vaRef = aFile.bSide
     ? fvaCodeReferenceForSide( aFile )
@@ -2948,28 +2950,14 @@ const fvaCodeReferenceForFile = ( aFile ) => {
       .fvaCodeReference( aFile );
   const vaMapped = [ "implements", "tested-by", "checks" ].flatMap(( sKind ) => {
     const vaKind = vaRef.filter(( aRef ) => aRef.sKind === sKind );
-    const vaScoped = fvaRegionScope(
-      vaKind, aFile.sText, true, vaRef
-    );
+    const vaScoped = fvaRegionScope( vaKind, aFile.sText, true, vaRef );
     return aFile.bSide
       ? vaScoped.map(( aRef ) => {
       const vnTargetLine = aFile.vnLineMap.slice(
         aRef.nSourceStartLine - 1, aRef.nSourceEndLine - 1
       ).filter(( nLine ) => nLine !== null );
       if( vnTargetLine.length === 0 ){
-        const vnVirtualLine = aFile.vnLineMap.slice(
-          aRef.nSourceStartLine - 1, aRef.nSourceEndLine - 1
-        );
-        const nNext = vnVirtualLine.find(( nLine ) => nLine !== null );
-        const nPrevious = vnVirtualLine.slice().reverse()
-          .find(( nLine ) => nLine !== null );
-        const nAnchor = nNext ?? ( nPrevious === undefined ? 1 : nPrevious + 1 );
-        return {
-          ...aRef,
-          bSourceTargetRange: true,
-          nSourceStartLine: nAnchor,
-          nSourceEndLine: nAnchor
-        };
+        return { ...aRef, bSourceTargetRange: true, bEmptySourceRegion: true };
       }
       return {
         ...aRef,
@@ -3121,7 +3109,8 @@ const fvaCodeReferenceResolved = ( aModel ) => {
       const aFound = vsId === null ? null : faLineForId( aModel, vsId[ 1 ] );
       // @implements s-k3sml3@9ef30dd
       // @tested-by #t-6ofpfg
-      const sReason = aRef.bMisplaced ? "misplaced"
+      const sReason = aRef.bEmptySourceRegion ? "empty source region"
+        : aRef.bMisplaced ? "misplaced"
         : !aRef.bWell || vsId === null
         ? "malformed"
         : aFound.cPlace !== 1 ? "statement id does not resolve uniquely"
@@ -4877,7 +4866,8 @@ const fsSection = ( sTitle, vsLine, c ) => (
 
 const fsPlace = ( aEntry ) => aEntry.sPath + ":" + aEntry.nLine;
 const fsRegion = ( aEntry ) => (
-  aEntry.nSourceStartLine === undefined ? ""
+  aEntry.bEmptySourceRegion ? "  empty source region"
+    : aEntry.nSourceStartLine === undefined ? ""
     : "  lines " + aEntry.nSourceStartLine + "-"
       + Math.max( aEntry.nSourceStartLine, aEntry.nSourceEndLine - 1 )
 );

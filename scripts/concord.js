@@ -10,14 +10,17 @@ const path = require( "path" );
 // @implements s-uisfob@b8dbb51
 // @implements s-y7klju@6f2431a
 // @implements s-yk5sse@1012c23
+// @implements s-d7r8mf@eb3db77
 // @implements s-7xbrt6@71f8545
 // @tested-by #t-s468ob
 // @tested-by #t-6ei6rl
 // @tested-by #t-jext5y
 // @tested-by #t-3orz1d
 // @tested-by #t-bfkqcp
+// @tested-by #t-iwlmc7
 const asCommands = new Set([
   "agents-sync", "clean", "concord-hook", "context", "find-conflicts",
+  "review-content",
   "diagnostics", "migrate", "query", "reamp",
   "spec-coverage", "spec-map", "test-refine", "tree", "validate"
 ]);
@@ -26,7 +29,7 @@ const asCommands = new Set([
 const sUsage = (
   "usage: concord <utility> [arguments]\n"
   + "utilities: agents-sync, clean, concord-hook, context, diagnostics, "
-  + "find-conflicts, init, migrate, query, reamp, spec-coverage, tree, validate\n"
+  + "find-conflicts, init, migrate, query, reamp, review-content, spec-coverage, tree, validate\n"
 );
 
 // @implements s-4pyvbb@ca117f6
@@ -34,6 +37,7 @@ const sUsage = (
 // @implements s-39o0xv@51b819a
 // @implements s-0scrxa@422bf40
 // @implements s-n5ue8s@4e42f09
+// @implements s-kjlp5v@5506361
 // @implements s-mo4ncx@f438242
 // @implements s-wq42my@339610a
 // @implements s-hp433f@86be765
@@ -55,6 +59,7 @@ const sUsage = (
 // @tested-by #t-6ei6rl
 // @tested-by #t-q9zv4x
 // @tested-by #t-k2wjsi
+// @tested-by #t-iwlmc7
 // @tested-by #t-5jj3r9
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const fSpawn = aDeps.spawnSync || spawnSync;

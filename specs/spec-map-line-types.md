@@ -23,6 +23,15 @@ is marked, and how Concord checks that each is satisfied.
   CEO performs by hand; and `g` guidance, an instruction that tests and
   code cite when they are built one way and not another. Wherever
   Concord's specs say statement they mean an `s` line.
+* {#s-ahh18p <m-fs0ztp@06ec497} **Statement granularity.** Each `s` line states one
+  coherent, independently testable obligation: one behavior or condition
+  whose satisfaction can be decided from its own expected outcome. A line
+  that joins independently satisfiable obligations is too broad and must be
+  split into separate statements, one per obligation. Multiple sentences may
+  express one obligation; sentence count alone does not determine granularity.
+  Each independently verifiable aspect of a motive or requirement has its own
+  statement, so implementation and proof links can identify which aspects they
+  cover.
 * {#s-8yzzoh <arch} **Markers of every type.** Any `{#` in a spec directly
   followed by a lowercase letter and `-`, outside a backtick code span
   and a fenced code block, is read as a marker, well formed or not. Its
@@ -151,6 +160,7 @@ is marked, and how Concord checks that each is satisfied.
 * {#s-fh39a3 <arch,m-6xfc3x@133dbfe} A diff sidecar names its target in matching `---` and `+++` headers and contains insertion-only unified-diff hunks. The hunks apply exactly, without fuzz; additions are Concord directive lines and context lines must match the target. A `\\ No newline at end of file` marker is valid only immediately after the final context or addition line of a hunk when that line represents the final file line without a line terminator; an orphaned, repeated or misplaced marker makes the patch malformed. A stale, ambiguous, malformed or modifying patch is reported and contributes no references.
 * {#s-n6yjkn <m-sjwtwk@fe2b2dc,m-6xfc3x@133dbfe} The normalized virtual file has the target's original contents plus the sidecar's virtual directive lines. Concord never writes the virtual file or changes the target. Directive references and regions resolve against the target artifact; diagnostics name both the target and sidecar location when available.
 * {#s-hux5ev <arch,m-6xfc3x@133dbfe} Every command that reads sidecar directives uses the same normalization and virtual-file representation. It retains a mapping from virtual lines to original target lines so source ranges and diagnostics refer to the target.
+* {#s-tmfilh <m-grzw3i@3db6f05} A body group inserted by a sidecar owns the original target source lines after its insertion point, up to the next group at the same or lesser indentation or the end of the target. Mapping a region back to the artifact uses each source line's original line identity, not its shifted virtual line number; virtual directive lines are excluded. A group with no original source lines owns an empty region and never maps to an unrelated line such as line 1.
 * {#s-i13kgq <arch,m-z254i5@9034d48,m-g3gzui@c316288} A legacy directive list is converted to a synthetic insertion hunk at the start of the target. Its `@implements`, `@tested-by`, `@checks` and `@follows` directives retain their current file-wide meaning.
 * {#s-wt7bpq <arch,m-6xfc3x@133dbfe,m-2xr2e6@7e323df} A diff sidecar may place `@implements`, `@tested-by` and `@checks` groups at body locations and uses the same indentation and region rules as inline code relationships. For a test target whose reading cannot carry identity markers inline, the diff may instead add a standalone `#t-` identity marker immediately before the test declaration. Concord associates that virtual marker with the following test call. Sidecar additions are Concord metadata and need not form valid source-language syntax; the target is never edited.
 * {#s-v7ww36 <m-sjwtwk@fe2b2dc} **Invalid sidecars.** Concord reports each discovered `.concord` file that is not read because its target is absent, not a regular file, a comment-capable implementation file, a test file whose reading supports inline test identity markers, or another sidecar. The report names the sidecar path and the reason. A malformed or misplaced line in a read sidecar is reported with the sidecar path, line number and text as a malformed or misplaced code reference.
@@ -191,6 +201,16 @@ is marked, and how Concord checks that each is satisfied.
   from it. {#s-kgnjaq <arch,m-k55xs4@88cd8e4} A motive that records an architect's ruling
   or reason rather than the CEO's words carries `arch` in its root list, so
   list (15) names it for the CEO to ratify or overrule.
+* {#s-ieouo3 <m-fs0ztp@06ec497} **Self-contained motives.** A motive states its
+  complete intent without requiring the reader to recover a pronoun,
+  ellipsis, comparison, or other referent from prior conversation or from a
+  machine-authored artifact. When a human utterance relies on context, retain
+  its exact words in the motive and include the identified referent in the
+  recorded motive so the intent can be understood on its own. The original
+  wording remains verbatim within that record. Do not invent a referent; when
+  the source context does not establish one, preserve the original motive and
+  report it as requiring human clarification before deriving active statements
+  from it.
 * {#s-je03s2 <arch} A root list may sit on a line of any type but `p`, and its
   references may name `s` and `m` lines only; a root list on a pointer,
   and a reference naming a `p`, `d`, `i` or `g` line, make the root list

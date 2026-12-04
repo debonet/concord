@@ -20,6 +20,7 @@ Concord keeps a project's specs and tests in step. Its specs are the authority o
 * `specs/spec-conflicts.md` — ranked lexical candidates for conflicts among specs, motives and guidance
 * `specs/test-refinement.md` — uncovered-region review command, agent process, and test checklist
 * `roles/conflict-reviewer.md` — read-only review of one conflict candidate per agent invocation
+* `specs/content-review.md` and `roles/content-reviewer.md` — review specification statement granularity and motive self-containment one candidate per agent invocation
 * `roles/link-refiner.md` — reviews one hashed shard of file-wide and invalid test links through completion
 * `roles/test-refiner.md` — reviews one hashed shard of uncovered implementation regions and reuses or adds behavioral tests
 * `specs/concord-hook.md` — installing the commit gate
@@ -48,6 +49,7 @@ Concord keeps a project's specs and tests in step. Its specs are the authority o
 13. **Apply migrations when adopting or updating Concord.** Read `Concord migrations applied through: YYYY-MM-DD` in the project's root `AGENTS.md`. Use the dated migration index in the Concord README and apply every newer guide that applies to the project, in date order. If the record is absent, review all guides from the beginning. After all applicable migrations and their required checks are complete, add or update the line to today's date; it records that migrations through that date have been reviewed and applied or found inapplicable.
 14. **Show the Concord tree when asked.** From the project root, run `concord tree --output tmp/concord-tree.html`, then open that file in a browser and show the result.
 15. **Review uncovered implementation regions.** A missing specific test-unit link is a coverage gap in Concord's graph, not proof that the behavior lacks a test. Use the generated `test-refiner` agent and `concord migrate test-refine`; inspect real test bodies, apply the checklist in `specs/test-refinement.md`, and add or strengthen tests when needed. Do not clear the queue with links that overstate behavioral coverage.
+16. **Review statement granularity and motive context.** When asked to review specification quality, run `concord review-content`; while `concord review-content --count` is positive, launch parallel generated `content-reviewer` agents up to the harness limit. Each reviewer claims one item with `concord review-content --nextreview`, returns its evidence-based verdict and count, and the coordinator verifies the assigned id and records the verdict with `--mark <id> <verdict> --note <evidence>`. Every verdict, including `adequate`, needs an evidence note. Reviewers are read-only. Apply required specification changes through architect then fixer; ask the human when a motive's referent cannot be established from durable human-source artifacts. Never inspect or edit `.concord/content-reviews/` manually (`specs/content-review.md`).
 
 ## Adopting Concord in a project
 

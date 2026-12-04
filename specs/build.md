@@ -34,6 +34,7 @@ outside these.
   bin/                       the concord entry point and utility commands:
                              validate, reamp, clean, diagnostics, spec-coverage,
                              find-conflicts,
+                             review-content,
                              agents-sync, concord-hook, context, tree,
                              link-propose, link-refine,
                              concord-init, concord-migrate
@@ -65,6 +66,7 @@ outside these.
 * {#s-ij58ip <arch,m-count1@564cabd} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
 * {#s-xno68n <arch,m-count1@564cabd} `concord find-conflicts --nextopen` returns an open candidate.
 * {#s-58tw54 <arch,m-count1@564cabd} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
+* {#s-d7r8mf <m-fs0ztp@06ec497} The `concord` entry point dispatches `review-content` to the content-review queue specified in `specs/content-review.md`.
 * {#s-wq42my <m-yzk3ge@48080f7} `concord context` dispatches to the context builder specified in `specs/context.md`, preserving its working directory, standard streams and exit status.
 * {#s-nur3h4 <arch,m-f9xsif@e917ff9} The published npm package exposes only the `concord`
   executable; utility files in `bin/` are implementation entry points, not

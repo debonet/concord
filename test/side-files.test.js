@@ -39,7 +39,7 @@ const sSpec = [
 ].join( "\n" );
 const sTest = [
   "// @proves " + fsRef( "s-sid001" ),
-  "test( \"the artifact rule\", () => {} );",
+  "/* {#t-art001} */ test( \"the artifact rule\", () => {} );",
   ""
 ].join( "\n" );
 
@@ -345,21 +345,73 @@ afterAll(() => {
   )).toThrow( "sidecar line map does not cover the target" );
 });
 
+// @proves s-tmfilh@07417cb
+/* {#t-abub43} */ test( "sidecar groups before JSON properties map each link to its original property", () => {
+  fWriteTree({
+    "src/dependencies.json": [
+      "{",
+      "  \"alpha\": \"1\",",
+      "  \"beta\": \"2\",",
+      "  \"gamma\": \"3\"",
+      "}",
+      ""
+    ].join( "\n" ),
+    "src/dependencies.json.concord": [
+      "--- a/src/dependencies.json",
+      "+++ b/src/dependencies.json",
+      "@@ -1,1 +1,3 @@",
+      " {",
+      "+@implements " + fsRef( "s-sid001" ),
+      "+@tested-by #t-art001",
+      "@@ -2,1 +4,3 @@",
+      "   \"alpha\": \"1\",",
+      "+@implements " + fsRef( "s-sid001" ),
+      "+@tested-by #t-art001",
+      "@@ -3,3 +7,5 @@",
+      "   \"beta\": \"2\",",
+      "+@implements " + fsRef( "s-sid001" ),
+      "+@tested-by #t-art001",
+      "   \"gamma\": \"3\"",
+      " }",
+      ""
+    ].join( "\n" )
+  });
+  const aRun = faRun([]);
+  expect( aRun.cExit ).toBe( 0 );
+  expect( fSection( aRun.sOut, "side files that are not read" )).toEqual( [] );
+  expect( aRun.sOut ).not.toContain(
+    "named test unit proves no statement implemented in this region"
+  );
+  const sSidOut = faRun([ "--sid", "s-sid001" ]).sOut;
+  expect( sSidOut ).toContain( "src/dependencies.json.concord:5  lines 2-2" );
+  expect( sSidOut ).toContain( "src/dependencies.json.concord:9  lines 3-3" );
+  expect( sSidOut ).toContain( "src/dependencies.json.concord:13  lines 4-5" );
+  expect( fs.readFileSync(
+    path.join( sDirFixture, "src/dependencies.json" ), "utf8"
+  )).toContain( "\"gamma\": \"3\"" );
+});
+
 // @proves s-wt7bpq@0641ffa
-/* {#t-ma9qjw} */ test( "an implementation region containing only inserted sidecar lines gets an anchor", () => {
+/* {#t-ma9qjw} */ test( "an implementation region containing only inserted sidecar lines gets an empty source range", () => {
   fWriteTree({
     "src/empty.json": "",
-    "src/empty.json.concord": [
+  "src/empty.json.concord": [
       "--- a/src/empty.json",
       "+++ b/src/empty.json",
-      "@@ -0,0 +1,1 @@",
+    "@@ -0,0 +1,2 @@",
       "+@implements " + fsRef( "s-sid001" ),
+    "+@tested-by #t-art001",
       ""
     ].join( "\n" )
   });
   const aRun = faRun([ "--sid", "s-sid001" ]);
   expect( aRun.cExit ).toBe( 0 );
-  expect( aRun.sOut ).toContain( "src/empty.json.concord:4  lines 1-1" );
+  expect( aRun.sOut ).toContain( "src/empty.json.concord:4  empty source region" );
+  const aGate = faRun([ "--gate" ]);
+  expect( aGate.cExit ).toBe( 1 );
+  expect( aGate.sOut ).toContain(
+    "named test unit proves no statement implemented in this region"
+  );
 });
 
 // @proves s-fh39a3@ac85fd8

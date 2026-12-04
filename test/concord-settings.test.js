@@ -1463,7 +1463,7 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
     observations_file: "observations.md",
     rules_files: [
       "AGENTS.md", "orchestration.md", "roles/architect.md", "roles/fixer.md",
-      "roles/conflict-reviewer.md"
+      "roles/conflict-reviewer.md", "roles/content-reviewer.md"
     ],
     coverage: {
       runs: [{ name: "root", directory: "." }],
@@ -1523,7 +1523,8 @@ const sDirBin = path.join( sDirRepo, "bin" );
   expect( vsName ).toEqual([
     "agents-sync", "clean", "concord", "concord-hook", "concord-init",
     "concord-migrate", "context", "diagnostics", "find-conflicts",
-    "link-propose", "link-refine", "query", "reamp", "spec-coverage",
+    "link-propose", "link-refine", "query", "reamp", "review-content",
+    "spec-coverage",
     "spec-map", "test-refine", "tree", "validate"
   ]);
   vsName.forEach(( sName ) => {

@@ -700,6 +700,34 @@ const fModel = () => {
   }
 });
 
+// @proves s-l6m7tk@963a055
+/* {#t-15d5b3} */ test( "context represents an unmarked relevant test call as a whole-file node", () => {
+  const { aModel } = fModel();
+  aModel.vaTestParsed.push({
+    sPath: "test/legacy.test.js",
+    sText: "// legacy test source\nfunction legacyBehavior() {}\n",
+    vaCall: [{
+      sKind: "test", nLine: 11, nFirstLine: 12, nLastLine: 14,
+      sName: "legacy behavior", sBody: "legacy test body",
+      vaStmtCounted: [{ sId: "aaaaaa" }]
+    }]
+  });
+
+  const aGraph = faGraph( aModel, "Improve Bash coverage", "fixer" );
+  const aLegacyTest = aGraph.vaNode.find(( aNode ) => (
+    aNode.sType === "t" && aNode.sKey === "test/legacy.test.js"
+  ));
+  assert.ok( aLegacyTest );
+  assert.match( aLegacyTest.sContent, /legacy test source[\s\S]*legacyBehavior/ );
+  assert.deepStrictEqual( aLegacyTest.vaLocation, [{
+    nLine: 12, nStartLine: 12, nEndLine: 14,
+    sName: "legacy behavior", vsStatement: [ "aaaaaa" ]
+  }]);
+  assert.strictEqual(
+    aGraph.vaNode.some(( aNode ) => aNode.sKey === undefined), false
+  );
+});
+
 // @proves s-1ig26d@fec8eec
 /* {#t-ctx001} */ test( "context follows a parsed tested-by link to its specific test unit", () => {
   const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "context-tested-by-" ));

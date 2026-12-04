@@ -110,6 +110,7 @@ Concord where it stands.
 * {#s-4pq89a <m-u4pusr@2be69ad,m-f9xsif@e917ff9} **Utility commands.** Concord's utility implementations live under `~/@concord/bin`; agents and project build targets invoke them through the `concord` master command.
 * {#s-y7klju <m-2794qp@4644928,m-u4pusr@2be69ad} `agents-sync`, `concord-hook`, `query`, `diagnostics`, `migrate` and `spec-coverage` are utility commands.
 * {#s-mo4ncx <arch} `find-conflicts` is a utility command that ranks possible conflicts among specification, motive and guidance claims for review (`specs/spec-conflicts.md`).
+* {#s-kjlp5v <m-fs0ztp@06ec497} `review-content` is a utility command that queues agent review of specification-statement granularity and motive self-containment (`specs/content-review.md`).
 * {#s-hp433f <m-yzk3ge@48080f7} `context` is a utility command that builds a role-specific, budgeted context pack from the project's Concord graph (`specs/context.md`).
 * {#s-48tk0i <m-r665b1@2823062} `tree` is a utility command that creates a self-contained HTML browser for the project's Concord relationship graph (`specs/concord-tree.md`).
 * {#s-qwhv92 <arch} `link-refine` remains a compatibility alias for `migrate link-refine` (`specs/link-refinement.md`).
