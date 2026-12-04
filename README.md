@@ -100,6 +100,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-11-27 | [Stable test-unit identities, strict validation and diagnostics command](docs/migration-20261127.md) |
 | 2026-12-01 | [Failed test runs do not produce completed coverage measurements](docs/migration-20261201.md) |
 | 2026-12-02 | [Remove specifications derived from superseded motives](docs/migration-20261202.md) |
+| 2026-12-03 | [Review existing motives and specification statements](docs/migration-20261203.md) |
 
 ## Instructions for agents
 

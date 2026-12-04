@@ -32,6 +32,18 @@ not replace `concord validate` or claim that a reviewer proved behavior.
   nodes exist in the current index; an absent relationship endpoint is omitted
   without aborting candidate discovery or handout.
 
+## Existing projects
+
+* {#s-65go90 <m-nzyzxk@56bf7dc} A project updating from a Concord release earlier than 0.0.9
+  applies the dated content-review migration before recording that migration
+  date as complete. It reviews every current motive and specification
+  statement with the queue, records each verdict through `--mark`, and follows
+  the migration's remediation steps for every verdict other than `adequate`.
+  If a verdict requires human clarification, the migration remains incomplete
+  until the human supplies the missing context or decides how to retire the
+  affected motive. Changes made during remediation create new review
+  candidates; those candidates receive their own review before completion.
+
 ## Review judgments
 
 * {#s-lqg4j2 <m-fs0ztp@06ec497} A statement review returns `adequate` when the line
