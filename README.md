@@ -68,7 +68,7 @@ If the project needs Concord pinned as a local development dependency instead of
 npm install --save-dev @debonet/concord --cache ./tmp/npm-cache
 ```
 
-`concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, and adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
+`concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, adds any missing packaged default motives under `intent/concord-defaults/`, and adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
 
 ### Optional agent skill
 
@@ -103,6 +103,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-01 | [Failed test runs do not produce completed coverage measurements](docs/migration-20261201.md) |
 | 2026-12-02 | [Remove specifications derived from superseded motives](docs/migration-20261202.md) |
 | 2026-12-03 | [Review existing motives and specification statements](docs/migration-20261203.md) |
+| 2026-12-07 | [Concord default motives for modularity](docs/migration-20261207.md) |
 
 ## Instructions for agents
 

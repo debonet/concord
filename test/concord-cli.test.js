@@ -30,10 +30,19 @@ const fInit = (
 ) => {
   let sOut = "";
   let sErr = "";
+  const sPackageRoot = path.join( sDirRepo, "tmp", "installed-concord" );
+  const sDefaultSource = path.join(
+    sDirRepo, "intent", "concord-defaults", "modularity.md"
+  );
+  const sDefaultPackage = path.join(
+    sPackageRoot, "intent", "concord-defaults", "modularity.md"
+  );
+  fs.mkdirSync( path.dirname( sDefaultPackage ), { recursive: true });
+  fs.copyFileSync( sDefaultSource, sDefaultPackage );
   const cExit = fzInit(
     [], sRoot, ( s ) => { sOut += s; }, ( s ) => { sErr += s; },
     Object.assign({
-      sPackageRoot: path.join( sDirRepo, "tmp", "installed-concord" ),
+      sPackageRoot,
       spawnSync: () => aResult
     }, aDeps )
   );
@@ -529,6 +538,9 @@ const fInit = (
     .map(( aFile ) => aFile.path );
   assert.ok( vaPackedFile.includes( "skills/concord/SKILL.md" ));
   assert.ok( !vaPackedFile.includes( "skills/concord/SKILL.md.concord" ));
+  assert.ok( vaPackedFile.includes(
+    "intent/concord-defaults/modularity.md"
+  ));
   const sSkill = fs.readFileSync(
     path.join( sDirRepo, "skills", "concord", "SKILL.md" ), "utf8"
   );
@@ -551,6 +563,10 @@ const fInit = (
 // @proves s-dqyukb@c092efb
 // @proves s-s3xpz5@4e9de01
 // @proves s-tyykqo@a902908
+// @proves s-6uzdfj@49a9212
+// @proves s-1hu0gu@8e8e717
+// @proves s-k92rq5@7f90f12
+// @proves s-pczzx1@8b2b161
 /* {#t-do4s5n} */ test( "concord init creates project settings, npm targets and adoption line, then installs the gate",
 () => {
   const sRoot = fInitFixture();
@@ -568,6 +584,9 @@ const fInit = (
     assert.strictEqual( sErr, "" );
     assert.match( sOut, /created concord\.json/ );
     assert.match( sOut, /created intent\// );
+    assert.match( sOut,
+      /installed default motives: intent\/concord-defaults\/modularity\.md/
+    );
     assert.match( sOut, /created guidance\// );
     assert.match( sOut, /added npm script validate/ );
     assert.match( sOut, /added npm script spec-coverage/ );
@@ -583,6 +602,11 @@ const fInit = (
     assert.deepStrictEqual( aConfig.intent_directories, [ "intent" ] );
     assert.deepStrictEqual( aConfig.guidance_directories, [ "guidance" ] );
     assert.strictEqual( fs.statSync( path.join( sRoot, "intent" )).isDirectory(), true );
+    assert.strictEqual( fs.readFileSync(
+      path.join( sRoot, "intent", "concord-defaults", "modularity.md" ), "utf8"
+    ), fs.readFileSync(
+      path.join( sDirRepo, "intent", "concord-defaults", "modularity.md" ), "utf8"
+    ));
     assert.strictEqual( fs.statSync( path.join( sRoot, "guidance" )).isDirectory(), true );
     assert.deepStrictEqual( aConfig.read_directories, [ "." ] );
     assert.deepStrictEqual( aConfig.coverage.runs, [
@@ -605,6 +629,7 @@ const fInit = (
 // @proves s-s3xpz5@4e9de01
 // @proves s-3kekog@8a4ca2e
 // @proves s-1rrzwx@2cfa4a7
+// @proves s-pczzx1@8b2b161
 /* {#t-5pi631} */ test( "concord init handles existing manifests, unavailable files and repeated setup",
 () => {
   const sRoot = fInitFixture();
@@ -617,6 +642,15 @@ const fInit = (
     assert.strictEqual( aSecond.cExit, 0 );
     assert.match( aSecond.sOut, /setup files already present/ );
     assert.match( aSecond.sOut, /already installed/ );
+    assert.doesNotMatch( aSecond.sOut, /installed default motives/ );
+    fs.rmSync( path.join(
+      sRoot, "intent", "concord-defaults", "modularity.md"
+    ));
+    const aRestored = fInit( sRoot, undefined, { bSkipHookInstall: true });
+    assert.strictEqual( aRestored.cExit, 0 );
+    assert.match( aRestored.sOut,
+      /installed default motives: intent\/concord-defaults\/modularity\.md/
+    );
   } finally {
     fs.rmSync( sRoot, { recursive: true, force: true });
   }
@@ -852,6 +886,57 @@ const fInit = (
   );
 });
 
+// @proves s-rrvq5v@7fc8f6e
+/* {#t-ofpd7p} */ test( "concord init adds the default intent directory without replacing configured directories", () => {
+  const sRoot = fInitFixture();
+  try{
+    fs.writeFileSync( path.join( sRoot, "concord.json" ), JSON.stringify({
+      name: "existing-project",
+      suites: [{ name: "root", directories: [ "test" ] }],
+      intent_directories: [ "project-intent" ],
+      languages: [ "javascript" ],
+      read_directories: [ "." ],
+      ignored_directories: [ ".git", "node_modules" ],
+      record_file: "test/passes.jsonl"
+    }, null, 2 ) + "\n" );
+    const aResult = fInit( sRoot, undefined, { bSkipHookInstall: true });
+    assert.strictEqual( aResult.cExit, 0 );
+    const aConfig = JSON.parse( fs.readFileSync(
+      path.join( sRoot, "concord.json" ), "utf8"
+    ));
+    assert.deepStrictEqual( aConfig.intent_directories, [ "project-intent", "intent" ] );
+    assert.strictEqual( fs.existsSync( path.join(
+      sRoot, "intent", "concord-defaults", "modularity.md"
+    )), true );
+  } finally {
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-cvu1f1@e98180f
+/* {#t-4w0tci} */ test( "concord init preserves and reports a conflicting packaged default motive", () => {
+  const sRoot = fInitFixture();
+  const sTarget = path.join( sRoot, "intent", "concord-defaults", "modularity.md" );
+  const sExisting = "A project-specific file that must not be overwritten.\n";
+  fs.mkdirSync( path.dirname( sTarget ), { recursive: true });
+  fs.writeFileSync( sTarget, sExisting );
+  let bHookInstallAttempted = false;
+  try{
+    const aResult = fInit( sRoot, undefined, {
+      spawnSync: () => { bHookInstallAttempted = true; return { status: 0 }; }
+    });
+    assert.strictEqual( aResult.cExit, 1 );
+    assert.match( aResult.sErr,
+      /intent\/concord-defaults\/modularity\.md conflicts with a packaged default motive file/
+    );
+    assert.strictEqual( fs.readFileSync( sTarget, "utf8" ), sExisting );
+    assert.strictEqual( bHookInstallAttempted, false );
+    assert.strictEqual( fs.existsSync( path.join( sRoot, "concord.json" )), false );
+  } finally {
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
 // @proves s-1rrzwx@2cfa4a7
 /* {#t-hfubba} */ test( "concord init adds inferred Bash coverage to existing project settings", () => {
   const sRoot = fInitFixture();
@@ -922,6 +1007,27 @@ const fInit = (
       fs.rmSync( sRoot, { recursive: true, force: true });
     }
   });
+
+  const sRoot = fInitFixture();
+  try{
+    const sAgents = [
+      "# Project instructions",
+      "A project that does not use Concord holds `This project does not use Concord.`.",
+      "This project uses Concord when its root AGENTS.md holds the standalone adoption line.",
+      ""
+    ].join( "\n" );
+    fs.writeFileSync( path.join( sRoot, "AGENTS.md" ), sAgents );
+    fs.writeFileSync( path.join( sRoot, "package.json" ), "{}\n" );
+    const aResult = fInit( sRoot, undefined, { bSkipHookInstall: true });
+    assert.strictEqual( aResult.cExit, 0 );
+    const sUpdated = fs.readFileSync( path.join( sRoot, "AGENTS.md" ), "utf8" );
+    assert.ok( sUpdated.includes( "`This project does not use Concord.`" ));
+    assert.match( sUpdated,
+      /Read @.*installed-concord\/AGENTS\.md before any other work; this project uses Concord\./
+    );
+  } finally {
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
 });
 
 // @proves s-ualukl@413cc4f

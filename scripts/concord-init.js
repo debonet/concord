@@ -76,6 +76,91 @@ const freDirectoryPattern = ( sPattern ) => new RegExp(
   )).join( "[^/]+" ) + "$"
 );
 
+// @implements s-6uzdfj@49a9212
+// @implements s-1hu0gu@8e8e717
+// @implements s-k92rq5@7f90f12
+// @implements s-pczzx1@8b2b161
+// @implements s-rrvq5v@7fc8f6e
+// @implements s-cvu1f1@e98180f
+// @tested-by #t-do4s5n
+// @tested-by #t-5pi631
+// @tested-by #t-ofpd7p
+// @tested-by #t-4w0tci
+const faDefaultMotiveUpdate = (
+  sRoot, sPackageRoot, aConfig, fExists, fRead
+) => {
+  const sDirectory = path.join( "intent", "concord-defaults" );
+  const sPackagedDirectory = path.join( sPackageRoot, sDirectory );
+  if( !fExists( sPackagedDirectory )){
+    return { vaWrite: [], vsChange: [], vsProblem: [], bConfigWrite: false };
+  }
+
+  const bCanonical = Object.hasOwn( aConfig, "intent_directories" );
+  const bLegacy = Object.hasOwn( aConfig, "dirs_intents" );
+  const vsProblem = [];
+  const vsChange = [];
+  let bConfigWrite = false;
+  if( bCanonical && bLegacy ){
+    vsProblem.push(
+      "concord.json has both intent_directories and dirs_intents"
+    );
+  }
+  else{
+    const sKey = bLegacy ? "dirs_intents" : "intent_directories";
+    if( aConfig[ sKey ] === undefined ){
+      aConfig[ sKey ] = [];
+    }
+    if( !Array.isArray( aConfig[ sKey ] )){
+      vsProblem.push( "concord.json " + sKey + " must be an array" );
+    }
+    else if( !aConfig[ sKey ].includes( "intent" )){
+      aConfig[ sKey ].push( "intent" );
+      bConfigWrite = true;
+      vsChange.push( "added intent/ to " + sKey );
+    }
+  }
+
+  const vaWrite = [];
+  let vsPackaged;
+  try{
+    vsPackaged = fvsFilesUnder( sPackageRoot, sDirectory )
+      .filter(( sPath ) => sPath.endsWith( ".md" ));
+  } catch( xError ){
+    return {
+      vaWrite, vsChange,
+      vsProblem: vsProblem.concat(
+        "unable to read packaged default motives: " + xError.message
+      ),
+      bConfigWrite
+    };
+  }
+  vsPackaged.forEach(( sRelative ) => {
+    const sTarget = path.join( sRoot, sRelative );
+    if( !fExists( sTarget )){
+      vaWrite.push([ sRelative, fRead(
+        path.join( sPackageRoot, sRelative ), "utf8"
+      ) ]);
+      vsChange.push( "installed default motives: " + sRelative );
+      return;
+    }
+    let sCurrent;
+    try{ sCurrent = fRead( sTarget, "utf8" );}
+    catch( xError ){
+      vsProblem.push(
+        sRelative + " conflicts with a packaged default motive file"
+      );
+      return;
+    }
+    const sPackaged = fRead( path.join( sPackageRoot, sRelative ), "utf8" );
+    if( sCurrent !== sPackaged ){
+      vsProblem.push(
+        sRelative + " conflicts with a packaged default motive file"
+      );
+    }
+  });
+  return { vaWrite, vsChange, vsProblem, bConfigWrite };
+};
+
 const faBashCoverageForProject = ( sRoot, vsPathFile, aConfig, fRead ) => {
   // @implements s-1rrzwx@2cfa4a7
   // @tested-by #t-hfubba
@@ -160,9 +245,14 @@ const fasAdoptionUpdate = ( sText, sAdoptionLine ) => {
     || sLine === "This project does not use ConcordSTC."
     || sLine === "This project does not use Concord."
   ));
+  const reCurrentAdoption = /^Read @.+\/AGENTS\.md before any other work; this project uses Concord\.$/;
   const vaCurrent = vsLine.map(( sLine, n ) => ({ sLine, n })).filter(({ sLine }) => (
-    sLine.includes( "this project uses Concord." )
-      || sLine.includes( "This project does not use Concord" )
+    sLine === sAdoptionLine
+      || sLine === "This project does not use Concord."
+      || sLine === "This project uses Concord."
+      || sLine === "This project does not use ConcordSTC."
+      || reCurrentAdoption.test( sLine )
+      || /^Read @.+\/AGENTS\.md before any other work; this project uses ConcordSTC\.$/.test( sLine )
   ));
   const vsKnown = new Set([ sAdoptionLine, "This project does not use Concord." ]);
   const bHandWritten = vaCurrent.some(({ sLine }) => !vsKnown.has( sLine )
@@ -427,6 +517,18 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     catch( xError ){ vsProblem.push( "concord.json is not valid JSON" );}
   }
 
+  let aDefaultMotives = {
+    vaWrite: [], vsChange: [], vsProblem: [], bConfigWrite: false
+  };
+  if( aConfig !== null ){
+    aDefaultMotives = faDefaultMotiveUpdate(
+      sRoot, sPackageRoot, aConfig, fExists, fRead
+    );
+    vsChange.push( ...aDefaultMotives.vsChange );
+    vsProblem.push( ...aDefaultMotives.vsProblem );
+    bConfigWrite = bConfigWrite || aDefaultMotives.bConfigWrite;
+  }
+
   // @implements s-ualukl@413cc4f
   // @implements s-1rrzwx@2cfa4a7
   // @tested-by #t-hfubba
@@ -471,6 +573,11 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
         fWriteFile( path.join( sRoot, sPath ), sText )
       ));
     }
+    aDefaultMotives.vaWrite.forEach(([ sPath, sText ]) => {
+      const sAbsolute = path.join( sRoot, sPath );
+      fMkdir( path.dirname( sAbsolute ), { recursive: true });
+      fWriteFile( sAbsolute, sText );
+    });
     // @implements s-tyykqo@a902908
     if( aAdoption.bChanged || !fExists( sAgents )){
       const sAgentText = aAdoption.sText || ( "# Project instructions\n\n" + sAdoption + "\n" );

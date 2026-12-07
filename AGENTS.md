@@ -1,6 +1,6 @@
 # AGENTS.md — Concord (for every coding agent, in every project that uses it)
 
-Concord migrations applied through: 2026-12-02
+Concord migrations applied through: 2026-12-07
 
 This file is the shared instruction set for any coding agent (Claude Code, Codex, Gemini CLI, Cursor, Aider or another) working in a project that adopts Concord. It ships in `@debonet/concord`; resolve references to `specs/`, `roles/` and `orchestration.md` from the directory containing this file. A project's own `AGENTS.md` adds that project's facts and working rules. Tool-specific files point here too and add only what is particular to their tool.
 
