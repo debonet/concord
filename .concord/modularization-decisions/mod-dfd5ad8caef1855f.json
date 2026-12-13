@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-dfd5ad8caef1855f",
+  "evidence_fingerprint": "dfd5ad8caef1855f7875a3e3be1b3c9fcecf7cea815f356a53c3f850f87d2e8b",
+  "disposition": "will-not-act-upon",
+  "note": "The dump-file reader is a small private step called directly by ChildCoverage; it shares the same child coverage aggregation flow and has no independent production consumer.",
+  "reviewed_at": "2026-12-11T14:15:03.531Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-v8.js",
+      "test/spec-coverage-jest.test.js",
+      "test/spec-coverage-v8-add-script-unit.test.js",
+      "test/spec-coverage-v8-record-merged-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

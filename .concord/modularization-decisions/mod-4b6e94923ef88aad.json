@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "mod-4b6e94923ef88aad",
+  "evidence_fingerprint": "4b6e94923ef88aad9e73dbdd64c9c253250c9293ed49525e7778e7958c5c916d",
+  "disposition": "will-not-act-upon",
+  "note": "Keep scripts/spec-coverage-transform.js as one module: it implements the single Jest transformer contract. The synchronous process/cache-key paths and their asynchronous counterparts share GuardedTransformer state, option normalization, source-map handling, the inner-transformer adapter, and instrumentation helpers. The three groups are separate obligations (instrumentation/source lines, async processing, async cache keys), not independent modules. Extracting the async paths would split one public transformer lifecycle across files and increase the work needed to reason about sync/async parity; the linked unit tests separately verify each branch. No behavior or necessary boundary is missing from this file.",
+  "reviewed_at": "2026-12-13T15:26:29.855Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-transform.js",
+      "test/spec-coverage-source-instrumented-unit.test.js",
+      "test/spec-coverage-transform-inner-unit.test.js",
+      "test/spec-coverage-transform-source-lines-unit.test.js",
+      "test/spec-coverage-transform-source-lines.integration.test.js",
+      "test/spec-coverage-transform-unit.test.js",
+      "test/spec-coverage-transform.integration.test.js",
+      "test/spec-coverage-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

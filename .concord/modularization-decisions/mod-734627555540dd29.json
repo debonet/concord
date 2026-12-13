@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-734627555540dd29",
+  "evidence_fingerprint": "734627555540dd29e1cba99c0453dc724582dd6c72218b7b41746d13ff96c52e",
+  "disposition": "will-not-act-upon",
+  "note": "Keep. This file is the command-level coordinator for one  invocation: it parses modes, reads the project once, prepares the shared model/evidence, then dispatches to proposal or write behavior. The substantive proposal, evaluation, confirmation, and link-writing algorithms already live in focused modules. Extracting the thin dispatch handlers would add plumbing around shared  state without reducing what must be understood or revalidated for the command.",
+  "reviewed_at": "2026-12-13T15:29:03.350Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose.js",
+      "test/link-propose-apply.integration.test.js",
+      "test/link-propose-command-handler-unit.test.js",
+      "test/link-propose-command-unit.test.js",
+      "test/link-propose-command.integration.test.js",
+      "test/link-propose-unit.test.js",
+      "test/link-propose.test.js"
+    ]
+  }
+}

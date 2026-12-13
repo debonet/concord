@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "id": "mod-a9258d87754d450d",
+  "evidence_fingerprint": "a9258d87754d450d890da141e166cab6b0cb338ad142f754a5e9da922e6a98ad",
+  "disposition": "will-not-act-upon",
+  "note": "This is the TypeScript language adapter. Its groups jointly provide the language-specific reading contract, while the user-authored language modularity rule requires all support for a language to live in one dedicated file; splitting syntax normalization, JSX handling, test discovery, source masking, or identity insertion into separate files would violate that contract and create boundaries without independent correctness value.",
+  "reviewed_at": "2026-12-13T15:27:11.294Z",
+  "intent_id": "m-efrniq",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/typescript.js",
+      "test/language-readings.test.js",
+      "test/typescript-call-wrapper-unit.test.js",
+      "test/typescript-code-reference-unit.test.js",
+      "test/typescript-dependencies-unit.test.js",
+      "test/typescript-fs-normal-unit.test.js",
+      "test/typescript-jsx-attribute-normalization-unit.test.js",
+      "test/typescript-jsx-directive.test.js",
+      "test/typescript-named-functions.integration.test.js",
+      "test/typescript-named-functions.test.js",
+      "test/typescript-normalization-unit.test.js",
+      "test/typescript-normalization.test.js",
+      "test/typescript-reader-contract.integration.test.js",
+      "test/typescript-reader-contract.test.js",
+      "test/typescript-reading.integration.test.js",
+      "test/typescript-reading.test.js",
+      "test/typescript-source-mask-unit.test.js",
+      "test/typescript-source-mask.integration.test.js",
+      "test/typescript-test-identity-insertion.test.js",
+      "test/typescript-test-reader-adapter-unit.test.js",
+      "test/typescript-test-suffix.test.js",
+      "test/typescript-test-unit-delegation-unit.test.js",
+      "test/typescript-test-unit.test.js",
+      "test/typescript-tsx-parser.integration.test.js",
+      "test/typescript-tsx-parser.test.js",
+      "test/typescript-type-erasure.test.js"
+    ]
+  }
+}

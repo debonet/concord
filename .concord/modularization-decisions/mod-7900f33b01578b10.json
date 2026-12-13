@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-7900f33b01578b10",
+  "evidence_fingerprint": "7900f33b01578b10babae03a13af5272a3948a4ce241e1fd79d4e77344bb1356",
+  "disposition": "will-not-act-upon",
+  "note": "The five regions form one link-refinement ledger: parsing, stable candidate identity, reading and writing the same review records. Splitting them would create internal file boundaries without isolating an independently correct contract or reducing what must be revalidated; keep the ledger cohesive.",
+  "reviewed_at": "2026-12-13T15:18:23.786Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-refine-ledger.js",
+      "test/link-refine-ledger-unit.test.js",
+      "test/link-refine.integration.test.js",
+      "test/link-refine.test.js"
+    ]
+  }
+}

@@ -33,9 +33,10 @@ const faParseInput = ( aFile ) => ({
   vnLineMap: aFile.vnLineMap
 });
 
-// @implements s-y9wiwd@22a1a09
-// @tested-by #t-89p0t6
-// @tested-by #t-c0wefa
+// @implements s-y9wiwd
+// #im-b5cfad14
+// @tested-by #ut-89p0t6
+// @tested-by #ut-c0wefa
 const fsPathCache = ( sDirRoot ) => {
   const sDirGit = path.join( sDirRoot, ".git" );
   try{
@@ -47,8 +48,15 @@ const fsPathCache = ( sDirRoot ) => {
   return path.join( sDirRoot, "tmp", "spec-map", "cache" );
 };
 
-// @implements s-nl7dsj@587681f
-// @tested-by #t-ce4f0q
+// @implements s-nl7dsj
+// @implements s-k07am6
+// @implements s-w3tkc0
+// @tested-by #it-ce4f0q
+// @tested-by #it-4qso4h
+// @tested-by #ut-6gko4t
+// @tested-by #ut-svb891
+// @tested-by #ut-m3rd2x
+// #im-4e333b32
 const fClearCache = ( sDirRoot ) => {
   const sDirGit = path.join( sDirRoot, ".git" );
   let bGitDirectory = false;
@@ -64,17 +72,12 @@ const fClearCache = ( sDirRoot ) => {
   ));
 };
 
-// @implements s-n7r3dl@2e6c5ca
-// @tested-by #t-85yeev
 const fsPathEntry = ( sPathCache, sFingerprint, sKind, sKey ) => path.join(
   sPathCache,
   sFingerprint,
   fsDigest( sKind + "\0" + sKey ) + ".bin"
 );
 
-// @implements s-7wq05d@8da6561
-// @tested-by #t-kk3sdl
-// @tested-by #t-j5zioj
 const fxReadEntry = ( sPath, sFingerprint, sKind, sKey ) => {
   try{
     const aEntryData = fs.readFileSync( sPath );
@@ -104,11 +107,9 @@ const fxReadEntry = ( sPath, sFingerprint, sKind, sKey ) => {
   }
 };
 
-// @implements s-7wq05d@8da6561
-// @implements s-opw47h@9740a63
-// @tested-by #t-kk3sdl
-// @tested-by #t-lsg9rz
-// @tested-by #t-750n55
+// @implements s-opw47h
+// #im-d61d371d
+// @tested-by #ut-iuk1j5
 const fWriteEntry = (
   sPathCache, sFingerprint, sKind, sKey, aValue
 ) => {
@@ -144,24 +145,28 @@ const fWriteEntry = (
   }
 };
 
-// @implements s-gb47zx@a41b9a3
 class ParseCache {
   constructor( sDirRoot, sFingerprint ){
     this.sPath = fsPathCache( sDirRoot );
     this.sFingerprint = sFingerprint;
-    this.bCheckContent = false;
   }
 
-  // @implements s-etnggy@3444b25
-  // @implements s-w83alg@dde527f
-  // @implements s-pcodyd@5016f26
-  // @implements s-gw6o7i@4c98f1e
-  // @implements s-7tvl91@3d42caf
-  // @tested-by #t-2sgt3m
-  // @tested-by #t-txteao
-  // @tested-by #t-0ggavu
-  // @tested-by #t-704wsv
-  // @tested-by #t-u8nlkz
+// @implements s-7wq05d
+// @implements s-etnggy
+// @implements s-0vnzcm
+// @implements s-7tvl91
+// @implements s-gb47zx
+// @implements s-q3feba
+// @implements s-1mea9z
+// #im-4ae01c7f
+// @tested-by #it-2sgt3m
+// @tested-by #it-txteao
+// @tested-by #it-0ggavu
+// @tested-by #ut-p9mmmr
+// @tested-by #it-vx9hff
+// @tested-by #ut-flztd1
+// @tested-by #ut-j5zioj
+// @tested-by #ut-adfeda
   fxParse( sKind, aFile, fxParse ){
     const sKey = fsPosix( aFile.sPath );
     const sPathEntry = fsPathEntry( this.sPath, this.sFingerprint, sKind, sKey );
@@ -173,11 +178,7 @@ class ParseCache {
       && aCached.sMtimeNs === aFile.sMtimeNs
       && aCached.sSidecarContextDigest === fsSidecarContextDigest( aFile );
     if( bMetadataMatch ){
-      if( !this.bCheckContent
-        || fsDigest( aFile.sText ) === aCached.sContentDigest
-      ){
-        return aCached.xValue;
-      }
+      return aCached.xValue;
     }
     const aInput = faParseInput( aFile );
     const xValue = fxParse( aInput );
@@ -191,8 +192,10 @@ class ParseCache {
     return xValue;
   }
 
-  // @implements s-gw6o7i@4c98f1e
-  // @tested-by #t-rcx2d8
+// @implements s-zhg7ac
+// #im-f08e1200
+// @tested-by #ut-y9byw1
+// @tested-by #it-vx9hff
   fsHash( sText, fsHash ){
     const sInputDigest = fsDigest( sText );
     const aCached = fxReadEntry(
@@ -207,6 +210,27 @@ class ParseCache {
       this.sPath, this.sFingerprint, "hash", sInputDigest, { xValue: sHash }
     );
     return sHash;
+  }
+
+// @implements s-9mxl0a
+// #im-2039cacd
+// @tested-by #ut-353fio
+  fInvalidateFile( sPath ){
+    const vsPath = [ fsPosix( sPath ) ];
+    if( sPath.endsWith( ".concord" )){
+      vsPath.push( fsPosix( sPath.slice( 0, -".concord".length )));
+    }
+    else{
+      vsPath.push( fsPosix( sPath + ".concord" ));
+    }
+    for( const sPathInput of new Set( vsPath )){
+      for( const sKind of [ "spec", "test", "code" ]){
+        const sPathEntry = fsPathEntry(
+          this.sPath, this.sFingerprint, sKind, sPathInput
+        );
+        fs.rmSync( sPathEntry, { force: true });
+      }
+    }
   }
 
   fSave(){}

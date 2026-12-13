@@ -1,12 +1,10 @@
 #!/usr/bin/env node
-// @implements s-e4hinp@ceaad25
-// @implements s-ru39z3@5f5c95c
-// @implements s-c744tt@ebf0776
-// @tested-by test/tree.test.js
-// @tested-by test/concord-settings.test.js
 "use strict";
 
 const { fzTree } = require( "../scripts/tree.js" );
+// @implements s-c744tt
+// @tested-by #ut-tmjddv
+// #im-21fae0a0
 const cExit = fzTree(
   process.argv.slice( 2 ),
   process.cwd(),

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-3bd9794429db1334",
+  "evidence_fingerprint": "3bd9794429db13341ae7f2e361fb0bb210fe3d55fac3f5ecc2da592be9284c43",
+  "disposition": "will-not-act-upon",
+  "note": "Markdown and code citation scanners produce the same citation records and feed one aggregation flow. Their focused tests already isolate the parsing cases; another module boundary would add wiring without reducing shared behavior.",
+  "reviewed_at": "2026-12-11T14:38:33.800Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-observations-citations.js",
+      "test/observations-citation-block-unit.test.js",
+      "test/observations-citations-aggregation-unit.test.js",
+      "test/observations-code-citation-unit.test.js",
+      "test/observations-markdown-citation-unit.test.js",
+      "test/observations.test.js"
+    ]
+  }
+}

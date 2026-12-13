@@ -18,8 +18,8 @@ From the project root, before editing any spec, save the output of:
 
 ```sh
 mkdir -p tmp/pointer-gate-migration
-npm run spec-map > tmp/pointer-gate-migration/spec-map-before.txt
-npm run spec-map -- --gate > tmp/pointer-gate-migration/gate-before.txt
+concord diagnostics > tmp/pointer-gate-migration/spec-map-before.txt
+concord validate > tmp/pointer-gate-migration/gate-before.txt
 ```
 
 Use the project's declared targets if it does not use npm. Lines of the
@@ -38,7 +38,7 @@ why it does not resolve. Decide each by what the target used to name:
 * **A line id whose letter changed** (a line retyped, say from `s` to `m`).
   Leave it; step 3 rewrites it.
 * **A line id no marker holds any more.** Find the line that now states
-  the rule (`npm run spec-map -- --sid <id>` for any candidate) and name it
+  the rule (`concord query --sid <id>` for any candidate) and name it
   instead. If the rule is gone from the specs, delete the target; if it was
   the pointer's only target, delete the pointer's line too.
 * **A test or code file.** Pointers resolve only within the spec set.
@@ -51,12 +51,12 @@ its text, so editing targets changes no hash and stales no link.
 ## 3. Assign and compare
 
 ```sh
-npm run spec-map -- --assign
-npm run spec-map > tmp/pointer-gate-migration/spec-map-after.txt
-npm run spec-map -- --gate > tmp/pointer-gate-migration/gate-after.txt
+concord remap
+concord diagnostics > tmp/pointer-gate-migration/spec-map-after.txt
+concord validate > tmp/pointer-gate-migration/gate-after.txt
 ```
 
-`--assign` rewrites every pointer target that names a retyped line to the
+`concord remap` rewrites every pointer target that names a retyped line to the
 line's current id. The gate's output must now hold no line opening `(22)`,
 and every other line of `gate-before.txt` must still be in `gate-after.txt`
 unchanged: this migration edits only pointer targets, so it fixes no other

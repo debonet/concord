@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-6f26b975c22fa042",
+  "evidence_fingerprint": "6f26b975c22fa042325e65818c1eb41132647effe160499a0d6f04354a1d67f1",
+  "disposition": "will-not-act-upon",
+  "note": "Keep these small helpers together because they feed the same attribution flow.",
+  "reviewed_at": "2026-12-11T13:38:10.029Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-window.js",
+      "test/spec-coverage-window-attribution-unit.test.js",
+      "test/spec-coverage-window-source-frames-unit.test.js"
+    ]
+  }
+}

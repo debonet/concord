@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzMain } = require( "../scripts/spec-map.js" );
+const { fzMain } = require( "../scripts/clean.js" );
 const vsArg = process.argv.slice( 2 );
 
-process.exitCode = vsArg.length === 0
-  ? fzMain( [ "--clear-cache" ], process.cwd(),
+process.exitCode = fzMain( vsArg, process.cwd(),
     ( s ) => process.stdout.write( s ),
-    ( s ) => process.stderr.write( s ) )
-  : ( process.stderr.write( "usage: concord clean\n" ), 2 );
+    ( s ) => process.stderr.write( s ) );

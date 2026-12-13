@@ -3,16 +3,13 @@
 Statement ids: complete
 
 
-## Purpose
 
 Define Concord's toolchain, layout, dependencies and the named commands
 every fixer invokes; no fixer runs `node`, `jest` or an ad-hoc pipeline
 outside these.
 
-## Toolchain
 
 
-## Project Layout
 
 ```
 ~/@concord
@@ -32,7 +29,7 @@ outside these.
   spec-coverage-review.md    classified uncovered code of Concord's own
                              (specs/spec-coverage.md)
   bin/                       the concord entry point and utility commands:
-                             validate, reamp, clean, diagnostics, spec-coverage,
+                             validate, remap, clean, diagnostics, spec-coverage,
                              find-conflicts,
                              review-content,
                              agents-sync, concord-hook, context, tree,
@@ -48,14 +45,14 @@ outside these.
 
 ## The commands
 
-* {#s-c744tt <arch} Each utility file under `bin/` is an executable command with no file
-  extension, executable, and opens with `#!/usr/bin/env node`.
 * {#s-4pyvbb <arch,m-f9xsif@e917ff9} The `concord` entry point dispatches utility names and arguments
   to their respective commands, preserving the caller's working directory
   and exit status. Users invoke utilities as `concord <utility> <arguments>`.
-* {#s-uisfob <m-97esna@265db3e} The `concord` entry point dispatches `validate`, `reamp`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations; prior command names remain available as compatibility commands.
+* {#s-uisfob <m-97esna@265db3e,m-xaxdow@2c52697} The `concord` entry point dispatches `validate`, `remap`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations; `reamp` remains a deprecated compatibility alias for `remap`.
 * {#s-jrxz5t <m-3xe0af@a486502} The `concord diagnostics` command prints the complete project-wide relationship and checker report, or a report for one spec path; it does not accept query or gate options.
-* {#s-47x7b3 <m-3xe0af@a486502} The deprecated `concord spec-map` compatibility command is hidden from normal help and agent workflows and prints a warning directing callers to the canonical command.
+* {#s-47x7b3 <m-3xe0af@a486502} The deprecated `concord spec-map` compatibility command is hidden from normal help and agent workflows.
+* {#s-nlzrlr <m-3xe0af@a486502} Invoking the deprecated `concord spec-map` compatibility command prints a warning directing callers to the canonical command.
+* {#s-j4s48g <m-b4h874@e33f978} The deprecated `spec-map` compatibility command is supported through 2027-01-11, translates legacy options as defined in `specs/spec-map-programs.md`, and is removed from releases dated 2027-01-12 or later.
 * {#s-0scrxa <arch,m-la578k@404c7f8} `concord migrate` dispatches to the project-name migration
   utility specified in `specs/concord-process.md`, preserving its working
   directory, standard streams and exit status.
@@ -71,10 +68,9 @@ outside these.
 * {#s-nur3h4 <arch,m-f9xsif@e917ff9} The published npm package exposes only the `concord`
   executable; utility files in `bin/` are implementation entry points, not
   separately installed npm commands.
-* {#s-4jegoj <arch} A command acts on its working directory's project and never
-  on `~/@concord` unless that is its working directory; it finds its own
-  modules and the worklist page template relative to its own file, never
-  relative to the working directory.
+  {#s-3y9yt4 <arch} The worklist-page template uses the companion JavaScript source
+  `scripts/worklist-page-script.js`; Concord embeds that source when it writes
+  the self-contained HTML page.
 * {#s-zrgt7e <arch} A command resolves every npm module it loads from Concord's
   own dependencies, except that `spec-coverage` starts each declared jest
   run with the `jest` its run directory resolves, so the adopting project's
@@ -84,14 +80,13 @@ outside these.
   `bin/` and `scripts/` so installed commands can print setup guidance and
   agents can read the shared process resources.
 
-## Concord's own settings
 
 
 ## Packages and Dependencies
 
 `package.json`:
 
-* {#s-197fll <m-97esna@265db3e} npm scripts expose `validate`, `reamp`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; the deprecated checker command is not exposed as an npm script.
+* {#s-197fll <m-97esna@265db3e,m-xaxdow@2c52697} npm scripts expose `validate`, `remap`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; `reamp` may remain as a deprecated compatibility script, and former checker commands are not exposed as canonical npm scripts.
 
 ## Build and Test
 
@@ -99,17 +94,17 @@ outside these.
 * {#s-p5xc9h <arch} On a fresh checkout without Playwright Chromium installed, run `npm run install:website-browser` once before `npm test`.
 
 
-## Hermeticity
 
 
 ## Error Handling
 
-* {#s-pa182t <arch} A command's errors reach its caller as its exit code and stderr lines, as
-the spec of each command gives; a missing or bad `concord.json` exits 2
-  (`specs/concord-process.md`, Where Concord lives, The settings file).
+* {#s-pa182t <arch} The `concord` entry point forwards a dispatched utility's
+  stderr lines unchanged.
+* {#s-al3hui <arch} If starting a dispatched utility fails, `concord` writes one
+  stderr line naming the utility and the start error, then exits 1.
 
 ## Concord's own link coverage
 
 * {#s-cvcvj4 <m-bvlr0p@8f35918} `concord validate` refuses an implementation region that lacks an
-  overlapping resolving stable `@tested-by #t-…` reference to a test
+  overlapping resolving stable `@tested-by #ut-…` reference to a unit test
   unit that proves a statement implemented by that region.

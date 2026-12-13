@@ -1,7 +1,7 @@
 // @follows g-9oairi@c2a5938
 // @follows g-apg0af@7eb220b
-// @follows g-guwa0x@83e33a8
-// @follows g-ardoie@ecde84c
+// @follows g-guwa0x@4b779e3
+// @follows g-ardoie@9d61865
 // @follows g-w33h0o@58a7e80
 // @follows g-jg8wve@23ec2a9
 // @follows g-gzwup4@27859b4
@@ -11,11 +11,12 @@
 
 const crypto = require( "crypto" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map.js" );
+const { faContextModel } = require( "./spec-map-index.js" );
 
-// @implements s-7p1sk3@cadd098
-// @implements s-9s9ypf@638c318
-// @tested-by #t-5b01wv
+// @implements s-9s9ypf
+// #im-15698f8b
+// @tested-by #it-5b01wv
+// @tested-by #ut-1yde8j
 const vaChecklist = [
   "expected behavior for valid inputs",
   "expected failure or rejection",
@@ -28,13 +29,6 @@ const vaChecklist = [
   "compatibility and round-trip behavior when formats or public interfaces require it",
   "authorization, isolation, and security boundaries when behavior crosses a trust boundary"
 ];
-
-// @implements s-t0cf5b@fd3919b
-// @implements s-ll0bzw@90c89b9
-// @implements s-dsl00i@4aea063
-// @tested-by #t-vkok95
-// @tested-by #t-pf2jqt
-// @tested-by #t-4kvf1l
 
 const fsConcordCommand = ( sDirRoot ) => {
   try{
@@ -62,6 +56,9 @@ const fsRegionKey = ( aRef ) => JSON.stringify([
   aRef.nSourceEndLine
 ]);
 
+// @implements s-t0cf5b
+// @tested-by #ut-4kvf1l
+// #im-7f7a5a84
 const fsReviewId = ( aCandidate ) => "test-"
   + crypto.createHash( "sha256" ).update(JSON.stringify([
     aCandidate.code_file,
@@ -98,6 +95,13 @@ const fsIdentityStatus = ( aCall ) => aCall.vaIdentity.length === 0
   : aCall.vaIdentity.length === 1 && aCall.vaIdentity[ 0 ].bWell
     && aCall.sUnitId !== null ? "valid" : "invalid";
 
+// @implements s-lw15dh
+// @implements s-hwbgwq
+// @implements s-dsl00i
+// #im-140cf614
+// @tested-by #ut-6p420r
+// @tested-by #it-87ox3z
+// @tested-by #ut-vkok95
 const fvaCandidate = ( aModel ) => {
   const maMissingByRegion = new Map();
   aModel.aLines.vaNoTestUnit.forEach(( aImpl ) => {
@@ -142,6 +146,8 @@ const fvaCandidate = ( aModel ) => {
           target: fsIdentityStatus( aCall ) === "valid"
             ? `#${aCall.sUnitId}` : null,
           identity_status: fsIdentityStatus( aCall ),
+          test_kind: fsIdentityStatus( aCall ) === "valid"
+            ? aCall.sTestKind : null,
           file: aTest.sPath,
           first_line: aCall.nFirstLine,
           last_line: aCall.nLastLine,
@@ -153,8 +159,6 @@ const fvaCandidate = ( aModel ) => {
     aCandidate.review_id = fsReviewId( aCandidate );
     return aCandidate;
   });
-// @implements s-hwbgwq@3ff2358
-// @tested-by #t-6p420r
   return vaCandidate.sort(( aA, aB ) => (
     aA.code_file.localeCompare( aB.code_file )
     || aA.first_line - aB.first_line
@@ -162,26 +166,25 @@ const fvaCandidate = ( aModel ) => {
   ));
 };
 
-// @implements s-yvj3ha@9df4181
-// @implements s-m8rxw7@3fb13ab
-// @implements s-lw15dh@bf1d503
-// @implements s-tn5eaa@a9307f3
-// @implements s-tjult6@02ad82f
-// @implements s-yedf9w@42dd9c1
-// @implements s-dinlgw@093cdff
-// @implements s-3hllks@3641715
-// @implements s-3ofgzv@6ed3ab0
-// @implements s-ww297v@6d51471
-// @tested-by #t-5b01wv
-// @tested-by #t-pf2jqt
-// @tested-by #t-5cf5tq
-// @tested-by #t-87ox3z
+// @implements s-dinlgw
+// #im-9cc2b336
+// @tested-by #ut-t1y97c
+// @tested-by #it-87ox3z
 const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   const sShard = aShard === null ? "" : ` --shard ${aShard.sValue}`;
   const sNext = `${sConcord} migrate test-refine --next${sShard}`;
   return bFileComplete ? `${sConcord} diagnostics && ${sNext}` : sNext;
 };
 
+// @implements s-m8rxw7
+// @implements s-tn5eaa
+// @implements s-3hllks
+// @implements s-3flano
+// @implements s-q45siv
+// @implements s-jzskz4
+// #im-959d7308
+// @tested-by #ut-71j23b
+// @tested-by #it-5b01wv
 const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
   nFileRemaining, aShard, sConcord ) => {
   const bFileComplete = nFileRemaining === 0;
@@ -204,7 +207,16 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
       + "pieces of independent behavior. "
       + "Reuse a test only when it exercises the behavior; otherwise add or "
       + "strengthen tests, ensure their @proves links are accurate, and add "
-      + "a region-scoped @tested-by link to each verifying test unit. Do not "
+      + "a region-scoped @tested-by link to each verifying unit test. Use "
+      + "#ut- only when a test verifies exactly one implementation region in "
+      + "one module; use #it- when it intentionally spans regions or modules. "
+      + "Integration tests and unclassified legacy test units may be inspected "
+      + "as evidence, but neither can close a missing-unit-test candidate; "
+      + "only a valid #ut- test that proves every implemented statement can "
+      + "close it. "
+      + "Give every new test its stable identity. If a test has no identity, "
+      + "add the matching {#ut-?} or {#it-?} placeholder, run concord remap, "
+      + "and use the assigned id; never guess a legacy test's kind. Do not "
       + "edit specifications. If the contract is unclear, stop and report it. "
       + ( bFileComplete
         ? "This is the last open region in this file; run next_command, which "
@@ -214,6 +226,16 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
   };
 };
 
+// @implements s-yvj3ha
+// @implements s-ll0bzw
+// @implements s-tjult6
+// @implements s-yedf9w
+// @implements s-3ofgzv
+// @implements s-ww297v
+// #im-b02394e8
+// @tested-by #it-5b01wv
+// @tested-by #it-pf2jqt
+// @tested-by #ut-5cf5tq
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const sConcord = fsConcordCommand( sDirRoot );
   const sUsage = "usage: concord migrate test-refine --count [--shard <index>/<fanout>]"
@@ -260,4 +282,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   return 0;
 };
 
-module.exports = { fzMain, fvaCandidate, fsReviewId, vaChecklist };
+module.exports = {
+  fzMain, fvaCandidate, fsReviewId, fsNextCommand, faPublicCandidate,
+  vaChecklist
+};

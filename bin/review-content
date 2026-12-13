@@ -3,10 +3,9 @@
 
 const { fzMain } = require( "../scripts/review-content.js" );
 
-// @implements s-kjlp5v@5506361
-// @implements s-g9swct@2407334
-// @tested-by #t-iwlmc7
-// @tested-by #t-jitpfd
+// @implements s-c744tt
+// @tested-by #ut-rm2izd
+// #im-4b128afe
 process.exitCode = fzMain(
   process.argv.slice( 2 ), process.cwd(),
   ( s ) => process.stdout.write( s ),

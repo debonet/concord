@@ -7,23 +7,19 @@ const {
   faProgramForPath,
   faModel,
   fsReasonForTargetForm,
-  fnAfterTemplate,
-  fnRustBlockEnd,
   fsNameAt,
   fvsTargetForMarker,
   TargetHasher,
-  fsJsonForScript,
   TreeReader,
-  aFilesNone,
-  aListNoTestedBy,
-  aListCodeRefBad
-} = require( "../scripts/spec-map.js" );
+} = require( "../scripts/spec-map-index.js" );
+const { aListNoTestedBy, aListCodeRefBad } = require(
+  "./spec-map-report-api.js"
+);
 
-// @proves s-zcb6gq@fdaa5bb
-// @proves s-1a9ecj@2117295
-// @proves s-me9dys@227966a
+// @proves s-zcb6gq
+// @proves s-1a9ecj
 describe( "source text used for target hashes", () => {
-  /* {#t-lbmygb} */ test( "normalises JavaScript, CSS, HTML, Rust and TypeScript source", () => {
+  /* {#it-lbmygb} */ test( "normalises JavaScript, CSS, HTML, Rust and TypeScript source", () => {
     const sJs = "const value = 1; // ignore me\nvalue++";
     const sCss = "a { color: 'red\\'blue'; /* hidden */ }";
     const sHtml = "<script>const value = 1;</script>";
@@ -38,9 +34,9 @@ describe( "source text used for target hashes", () => {
     expect( fsNormalForFile( "src/a.ts", sTs )).toContain( "const width=1" );
   });
 
-  // @proves s-z6r8qu@bc64f8c
-  // @proves s-p069rs@d53d867
-  /* {#t-q4z9lq} */ test( "classifies Rust comments, nested comments, raw strings and byte strings", () => {
+  // @proves s-z6r8qu
+  // @proves s-p069rs
+  /* {#it-q4z9lq} */ test( "classifies Rust comments, nested comments, raw strings and byte strings", () => {
     const sSource = "// line\n/* outer /* nested */ end */\n"
       + "let raw = br##\"text // stays literal\"##;\nlet byte = b\"x\";\n"
       + "let ch = 'x';";
@@ -52,7 +48,7 @@ describe( "source text used for target hashes", () => {
     expect( ftMaskForPath( sSource, "src/a.rs" )[ 0 ] ).toBe( sMasked );
   });
 
-  /* {#t-m2bvb2} */ test( "reads TypeScript syntax nodes when valid and declines a broken program", () => {
+  /* {#it-m2bvb2} */ test( "reads TypeScript syntax nodes when valid and declines a broken program", () => {
     expect( faProgramForPath(
       "import type { Thing } from 'types'; interface Shape {}",
       "src/a.ts"
@@ -61,9 +57,9 @@ describe( "source text used for target hashes", () => {
     expect( faProgramForPath( "const value = 1;", "src/a.js" ) ).toBeNull();
   });
 
-  // @proves s-6dpng1@58d403a
-  // @proves s-7llevg@6c2799e
-  /* {#t-jp0kz1} */ test( "pending status is hash-neutral and is rejected on a placeholder", () => {
+  // @proves s-6dpng1
+  // @proves s-7llevg
+  /* {#it-jp0kz1} */ test( "pending status is hash-neutral and is rejected on a placeholder", () => {
     const aModel = faModel({
       vaSpec: [{
         sPath: "specs/a.md",
@@ -87,9 +83,9 @@ describe( "source text used for target hashes", () => {
       .vsReasonAttr ).toContain( "not-yet-implemented flag on a line of type pointer (p)" );
   });
 
-  // @proves s-dhs2hx@db209fb
-  // @proves s-7h4j0s@512c0f5
-  /* {#t-ba240n} */ test( "recognizes only the supported child spec collection form", () => {
+  // @proves s-9zllrl
+  // @proves s-7h4j0s
+  /* {#it-ba240n} */ test( "recognizes only the supported child spec collection form", () => {
     expect( fsReasonForTargetForm( "packages/*/specs/" )).toBeNull();
     expect( fsReasonForTargetForm( "packages/name/specs/" )).toBeNull();
     expect( fsReasonForTargetForm( "packages/*/spec/" )).toBeNull();
@@ -97,8 +93,8 @@ describe( "source text used for target hashes", () => {
     expect( fsReasonForTargetForm( "packages/*/other/*/spec/" )).not.toBeNull();
   });
 
-  // @proves s-j8ahje@91cc810
-  /* {#t-xfsi7c} */ test( "an in-memory map with no collection reader cannot resolve child projects", () => {
+  // @proves s-j8ahje
+  /* {#it-xfsi7c} */ test( "an in-memory map with no collection reader cannot resolve child projects", () => {
     const aModel = faModel({
       vaSpec: [{
         sPath: "specs/a.md",
@@ -111,9 +107,8 @@ describe( "source text used for target hashes", () => {
       .toContain( "no collection reader" );
   });
 
-  // @proves s-vjgnay@5c0f583
-  // @proves s-dhs2hx@db209fb
-  /* {#t-y6yxez} */ test( "accepts a spec path and a heading target, and hashes the heading", () => {
+  // @proves s-vjgnay
+  /* {#it-y6yxez} */ test( "accepts a spec path and a heading target, and hashes the heading", () => {
     const aModel = faModel({
       vaSpec: [{
         sPath: "specs/a.md",
@@ -137,55 +132,20 @@ describe( "source text used for target hashes", () => {
     }).fsHash( "specs/a.md" )).toMatch( /^[0-9a-f]{7}$/ );
   });
 
-  /* {#t-o8pqox} */ test( "an unterminated table template extends to the end of text", () => {
-    expect( fnAfterTemplate( "`table ${value}", 0 ) ).toBe( 15 );
-  });
-
-  // @proves s-cwbb50@b1fa155
-  /* {#t-6bej1q} */ test( "an unterminated string test name has no parsed name", () => {
+  // @proves s-cwbb50
+  /* {#it-6bej1q} */ test( "an unterminated string test name has no parsed name", () => {
     expect( fsNameAt( "\"unterminated name", 0 )).toBeNull();
   });
 
-  /* {#t-gyuigs} */ test( "a Rust block scan stops at its close or at end of source", () => {
-    expect( fnRustBlockEnd( "fn a() { { } }", 7 )).toBe( 14 );
-    expect( fnRustBlockEnd( "fn a() { { }", 7 )).toBe( 12 );
-  });
-
-  // @proves s-vjgnay@5c0f583
-  /* {#t-kzyaqr} */ test( "a missing target list is empty and a target list splits on commas", () => {
+  // @proves s-vjgnay
+  /* {#it-kzyaqr} */ test( "a missing target list is empty and a target list splits on commas", () => {
     expect( fvsTargetForMarker({ sTargets: null })).toEqual([]);
     expect( fvsTargetForMarker({ sTargets: "specs/a.md,s-id1234" }))
       .toEqual([ "specs/a.md", "s-id1234" ]);
   });
 
-  // @proves s-i5r6dl@fd54b50
-  /* {#t-0bnaeg} */ test( "the worklist serialiser escapes JavaScript line separators", () => {
-    const sScript = fsJsonForScript( "before\u2028after\u2029end" );
-    expect( sScript ).toBe( '"before\\u2028after\\u2029end"' );
-  });
-
-  // @proves s-w75973@e58d191
-  /* {#t-27ttx9} */ test( "an interactive check target list is malformed even without an implementation reader", () => {
-    expect( aFilesNone.fsKind( "src/missing.js" )).toBeNull();
-    expect( aFilesNone.fsTextAt( "src/missing.js" )).toBeNull();
-    expect( aFilesNone.fvsPathFile( "src" )).toEqual([]);
-    expect( faModel({ vaSpec: [], vaTest: [] }).vaCodeRef ).toEqual([]);
-    const aModel = faModel({
-      vaSpec: [{
-        sPath: "specs/a.md",
-        sText: "# A\n\n* {#i-abc123 >src/missing.js} **Do:** open it. "
-          + "**Look for:** a box.\n"
-      }],
-      vaTest: []
-    });
-    expect( aModel.aLines.vaCheck ).toHaveLength( 1 );
-    expect( aModel.aLines.vaCheck[ 0 ].aMarker.vsReasonAttr ).toContain(
-      "target list on a line of type interactive check (i)"
-    );
-  });
-
-  // @proves s-4hsltb@ebe272b
-  /* {#t-pc0vx3} */ test( "report rows name untested files and preserve bad reference locations", () => {
+  // @proves s-4hsltb
+  /* {#it-pc0vx3} */ test( "report rows name untested files and preserve bad reference locations", () => {
     const aFile = { sPath: "src/untested.js" };
     const aRef = { sPath: "src/bad.js", nLine: 4, sText: "bad reference" };
     expect( aListNoTestedBy.fsLine( aFile )).toBe( "src/untested.js" );
@@ -195,7 +155,7 @@ describe( "source text used for target hashes", () => {
     expect( aListCodeRefBad.faPlace( aRef )).toBe( aRef );
   });
 
-  /* {#t-k25e06} */ test( "hashes every sorted source file beneath an implementation directory", () => {
+  /* {#it-k25e06} */ test( "hashes every sorted source file beneath an implementation directory", () => {
     const aFiles = {
       fsKind: ( sPath ) => sPath === "src/tree" ? "dir" : "file",
       fsTextAt: ( sPath ) => sPath.endsWith( ".js" )
@@ -206,8 +166,8 @@ describe( "source text used for target hashes", () => {
     expect( hasher.fsHash( "src/tree" )).toMatch( /^[0-9a-f]{7}$/ );
   });
 
-  // @proves s-oy6kxo@4b8acb4
-  /* {#t-dwmwy2} */ test( "merges overlapping and adjacent check-reference ranges before hashing", () => {
+  // @proves s-oy6kxo
+  /* {#it-dwmwy2} */ test( "merges overlapping and adjacent check-reference ranges before hashing", () => {
     const sPath = "src/check.js";
     const sText = [ "const a = 1;", "const b = 2;", "const c = 3;",
       "const d = 4;", "const e = 5;", "const f = 6;", "" ].join( "\n" );
@@ -227,7 +187,7 @@ describe( "source text used for target hashes", () => {
     expect( sOverlapping ).toBe( sMergedRanges );
   });
 
-  /* {#t-jpkbmz} */ test( "hashes a unique marked id", () => {
+  /* {#it-jpkbmz} */ test( "hashes a unique marked id", () => {
     const aModel = faModel({ vaSpec: [{
       sPath: "specs/a.md",
       sText: "# Alpha\n\n* {#s-abc123} A rule.\n"
@@ -236,28 +196,10 @@ describe( "source text used for target hashes", () => {
     expect( hasher.fsHash( "s-abc123" )).toMatch( /^[0-9a-f]{7}$/ );
   });
 
-  // @proves s-ai27le@cd405d1
-  /* {#t-lidb5s} */ test( "reads valid test-unit identities from virtual sidecar directives", () => {
-    const aModel = faModel({ vaSpec: [], vaTest: [{
-      sPath: "test/side.test.js",
-      sText: "test( \"works\", () => {} );\n",
-      bSide: true,
-      sPathSidecar: "test/side.test.js.concord",
-      vaOverlayDirective: [
-        { sText: "{#t-abc123}", nVirtualLine: 1 },
-        { sText: "not a test identity", nVirtualLine: 3 }
-      ]
-    }] });
-    expect( aModel.vaTestParsed[ 0 ].vaCall[ 0 ].sUnitId ).toBe( "t-abc123" );
-    expect( aModel.vaTestParsed[ 0 ].vaTestIdentity ).toEqual([
-      expect.objectContaining({ sId: "t-abc123", bSide: true })
-    ]);
-  });
-
-  // @proves s-j8ahje@91cc810
-  // @proves s-bqioq5@e78161a
-  // @proves s-5un01z@b74caaa
-  /* {#t-9ynue2} */ test( "a check reference naming a specification reports its wrong line type", () => {
+  // @proves s-j8ahje
+  // @proves s-bqioq5
+  // @proves s-5un01z
+  /* {#it-9ynue2} */ test( "a check reference naming a specification reports its wrong line type", () => {
     const aModel = faModel({
       vaSpec: [{
         sPath: "specs/a.md",
@@ -273,9 +215,9 @@ describe( "source text used for target hashes", () => {
       .toMatch( /^names a line of type/ );
   });
 
-  // @proves s-gkhfa4@3deac5b
-  // @proves s-z28ucn@585ecdf
-  /* {#t-uesmf2} */ test( "an in-memory source with no registered language has no code or follows links", () => {
+  // @proves s-gkhfa4
+  // @proves s-z28ucn
+  /* {#it-uesmf2} */ test( "an in-memory source with no registered language has no code or follows links", () => {
     const aFile = {
       sPath: "src/unknown.data",
       sText: "ordinary text with no language reader\n"

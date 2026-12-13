@@ -12,7 +12,7 @@ root:
 
 ```sh
 mkdir -p tmp/concord-migration-20261102
-npm run spec-map > tmp/concord-migration-20261102/spec-map-before.txt 2> tmp/concord-migration-20261102/warnings-before.txt
+concord diagnostics > tmp/concord-migration-20261102/spec-map-before.txt 2> tmp/concord-migration-20261102/warnings-before.txt
 npm run spec-coverage > tmp/concord-migration-20261102/spec-coverage-before.txt
 ```
 
@@ -144,8 +144,8 @@ The parent discovers matching child spec paths without listing package names.
 The collection does not merge child statements into the parent's map or run
 child gates. It accepts both `specs/` and the legacy singular `spec/` suffix;
 the child's `spec_directories` must select the directory named by the
-collection target. After adding either form, run `concord spec-map --assign`,
-`concord spec-map`, and `concord spec-map --gate` from the affected project
+collection target. After adding either form, run `concord remap`,
+`concord diagnostics`, and `concord validate` from the affected project
 roots. Package projects keep their own statement ids and links; a parent
 collection is discovery metadata, not a cross-project test or implementation
 link. Keep or check out a package with separate Git control at the matching
@@ -157,12 +157,12 @@ files. Its markers still resolve only in its own Concord project.
 Save the reports after migration and compare them with the baseline:
 
 ```sh
-npm run spec-map > tmp/concord-migration-20261102/spec-map-after.txt 2> tmp/concord-migration-20261102/warnings-after.txt
+concord diagnostics > tmp/concord-migration-20261102/spec-map-after.txt 2> tmp/concord-migration-20261102/warnings-after.txt
 npm run spec-coverage > tmp/concord-migration-20261102/spec-coverage-after.txt
 diff -u tmp/concord-migration-20261102/spec-map-before.txt tmp/concord-migration-20261102/spec-map-after.txt
 diff -u tmp/concord-migration-20261102/spec-coverage-before.txt tmp/concord-migration-20261102/spec-coverage-after.txt
 grep -c "is deprecated" tmp/concord-migration-20261102/warnings-after.txt
-npm run spec-map -- --gate
+concord validate
 ```
 
 Review report differences and confirm that deprecation warnings for renamed

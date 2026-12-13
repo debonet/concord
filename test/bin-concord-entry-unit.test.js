@@ -1,0 +1,44 @@
+"use strict";
+
+const fs = require( "fs" );
+const path = require( "path" );
+const vm = require( "vm" );
+
+const sBin = path.join( __dirname, "..", "bin", "concord" );
+
+// @proves s-c744tt
+/* {#ut-9x8zjd} */ test( "bin/concord is executable and forwards its invocation and streams", () => {
+  expect( fs.statSync( sBin ).mode & 0o111 ).not.toBe( 0 );
+  expect( fs.readFileSync( sBin, "utf8" ).split( "\n" )[ 0 ])
+    .toBe( "#!/usr/bin/env node" );
+  const vsArg = [ "query", "--hash", "s-abc123" ];
+  const vsStdout = [], vsStderr = [];
+  const aProcess = {
+    argv: [ process.execPath, sBin, ...vsArg ],
+    cwd: () => "/project/root",
+    stdout: { write: ( s ) => vsStdout.push( s ) },
+    stderr: { write: ( s ) => vsStderr.push( s ) },
+    exitCode: 0
+  };
+  let aForwarded = null;
+  const fzMain = ( ...vaArg ) => {
+    aForwarded = vaArg;
+    vaArg[ 2 ]( "stdout line\n" );
+    vaArg[ 3 ]( "stderr line\n" );
+    return 23;
+  };
+
+  vm.runInNewContext( fs.readFileSync( sBin, "utf8" ), {
+    require: ( sRequest ) => {
+      expect( sRequest ).toBe( "../scripts/concord.js" );
+      return { fzMain };
+    },
+    process: aProcess
+  }, { filename: sBin });
+
+  expect( aForwarded.slice( 0, 2 )).toEqual([ vsArg, "/project/root" ]);
+  expect( aForwarded ).toHaveLength( 4 );
+  expect( vsStdout ).toEqual([ "stdout line\n" ]);
+  expect( vsStderr ).toEqual([ "stderr line\n" ]);
+  expect( aProcess.exitCode ).toBe( 23 );
+});

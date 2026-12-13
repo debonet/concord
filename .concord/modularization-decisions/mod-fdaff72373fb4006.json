@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "id": "mod-fdaff72373fb4006",
+  "evidence_fingerprint": "fdaff72373fb400671f4b6743498f6d6b25bdcf5cfc1fa4a92157abd980581c3",
+  "disposition": "will-not-act-upon",
+  "note": "Keep scripts/languages/typescript.js as one language module. Its JSX/TSX parsing, normalization, dependencies, source masking, and test identity behaviors share the TypeScript reader and parser context; extracting behavior-specific pieces would split one language implementation without independent consumers.",
+  "reviewed_at": "2026-12-13T13:50:07.940Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/typescript.js",
+      "test/language-readings.test.js",
+      "test/typescript-call-wrapper-unit.test.js",
+      "test/typescript-code-reference-unit.test.js",
+      "test/typescript-dependencies-unit.test.js",
+      "test/typescript-fs-normal-unit.test.js",
+      "test/typescript-jsx-attribute-normalization-unit.test.js",
+      "test/typescript-jsx-directive.test.js",
+      "test/typescript-named-functions.test.js",
+      "test/typescript-normalization-unit.test.js",
+      "test/typescript-normalization.test.js",
+      "test/typescript-reader-contract.test.js",
+      "test/typescript-reading.test.js",
+      "test/typescript-source-mask-unit.test.js",
+      "test/typescript-test-identity-insertion.test.js",
+      "test/typescript-test-reader-adapter-unit.test.js",
+      "test/typescript-test-suffix.test.js",
+      "test/typescript-test-unit-delegation-unit.test.js",
+      "test/typescript-test-unit.test.js",
+      "test/typescript-tsx-parser.integration.test.js",
+      "test/typescript-tsx-parser.test.js",
+      "test/typescript-type-erasure.test.js"
+    ]
+  }
+}

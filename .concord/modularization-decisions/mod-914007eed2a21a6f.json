@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-914007eed2a21a6f",
+  "evidence_fingerprint": "914007eed2a21a6f3d66401ccbde7b9939eacae6242647df7735b43c73e4d17f",
+  "disposition": "will-not-act-upon",
+  "note": "No source split is justified. The usage string, migrate help, dispatch helper, and fzMain form one command-dispatch module: fzMain selects a utility, handles help/legacy resolution, dispatches to the utility, and emits usage for unknown commands. The helpers are private parts of that one flow and are not independently useful modules. Moving them into separate files would add module boundaries and indirection without reducing the behavior or evidence needed to understand a CLI change; the existing focused tests exercise the same command boundary. This matches the modularity motive: keep the largest unit whose correctness can be established independently, and avoid decomposition that exposes internal complexity.",
+  "reviewed_at": "2026-12-13T15:26:41.342Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/concord.js",
+      "test/concord-cli-unit.test.js",
+      "test/concord-cli.test.js",
+      "test/concord-main-unit.test.js",
+      "test/concord-usage.test.js"
+    ]
+  }
+}

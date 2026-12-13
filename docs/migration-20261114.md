@@ -2,6 +2,10 @@
 
 **Relevant since: 2026-11-14.**
 
+> This guide predates the full command split. For the complete former
+> `spec-map` option inventory and current command replacements, follow
+> [the 2026-12-11 migration](migration-20261211.md).
+
 Use this guide when replacing direct calls to Concord's checkout binaries with
 the public npm package and its `concord` command.
 
@@ -12,7 +16,7 @@ before changing setup. Use the project's existing targets:
 
 ```sh
 mkdir -p tmp/concord-package-migration
-npm run spec-map > tmp/concord-package-migration/spec-map-before.txt
+concord diagnostics > tmp/concord-package-migration/spec-map-before.txt
 npm run spec-coverage > tmp/concord-package-migration/spec-coverage-before.txt
 ```
 
@@ -42,7 +46,7 @@ Change the project's build targets to invoke the master command, passing all
 arguments through unchanged:
 
 ```text
-concord spec-map
+concord diagnostics
 concord spec-coverage
 ```
 
@@ -50,22 +54,22 @@ Update any other direct utility calls in scripts or instructions the same way:
 
 | Old command | New command |
 | --- | --- |
-| `spec-map ...` | `concord spec-map ...` |
+| `spec-map ...` | `concord diagnostics ...` |
 | `spec-coverage ...` | `concord spec-coverage ...` |
 | `agents-sync ...` | `concord agents-sync ...` |
 | `concord-hook install` | `concord concord-hook install` |
 | `concord-hook check` | `concord concord-hook check` |
 | `link-propose ...` | `concord link-propose ...` |
 
-The project may keep its build-tool target names such as `spec-map` and
-`spec-coverage`; those targets must call `concord`.
+Use the canonical build target names `diagnostics` and `spec-coverage`, each
+calling the matching `concord` command. Do not add a new `spec-map` target.
 
 ## Update the committed hook
 
 Change the gate line in the committed `.githooks/pre-commit` to:
 
 ```sh
-concord spec-map --gate || exit 1
+concord validate || exit 1
 ```
 
 Then install the hook in this clone and every other clone:
@@ -82,9 +86,9 @@ refusal.
 Run the same reports again after migration:
 
 ```sh
-concord spec-map > tmp/concord-package-migration/spec-map-after.txt
+concord diagnostics > tmp/concord-package-migration/spec-map-after.txt
 concord spec-coverage > tmp/concord-package-migration/spec-coverage-after.txt
-concord spec-map --gate
+concord validate
 ```
 
 Compare the before and after files. Resolve any new map entries or coverage

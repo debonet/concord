@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-b0e639179e72479b",
+  "evidence_fingerprint": "b0e639179e72479bc4c809dbe3fd24c15f4a6ed8b6a996999ec8299d18f38583",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the hook install and check flow together as one lifecycle.",
+  "reviewed_at": "2026-12-11T13:38:10.010Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/concord-hook.js",
+      "test/concord-hook-file-path.test.js",
+      "test/concord-hook-gate-line.test.js",
+      "test/concord-hook-git-set-path.test.js",
+      "test/concord-hook-git.test.js",
+      "test/concord-hook-install-change.test.js",
+      "test/concord-hook.test.js"
+    ]
+  }
+}

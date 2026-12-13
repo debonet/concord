@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-146869d8db9a4833",
+  "evidence_fingerprint": "146869d8db9a48336e43bc6b5a5d79a1e1b17b066a81be79f9aef564c27a37cb",
+  "disposition": "will-not-act-upon",
+  "note": "Keep conflict tokenization, scoring, pair ordering, and candidate identity together: the operations form the scoring pipeline, and extracting the small identity helper adds wiring without a meaningful revalidation benefit.",
+  "reviewed_at": "2026-12-11T14:05:38.618Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/find-conflicts-scoring.js",
+      "test/find-conflicts-identity.test.js",
+      "test/find-conflicts-merge.test.js",
+      "test/find-conflicts-token.test.js",
+      "test/spec-conflicts.test.js"
+    ]
+  }
+}

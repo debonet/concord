@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-2a4fcd5799aebd96",
+  "evidence_fingerprint": "2a4fcd5799aebd9638962ddc13a6e63273574485fe11aec83362f57467795116",
+  "disposition": "acted-upon",
+  "note": "I reviewed the linked module assignments and test bodies. Each file mixes module-assigned unit tests with unassigned integration tests. I will preserve every test body, identity, and proof link, and move only the integration tests into a separate integration file.",
+  "reviewed_at": "2026-12-13T13:43:24.228Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/concord-config-invalid-reader.test.js"
+    ]
+  }
+}

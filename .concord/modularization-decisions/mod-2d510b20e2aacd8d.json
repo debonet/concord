@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-2d510b20e2aacd8d",
+  "evidence_fingerprint": "2d510b20e2aacd8d43855d8950531a9516019ddea8ddfcc60db1965ee80d6df0",
+  "disposition": "will-not-act-upon",
+  "note": "The candidate groups validate stored conflict records (schema and invariants) separately from reading and atomically writing the same versioned spec-conflicts.json store. These operations share one persistence contract: the reader calls the validator for every record, and the writer serializes the state consumed by that reader. Extracting a small predicate into another file would add a module boundary without reducing the behavior or evidence that must be reviewed together; keep this conflict-review store cohesive.",
+  "reviewed_at": "2026-12-13T15:26:53.165Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/find-conflicts-review-store.js",
+      "test/find-conflicts-write-review.test.js",
+      "test/spec-conflicts-record-validation.test.js",
+      "test/spec-conflicts-unit.test.js",
+      "test/spec-conflicts.test.js"
+    ]
+  }
+}

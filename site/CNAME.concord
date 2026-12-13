@@ -1,5 +1,7 @@
 --- a/site/CNAME
 +++ b/site/CNAME
-@@ -0,0 +1,2 @@
-+@implements s-kscpcg@983879d
-+@tested-by #t-wmkuyx
+@@ -0,0 +1,4 @@
++@implements s-kscpcg
++@tested-by #it-wmkuyx
++@tested-by #ut-3zb1da
++#im-05494108

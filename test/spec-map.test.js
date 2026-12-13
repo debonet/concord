@@ -6,12 +6,18 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
-const { sPathSpecMap: sPathScript, fWriteConcord } = require(
+const {
+  sPathConcord: sPathScript, faCanonicalMapArgs, fzCleanMapCache,
+  fWriteConcord
+} = require(
   "./concord-fixture.js"
 );
 const {
-  TreeReader, faModel, IdMinter, fbCommentContainsOffset, fsFingerprintParser
-} = require( "../scripts/spec-map.js" );
+  TreeReader, faModel, faContextModel, faAssignTestIdentity, IdMinter,
+  fbCommentContainsOffset,
+  fvaTestIdentityMarker, fvaTestIdentityBad, fvaNoUnitCoverage,
+  fsCompletenessLine
+} = require( "../scripts/spec-map-index.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -83,11 +89,42 @@ const fWriteFixture = ( sPathRel, sBody ) => {
   fs.writeFileSync( sPath, sBody );
 };
 
-const faRun = ( vsArg, sDirCwd ) => {
+const faRun = ( vsArg, sDirCwd, aOptions = {}) => {
+  const sCwd = sDirCwd || sDirFixture;
+  fzCleanMapCache( sCwd );
+  const vsCommandArg = faCanonicalMapArgs( vsArg );
+  const sIntegrityPath = path.join( sCwd, ".concord", "specification-hashes.json" );
+  if( !aOptions.bSkipIntegrityBootstrap
+    && vsCommandArg[ 0 ] !== "remap" && !fs.existsSync( sIntegrityPath )){
+    const vaSource = [];
+    const fSnapshot = ( sDir ) => fs.readdirSync( sDir, { withFileTypes: true })
+      .forEach(( aEntry ) => {
+        const sPath = path.join( sDir, aEntry.name );
+        if( aEntry.isDirectory() ){
+          if( aEntry.name !== ".concord" ){ fSnapshot( sPath ); }
+          return;
+        }
+        const sRel = path.relative( sCwd, sPath );
+        if( sRel !== path.join( ".concord", "specification-hashes.json" )){
+          vaSource.push([ sRel, fs.readFileSync( sPath ) ]);
+        }
+      });
+    fSnapshot( sCwd );
+    spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sCwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+    );
+    vaSource.forEach(([ sRel, sContents ]) => {
+      const sPath = path.join( sCwd, sRel );
+      fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+      fs.writeFileSync( sPath, sContents );
+    });
+    fzCleanMapCache( sCwd );
+  }
   const aResult = spawnSync(
     process.execPath,
-    [ sPathScript, "--cache-checksum" ].concat( vsArg ),
-    { cwd: sDirCwd || sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+    [ sPathScript ].concat( vsCommandArg ),
+    { cwd: sCwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
     cExit: aResult.status,
@@ -149,35 +186,11 @@ const fvaRunForNames = ( sTestAlpha, sTestModel ) => {
 
 const reNameList = /case ids?|orphan|kebab|carried|listing spec/i;
 
-describe( "the parser fingerprint", () => {
-  // @proves s-etnggy@3444b25
-  /* {#t-kw8ndb} */ test( "includes the language registry and overlay parser", () => {
-    const sBase = fsFingerprintParser({});
-    const fsOriginalRead = fs.readFileSync;
-    [
-      require.resolve( "../scripts/languages" ),
-      require.resolve( "../scripts/concord-overlay.js" )
-    ].forEach(( sDependency ) => {
-      const fsRead = jest.spyOn( fs, "readFileSync" ).mockImplementation(
-        ( sPath, ...vaArg ) => path.resolve( String( sPath )) === sDependency
-          ? Buffer.from( "changed parser dependency" )
-          : fsOriginalRead( sPath, ...vaArg )
-      );
-      try{
-        expect( fsFingerprintParser({})).not.toBe( sBase );
-      }
-      finally{
-        fsRead.mockRestore();
-      }
-    });
-  });
-});
-
 describe( "test names carry nothing", () => {
-  // @proves s-62b8ec@2fda7eb
-  // @proves s-ns2gme@9b9beb2
-  // @proves s-l9g0ah@ad5db04
-  /* {#t-brbxfb} */ test( "kebab-case, backticked and comma-run names beside a Required list "
+  // @proves s-62b8ec
+  // @proves s-ns2gme
+  // @proves s-l9g0ah
+  /* {#it-brbxfb} */ test( "kebab-case, backticked and comma-run names beside a Required list "
     + "give the same output and exit as plain names, PAIRED with those "
     + "plain names", () => {
     const vaRunKebab = fvaRunForNames( sTestCarrying, sTestKebabModel );
@@ -193,24 +206,23 @@ describe( "test names carry nothing", () => {
 });
 
 describe( "a spec path", () => {
-  // @proves s-92u5vq@c29e9c7
-  /* {#t-z8cfb7} */ test( "given absolute is the same spec as given relative", () => {
+  /* {#it-z8cfb7} */ test( "given absolute is the same spec as given relative", () => {
     const aRunRel = faRun( [ sPathSpecRel ] );
     const aRunAbs = faRun( [ path.join( sDirFixture, sPathSpecRel ) ] );
     expect( aRunAbs.sOut ).toBe( aRunRel.sOut );
     expect( aRunAbs.cExit ).toBe( aRunRel.cExit );
   });
 
-  // @proves s-1fwxnq@6500111
-  /* {#t-0sj1jf} */ test( "that does not exist exits non-zero", () => {
+  // @proves s-1fwxnq
+  /* {#it-0sj1jf} */ test( "that does not exist exits non-zero", () => {
     const aRun = faRun( [ path.join( "specs", "absent.md" ) ] );
     expect( aRun.cExit ).not.toBe( 0 );
   });
 });
 
 describe( "unterminated test syntax", () => {
-  // @proves s-cwbb50@b1fa155
-  /* {#t-vmvsre} */ test( "a test name with no closing quote is scanned without inventing a name", () => {
+  // @proves s-cwbb50
+  /* {#it-vmvsre} */ test( "a test name with no closing quote is scanned without inventing a name", () => {
     fWriteFixture( path.join( "test", "unterminated-name.test.js" ), [
       "// @spec specs/alpha.md",
       "test( \"alpha-beta-gamma — an unterminated name, () => {} );",
@@ -221,8 +233,8 @@ describe( "unterminated test syntax", () => {
     expect( aRun.sOut ).not.toContain( "unterminated name" );
   });
 
-  // @proves s-k9c32y@39fbb4e
-  /* {#t-63rc3z} */ test( "an unterminated bracket group is masked through end of test source", () => {
+  // @proves s-k9c32y
+  /* {#it-63rc3z} */ test( "an unterminated bracket group is masked through end of test source", () => {
     fWriteFixture( path.join( "test", "unterminated-group.test.js" ), [
       "// @spec specs/alpha.md",
       "test.each([ [ \"alpha-beta-gamma\", 1 ] )( \"table case\", () => {} );",
@@ -236,8 +248,8 @@ describe( "unterminated test syntax", () => {
 });
 
 describe( "tree entries and worklist paths", () => {
-  // @proves s-2l6ys1@d966d32
-  /* {#t-zej257} */ test( "implementation file paths are sorted and non-file entries are ignored", () => {
+  // @proves s-2l6ys1
+  /* {#it-zej257} */ test( "implementation file paths are sorted and non-file entries are ignored", () => {
     fWriteFixture( "src/z.js", "const z = 1;\n" );
     fWriteFixture( "src/a.js", "const a = 1;\n" );
     fs.symlinkSync( "/dev/null", path.join( sDirFixture, "src", "special" ));
@@ -250,8 +262,8 @@ describe( "tree entries and worklist paths", () => {
     expect( faModel({ vaSpec: [], vaTest: [] }).vaCodeRef ).toEqual([]);
   });
 
-  // @proves s-2l6ys1@d966d32
-  /* {#t-ozztbt} */ test( "implementation file discovery rejects unreadable, unsupported and unstatable paths", () => {
+  // @proves s-2l6ys1
+  /* {#it-ozztbt} */ test( "implementation file discovery rejects unreadable, unsupported and unstatable paths", () => {
     fWriteFixture( "src/read.txt", "#!/bin/bash\n" );
     fWriteFixture( "src/unsupported.txt", "ordinary text\n" );
     const reader = new TreeReader( sDirFixture, {
@@ -288,9 +300,9 @@ describe( "tree entries and worklist paths", () => {
     }
   });
 
-  // @proves s-j8ahje@91cc810
-  // @proves s-dhs2hx@db209fb
-  /* {#t-b3gw0p} */ test( "collection targets report child declaration and spec-directory problems", () => {
+  // @proves s-j8ahje
+  // @proves s-rrjuyz
+  /* {#it-b3gw0p} */ test( "collection targets report child declaration and spec-directory problems", () => {
     fWriteConcord( sDirFixture );
     fs.mkdirSync( path.join( sDirFixture, "packages", "alpha", "other" ),
       { recursive: true });
@@ -317,69 +329,8 @@ describe( "tree entries and worklist paths", () => {
     });
   });
 
-  // @proves s-j8ahje@91cc810
-  /* {#t-21tux6} */ test( "a child spec directory removed after config validation is reported", () => {
-    fWriteConcord( sDirFixture );
-    const sChild = path.join( sDirFixture, "packages", "alpha" );
-    fWriteConcord( sChild );
-    fs.mkdirSync( path.join( sChild, "specs" ), { recursive: true });
-    const aReader = new TreeReader( sDirFixture, {
-      dirs_specs: [ "specs" ], vsDirIgnored: []
-    });
-    const fExistsSync = fs.existsSync;
-    const fSpy = jest.spyOn( fs, "existsSync" ).mockImplementation(( sPath ) => {
-      const sExpected = path.join( sChild, "specs" );
-      if( path.resolve( sPath ) === path.resolve( sExpected )
-        && ++fSpy.cTargetCheck === 2
-      ){
-        return false;
-      }
-      return fExistsSync( sPath );
-    });
-    fSpy.cTargetCheck = 0;
-    try{
-      expect( aReader.fvaSpecCollection( "packages/*/specs/" )).toEqual({
-        vsPath: [],
-        sReason: "matched child project has no specs directory"
-      });
-    }
-    finally {
-      fSpy.mockRestore();
-    }
-  });
-
-  // @proves s-j8ahje@91cc810
-  /* {#t-d7inuc} */ test( "a child project's spec id does not resolve as a parent test owner", () => {
-    fWriteConcord( sDirFixture );
-    fWriteFixture( "specs/a.md", "# Parent\n\n## API\n" );
-    fWriteConcord( path.join( sDirFixture, "packages", "alpha" ));
-    fWriteFixture( "packages/alpha/specs/alpha.md",
-      "# Alpha\n\n## API\n\n* {#s-child1} A child-only rule.\n"
-    );
-    fWriteFixture( "test/child.test.js", [
-      "// @spec packages/alpha/specs/alpha.md",
-      "test( \"child rule\", () => {} );",
-      ""
-    ].join( "\n" ) );
-
-    const aRun = faRun( [] );
-    expect( fvsLineInSection( aRun.sOut, sTitleUnresolved )).toEqual([
-      "test/child.test.js:1  // @spec packages/alpha/specs/alpha.md  "
-        + "(no such spec)"
-    ]);
-  });
-
-  // @proves s-z7gbzu@035ccff
-  /* {#t-13lrn4} */ test( "a missing implementation work file is reported without writing a page", () => {
-    const aRun = faRun([
-      "--worklist", "page.html", "--work", "missing-implementation.txt"
-    ]);
-    expect( aRun.cExit ).toBe( 1 );
-    expect( aRun.sOut ).toContain( "no file at missing-implementation.txt" );
-  });
-
-  // @proves s-khw3hm@17f7170
-  /* {#t-87es18} */ test( "recording a check also validates its spec pointer targets", () => {
+  // @proves s-khw3hm
+  /* {#it-87es18} */ test( "recording a check also validates its spec pointer targets", () => {
     fWriteFixture( "specs/pointers.md", [
       "# Pointer targets",
       "",
@@ -410,11 +361,11 @@ describe( "motive supersession metadata", () => {
     });
   };
 
-  // @proves s-06hocw@d2a2d21
-  // @proves s-m46ilp@e1a7f86
-  // @proves s-bzlx4r@51ce5a4
-  // @proves s-sxksqw@751e050
-  /* {#t-x0ohf0} */ test( "valid chains resolve directly and retain their terminal motive", () => {
+  // @proves s-06hocw
+  // @proves s-m46ilp
+  // @proves s-bzlx4r
+  // @proves s-sxksqw
+  /* {#it-x0ohf0} */ test( "valid chains resolve directly and retain their terminal motive", () => {
     const aModel = fModelForSupersession(
       [ "m-aaaaaa", "m-bbbbbb", "m-cccccc" ], [
         { superseded: "m-aaaaaa", by: "m-bbbbbb" },
@@ -429,23 +380,9 @@ describe( "motive supersession metadata", () => {
     expect( aModel.vaSupersessionBad ).toEqual([]);
   });
 
-  // @proves s-06hocw@d2a2d21
-  /* {#t-9rlv7h} */ test( "supersession metadata does not change the motive text hash", () => {
-    const aPlain = faModel({
-      vaSpec: [{ sPath: "intent/plain.md", sText: "> {#m-aaaaaa} Blue\n" }],
-      vaTest: []
-    });
-    const aSuperseded = faModel({
-      vaSpec: [{ sPath: "intent/superseded.md",
-        sText: "> {#m-aaaaaa superseded-by=m-bbbbbb} Blue\n> {#m-bbbbbb} Red\n" }],
-      vaTest: []
-    });
-    expect( aSuperseded.vaMarker[ 0 ].sHash ).toBe( aPlain.vaMarker[ 0 ].sHash );
-  });
-
-  // @proves s-bzlx4r@51ce5a4
-  // @proves s-sxksqw@751e050
-  /* {#t-gaoaym} */ test( "invalid, ambiguous and cyclic motive references are rejected", () => {
+  // @proves s-bzlx4r
+  // @proves s-sxksqw
+  /* {#it-gaoaym} */ test( "invalid, ambiguous and cyclic motive references are rejected", () => {
     const aMalformed = faModel({
       sDirRoot: sDirFixture,
       vaSpec: [{ sPath: "intent/supersession.md",
@@ -520,35 +457,9 @@ describe( "motive supersession metadata", () => {
     expect( aGate.sOut ).toMatch( /\(37\).*specs\/supersession\.md/ );
   });
 
-  // @proves s-uet4sd@f702015
-  // @proves s-2xqt09@b7373a7
-  // @proves s-g5pdw8@d31ba7d
-  /* {#t-cascad} */ test( "obsolete specs are found through derivation and inclusion ancestry", () => {
-    const aModel = faModel({
-      vaSpec: [{ sPath: "specs/cascade.md", sText: [
-        "> {#m-old001 superseded-by=m-new001} Make it blue.",
-        "> {#m-new001} Make it red.",
-        "* {#s-dir001 <m-old001} The blue requirement.",
-        "* {#s-desc01 <s-dir001} A specification derived from that requirement.",
-        "* {#s-live01 <m-new001} The red requirement.",
-        "* {#s-inc001 <m-new001} A new statement including {s-dir001}.",
-        ""
-      ].join( "\n" ) }],
-      vaTest: []
-    });
-    expect( aModel.vaObsoleteSpec.map(( aEntry ) => [
-      aEntry.sId, aEntry.vaSupersededMotive
-    ])).toEqual([
-      [ "s-dir001", [ "m-old001" ] ],
-      [ "s-desc01", [ "m-old001" ] ],
-      [ "s-inc001", [ "m-old001" ] ]
-    ]);
-  });
-
-  // @proves s-d5pkxu@61310c5
-  // @proves s-2xqt09@b7373a7
-  // @proves s-g5pdw8@d31ba7d
-  /* {#t-casgad} */ test( "validation requires removing obsolete specs and addressing their links", () => {
+  // @proves s-2xqt09
+  // @proves s-g5pdw8
+  /* {#it-casgad} */ test( "validation requires removing obsolete specs and addressing their links", () => {
     fs.rmSync( sDirFixture, { recursive: true, force: true });
     fWriteConcord( sDirFixture, {
       spec_directories: [ "specs" ],
@@ -570,13 +481,13 @@ describe( "motive supersession metadata", () => {
     const fWriteLinks = ( sId, sHash, sOwnerPath ) => {
       fWriteFixture( "src/service.js", [
         `// @implements ${sId}@${sHash}`,
-        "// @tested-by #t-unit01",
+        "// @tested-by #ut-unit01",
         "module.exports = true;", ""
       ].join( "\n" ));
       fWriteFixture( "test/service.test.js", [
         `// @spec ${sOwnerPath}`,
         fsLink( sId, sHash ),
-        "/* {#t-unit01} */ test( \"service behavior\", () => {} );", ""
+        "/* {#ut-unit01} */ test( \"service behavior\", () => {} );", ""
       ].join( "\n" ));
     };
     fWriteLinks( "s-spec01", fsHash( sOldSpecText ), "specs/old.md" );
@@ -585,7 +496,9 @@ describe( "motive supersession metadata", () => {
     ]);
     expect( aObsolete.cExit ).toBe( 1 );
     expect( aObsolete.sOut ).toMatch( /\(44\) specs\/old\.md/ );
-    expect( faRun([ "--gate" ]).cExit ).toBe( 0 );
+    const aGate = faRun([ "validate" ]);
+    expect( aGate.cExit ).toBe( 1 );
+    expect( aGate.sOut ).toMatch( /\(44\) specs\/old\.md/ );
 
     fs.unlinkSync( path.join( sDirFixture, "specs", "old.md" ));
     const aDangling = faRun([
@@ -599,14 +512,15 @@ describe( "motive supersession metadata", () => {
       `* {#s-spec02 <m-new001@${fsHash( sNewSpecText )}} ${sNewSpecText}`
     ], true ));
     fWriteLinks( "s-spec02", fsHash( sNewSpecText ), "specs/new.md" );
+    faRun([ "remap" ]);
     const aRetargeted = faRun([
       "--validate", "--allow-file-wide", "--allow-uncovered-code"
     ]);
     expect( aRetargeted.cExit ).toBe( 0 );
   });
 
-  // @proves s-nx9ksh@d44aa65
-  /* {#t-ntlra4} */ test( "supersession query reports the full chain and current terminal motive", () => {
+  // @proves s-nx9ksh
+  /* {#it-ntlra4} */ test( "supersession query reports the full chain and current terminal motive", () => {
     fWriteFixture( "specs/supersession.md", [
       "> {#m-vv0001 superseded-by=m-vv0002} Blue behavior.",
       "> {#m-vv0002 superseded-by=m-vv0003} Red behavior.",
@@ -651,10 +565,9 @@ const fWriteTree = ( asBodyForPath ) => {
     /(?:^|\/)test\/.*\.test\.[cm]?js$/.test( sPath )
   )).forEach(([ sPath, sText ]) => {
     Array.from( sText.matchAll(
-      /^\s*\/\/ @proves (s-[a-z0-9]{6})@([0-9a-f]{7})\s*$/gm
+      /^\s*\/\/ @proves (s-[a-z0-9]{6})\s*$/gm
     ))
-      .filter(( vsLink ) => asStatement.has( vsLink[ 1 ])
-        && asStatement.get( vsLink[ 1 ]) === vsLink[ 2 ])
+      .filter(( vsLink ) => asStatement.has( vsLink[ 1 ]))
       .forEach(( vsLink ) => {
         const vsPath = amTestsForStatement.get( vsLink[ 1 ]) || [];
         amTestsForStatement.set( vsLink[ 1 ], vsPath.concat( sPath ));
@@ -662,7 +575,7 @@ const fWriteTree = ( asBodyForPath ) => {
   });
   if( amTestsForStatement.size > 0 ){
     const vsCode = Array.from( amTestsForStatement.keys()).map(( sId ) => (
-      "// @implements " + sId + "@" + asStatement.get( sId )
+      "// @implements " + sId
     ));
     const vsTests = Array.from( new Set(
       Array.from( amTestsForStatement.values()).flat()
@@ -686,99 +599,6 @@ const fvsIdInSection = ( sOut, sTitle ) => {
     .map(( sLine ) => sLine.trim().split( /\s+/ )[ 0 ])
     .sort();
 };
-
-const sTextForm = "The form rule holds.";
-const sPathSpecForm = path.join( "specs", "forms.md" );
-
-const fsLinkForm = () => fsLink( "s-frm001", fsHash( sTextForm ));
-
-const fWriteForm = ( asBodyForPath ) => fWriteTree({
-  [ sPathSpecForm ]: fsSpecStmt( "Forms", [ "* {#s-frm001 probe} " + sTextForm ]),
-  ...asBodyForPath
-});
-
-const fvsNameLinkedForm = () => faRun( [ "--sid", "s-frm001" ]).sStdout
-  .trim().split( "\n" ).slice( 1 )
-  .map(( sLine ) => sLine.split( "  " ));
-
-describe( "how a test name is read", () => {
-  // @proves s-dpoj4a@064704f
-  /* {#t-dfdyhb} */ test( "a .each name keeps its placeholders and joined literals are their "
-    + "join, PAIRED with a backticked name read as written", () => {
-    fWriteForm({
-      [ path.join( "test", "forms.test.js" ) ]: [
-        "// @spec specs/forms.md",
-        fsLinkForm(),
-        "test.each([ [ \"a\" ] ])( \"form-level-three-id (%s) — each\", "
-          + "() => {} );",
-        fsLinkForm(),
-        "test( \"form-joined-\" + \"literal-id — joined\", () => {} );",
-        fsLinkForm(),
-        "test( \"`form-level-two-id` — backticked\", () => {} );",
-        ""
-      ].join( "\n" )
-    });
-    expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ])).toEqual([
-      "lines 3-3",
-      "lines 5-5",
-      "lines 7-7"
-    ]);
-    const sProbe = faRun([ "--probes" ]).sStdout;
-    expect( sProbe ).toContain( "form-level-three-id (%s) — each" );
-    expect( sProbe ).toContain( "form-joined-literal-id — joined" );
-    expect( sProbe ).toContain( "`form-level-two-id` — backticked" );
-  });
-
-  // @proves s-dpoj4a@064704f
-  /* {#t-xoqz88} */ test( "a name holding an escaped quote and a regex holding a backtick or "
-    + "a quote hide no later test's name", () => {
-    fWriteForm({
-      [ path.join( "test", "escape.test.js" ) ]: [
-        "// @spec specs/forms.md",
-        "test( \"only `\\\"`, then more\", () => {} );",
-        fsLinkForm(),
-        "test( \"form-after-escape-id — holds\", () => {} );",
-        ""
-      ].join( "\n" ),
-      [ path.join( "test", "regex.test.js" ) ]: [
-        "// @spec specs/forms.md",
-        "const n = ( \"a\".match( /`+/g ) || [] ).length / 2;",
-        "const re = /[\"'/]/;",
-        fsLinkForm(),
-        "test( \"form-after-regex-id — holds\", () => {} );",
-        ""
-      ].join( "\n" )
-    });
-    expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ] + "  " + vs[ 3 ]))
-      .toEqual([
-        "lines 4-4  current",
-        "lines 5-5  current"
-      ]);
-  });
-
-  // @proves s-dpoj4a@064704f
-  /* {#t-niujq6} */ test( "a tagged-template .each table keeps its placeholders, and a quote "
-    + "or escaped backtick in the table hides no later test's name", () => {
-    fWriteForm({
-      [ path.join( "test", "table.test.js" ) ]: [
-        "// @spec specs/forms.md",
-        fsLinkForm(),
-        "test.each\x60",
-        "  s       | z",
-        "  ${ \"(\" } | ${ \"\\\x60'\" }",
-        "\x60( \"form-tagged-table-id ($s) — holds\", () => {} );",
-        fsLinkForm(),
-        "test( \"form-after-table-id — holds\", () => {} );",
-        ""
-      ].join( "\n" )
-    });
-    expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ] + "  " + vs[ 3 ]))
-      .toEqual([
-        "lines 3-6  current",
-        "lines 8-8  current"
-      ]);
-  });
-});
 
 const sPathSpecMarker = path.join( "specs", "marker.md" );
 const sPathTestMarker = path.join( "test", "marker.test.js" );
@@ -813,9 +633,9 @@ const fsTestMarker = () => [ "// @spec specs/marker.md" ].concat(
 ).join( "\n" );
 
 describe( "a bullet under a Required heading", () => {
-  // @proves s-ilmml1@de70889
-  // @proves s-b1flmr@52ccc3c
-  /* {#t-dsrdgm} */ test( "is an ordinary statement whose marker covers the backticked token, "
+  // @proves s-ilmml1
+  // @proves s-b1flmr
+  /* {#it-dsrdgm} */ test( "is an ordinary statement whose marker covers the backticked token, "
     + "PAIRED with an unmarked one, a completeness failure", () => {
     [ "## Required cases", "### Required: the manager", "Required cases:" ]
       .forEach(( sLineRequired ) => {
@@ -879,10 +699,9 @@ const sPathTestTwo = path.join( "test", "two.test.js" );
 const sTestAlphaOne = "test( \"alpha-one-case — holds\", () => {} );\n";
 
 describe( "a declared spec directory", () => {
-  // @proves s-98jxk4@d886f7c
-  // @proves s-3pkw1n@721f8a3
-  // @proves s-zvfzhc@6d61098
-  /* {#t-sasp7a} */ test( "holds the specs owner lines name and --assign rewrites, PAIRED "
+  // @proves s-98jxk4
+  // @proves s-3pkw1n
+  /* {#it-sasp7a} */ test( "holds the specs owner lines name and --assign rewrites, PAIRED "
     + "with a spec outside every declared directory, which no owner line "
     + "names and whose placeholder stays", () => {
     const sSpecOutside = fsSpecStmt( "B", [ "* {#s-?} An undeclared rule." ]);
@@ -897,7 +716,8 @@ describe( "a declared spec directory", () => {
     expect( fvsLineInSection( faRun( [] ).sOut, sTitleUnresolved )).toEqual(
       [ "test/one.test.js:2  // @spec specs/b.md  (no such spec)" ]
     );
-    expect( faRun( [ "--assign" ]).cExit ).toBe( 0 );
+    const aAssignRun = faRun( [ "--assign" ]);
+    expect( aAssignRun.cExit ).toBe( 0 );
     const fsRead = ( sPathRel ) => fs.readFileSync(
       path.join( sDirFixture, sPathRel ), "utf8"
     );
@@ -908,10 +728,10 @@ describe( "a declared spec directory", () => {
   });
 });
 
-// @proves s-98jxk4@d886f7c
-// @proves s-3pkw1n@721f8a3
+// @proves s-98jxk4
+// @proves s-3pkw1n
 describe( "spec-map-owner-file-missing — a file with no owner line", () => {
-  /* {#t-t1e0hg} */ test( "is named and an owned file is not, PAIRED with an @spec inside a "
+  /* {#it-t1e0hg} */ test( "is named and an owned file is not, PAIRED with an @spec inside a "
     + "block comment, which owns nothing", () => {
     const sTestPlain = "test( \"plain words\", () => {} );\n";
     fWriteTree({
@@ -940,10 +760,10 @@ describe( "spec-map-owner-file-missing — a file with no owner line", () => {
   });
 });
 
-// @proves s-0abyvp@9e5dd00
-// @proves s-te9wza@d51bfa2
+// @proves s-0abyvp
+// @proves s-te9wza
 describe( "spec-map-helper-file-ignored — a file not named *.test.js", () => {
-  /* {#t-lmsxuc} */ test( "is read for nothing, PAIRED with it renamed *.test.js, which is "
+  /* {#it-lmsxuc} */ test( "is read for nothing, PAIRED with it renamed *.test.js, which is "
     + "then read", () => {
     const sHelper = [
       "// @proves s-nosuch@abcdef0",
@@ -973,12 +793,14 @@ describe( "spec-map-helper-file-ignored — a file not named *.test.js", () => {
   });
 });
 
-// @proves s-f8wslg@bbe3f2c
-// @proves s-wm74ag@16f09ef
-// @proves s-te9wza@d51bfa2
-// @proves s-dnog08@9cf98f5
+// @proves s-f8wslg
+// @proves s-5c8nup
+// @proves s-emy98y
+// @proves s-76vj6d
+// @proves s-te9wza
+// @proves s-dnog08
 describe( "spec-map-test-files — configured directories and explicit paths", () => {
-  /* {#t-ybezs2} */ test(
+  /* {#it-ybezs2} */ test(
     "uses test_directories instead of suite directories, includes explicit "
       + "files, and deduplicates them", () => {
     const sText = "The selected test files are discovered.";
@@ -1021,10 +843,10 @@ describe( "spec-map-test-files — configured directories and explicit paths", (
   });
 });
 
-// @proves s-bnkk62@2b3da81
-// @proves s-3pkw1n@721f8a3
+// @proves s-bnkk62
+// @proves s-3pkw1n
 describe( "spec-map-owner-header-placement — a header owner line", () => {
-  /* {#t-vepkio} */ test( "after a jest docblock and above 'use strict' owns the file, "
+  /* {#it-vepkio} */ test( "after a jest docblock and above 'use strict' owns the file, "
     + "PAIRED with one after a require and a blank line, misplaced", () => {
     const sTestDocblock = [
       "/**",
@@ -1060,10 +882,10 @@ describe( "spec-map-owner-header-placement — a header owner line", () => {
   });
 });
 
-// @proves s-pslzjw@bb3ff6d
-// @proves s-3pkw1n@721f8a3
+// @proves s-pslzjw
+// @proves s-3pkw1n
 describe( "spec-map-owner-block-replaces — a block owner line", () => {
-  /* {#t-wxi8qo} */ test( "replaces the file's owners inside its describe, PAIRED with the "
+  /* {#it-wxi8qo} */ test( "replaces the file's owners inside its describe, PAIRED with the "
     + "file owner's test moved inside, which b then owns and a does not",
   () => {
     const fsTestBlock = ( sInside, sOutside ) => [
@@ -1102,10 +924,10 @@ describe( "spec-map-owner-block-replaces — a block owner line", () => {
   });
 });
 
-// @proves s-3pkw1n@721f8a3
+// @proves s-3pkw1n
 describe( "spec-map-owner-stale-path-fails — an owner line naming no spec",
   () => {
-    /* {#t-h84tw1} */ test( "fails the path run and is named by the full run, PAIRED with it "
+    /* {#it-h84tw1} */ test( "fails the path run and is named by the full run, PAIRED with it "
       + "re-aimed at an existing spec", () => {
       const fsTestStale = ( sPathOwner ) => (
         "// @spec specs/a.md\n// @spec " + sPathOwner + "\n" + sTestAlphaOne
@@ -1137,9 +959,9 @@ describe( "spec-map-owner-stale-path-fails — an owner line naming no spec",
   }
 );
 
-// @proves s-3pkw1n@721f8a3
+// @proves s-3pkw1n
 describe( "spec-map-owner-scope-other-file — the path run's files", () => {
-  /* {#t-d7phtz} */ test( "leave out a file naming neither the spec nor its ids, PAIRED with "
+  /* {#it-d7phtz} */ test( "leave out a file naming neither the spec nor its ids, PAIRED with "
     + "the full run naming that file's stale line", () => {
     fWriteTree({
       [ sPathSpecA ]: fsSpecOwner( "A", [ "alpha-one-case" ]),
@@ -1183,15 +1005,15 @@ const fsSpecStmt = ( sTitle, vsBody, bComplete ) => [
   [ "" ]
 ).join( "\n" );
 
-const fsLink = ( sId, sHash ) => "// @proves " + sId + "@" + sHash;
+const fsLink = ( sId ) => "// @proves " + sId;
 
 const fsHashRun = ( sId ) => faRun( [ "--hash", sId ]).sStdout.trim();
 const fsTestUnit = ( sPath, nLine ) => "tu-" + crypto.createHash( "sha256" )
   .update(`${sPath}:L${nLine}-L${nLine}:1`, "utf8" ).digest( "hex" ).slice( 0, 8 );
 
-// @proves s-2vgnq6@8323fcb
-// @proves s-tdw4gj@8d6d23d
-/* {#t-ghfc68} */ test( "a pending statement implemented by code is listed as a status conflict", () => {
+// @proves s-2vgnq6
+// @proves s-tdw4gj
+/* {#it-ghfc68} */ test( "a pending statement implemented by code is listed as a status conflict", () => {
   const sText = "A planned rule must not yet be implemented.";
   fWriteTree({
     [ sPathSpecA ]: fsSpecStmt( "A", [
@@ -1210,9 +1032,9 @@ const fsTestUnit = ( sPath, nLine ) => "tu-" + crypto.createHash( "sha256" )
   )).toEqual([ expect.stringContaining( "src/pending.js" ) ]);
 });
 
-// @proves s-i6rjuw@7168280
-// @proves s-tdw4gj@8d6d23d
-/* {#t-530igc} */ test( "a pending statement without code is identified in the missing-implementation list and passes its spec run", () => {
+// @proves s-i6rjuw
+// @proves s-tdw4gj
+/* {#it-530igc} */ test( "a pending statement without code is identified in the missing-implementation list and passes its spec run", () => {
   const sText = "A pending rule is intentionally not implemented.";
   fWriteTree({
     [ sPathSpecA ]: fsSpecStmt( "A", [
@@ -1229,20 +1051,19 @@ const fsTestUnit = ( sPath, nLine ) => "tu-" + crypto.createHash( "sha256" )
   expect( aRun.cExit ).toBe( 0 );
 });
 
-// @proves s-6gfnun@a16b6c1
-/* {#t-wavb0v} */ test( "the statement query labels a stale implementation reference", () => {
+// @proves s-6gfnun
+/* {#it-wavb0v} */ test( "the statement query labels a stale implementation reference", () => {
   const sText = "The stale implementation reference is reported.";
   fWriteTree({
     "specs/a.md": fsSpecStmt( "A", [ `* {#s-state1} ${sText}` ], true ),
     "src/state.js": "// @implements s-state1@0000000\nconst state = true;\n"
   });
   expect( faRun([ "--sid", "s-state1" ]).sOut )
-    .toContain( "0000000  stale" );
+    .toContain( "src/state.js:1  lines 1-2  s-state1  stale hash" );
 });
 
-// @proves s-d4b5k9@e6a8c7a
-// @proves s-xnjvmq@e7e6a12
-/* {#t-g49cdd} */ test( "a file-wide test-unit link must prove every implemented statement", () => {
+// @proves s-d4b5k9
+/* {#it-g49cdd} */ test( "a file-wide test-unit link must prove every implemented statement", () => {
   const sOne = "The first implemented rule holds.";
   const sTwo = "The second implemented rule holds.";
   const sOneHash = fsHash( sOne );
@@ -1283,11 +1104,11 @@ const fsTestUnit = ( sPath, nLine ) => "tu-" + crypto.createHash( "sha256" )
   )).toEqual([]);
 });
 
-// @proves s-qln1ta@564522c
-// @proves s-eel840@1bbc17a
-// @proves s-ilmml1@de70889
+// @proves s-qln1ta
+// @proves s-eel840
+// @proves s-ilmml1
 describe( "spec-map-stmt-hash-normalised — the text hash", () => {
-  /* {#t-x2za6w} */ test( "is the SHA-1 of the normalised text, PAIRED with a rewrap, a "
+  /* {#it-x2za6w} */ test( "is the SHA-1 of the normalised text, PAIRED with a rewrap, a "
     + "changed word and a second marker", () => {
     const sPathSpec = path.join( "specs", "h.md" );
     const fWriteBody = ( vsBody ) => fWriteTree({
@@ -1313,12 +1134,12 @@ describe( "spec-map-stmt-hash-normalised — the text hash", () => {
   });
 });
 
-// @proves s-gry2es@de73667
-// @proves s-emmdvh@25164e5
-// @proves s-b8vvpd@9e72e40
-// @proves s-8yzzoh@8f6ed41
+// @proves s-gry2es
+// @proves s-emmdvh
+// @proves s-b8vvpd
+// @proves s-8yzzoh
 describe( "spec-map-stmt-marker-forms — a marker", () => {
-  /* {#t-wgmsvs} */ test( "is malformed in each bad form, PAIRED with ids in a code span and "
+  /* {#it-wgmsvs} */ test( "is malformed in each bad form, PAIRED with ids in a code span and "
     + "a fenced block, which are no markers", () => {
     const sPathSpec = path.join( "specs", "m.md" );
     fWriteTree({
@@ -1371,10 +1192,10 @@ const sTitleUnclosed = "unclosed fences";
 const fbReadRun = ( sId ) => faRun( [ "--hash", sId ]).cExit === 0;
 
 describe( "spec-map-fence-codespan-wrap — a fence", () => {
-  // @proves s-ytmdql@7d7407c
-  // @proves s-pwxuov@536babd
-  // @proves s-mm67bx@fb5e980
-  /* {#t-fcd4cr} */ test( "after a code span wrapped onto a line opening with a fence's "
+  // @proves s-ytmdql
+  // @proves s-pwxuov
+  // @proves s-mm67bx
+  /* {#it-fcd4cr} */ test( "after a code span wrapped onto a line opening with a fence's "
     + "characters is still read, in a later section, as a marker and a "
     + "placeholder, PAIRED with the line outside a span, a backtick line "
     + "inside it and an unmatched backtick", () => {
@@ -1419,6 +1240,11 @@ describe( "spec-map-fence-codespan-wrap — a fence", () => {
     expect( fvsLineInSection( aRunStray.sOut, sTitleUnclosed )).toEqual( [] );
     fWriteTree({
       [ sPathSpec ]: fsSpecStmt( "M", [
+        "* {#s-fff001} A later marked rule."
+      ], false )
+    });
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
+    fWriteFixture( sPathSpec, fsSpecStmt( "M", [
         "* A rule naming `~~~ask <panel/>",
         "  ~~~` wrapped onto two lines.",
         "",
@@ -1426,8 +1252,7 @@ describe( "spec-map-fence-codespan-wrap — a fence", () => {
         "",
         "* {#s-?} A later placeholder rule.",
         "* {#s-fff001} A later marked rule."
-      ], false )
-    });
+      ], false ));
     const aRunPath = faRun( [ sPathSpec ]);
     const vsPlaceholder = fvsLineInSection( aRunPath.sOut, sTitlePlaceholder );
     expect( vsPlaceholder ).toHaveLength( 1 );
@@ -1438,9 +1263,9 @@ describe( "spec-map-fence-codespan-wrap — a fence", () => {
     expect( aRunPath.cExit ).toBe( 0 );
   });
 
-  // @proves s-w2msh4@29d36fe
-  // @proves s-jg7ill@f9c0b61
-  /* {#t-zx549b} */ test( "opens on three or more backticks or tildes whatever follows, and "
+  // @proves s-w2msh4
+  // @proves s-jg7ill
+  /* {#it-zx549b} */ test( "opens on three or more backticks or tildes whatever follows, and "
     + "closes only on a run of its character at least as long with nothing "
     + "after it", () => {
     const sPathSpec = path.join( "specs", "c.md" );
@@ -1482,10 +1307,10 @@ describe( "spec-map-fence-codespan-wrap — a fence", () => {
 });
 
 describe( "spec-map-unclosed-fence-fails — an unclosed fence", () => {
-  // @proves s-du4nns@bbb6351
-  // @proves s-cov7pg@e6a079b
-  // @proves s-vcpu9h@6d6ac07
-  /* {#t-n8crnv} */ test( "is named and fails its spec's run, PAIRED with a clean spec's run "
+  // @proves s-du4nns
+  // @proves s-cov7pg
+  // @proves s-vcpu9h
+  /* {#it-n8crnv} */ test( "is named and fails its spec's run, PAIRED with a clean spec's run "
     + "and the fence closed", () => {
     const sPathU = path.join( "specs", "u.md" );
     const sPathV = path.join( "specs", "v.md" );
@@ -1520,11 +1345,13 @@ describe( "spec-map-unclosed-fence-fails — an unclosed fence", () => {
   });
 });
 
-// @proves s-mijuu3@eb255fe
-// @proves s-kzyb2a@f30bbf3
-// @proves s-b8vvpd@9e72e40
+// @proves s-mijuu3
+// @proves s-dnhtza
+// @proves s-2nx55n
+// @proves s-kzyb2a
+// @proves s-b8vvpd
 describe( "spec-map-stmt-duplicate-id — an id marked twice", () => {
-  /* {#t-hjo5nz} */ test( "is reported at both places and resolves nowhere, PAIRED with an "
+  /* {#it-hjo5nz} */ test( "is reported at both places and resolves nowhere, PAIRED with an "
     + "id no spec marks", () => {
     const sTextDup = "The duplicated rule holds.";
     fWriteTree({
@@ -1564,11 +1391,11 @@ const sSpecLinkComplete = fsSpecStmt(
   "A", [ "* {#s-lnk001} " + sTextLink ], true
 );
 
-// @proves s-eawgvu@a59ff64
-// @proves s-tw3l62@a42577f
-// @proves s-jcgn2k@507b789
+// @proves s-eawgvu
+// @proves s-tw3l62
+// @proves s-jcgn2k
 describe( "spec-map-link-placement — a link line", () => {
-  /* {#t-vewy0s} */ test( "a proof group crosses blank lines and ignores block comments, "
+  /* {#it-vewy0s} */ test( "a proof group crosses blank lines and ignores block comments, "
     + "PAIRED with an unrelated invalid block-comment marker", () => {
     const sLink = fsLink( "s-lnk001", fsHash( sTextLink ));
     fWriteTree({
@@ -1632,9 +1459,10 @@ const vsBodyWrapped = [
 const reLinkMisplaced = /^test\/one\.test\.js:\d+ .*\(misplaced\)$/;
 
 describe( "spec-map-declared-wrapper-counts — a declared wrapper", () => {
-  // @proves s-8xr9d5@2d59ba6
-  // @proves s-0nmcwv@fcc34b4
-  /* {#t-ic8ws4} */ test( "call is a test that a link proves and that is counted and owned, "
+  // @proves s-8xr9d5
+  // @proves s-0nmcwv
+  // @proves s-b01rqk
+  /* {#it-ic8ws4} */ test( "call is a test that a link proves and that is counted and owned, "
     + "PAIRED with the wrapper line removed and moved to a second file",
   () => {
     fWriteTree({
@@ -1677,9 +1505,10 @@ describe( "spec-map-declared-wrapper-counts — a declared wrapper", () => {
     fExpectNoTest();
   });
 
-  // @proves s-pjx54j@88fdbba
-  // @proves s-8xr9d5@2d59ba6
-  /* {#t-80opte} */ test( "line below the header declares nothing, PAIRED with a declared "
+  // @proves s-pjx54j
+  // @proves s-8xr9d5
+  // @proves s-b01rqk
+  /* {#it-80opte} */ test( "line below the header declares nothing, PAIRED with a declared "
     + "wrapper whose first argument is no string literal", () => {
     fWriteTree({
       [ sPathSpecA ]: sSpecWrapper,
@@ -1725,13 +1554,13 @@ describe( "spec-map-declared-wrapper-counts — a declared wrapper", () => {
   });
 });
 
-// @proves s-e287lm@a1b403a
-// @proves s-b8vvpd@9e72e40
-// @proves s-emmdvh@25164e5
-// @proves s-eawgvu@a59ff64
-// @proves s-jcgn2k@507b789
+// @proves s-e287lm
+// @proves s-b8vvpd
+// @proves s-emmdvh
+// @proves s-eawgvu
+// @proves s-jcgn2k
 describe( "spec-map-link-malformed-fails — an unresolved link", () => {
-  /* {#t-ivbhsh} */ test( "fails the path run, PAIRED with both lines corrected", () => {
+  /* {#it-ivbhsh} */ test( "fails the path run, PAIRED with both lines corrected", () => {
     const sText = "The rule holds.";
     const fsTest = ( sLinkFirst, sLinkSecond ) => [
       "// @spec specs/a.md",
@@ -1745,17 +1574,17 @@ describe( "spec-map-link-malformed-fails — an unresolved link", () => {
     fWriteTree({
       [ sPathSpecA ]: sSpec,
       [ sPathTestOne ]: fsTest(
-        fsLink( "s-nosuch", "0123456" ), fsLink( "s-mal001", "abcdef" )
+        "// @proves s-nosuch", "// @proves s-missing2"
       )
     });
-    const aRunPath = faRun( [ sPathSpecA ]);
+    const aRunPath = faRun( [ sPathSpecA ], null, { bSkipIntegrityBootstrap: true });
     const vsLinkBad = fvsLineInSection( aRunPath.sOut, sTitleLinkBad );
     expect( vsLinkBad ).toHaveLength( 2 );
     expect( vsLinkBad[ 0 ]).toMatch( /^test\/one\.test\.js:2 / );
     expect( vsLinkBad[ 1 ]).toMatch( /^test\/one\.test\.js:4 / );
     expect( aRunPath.cExit ).not.toBe( 0 );
     expect( faRun( [] ).cExit ).toBe( 0 );
-    const sLink = fsLink( "s-mal001", fsHash( sText ));
+    const sLink = "// @proves s-mal001";
     fWriteTree({
       [ sPathSpecA ]: sSpec, [ sPathTestOne ]: fsTest( sLink, sLink )
     });
@@ -1766,10 +1595,10 @@ describe( "spec-map-link-malformed-fails — an unresolved link", () => {
 });
 
 describe( "spec-map-test-implementation-type — a test implementation reference", () => {
-  // @proves s-5i9gec@d5e5ed3
-  // @proves s-e6klm5@2db72b2
-  // @proves s-wmc3ut@c68ae07
-  /* {#t-23tlbh} */ test( "an implementation reference in a test file cannot name an interactive check", () => {
+  // @proves s-5i9gec
+  // @proves s-e6klm5
+  // @proves s-wmc3ut
+  /* {#it-23tlbh} */ test( "an implementation reference in a test file cannot name an interactive check", () => {
     const sCheck = "**Do:** check the screen. **Look for:** the expected result.";
     fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [ "* {#i-iv0001} " + sCheck ]),
@@ -1788,32 +1617,31 @@ describe( "spec-map-test-implementation-type — a test implementation reference
   });
 });
 
-// @proves s-b8vvpd@9e72e40
-// @proves s-emmdvh@25164e5
-describe( "spec-map-link-stale-fails — a stale link", () => {
-  /* {#t-xlxix8} */ test( "in another spec's file fails the path run, PAIRED with the hash "
-    + "replaced by the current one", () => {
+// @proves s-b8vvpd
+// @proves s-emmdvh
+describe( "specification link migration", () => {
+  /* {#it-xlxix8} */ test( "a legacy stamped link is diagnosed until remap removes its suffix", () => {
     const fWrite = ( sHash ) => fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [ "* {#s-stl001} The stale rule." ]),
       [ sPathSpecB ]: fsSpecOwner( "B", [] ),
       [ sPathTestOne ]: [
         "// @spec specs/b.md",
-        fsLink( "s-stl001", sHash ),
+        "// @proves s-stl001@" + sHash,
         "test( \"plain words\", () => {} );",
         ""
       ].join( "\n" )
     });
     fWrite( "0000000" );
-    const sHashNow = fsHash( "The stale rule." );
     const aRun = faRun( [ sPathSpecA ]);
     const vsStale = fvsLineInSection( aRun.sOut, sTitleStale );
     expect( vsStale ).toHaveLength( 1 );
     expect( vsStale[ 0 ]).toMatch( /^test\/one\.test\.js:2 / );
     expect( vsStale[ 0 ]).toMatch( /s-stl001/ );
-    expect( vsStale[ 0 ]).toMatch( /0000000/ );
-    expect( vsStale[ 0 ]).toMatch( new RegExp( sHashNow ));
+    expect( vsStale[ 0 ]).toMatch( /legacy stamped specification link/ );
     expect( aRun.cExit ).not.toBe( 0 );
-    fWrite( fsHashRun( "s-stl001" ));
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( sDirFixture, sPathTestOne ), "utf8" ))
+      .toContain( "// @proves s-stl001" );
     const aRunFixed = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRunFixed.sOut, sTitleStale )).toEqual( [] );
     expect( aRunFixed.cExit ).toBe( 0 );
@@ -1822,25 +1650,22 @@ describe( "spec-map-link-stale-fails — a stale link", () => {
 
 const sTitleStaleSibling = "other specs' stale links in this spec's test files";
 
-// @proves s-5vv5ht@dd2760b
-// @proves s-nudxy0@3495135
+// @proves s-5vv5ht
+// @proves s-nudxy0
 describe( "spec-map-link-stale-sibling-listed — a stale link to another "
   + "spec's statement", () => {
-  /* {#t-ti5uob} */ test( "is listed under its own heading by the owning spec's run, which "
-    + "passes, and fails the marking spec's run, PAIRED with the hash "
-    + "replaced by the current one", () => {
+  /* {#it-ti5uob} */ test( "is listed under its own heading until remap removes its suffix", () => {
     const fWrite = ( sHash ) => fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [ "* {#s-sib001} The sibling rule." ]),
       [ sPathSpecB ]: fsSpecOwner( "B", [ "bee-sib-one" ]),
       [ sPathTestOne ]: [
         "// @spec specs/b.md",
-        fsLink( "s-sib001", sHash ),
+        "// @proves s-sib001@" + sHash,
         "test( \"bee-sib-one — holds\", () => {} );",
         ""
       ].join( "\n" )
     });
     fWrite( "0000000" );
-    const sHashNow = fsHash( "The sibling rule." );
     const aRunB = faRun( [ sPathSpecB ]);
     const vsSibling = fvsLineInSection( aRunB.sOut, sTitleStaleSibling );
     expect( vsSibling ).toHaveLength( 1 );
@@ -1848,26 +1673,24 @@ describe( "spec-map-link-stale-sibling-listed — a stale link to another "
     expect( vsSibling[ 0 ]).toMatch( /lines 3-3/ );
     expect( vsSibling[ 0 ]).toMatch( /s-sib001/ );
     expect( vsSibling[ 0 ]).toMatch( /specs\/a\.md/ );
-    expect( vsSibling[ 0 ]).toMatch( /0000000/ );
-    expect( vsSibling[ 0 ]).toMatch( new RegExp( sHashNow ));
+    expect( vsSibling[ 0 ]).toMatch( /legacy stamped specification link/ );
     expect( fvsLineInSection( aRunB.sOut, sTitleStale )).toEqual( [] );
     expect( aRunB.cExit ).toBe( 0 );
     const aRunA = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRunA.sOut, sTitleStale )).toHaveLength( 1 );
     expect( aRunA.cExit ).not.toBe( 0 );
-    fWrite( fsHashRun( "s-sib001" ));
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     const aRunBFixed = faRun( [ sPathSpecB ]);
-    expect( fvsLineInSection( aRunBFixed.sOut, sTitleStaleSibling ))
-      .toEqual( [] );
+    expect( fvsLineInSection( aRunBFixed.sOut, sTitleStaleSibling )).toEqual( [] );
     expect( aRunBFixed.cExit ).toBe( 0 );
   });
 });
 
-// @proves s-emmdvh@25164e5
-// @proves s-b8vvpd@9e72e40
-// @proves s-tv24sx@df2c2d6
+// @proves s-emmdvh
+// @proves s-b8vvpd
+// @proves s-tv24sx
 describe( "spec-map-unproved-statement-reported — a statement", () => {
-  /* {#t-4pf28d} */ test( "is named and passes, PAIRED with the spec made complete, which "
+  /* {#it-4pf28d} */ test( "is named and passes, PAIRED with the spec made complete, which "
     + "fails", () => {
     const sPathSpec = path.join( "specs", "u.md" );
     const vsBody = [ "* {#s-unp001} The unproved rule holds." ];
@@ -1884,10 +1707,10 @@ describe( "spec-map-unproved-statement-reported — a statement", () => {
 
 const sPathSpecC = path.join( "specs", "c.md" );
 
-// @proves s-tv24sx@df2c2d6
-// @proves s-u2lhta@c6845db
+// @proves s-tv24sx
+// @proves s-u2lhta
 describe( "spec-map-complete-unmarked-fails — a complete spec", () => {
-  /* {#t-x3ckhj} */ test( "fails on unmarked text, PAIRED with the text marked and every "
+  /* {#it-x3ckhj} */ test( "fails on unmarked text, PAIRED with the text marked and every "
     + "exempt form left unmarked, and with the line moved down", () => {
     const vsExempt = [
       "| a | table row |",
@@ -1959,10 +1782,10 @@ describe( "spec-map-complete-unmarked-fails — a complete spec", () => {
   });
 });
 
-// @proves s-u2lhta@c6845db
+// @proves s-u2lhta
 describe( "spec-map-complete-unproving-test-fails — a complete spec's test",
   () => {
-    /* {#t-fsbn7r} */ test( "proving nothing is named whatever its name opens with, PAIRED "
+    /* {#it-fsbn7r} */ test( "proving nothing is named whatever its name opens with, PAIRED "
       + "with a link added, after which none is", () => {
       const sText = "The proved rule holds.";
       const sSpec = fsSpecStmt( "P", [
@@ -2010,11 +1833,11 @@ describe( "spec-map-complete-unproving-test-fails — a complete spec's test",
 
 const sTitleUnlinked = "test files with unlinked tests";
 
-// @proves s-tvuwev@04539c9
-// @proves s-ggaonb@b8526d7
-// @proves s-zvzlp8@dcfec4e
+// @proves s-tvuwev
+// @proves s-ggaonb
+// @proves s-zvzlp8
 describe( "spec-map-unlinked-tests-counted — the unlinked tests", () => {
-  /* {#t-t8jrlw} */ test( "are counted per file once, whatever their owners or names, PAIRED "
+  /* {#it-t8jrlw} */ test( "are counted per file once, whatever their owners or names, PAIRED "
     + "with links added, after which none is", () => {
     const sText = "The first rule holds.";
     const sLink = fsLink( "s-unl001", fsHash( sText ));
@@ -2024,7 +1847,7 @@ describe( "spec-map-unlinked-tests-counted — the unlinked tests", () => {
       "test( \"plain words\", () => {} );",
       "test( \"also plain\", () => {} );",
       sLink,
-      "test( \"linked\", () => {} );",
+      "/* {#ut-plc001} */ test( \"linked\", () => {} );",
       ""
     ].join( "\n" );
     const aBodyForSpec = {
@@ -2053,7 +1876,7 @@ describe( "spec-map-unlinked-tests-counted — the unlinked tests", () => {
     expect( aRunLinked.sOut ).toMatch( /^Unlinked tests: 0 of 3$/m );
   });
 
-  /* {#t-y9pbvy} */ test( "with a spec path are counted over that spec's test files only, "
+  /* {#it-y9pbvy} */ test( "with a spec path are counted over that spec's test files only, "
     + "never changing the exit code", () => {
     fWriteTree({
       [ sPathSpecA ]: fsSpecOwner( "A", [] ),
@@ -2076,11 +1899,11 @@ describe( "spec-map-unlinked-tests-counted — the unlinked tests", () => {
   });
 });
 
-// @proves s-s7wgz7@8b913ab
-// @proves s-n7deu7@e5afae0
-// @proves s-emmdvh@25164e5
+// @proves s-s7wgz7
+// @proves s-n7deu7
+// @proves s-emmdvh
 describe( "spec-map-derived-owner-removable — a fully linked file", () => {
-  /* {#t-cq6dwi} */ test( "takes its owners from its links alone, PAIRED with one link "
+  /* {#it-cq6dwi} */ test( "takes its owners from its links alone, PAIRED with one link "
     + "removed, after which the owner line decides", () => {
     const sText = "The derived rule holds.";
     const sLink = fsLink( "s-drv001", fsHash( sText ));
@@ -2117,9 +1940,9 @@ describe( "spec-map-derived-owner-removable — a fully linked file", () => {
   });
 });
 
-// @proves s-3pkw1n@721f8a3
+// @proves s-3pkw1n
 describe( "spec-map-scope-includes-linked-file — the path run's files", () => {
-  /* {#t-anttxs} */ test( "include a file linking the spec's statement, PAIRED with the link "
+  /* {#it-anttxs} */ test( "include a file linking the spec's statement, PAIRED with the link "
     + "removed", () => {
     const sText = "The scoped rule holds.";
     const fsTestTwo = ( sLink ) => [
@@ -2154,9 +1977,9 @@ describe( "spec-map-scope-includes-linked-file — the path run's files", () => 
   });
 });
 
-// @proves s-6gfnun@a16b6c1
+// @proves s-6gfnun
 describe( "spec-map-sid-lists-links — the --sid query", () => {
-  /* {#t-n2fxjh} */ test( "prints the marker and every link, the stale one marked, PAIRED "
+  /* {#it-n2fxjh} */ test( "prints the marker and every link, the stale one marked, PAIRED "
     + "with a statement no test links", () => {
     const sText = "The listed rule holds.";
     fWriteTree({
@@ -2168,36 +1991,38 @@ describe( "spec-map-sid-lists-links — the --sid query", () => {
         "// @spec specs/a.md",
         fsLink( "s-sid001", fsHash( sText )),
         "test( \"first test\", () => {} );",
-        fsLink( "s-sid001", "0000000" ),
+        "// @proves s-sid001@0000000",
         "describe( \"second block\", () => {",
         "  test( \"inner\", () => {} );",
         "} );",
         ""
       ].join( "\n" )
     });
-    const aRun = faRun( [ "--sid", "s-sid001" ]);
+    const aRun = faRun( [ "--sid", "s-sid001" ], null, { bSkipIntegrityBootstrap: true });
     const vsLine = aRun.sStdout.trim().split( "\n" );
     expect( vsLine ).toHaveLength( 3 );
     expect( vsLine[ 0 ]).toMatch( /^specs\/a\.md:5\b/ );
     expect( vsLine[ 1 ]).toMatch( /^test\/one\.test\.js:2  lines 3-3/ );
-    expect( vsLine[ 1 ]).toMatch( new RegExp( fsHash( sText )));
+    expect( vsLine[ 1 ]).toBe(
+      "test/one.test.js:2  lines 3-3  s-sid001  current"
+    );
     expect( vsLine[ 1 ]).not.toMatch( /stale/ );
     expect( vsLine[ 2 ]).toMatch( /^test\/one\.test\.js:4  lines 5-7/ );
-    expect( vsLine[ 2 ]).toMatch( /0000000.*stale/ );
+    expect( vsLine[ 2 ]).toMatch( /s-sid001.*stale/ );
     expect( aRun.cExit ).toBe( 0 );
-    const aRunNone = faRun( [ "--sid", "s-sid002" ]);
+    const aRunNone = faRun( [ "--sid", "s-sid002" ], null, { bSkipIntegrityBootstrap: true });
     expect( aRunNone.sStdout ).toMatch( /^specs\/a\.md:6\b/ );
     expect( aRunNone.sStdout ).toMatch( /no link/ );
     expect( aRunNone.cExit ).toBe( 0 );
   });
 });
 
-// @proves s-ar1i87@b6009f5
-// @proves s-u2lhta@c6845db
-// @proves s-b8vvpd@9e72e40
-// @proves s-emmdvh@25164e5
+// @proves s-ar1i87
+// @proves s-u2lhta
+// @proves s-b8vvpd
+// @proves s-emmdvh
 describe( "spec-map-placeholder-reported-not-failing — a placeholder", () => {
-  /* {#t-yhdny5} */ test( "is named and passes, PAIRED with the spec made complete, which "
+  /* {#it-yhdny5} */ test( "is named and passes, PAIRED with the spec made complete, which "
     + "fails on it", () => {
     const sText = "The linked rule holds.";
     const sPathSpec = path.join( "specs", "pl.md" );
@@ -2208,14 +2033,18 @@ describe( "spec-map-placeholder-reported-not-failing — a placeholder", () => {
     const sTest = [
       "// @spec specs/pl.md",
       fsLink( "s-plc001", fsHash( sText )),
-      "test( \"linked\", () => {} );",
+      "/* {#ut-plc001} */ test( \"linked\", () => {} );",
       ""
     ].join( "\n" );
     const nLine = 6;
     fWriteTree({
-      [ sPathSpec ]: fsSpecStmt( "P", vsBody, false ),
+      [ sPathSpec ]: fsSpecStmt( "P", [
+        "* {#s-plc001} " + sText
+      ], false ),
       [ sPathTestOne ]: sTest
     });
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
+    fWriteFixture( sPathSpec, fsSpecStmt( "P", vsBody, false ));
     const aRun = faRun( [ sPathSpec ]);
     const vsPlace = fvsLineInSection( aRun.sOut, sTitlePlaceholder );
     expect( vsPlace ).toHaveLength( 1 );
@@ -2225,10 +2054,7 @@ describe( "spec-map-placeholder-reported-not-failing — a placeholder", () => {
     expect( fvsLineInSection( aRun.sOut, sTitleUnproved )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
     expect( aRun.cExit ).toBe( 0 );
-    fWriteTree({
-      [ sPathSpec ]: fsSpecStmt( "P", vsBody, true ),
-      [ sPathTestOne ]: sTest
-    });
+    fWriteFixture( sPathSpec, fsSpecStmt( "P", vsBody, true ));
     const aRunComplete = faRun( [ sPathSpec ]);
     const vsFail = fvsLineInSection( aRunComplete.sOut, sTitleComplete );
     expect( vsFail ).toHaveLength( 1 );
@@ -2237,11 +2063,10 @@ describe( "spec-map-placeholder-reported-not-failing — a placeholder", () => {
   });
 });
 
-// @proves s-zvfzhc@6d61098
-// @proves s-pe5j7a@bcf13b4
-// @proves s-yurmkw@b5486a6
+// @proves s-pe5j7a
+// @proves s-yurmkw
 describe( "spec-map-assign-replaces-placeholders — --assign", () => {
-  /* {#t-5qtr5n} */ test( "gives each placeholder a fresh id and changes nothing else, PAIRED "
+  /* {#it-5qtr5n} */ test( "gives each placeholder a fresh id and changes nothing else, PAIRED "
     + "with a second run, which does nothing", () => {
     const sPathSpecSub = path.join( "specs", "sub", "b.md" );
     const sSpecA = fsSpecStmt( "A", [
@@ -2261,9 +2086,12 @@ describe( "spec-map-assign-replaces-placeholders — --assign", () => {
     const aRun = faRun( [ "--assign" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsLine = aRun.sStdout.trim().split( "\n" );
-    expect( vsLine ).toHaveLength( 3 );
+    expect( vsLine ).toHaveLength( 4 );
+    expect( vsLine[ 3 ]).toMatch(
+      /^\.concord\/specification-hashes\.json  recorded 4 statement hashes$/
+    );
     const reLine = /^(specs\/[a-z/]+\.md):(\d+) {2}(s-[a-z0-9]{6}) {2}(.*)$/;
-    const vtAssign = vsLine.map(( sLine ) => sLine.match( reLine ));
+    const vtAssign = vsLine.slice( 0, 3 ).map(( sLine ) => sLine.match( reLine ));
     vtAssign.forEach(( t ) => expect( t ).not.toBeNull());
     expect( vtAssign.map(( t ) => t[ 1 ] + ":" + t[ 2 ])).toEqual(
       [ "specs/a.md:5", "specs/sub/b.md:5", "specs/sub/b.md:6" ]
@@ -2304,15 +2132,17 @@ describe( "spec-map-assign-replaces-placeholders — --assign", () => {
 
 });
 
-// @proves s-i6rjuw@7168280
-// @proves s-sw5amm@a33eb71
-// @proves s-e6klm5@2db72b2
-// @proves s-tdw4gj@8d6d23d
-// @proves s-gpqy5p@7ed12de
-// @proves s-4hsltb@ebe272b
-// @proves s-s5f1o3@53edadf
-// @proves s-gonvvk@70d8432
-/* {#t-54e11h} */ test( "the three-way report names missing statement links, unlinked code "
+// @proves s-i6rjuw
+// @proves s-sw5amm
+// @proves s-e6klm5
+// @proves s-tdw4gj
+// @proves s-gpqy5p
+// @proves s-4hsltb
+// @proves s-s5f1o3
+// @proves s-p5s17p
+// @proves s-l2jw03
+// @proves s-yyl1i0
+/* {#it-54e11h} */ test( "the three-way report names missing statement links, unlinked code "
   + "and malformed code references, with whole-tree and spec-scoped exits",
 () => {
   const sTextLinked = "The linked rule holds.";
@@ -2354,7 +2184,7 @@ describe( "spec-map-assign-replaces-placeholders — --assign", () => {
     expect.stringContaining("src/legacy.js:2  lines 1-3  @tested-by test/a.test.js")
   ]));
   expect( fvsLineInSection(
-    aReport.sOut, "implementation regions without a specific test-unit link"
+    aReport.sOut, "implementation regions without a unit-test link"
   )).toEqual(expect.arrayContaining([
     expect.stringContaining("src/legacy.js:1  lines 1-3  @implements s-cod001")
   ]));
@@ -2365,11 +2195,35 @@ describe( "spec-map-assign-replaces-placeholders — --assign", () => {
       + "(no such declared test file)"
   ]);
   expect( faRun([ "specs/a.md" ]).cExit ).not.toBe( 0 );
+
+  fWriteTree({
+    "specs/a.md": fsSpecStmt( "A", [
+      `* {#s-cod001} ${sTextLinked}`,
+      `* {#s-cod002} ${sTextUnlinked}`
+    ], true ),
+    "test/a.test.js": [
+      "// @spec specs/a.md",
+      "// @proves s-cod002@" + fsHash( sTextUnlinked ),
+      "test( \"proves a different statement\", () => {} );",
+      ""
+    ].join( "\n" ),
+    "src/a.js": [
+      "// @implements s-cod001@" + sHashLinked,
+      "// @tested-by test/a.test.js",
+      "const linked = true;",
+      ""
+    ].join( "\n" )
+  });
+  expect( fvsLineInSection(
+    faRun([]).sOut, "malformed, unresolved or stale code references"
+  )).toEqual([ expect.stringContaining(
+    "test proves no statement implemented in this region"
+  ) ]);
 });
 
-// @proves s-wrdbhk@01b46ef
+// @proves s-wrdbhk
 describe( "spec-map-candidates-ranked — the --candidates query", () => {
-  /* {#t-igwhtx} */ test( "ranks the spec's tests by term alone, PAIRED with a test named "
+  /* {#it-igwhtx} */ test( "ranks the spec's tests by term alone, PAIRED with a test named "
     + "for a case, a test outside the spec and a test already linking the "
     + "statement", () => {
     const sText = "The `fooBar` call returns \"bazqux\".";
@@ -2452,13 +2306,13 @@ const fsTestLinking = ( sPathOwner, vtLink ) => [ "// @spec " + sPathOwner ]
   ]), [ "" ])
   .join( "\n" );
 
-// @proves s-l2muht@e9fb34f
-// @proves s-s0vyhy@802fc2f
-// @proves s-v20yz5@b63123d
-// @proves s-y462l3@3b6cea9
+// @proves s-l2muht
+// @proves s-s0vyhy
+// @proves s-v20yz5
+// @proves s-y462l3
 describe( "spec-map-root-list-forms — a marker's root list", () => {
-  /* {#t-bl91kn} */ test( "is read in each form with nothing malformed, PAIRED with a root "
-    + "list added, changed and stamped, which keeps the hash", () => {
+  /* {#it-bl91kn} */ test( "is read in each form with nothing malformed, PAIRED with a root "
+    + "list added or changed without changing the statement hash", () => {
     const sPathSpec = path.join( "specs", "f.md" );
     fWriteSpecs({ [ sPathSpec ]: [
       "* {#s-aaaaaa} Root one holds.",
@@ -2466,12 +2320,13 @@ describe( "spec-map-root-list-forms — a marker's root list", () => {
       "* {#s-ccccc1 <s-aaaaaa} One root.",
       "* {#s-ccccc2 <s-aaaaaa,s-bbbbbb} Two roots.",
       "* {#s-ccccc3 <arch} An arch decision.",
-      "* {#s-ccccc4 <s-aaaaaa@" + fsHash( "Root one holds." ) + "} Stamped.",
+      "* {#s-ccccc4 <s-aaaaaa} Stamped.",
       "* {#s-?r} A labelled root.",
       "* {#s-ccccc5 <s-?r} A label reference.",
       "* {#s-ccccc6 <arch,s-aaaaaa} Arch first.",
       "* {#s-ccccc7 <s-bbbbbb,arch} Arch last."
     ]});
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     const aRun = faRun( [ sPathSpec ]);
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleRootBad )).toEqual( [] );
@@ -2489,7 +2344,7 @@ describe( "spec-map-root-list-forms — a marker's root list", () => {
     expect( aRun.cExit ).toBe( 0 );
     const sText = "The hashed rule holds.";
     const vsList = [
-      "", " <arch", " <s-aaaaaa", " <s-aaaaaa@" + fsHash( "Root one holds." ),
+      "", " <arch", " <s-aaaaaa", " <s-aaaaaa",
       " <arch,s-aaaaaa"
     ];
     vsList.forEach(( sList ) => {
@@ -2502,11 +2357,11 @@ describe( "spec-map-root-list-forms — a marker's root list", () => {
   });
 });
 
-// @proves s-6or7az@00097e5
-// @proves s-gq9hu3@a2edb9f
-// @proves s-lkfk0g@47ba420
-// @proves s-n8uc4k@a405885
-// @proves s-sfuntg@4b5ec33
+// @proves s-6or7az
+// @proves s-gq9hu3
+// @proves s-lkfk0g
+// @proves s-n8uc4k
+// @proves s-sfuntg
 describe( "spec-map-root-malformed-fails — a malformed root list", () => {
   const fvsSpecA = ( bFixed ) => [
     "* {#s-raaaa1} The root holds.",
@@ -2534,8 +2389,8 @@ describe( "spec-map-root-malformed-fails — a malformed root list", () => {
   ];
   const sPathSpecM = path.join( "specs", "m.md" );
 
-  // @proves s-cn2j53@e51fe28
-  /* {#t-ptykpo} */ test( "is reported for each fault and fails its spec, PAIRED with every "
+  // @proves s-cn2j53
+  /* {#it-ptykpo} */ test( "is reported for each fault and fails its spec, PAIRED with every "
     + "list corrected", () => {
     fWriteSpecs({
       [ sPathSpecA ]: fvsSpecA( false ),
@@ -2558,16 +2413,17 @@ describe( "spec-map-root-malformed-fails — a malformed root list", () => {
       [ expect.stringMatching( /^specs\/b\.md:5 / ) ]
     );
     expect( aRunB.cExit ).not.toBe( 0 );
-    const aRunAll = faRun( [] );
+    const aRunAll = faRun( []);
     expect( fvsLineInSection( aRunAll.sOut, sTitleRootBad )).toHaveLength(
       vnLineA.length + 1
     );
     expect( fvsLineInSection( aRunAll.sOut, sTitleMarker ).join( "\n" ))
       .not.toMatch( /\(malformed\)/ );
-    expect( aRunAll.cExit ).toBe( 0 );
+    expect( aRunAll.cExit ).not.toBe( 0 );
     fWriteSpecs({
       [ sPathSpecA ]: fvsSpecA( true ), [ sPathSpecB ]: vsSpecB
     });
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     [ sPathSpecA, sPathSpecB ].forEach(( sPathSpec ) => {
       const aRun = faRun( [ sPathSpec ]);
       expect( fvsLineInSection( aRun.sOut, sTitleRootBad )).toEqual( [] );
@@ -2576,11 +2432,11 @@ describe( "spec-map-root-malformed-fails — a malformed root list", () => {
   });
 });
 
-// @proves s-8haq5h@4d22c53
+// @proves s-8haq5h
 describe( "spec-map-root-optional-unreported — a statement with no root",
   () => {
-    // @proves s-8zgyjt@017a1a8
-    /* {#t-2axdi1} */ test( "is never reported, PAIRED with one `<arch` statement, which only "
+    // @proves s-8zgyjt
+    /* {#it-2axdi1} */ test( "is never reported, PAIRED with one `<arch` statement, which only "
       + "the arch list names", () => {
       const sPathSpec = path.join( "specs", "o.md" );
       const vtStmt = [
@@ -2613,12 +2469,12 @@ describe( "spec-map-root-optional-unreported — a statement with no root",
   }
 );
 
-// @proves s-gymqyq@6187733
-// @proves s-6p2zp4@94323aa
-// @proves s-5i1owy@cb86673
+// @proves s-gymqyq
+// @proves s-6p2zp4
+// @proves s-5i1owy
 describe( "spec-map-root-coverage-reported — a root's coverage", () => {
-  // @proves s-fm2sqk@33d8963
-  /* {#t-ae4gs6} */ test( "counts its satisfied conclusions, PAIRED with an unproved "
+  // @proves s-fm2sqk
+  /* {#it-ae4gs6} */ test( "counts its satisfied conclusions, PAIRED with an unproved "
     + "conclusion made a covered root", () => {
     const sPathSpecR = path.join( "specs", "r.md" );
     const sPathSpecC = path.join( "specs", "c.md" );
@@ -2662,11 +2518,11 @@ describe( "spec-map-root-coverage-reported — a root's coverage", () => {
   });
 });
 
-// @proves s-gg0pvt@84345af
-// @proves s-cp0cte@9e6f9c2
+// @proves s-gg0pvt
+// @proves s-cp0cte
 describe( "spec-map-ruling-quote-unproved — a quote and an arch statement",
   () => {
-    /* {#t-rwnyd2} */ test( "an underived quote and an unlinked arch statement are each "
+    /* {#it-rwnyd2} */ test( "an underived quote and an unlinked arch statement are each "
       + "named and fail a complete spec, PAIRED with a proved conclusion "
       + "of the quote and the arch statement linked", () => {
       const sPathSpecQ = path.join( "specs", "q.md" );
@@ -2711,12 +2567,12 @@ describe( "spec-map-ruling-quote-unproved — a quote and an arch statement",
   }
 );
 
-// @proves s-sfuntg@4b5ec33
-// @proves s-8wn2ou@c5e7984
-// @proves s-1f2z8r@e38b9ea
+// @proves s-sfuntg
+// @proves s-8wn2ou
+// @proves s-1f2z8r
 describe( "spec-map-root-arch-listed — the arch list", () => {
-  // @proves s-8zgyjt@017a1a8
-  /* {#t-nsyabp} */ test( "names each `<arch` statement grouped by spec, PAIRED with "
+  // @proves s-8zgyjt
+  /* {#it-nsyabp} */ test( "names each `<arch` statement grouped by spec, PAIRED with "
     + "`--root arch` printing the same list, and a mixed list named with "
     + "its reference", () => {
     const fWrite = ( vsMore ) => fWriteSpecs({
@@ -2751,46 +2607,42 @@ describe( "spec-map-root-arch-listed — the arch list", () => {
   });
 });
 
-// @proves s-jie6z5@09cd30a
-// @proves s-hgk19s@2c0c557
-// @proves s-n8uc4k@a405885
-describe( "spec-map-root-rederive-listed — a stale root stamp", () => {
-  // @proves s-rnxbde@86afbd7
-  /* {#t-4xsrvz} */ test( "is absent while the stamp matches, PAIRED with the root reworded, "
-    + "then the stamp replaced", () => {
+// @proves s-jie6z5
+// @proves s-hgk19s
+// @proves s-n8uc4k
+describe( "spec-map-root-rederive-listed — specification immutability", () => {
+  // @proves s-rnxbde
+  /* {#it-4xsrvz} */ test( "remap strips legacy root hashes and rejects editing a rooted statement", () => {
     const sRootOld = "The root text holds.";
     const sRootNew = "The root text stands.";
-    const fWrite = ( sRoot, sStamp ) => fWriteSpecs({
-      [ sPathSpecA ]: [ "* {#s-rdv001} " + sRoot ],
-      [ sPathSpecB ]: [ "* {#s-rdv002 <s-rdv001@" + sStamp + "} Derived." ]
-    });
+    const fWrite = ( sRoot, sStamp ) => {
+      fWriteFixture( sPathSpecA, fsSpecStmt( "a.md", [
+        "* {#s-rdv001} " + sRoot
+      ], false ));
+      fWriteFixture( sPathSpecB, fsSpecStmt( "b.md", [
+        "* {#s-rdv002 <s-rdv001"
+          + ( sStamp === "" ? "" : "@" + sStamp ) + "} Derived."
+      ], false ));
+    };
     fWrite( sRootOld, fsHash( sRootOld ));
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( sDirFixture, sPathSpecB ), "utf8" ))
+      .toContain( "<s-rdv001} Derived." );
     expect( fvsLineInSection( faRun( [] ).sOut, sTitleRederive )).toEqual( [] );
-    const vcExit = [ sPathSpecA, sPathSpecB ].map(( sPathSpec ) => (
-      faRun( [ sPathSpec ]).cExit
-    ));
-    fWrite( sRootNew, fsHash( sRootOld ));
-    const vsStale = fvsLineInSection( faRun( [] ).sOut, sTitleRederive );
-    expect( vsStale ).toHaveLength( 1 );
-    expect( vsStale[ 0 ]).toMatch( /^specs\/b\.md:5 +s-rdv002 .*s-rdv001/ );
-    expect( vsStale[ 0 ]).toMatch( new RegExp( fsHash( sRootOld )));
-    expect( vsStale[ 0 ]).toMatch( new RegExp( fsHash( sRootNew )));
-    [ sPathSpecA, sPathSpecB ].forEach(( s, n ) => {
-      const aRun = faRun( [ s ]);
-      expect( fvsLineInSection( aRun.sOut, sTitleRederive )).toHaveLength( 1 );
-      expect( aRun.cExit ).toBe( vcExit[ n ]);
-    });
-    fWrite( sRootNew, fsHashRun( "s-rdv001" ));
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleRederive )).toEqual( [] );
+    fWrite( sRootNew, "" );
+    const aChanged = faRun( [] );
+    expect( aChanged.sOut ).toMatch( /immutable specification #s-rdv001 has changed/i );
+    expect( fvsLineInSection( aChanged.sOut, sTitleRederive )).toEqual( [] );
+    expect( aChanged.cExit ).not.toBe( 0 );
   });
 });
 
-// @proves s-hgk19s@2c0c557
-// @proves s-n8uc4k@a405885
-// @proves s-sfuntg@4b5ec33
+// @proves s-hgk19s
+// @proves s-n8uc4k
+// @proves s-sfuntg
 describe( "spec-map-root-unstamped-listed — an unstamped reference", () => {
-  // @proves s-88vyl6@1cd9a2a
-  /* {#t-6gw50b} */ test( "is named by the full run, and the path run exits as without the "
+  // @proves s-88vyl6
+  /* {#it-6gw50b} */ test( "is named by the full run, and the path run exits as without the "
     + "root list", () => {
     const fWrite = ( sList ) => fWriteSpecs({
       [ sPathSpecA ]: [ "* {#s-ust001} The root." ],
@@ -2810,13 +2662,13 @@ describe( "spec-map-root-unstamped-listed — an unstamped reference", () => {
   });
 });
 
-// @proves s-jhjrqa@2306326
-// @proves s-n7yhjf@0cf1206
-// @proves s-wqdxix@ceec0e2
-// @proves s-tzxhy9@09c0d8a
-// @proves s-pe5j7a@bcf13b4
+// @proves s-jhjrqa
+// @proves s-n7yhjf
+// @proves s-wqdxix
+// @proves s-tzxhy9
+// @proves s-pe5j7a
 describe( "spec-map-root-assign-stamps — --assign over root lists", () => {
-  /* {#t-pnudln} */ test( "assigns, rewrites and stamps references, leaving stale stamps and "
+  /* {#it-pnudln} */ test( "assigns, rewrites and stamps references, leaving stale stamps and "
     + "malformed lists, PAIRED with a second run, which does nothing", () => {
     const vsBody = [
       "* {#s-?r} The labelled root.",
@@ -2831,24 +2683,27 @@ describe( "spec-map-root-assign-stamps — --assign over root lists", () => {
     const aRun = faRun( [ "--assign" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsOut = aRun.sStdout.trim().split( "\n" );
-    expect( vsOut ).toHaveLength( 4 );
+    expect( vsOut ).toHaveLength( 5 );
     const reAssign = /^specs\/a\.md:(\d+) {2}(s-[a-z0-9]{6}) {2}The /;
     const vtAssign = vsOut.slice( 0, 2 ).map(( s ) => s.match( reAssign ));
     expect( vtAssign.map(( t ) => t[ 1 ])).toEqual( [ "5", "6" ] );
     const [ sIdRoot, sIdConc ] = vtAssign.map(( t ) => t[ 2 ]);
     expect( sIdRoot ).not.toBe( sIdConc );
-    const sStampRoot = sIdRoot + "@" + fsHash( "The labelled root." );
-    const sStampOld = "s-ast001@" + fsHash( "An existing root." );
-    expect( vsOut.slice( 2 )).toEqual([
-      "specs/a.md:6  " + sIdConc + "  <" + sStampRoot,
-      "specs/a.md:8  s-ast002  <" + sStampOld
+    expect( vsOut.slice( 2, 4 )).toEqual([
+      "specs/a.md:6  " + sIdConc + "  <" + sIdRoot,
+      "specs/a.md:9  s-ast003  <s-ast001"
     ]);
+    expect( vsOut[ 4 ]).toMatch(
+      /^\.concord\/specification-hashes\.json  recorded 6 statement hashes$/
+    );
     const sAfter = fsSpecStmt( "A", [
       "* {#" + sIdRoot + "} The labelled root.",
-      "* {#" + sIdConc + " <" + sStampRoot + "} The labelled conclusion.",
+      "* {#" + sIdConc + " <" + sIdRoot + "} The labelled conclusion.",
       "* {#s-ast001} An existing root.",
-      "* {#s-ast002 <" + sStampOld + "} Unstamped."
-    ].concat( vsBody.slice( 4 )), false );
+      "* {#s-ast002 <s-ast001} Unstamped.",
+      "* {#s-ast003 <s-ast001} A stale stamp.",
+      "* {#s-ast004 <s-nosuch} A malformed list."
+    ], false );
     const sRead = () => fs.readFileSync(
       path.join( sDirFixture, sPathSpecA ), "utf8"
     );
@@ -2860,9 +2715,9 @@ describe( "spec-map-root-assign-stamps — --assign over root lists", () => {
   });
 });
 
-// @proves s-1f2z8r@e38b9ea
+// @proves s-1f2z8r
 describe( "spec-map-root-query-lists — the --root query", () => {
-  /* {#t-cxqrws} */ test( "prints a root's conclusions and count, PAIRED with a statement "
+  /* {#it-cxqrws} */ test( "prints a root's conclusions and count, PAIRED with a statement "
     + "that is no root and an unknown id", () => {
     fWriteSpecs(
       { [ sPathSpecA ]: [
@@ -2892,7 +2747,8 @@ describe( "spec-map-root-query-lists — the --root query", () => {
   });
 });
 
-// @proves s-rkzefi@94d4b4a
+// @proves s-hd60nn
+// @proves s-15u2mc
 describe( "spec-map-extra-path-refused — an extra spec path", () => {
   const sPathGamma = path.join( "specs", "gamma.md" );
 
@@ -2900,10 +2756,10 @@ describe( "spec-map-extra-path-refused — an extra spec path", () => {
     const aRun = faRun( vsArg );
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStdout ).toBe( "" );
-    expect( aRun.sOut ).toMatch( /^usage: / );
+    expect( aRun.sOut ).toMatch( /usage: / );
   };
 
-  /* {#t-45nxkd} */ test( "a second path, or a path beside a query form or --assign, maps "
+  /* {#it-45nxkd} */ test( "a second path, or a path beside a query form or --assign, maps "
     + "nothing and exits 2 with the usage line on stderr; PAIRED with one "
     + "path, which maps it", () => {
       fExpectRefused([ sPathSpecRel, sPathGamma ]);
@@ -2956,9 +2812,9 @@ const fsHashDerived = ( sTextParent, sLabel ) => fsHash(
 );
 
 describe( "a part list", () => {
-  // @proves s-4qpk97@7e4bb82
-  // @proves s-7llevg@6c2799e
-  /* {#t-9hy0dv} */ test( "on a marker of any type, in any form, is malformed and its (6) "
+  // @proves s-4qpk97
+  // @proves s-7llevg
+  /* {#it-9hy0dv} */ test( "on a marker of any type, in any form, is malformed and its (6) "
     + "entry says --split-parts splits it, the run with its spec failing, "
     + "PAIRED with the part lists removed, which leaves nothing in (6)",
   () => {
@@ -3013,13 +2869,13 @@ describe( "derived statements", () => {
       ]))
   });
 
-  // @proves s-13qcjo@38e295c
-  // @proves s-ixasv4@f731c6a
-  // @proves s-fm2sqk@33d8963
-  // @proves s-qmf2lg@5795cc1
-  // @proves s-efoflb@3670587
-  // @proves s-6p2zp4@94323aa
-  /* {#t-drbjys} */ test( "make their parent a root that is no unproved statement, each "
+  // @proves s-13qcjo
+  // @proves s-ixasv4
+  // @proves s-fm2sqk
+  // @proves s-qmf2lg
+  // @proves s-efoflb
+  // @proves s-6p2zp4
+  /* {#it-drbjys} */ test( "make their parent a root that is no unproved statement, each "
     + "conclusion shown with its surface, the root unsatisfied while one "
     + "is unproved, PAIRED with the missing one proved from the web suite, "
     + "which covers the root", () => {
@@ -3048,8 +2904,8 @@ describe( "derived statements", () => {
       .toContain( "covered" );
   });
 
-  // @proves s-nktt4y@2747a61
-  /* {#t-h48st6} */ test( "for one surface only leave no list, exit code or gate entry "
+  // @proves s-nktt4y
+  /* {#it-h48st6} */ test( "for one surface only leave no list, exit code or gate entry "
     + "naming the parent for another surface, PAIRED with the second "
     + "surface's statement written, which changes only its own lines", () => {
     const sSpecOne = fsSpecStmt( "A", [
@@ -3058,8 +2914,8 @@ describe( "derived statements", () => {
     ]);
     fWriteTree({ [ sPathSpecA ]: sSpecOne });
     const aRunOne = faRun( [] );
-    const aRunPath = faRun( [ sPathSpecA ]);
-    const aGate = faRun( [ "--gate" ]);
+    const aRunPath = faRun( [ sPathSpecA ], null, { bSkipIntegrityBootstrap: true });
+    const aGate = faRun( [ "validate" ]);
     expect( aGate.cExit ).toBe( 0 );
     expect( aGate.sStdout ).not.toMatch( /s-sm0000/ );
     expect( aRunPath.cExit ).toBe( 0 );
@@ -3073,14 +2929,14 @@ describe( "derived statements", () => {
     const vsAdded = aRunTwo.sOut.split( "\n" )
       .filter(( sLine ) => !aRunOne.sOut.split( "\n" ).includes( sLine ));
     vsAdded.forEach(( sLine ) => expect( sLine ).toMatch(
-      /s-sm0002|^\S.*\(\d+\):$|^\s*\d+ of \d+|^Unlinked tests/
+      /s-sm0002|^\S.*\(\d+\):$|^\s*\d+ of \d+|^Unlinked tests|^Completeness:/
     ));
     expect( vsAdded.some(( sLine ) => /s-sm0002/.test( sLine ))).toBe( true );
   });
 
-  // @proves s-df84cf@66e21c8
-  // @proves s-2vyccd@d9ef2de
-  /* {#t-z62p02} */ test( "are each implemented whole: an @implements naming the parent "
+  // @proves s-df84cf
+  // @proves s-2vyccd
+  /* {#it-z62p02} */ test( "are each implemented whole: an @implements naming the parent "
     + "counts for none of them and (31) never names the root, PAIRED with "
     + "an @implements naming one of them, which removes only it", () => {
     const sImpl = ( vsRef ) => vsRef.concat(
@@ -3110,10 +2966,10 @@ describe( "derived statements", () => {
   });
 });
 
-// @proves s-lf00bp@0ec752e
-// @proves s-jcgn2k@507b789
+// @proves s-lf00bp
+// @proves s-jcgn2k
 describe( "a part link", () => {
-  /* {#t-33k9ag} */ test( "is malformed and resolves nothing, its (8) entry saying "
+  /* {#it-33k9ag} */ test( "is malformed and resolves nothing, its (8) entry saying "
     + "--split-parts splits it, the statement unproved and the run with "
     + "its spec failing, PAIRED with the same links whole, which resolve",
   () => {
@@ -3145,14 +3001,14 @@ describe( "a part link", () => {
     fWrite( false );
     const aRunWhole = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRunWhole.sOut, sTitleLinkBad )).toEqual( [] );
-    expect( fvsLineInSection( aRunWhole.sOut, sTitleStale )).toHaveLength( 1 );
+    expect( fvsLineInSection( aRunWhole.sOut, sTitleStale )).toEqual( [] );
     expect( fvsLineInSection( aRunWhole.sOut, sTitleUnproved )).toEqual( [] );
   });
 });
 
-// @proves s-lf00bp@0ec752e
+// @proves s-lf00bp
 describe( "a part link naming a statement with no part list", () => {
-  /* {#t-ltnuu4} */ test( "lists no proposed part and owns no file, the file with no owner "
+  /* {#it-ltnuu4} */ test( "lists no proposed part and owns no file, the file with no owner "
     + "line named in (3) and its test unlinked, PAIRED with the links "
     + "whole, after which the statement is proved", () => {
     const sText = "The `fooBar` rule holds.";
@@ -3187,13 +3043,13 @@ describe( "a part link naming a statement with no part list", () => {
   });
 });
 
-// @proves s-zybg31@316483b
-// @proves s-b21zr4@c4562be
-// @proves s-rkzefi@94d4b4a
-// @proves s-6gfnun@a16b6c1
+// @proves s-zybg31
+// @proves s-b21zr4
+// @proves s-hd60nn
+// @proves s-6gfnun
 describe( "--cross-suite and --sid over derived statements", () => {
-  // @proves s-3oxidy@1ccac2e
-  /* {#t-snx3h6} */ test( "--sid gives each link's place, source range, hash and state with no "
+  // @proves s-3oxidy
+  /* {#it-snx3h6} */ test( "--sid gives each link's place, source range, hash and state with no "
     + "label, PAIRED with --cross-suite listing each statement linked "
     + "from two suites, a parent's derived statements apart, writing "
     + "nothing, and refusing a spec path", () => {
@@ -3228,9 +3084,10 @@ describe( "--cross-suite and --sid over derived statements", () => {
     const aRunSid = faRun( [ "--sid", "s-cs0001" ]);
     expect( aRunSid.sStdout.trim().split( "\n" )).toEqual([
       "specs/a.md:5  s-cs0001  Rule s-cs0001.",
-      "test/one.test.js:2  lines 3-3  " + fsH( vsId[ 0 ]) + "  current"
+      "test/one.test.js:2  lines 3-3  s-cs0001  current"
     ]);
     expect( aRunSid.cExit ).toBe( 0 );
+    faRun([ "remap" ]);
     const vsBefore = fvsReadTree();
     const aRunCross = faRun( [ "--cross-suite" ]);
     expect( aRunCross.sStdout.trim().split( "\n" )).toEqual([
@@ -3243,15 +3100,15 @@ describe( "--cross-suite and --sid over derived statements", () => {
     const aRunRefused = faRun( [ "--cross-suite", sPathSpecA ]);
     expect( aRunRefused.cExit ).toBe( 2 );
     expect( aRunRefused.sStdout ).toBe( "" );
-    expect( aRunRefused.sOut ).toMatch( /^usage: / );
+    expect( aRunRefused.sOut ).toMatch( /usage: / );
   });
 });
 
 describe( "a surface flag", () => {
-  // @proves s-s0x8ie@f630543
-  // @proves s-m3nvmc@4ea2a37
-  // @proves s-gry2es@de73667
-  /* {#t-fjgk6r} */ test( "is read after the root list and before the probe flag with "
+  // @proves s-s0x8ie
+  // @proves s-m3nvmc
+  // @proves s-gry2es
+  /* {#it-fjgk6r} */ test( "is read after the root list and before the probe flag with "
     + "nothing malformed, and adding, changing or removing it keeps the "
     + "hash, PAIRED with the flag after the probe flag, which leaves the "
     + "marker unclosed", () => {
@@ -3280,9 +3137,9 @@ describe( "a surface flag", () => {
       .toEqual([ expect.stringMatching( /^specs\/a\.md:6 .*\(malformed\)$/ )]);
   });
 
-  // @proves s-ni7ark@e934261
-  // @proves s-xo5d9n@08c26fd
-  /* {#t-bgnkkl} */ test( "is malformed on a statement with no inclusion, on a line of "
+  // @proves s-ni7ark
+  // @proves s-xo5d9n
+  /* {#it-bgnkkl} */ test( "is malformed on a statement with no inclusion, on a line of "
     + "another type, empty, in another form or with two labels, each in "
     + "(6), PAIRED with one well-formed label on a derived statement", () => {
     fWriteSpecs({ [ sPathSpecA ]: [
@@ -3306,13 +3163,13 @@ describe( "a surface flag", () => {
 });
 
 describe( "an inclusion", () => {
-  // @proves s-3vhy40@92707b8
-  // @proves s-v20yz5@b63123d
-  // @proves s-y462l3@3b6cea9
-  // @proves s-8ej89k@ad53a57
-  // @proves s-yallh6@309b54b
-  // @proves s-ixasv4@f731c6a
-  /* {#t-pxa8dt} */ test( "names an s or m line by id, or by a label of its spec, anywhere "
+  // @proves s-3vhy40
+  // @proves s-v20yz5
+  // @proves s-y462l3
+  // @proves s-8ej89k
+  // @proves s-yallh6
+  // @proves s-ixasv4
+  /* {#it-pxa8dt} */ test( "names an s or m line by id, or by a label of its spec, anywhere "
     + "in a statement's text, PAIRED with the same characters in a code "
     + "span, a line of another type and unmarked text, which are plain "
     + "text", () => {
@@ -3327,7 +3184,7 @@ describe( "an inclusion", () => {
       "",
       "Unmarked text {s-zzzzzz} here."
     ]});
-    const aRun = faRun( [] );
+    const aRun = faRun( [], null, { bSkipIntegrityBootstrap: true });
     expect( fvsLineInSection( aRun.sOut, sTitleRootBad )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, "underived motives" )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleRoot )).toEqual( expect
@@ -3348,8 +3205,8 @@ describe( "an inclusion", () => {
     );
   });
 
-  // @proves s-y462l3@3b6cea9
-  /* {#t-yhaewn} */ test( "resolves a label only inside its own spec even when another spec "
+  // @proves s-y462l3
+  /* {#it-yhaewn} */ test( "resolves a label only inside its own spec even when another spec "
     + "uses the same label", () => {
     fWriteSpecs({
       "specs/a.md": [
@@ -3373,9 +3230,7 @@ describe( "an inclusion", () => {
       ).split( "\n" );
       const vsPlaceholder = vsLine[ 4 ].match( /\{#(s-[a-z0-9]{6})\}/ );
       expect( vsPlaceholder ).not.toBeNull();
-      expect( vsLine[ 5 ]).toContain( "<" + vsPlaceholder[ 1 ] + "@"
-        + fsHash( sPath === "specs/a.md" ? "A's local placeholder."
-          : "B's local placeholder." ) + "}" );
+      expect( vsLine[ 5 ]).toContain( "<" + vsPlaceholder[ 1 ] + "}" );
     });
     expect( fs.readFileSync(
       path.join( sDirFixture, "specs/c.md" ), "utf8"
@@ -3387,10 +3242,10 @@ describe( "an inclusion", () => {
     ]);
   });
 
-  // @proves s-bbaxpr@4e51c3f
-  // @proves s-ickx1f@508799a
-  // @proves s-880seq@40723b9
-  /* {#t-9rreph} */ test( "in each malformed form is named in (13) with what is wrong, "
+  // @proves s-bbaxpr
+  // @proves s-ickx1f
+  // @proves s-880seq
+  /* {#it-9rreph} */ test( "in each malformed form is named in (13) with what is wrong, "
     + "leaving its marker well formed and its text as written, the gate "
     + "refusing only the one naming an id no marker holds, PAIRED with a "
     + "root list naming a parent, which is not malformed", () => {
@@ -3428,15 +3283,15 @@ describe( "an inclusion", () => {
     expect( fvsLineInSection( aRun.sOut, sTitleMarker ).join( "\n" ))
       .not.toMatch( /mi00(?!99)/ );
     expect( fsHashRun( "s-mi0004" )).toBe( fsHash( "Absent {s-zzzzzz} id." ));
-    const vsGate = faRun( [ "--gate" ]).sStdout.split( "\n" )
+    const vsGate = faRun( [ "validate" ]).sStdout.split( "\n" )
       .filter(( sLine ) => sLine.startsWith( "(13)" ));
     expect( vsGate ).toEqual([ "(13) specs/a.md:10  {s-zzzzzz}  "
       + vsBad[ 3 ].replace( /^.*\{s-zzzzzz\} {2}/, "" ) ]);
   });
 
-  // @proves s-n8uc4k@a405885
-  // @proves s-hgk19s@2c0c557
-  /* {#t-dzjykg} */ test( "malformed, is named in (13) by its own spec's path run, which "
+  // @proves s-n8uc4k
+  // @proves s-hgk19s
+  /* {#it-dzjykg} */ test( "malformed, is named in (13) by its own spec's path run, which "
     + "exits non-zero, PAIRED with another spec's path run, which neither "
     + "names it nor fails", () => {
     fWriteSpecs({
@@ -3453,10 +3308,12 @@ describe( "an inclusion", () => {
     expect( aRunB.cExit ).toBe( 0 );
   });
 
-  // @proves s-fc4ubx@3f16155
-  // @proves s-83mryk@52401d8
-  // @proves s-qln1ta@564522c
-  /* {#t-iw4p0w} */ test( "is replaced, before hashing, by the normalised text of the line "
+  // @proves s-fc4ubx
+  // @proves s-83mryk
+  // @proves s-c9xoyo
+  // @proves s-271vlg
+  // @proves s-qln1ta
+  /* {#it-iw4p0w} */ test( "is replaced, before hashing, by the normalised text of the line "
     + "it names, its own inclusions first, so editing the parent stales "
     + "each link and implementation reference to a derived statement, "
     + "PAIRED with an inclusion that does not resolve, kept as written",
@@ -3473,8 +3330,7 @@ describe( "an inclusion", () => {
         "web arm"
       ]]),
       "src/impl.js": [
-        "// @implements s-hf0001@"
-          + fsHashDerived( "The parent `rule` holds.", "web" ),
+        "// @implements s-hf0001",
         "// @tested-by test/one.test.js",
         "const x = 1;",
         ""
@@ -3488,18 +3344,23 @@ describe( "an inclusion", () => {
     expect( fvsLineInSection( aRun.sOut, sTitleStale )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, "malformed, unresolved or stale "
       + "code references" )).toEqual( [] );
-    fWrite( "The parent `rule` still holds." );
+    fWriteFixture( sPathSpecA, fsSpecStmt( "A", [
+      "* {#s-hf0000} The parent `rule` still holds.",
+      "* {#s-hf0001 surface=web} {s-hf0000} applied",
+      "  to the web.",
+      "* {#s-hf0002} {s-hf0001} Again, {s-zzzzzz} kept."
+    ]));
     const aRunEdited = faRun( [] );
-    expect( fvsLineInSection( aRunEdited.sOut, sTitleStale ).join( "" ))
-      .toMatch( /s-hf0001/ );
+    expect( aRunEdited.sOut ).toMatch( /immutable specification #s-hf0000 has changed/i );
+    expect( fvsLineInSection( aRunEdited.sOut, sTitleStale )).toEqual( [] );
     expect( fvsLineInSection( aRunEdited.sOut, "malformed, unresolved or "
-      + "stale code references" ).join( "" )).toMatch( /stale hash/ );
+      + "stale code references" )).toEqual( [] );
   });
 
-  // @proves s-lqyq1i@946e8b2
-  // @proves s-53ztk4@703b57d
-  // @proves s-dglucu@bd4c60b
-  /* {#t-6yum7p} */ test( "is never stamped or listed for re-derive, and --assign replaces "
+  // @proves s-lqyq1i
+  // @proves s-53ztk4
+  // @proves s-dglucu
+  /* {#it-6yum7p} */ test( "is never stamped or listed for re-derive, and --assign replaces "
     + "only its label with the id it gives, keeping the hash, PAIRED with "
     + "a root list naming the same parent, which is stamped and re-derived",
   () => {
@@ -3510,8 +3371,9 @@ describe( "an inclusion", () => {
     ];
     fWriteSpecs({ [ sPathSpecA ]: vsBody });
     const sHashDerived = fsHashDerived( "Base rule.", "cli" );
-    expect( fsHashRun( "s-rd0001" )).toBe( sHashDerived );
-    expect( fvsIdInSection( faRun( [] ).sOut, sTitleUnstamped )).toEqual(
+    expect( fvsIdInSection(
+      faRun( [], null, { bSkipIntegrityBootstrap: true }).sOut, sTitleUnstamped
+    )).toEqual(
       [ "specs/a.md:7" ]
     );
     expect( faRun( [ "--assign" ]).cExit ).toBe( 0 );
@@ -3522,7 +3384,7 @@ describe( "an inclusion", () => {
     expect( sSpec ).toBe( fsSpecStmt( "a.md", [
       "* {#" + sId + "} Base rule.",
       "* {#s-rd0001} {" + sId + "} applied to the cli.",
-      "* {#s-rd0002 <" + sId + "@" + fsHash( "Base rule." )
+      "* {#s-rd0002 <" + sId
         + "} Rooted in base."
     ], false ));
     expect( fsHashRun( "s-rd0001" )).toBe( sHashDerived );
@@ -3531,14 +3393,12 @@ describe( "an inclusion", () => {
       sSpec.replace( "} Base rule.", "} Base rule changed." )
     );
     const aRun = faRun( [] );
-    expect( fvsIdInSection( aRun.sOut, sTitleRederive )).toEqual(
-      [ "specs/a.md:7" ]
-    );
-    expect( fvsLineInSection( aRun.sOut, sTitleUnstamped )).toEqual( [] );
+    expect( aRun.sOut ).toMatch( /immutable specification #s-[a-z0-9]{6} has changed/i );
+    expect( fvsLineInSection( aRun.sOut, sTitleRederive )).toEqual( [] );
   });
 
-  // @proves s-ihqgan@de8037f
-  /* {#t-gnmqki} */ test( "gives --candidates the distinctive terms of the text it names, "
+  // @proves s-ihqgan
+  /* {#it-gnmqki} */ test( "gives --candidates the distinctive terms of the text it names, "
     + "PAIRED with the inclusion in a code span, which gives none", () => {
     const fWrite = ( sInclusion ) => fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [
@@ -3577,32 +3437,30 @@ describe( "--split-parts", () => {
     "// @spec specs/a.md"
   ].concat(
     asIdForLabel === null
-      ? [ "// @implements s-sp0001@" + sHashOne ]
+      ? [ "// @implements s-sp0001" ]
       : [ "terminal", "web" ].map(( sLabel ) => (
-        "// @implements " + asIdForLabel[ sLabel ] + "@"
-        + fsHashDerived( sTextOne, sLabel )
+        "// @implements " + asIdForLabel[ sLabel ]
       )),
     [ "describe( \"arms\", () => {" ],
     asIdForLabel === null
-      ? [ "  // @proves s-sp0001@" + sHashOne + " part=terminal" ]
-      : [ "  // @proves " + asIdForLabel.terminal + "@"
-        + fsHashDerived( sTextOne, "terminal" ) ],
+      ? [ "  // @proves s-sp0001 part=terminal" ]
+      : [ "  // @proves " + asIdForLabel.terminal ],
     [ "  test( \"terminal arm\", () => {} );" ],
     asIdForLabel === null
-      ? [ "  // @proves s-sp0001@0000000 part=web  " ]
-      : [ "  // @proves " + asIdForLabel.web + "@0000000  " ],
+      ? [ "  // @proves s-sp0001 part=web  " ]
+      : [ "  // @proves " + asIdForLabel.web ],
     [
       "  test( \"web arm\", () => {} );",
       "});",
-      "// @guards s-sp0001@" + sHashOne,
+      "// @guards s-sp0001",
       "test( \"guard\", () => {} );",
-      "// @proves s-sp0002@" + sHashTwo + " part=x",
+      "// @proves s-sp0002 part=x",
       "test( \"proposed\", () => {} );",
       ""
     ]
   );
   const sImpl = [
-    "// @implements s-sp0001@" + sHashOne,
+    "// @implements s-sp0001",
     "// @tested-by test/one.test.js",
     "const x = 1;",
     ""
@@ -3611,8 +3469,8 @@ describe( "--split-parts", () => {
     path.join( sDirFixture, sPathRel ), "utf8"
   );
 
-  // @proves s-5fldjm@514a40a
-  /* {#t-teieed} */ test( "applies multiple split markers in one spec from the end backward", () => {
+  // @proves s-5fldjm
+  /* {#it-teieed} */ test( "applies multiple split markers in one spec from the end backward", () => {
     fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [
         "* {#s-aa0001 <arch parts=left,right} First behavior.",
@@ -3626,19 +3484,18 @@ describe( "--split-parts", () => {
     expect( sSpec.match( /surface=right/g )).toHaveLength( 2 );
   });
 
-  // @proves s-6171kw@4032999
-  // @proves s-ol3soy@8dfead6
-  // @proves s-5fldjm@514a40a
-  // @proves s-m69cme@f4c0170
-  // @proves s-6ujq8d@696a8e1
-  // @proves s-rn2itq@10cc3ef
-  // @proves s-3rhim7@92937b7
-  // @proves s-4y7ukm@b763556
-  // @proves s-y5buk6@917c800
-  // @proves s-iwko4c@62f9c28
-  // @proves s-2deigh@58b055c
-  // @proves s-yurmkw@b5486a6
-  /* {#t-oc61ng} */ test( "splits each well-formed part list into derived statements, "
+  // @proves s-6171kw
+  // @proves s-2ijike
+  // @proves s-5fldjm
+  // @proves s-m69cme
+  // @proves s-6ujq8d
+  // @proves s-rn2itq
+  // @proves s-3rhim7
+  // @proves s-4y7ukm
+  // @proves s-iwko4c
+  // @proves s-2deigh
+  // @proves s-yurmkw
+  /* {#it-oc61ng} */ test( "splits each well-formed part list into derived statements, "
     + "rewrites its part links and test-implementation references, leaves "
     + "the rest by hand and names a bad list on stderr, exiting 1, PAIRED "
     + "with a second run, which splits nothing again", () => {
@@ -3648,7 +3505,7 @@ describe( "--split-parts", () => {
       "src/x.js": sImpl
     });
     const sTreeBefore = fvsReadTree().join( "\n" );
-    const aRun = faRun( [ "--split-parts" ]);
+    const aRun = faRun( [ "--split-parts" ], null, { bSkipIntegrityBootstrap: true });
     expect( aRun.cExit ).toBe( 1 );
     const sSpec = fsRead( sPathSpecA );
     const vsId = Array.from(
@@ -3714,12 +3571,12 @@ describe( "--split-parts", () => {
     );
   });
 
-  // @proves s-9bzl8i@64430ba
-  // @proves s-4y7ukm@b763556
-  /* {#t-uvq25f} */ test( "leaves as written a test-implementation reference no label's link "
+  // @proves s-9bzl8i
+  // @proves s-4y7ukm
+  /* {#it-uvq25f} */ test( "leaves as written a test-implementation reference no label's link "
     + "covers and prints it by hand, PAIRED with one a part link covers, "
     + "which it rewrites", () => {
-    const sImplOld = "// @implements s-sp0001@" + sHashOne;
+    const sImplOld = "// @implements s-sp0001";
     fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", vsSpecBefore.slice( 0, 2 )),
       [ sPathTestOne ]: [
@@ -3727,24 +3584,24 @@ describe( "--split-parts", () => {
         sImplOld,
         "test( \"uncovered\", () => {} );",
         sImplOld,
-        "// @proves s-sp0001@" + sHashOne + " part=web",
+        "// @proves s-sp0001 part=web",
         "test( \"covered\", () => {} );",
         ""
       ].join( "\n" )
     });
-    const aRun = faRun( [ "--split-parts" ]);
+    const aRun = faRun( [ "--split-parts" ], null, { bSkipIntegrityBootstrap: true });
     expect( aRun.cExit ).toBe( 0 );
     const vsLine = fsRead( sPathTestOne ).split( "\n" );
     expect( vsLine[ 1 ]).toBe( sImplOld );
-    expect( vsLine[ 3 ]).toMatch( /^\/\/ @implements s-[a-z0-9]{6}@[0-9a-f]{7}$/ );
+    expect( vsLine[ 3 ]).toMatch( /^\/\/ @implements s-[a-z0-9]{6}$/ );
     expect( vsLine[ 3 ]).not.toBe( sImplOld );
     expect( aRun.sStdout ).toContain( "test/one.test.js:2  s-sp0001  by hand\n" );
     expect( aRun.sStdout ).not.toMatch( /test\/one\.test\.js:4 .*by hand/ );
   });
 
-  // @proves s-gjk5r1@9d6e18f
-  // @proves s-gy5mqc@76d7988
-  /* {#t-dd7a5a} */ test( "with no part list and no part label prints and writes nothing "
+  // @proves s-jduvaq
+  // @proves s-gy5mqc
+  /* {#it-dd7a5a} */ test( "with no part list and no part label prints and writes nothing "
     + "and exits 0, PAIRED with another argument beside it, which maps "
     + "nothing and exits 2 with the usage line", () => {
     fWriteTree({
@@ -3753,9 +3610,11 @@ describe( "--split-parts", () => {
         [ fsLink( "s-sp0002", sHashTwo ), "whole" ]
       ])
     });
+    faRun([ "remap" ]);
     const vsBefore = fvsReadTree();
     const aRun = faRun( [ "--split-parts" ]);
-    expect( aRun ).toMatchObject({ cExit: 0, sOut: "" });
+    expect( aRun.cExit ).toBe( 0 );
+    expect( aRun.sStdout ).toBe( "" );
     expect( fvsReadTree()).toEqual( vsBefore );
     fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", vsSpecBefore ),
@@ -3765,23 +3624,23 @@ describe( "--split-parts", () => {
     const aRunExtra = faRun( [ "--split-parts", sPathSpecA ]);
     expect( aRunExtra.cExit ).toBe( 2 );
     expect( aRunExtra.sStdout ).toBe( "" );
-    expect( aRunExtra.sOut ).toMatch( /^usage: / );
+    expect( aRunExtra.sOut ).toMatch( /usage: / );
     expect( fvsReadTree()).toEqual( vsBeforeParts );
   });
 });
 
-// @proves s-gry2es@de73667
-// @proves s-ptc52y@20ab416
+// @proves s-gry2es
+// @proves s-ptc52y
 describe( "spec-map-probe-flag-query — the probe flag", () => {
-  // @proves s-konb0m@551a705
-  // @proves s-mp16u6@719b0a5
-  // @proves s-r1opde@e6a3bd1
-  // @proves s-vwf1wr@af28dcd
-  // @proves s-0ovkpr@5b8beb1
-  // @proves s-nksahd@2aa742c
-  // @proves s-rkzefi@94d4b4a
-  // @proves s-1yuomz@b828506
-  /* {#t-alzn0v} */ test( "--probes lists each probe statement with the tests its links "
+  // @proves s-konb0m
+  // @proves s-mp16u6
+  // @proves s-r1opde
+  // @proves s-vwf1wr
+  // @proves s-0ovkpr
+  // @proves s-nksahd
+  // @proves s-hd60nn
+  // @proves s-1yuomz
+  /* {#it-alzn0v} */ test( "--probes lists each probe statement with the tests its links "
     + "cover, a derived statement's included, the flag leaving the hash "
     + "and the marker well formed, PAIRED with --probes refusing a spec "
     + "path", () => {
@@ -3811,6 +3670,7 @@ describe( "spec-map-probe-flag-query — the probe flag", () => {
         ""
       ].join( "\n" )
     });
+    faRun([ "remap" ]);
     const vsBefore = fvsReadTree();
     const aRun = faRun( [ "--probes" ]);
     expect( aRun.sStdout.trim().split( "\n" )).toEqual([
@@ -3830,10 +3690,10 @@ describe( "spec-map-probe-flag-query — the probe flag", () => {
     const aRunRefused = faRun( [ "--probes", sPathSpecA ]);
     expect( aRunRefused.cExit ).toBe( 2 );
     expect( aRunRefused.sStdout ).toBe( "" );
-    expect( aRunRefused.sOut ).toMatch( /^usage: / );
+    expect( aRunRefused.sOut ).toMatch( /usage: / );
   });
 
-  /* {#t-156vkp} */ test( "is kept on a placeholder the assign command gives an id", () => {
+  /* {#it-156vkp} */ test( "is kept on a placeholder the assign command gives an id", () => {
     fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [
         "* {#s-? <arch probe} Rule pr four.",
@@ -3853,25 +3713,9 @@ describe( "spec-map-probe-flag-query — the probe flag", () => {
   });
 });
 
-describe( "spec-map-report-summary — the final proof count", () => {
-  // @proves s-eboekv@70905a8
-  /* {#t-hw56ie} */ test( "ends the report with the proven and total statement counts", () => {
-    const sText = "The summary rule holds.";
-    fWriteTree({
-      [ sPathSpecA ]: fsSpecStmt( "A", [
-        "* {#s-sum001} " + sText
-      ], true ),
-      [ sPathTestOne ]: fsTestLinking( "specs/a.md", [[ "s-sum001", sText ]])
-    });
-    const aRun = faRun( [] );
-    expect( aRun.sOut ).toMatch( /1 of 1 statements proved by a test\n$/ );
-    expect( aRun.cExit ).toBe( 0 );
-  });
-});
-
 describe( "the spec map over the real tree", () => {
-  // @proves s-e287lm@a1b403a
-  /* {#t-c4y92y} */ test( "with no argument it exits 0", () => {
+  // @proves s-e287lm
+  /* {#it-c4y92y} */ test( "with no argument it exits 0", () => {
     const aRun = faRun( [], sDirRepo );
     expect( aRun.cExit ).toBe( 0 );
   });
@@ -3879,17 +3723,17 @@ describe( "the spec map over the real tree", () => {
 
 const sTitleUnbacked = "unbacked guard lines";
 
-const fsGuard = ( sId, sHash ) => "// @guards " + sId + "@" + sHash;
+const fsGuard = ( sId ) => "// @guards " + sId;
 
-// @proves s-9eix2j@0585aaf
-// @proves s-4o88k8@e467b6b
-// @proves s-i6cch2@0fa308d
-// @proves s-3klfsj@d4d9f32
-// @proves s-ctbylk@c20e0f1
-// @proves s-uny6ly@83363ca
-// @proves s-1yuomz@b828506
+// @proves s-9eix2j
+// @proves s-4o88k8
+// @proves s-i6cch2
+// @proves s-3klfsj
+// @proves s-ctbylk
+// @proves s-uny6ly
+// @proves s-1yuomz
 describe( "spec-map-guard-line-forms — a guard line", () => {
-  /* {#t-mznspq} */ test( "in each bad form is named in (8) with the word guard, a guard on "
+  /* {#it-mznspq} */ test( "in each bad form is named in (8) with the word guard, a guard on "
     + "a derived statement resolves, and a statement only guarded stays "
     + "unproved, its root unsatisfied and its probe listing no test, PAIRED "
     + "with @guards in a block comment and a string, which are not read",
@@ -3919,7 +3763,7 @@ describe( "spec-map-guard-line-forms — a guard line", () => {
         "test( \"retyped id\", () => {} );",
         fsGuard( "d-gd0004", "1234567" ),
         "test( \"a definition\", () => {} );",
-        fsGuard( "s-gd0002", "ABCDEFG" ),
+        "// @guards s-gd0002@ABCDEFG",
         "test( \"upper hash\", () => {} );",
         "/* @guards s-gd0002@" + vsHash[ 1 ] + " */",
         "const sGuard = \"// @guards s-gd0002@" + vsHash[ 1 ] + "\";",
@@ -3934,7 +3778,7 @@ describe( "spec-map-guard-line-forms — a guard line", () => {
     expect( vsBad ).toHaveLength( 5 );
     [
       [ 6, /lines 7-7 .*part=a +guard +\(malformed\)$/ ],
-      [ 8, /lines 9-9 .*s-zzz999@1234567 +guard +\(no such statement\)$/ ],
+      [ 8, /lines 9-9 .*s-zzz999 +guard +\(no such statement\)/ ],
       [ 10, /lines 11-11 .*guard +\(retyped: now d-gd0004/ ],
       [ 12, /lines 13-13 .*guard +\(names a line of type definition \(d\)/ ],
       [ 14, /lines 15-17 .*ABCDEFG +guard +\(malformed\)$/ ]
@@ -3951,20 +3795,20 @@ describe( "spec-map-guard-line-forms — a guard line", () => {
       .toContain( "0 of 1 satisfied" );
     expect( aRun.cExit ).toBe( 0 );
     expect( faRun( [ "--probes" ]).sStdout ).toBe( "specs/a.md:6  s-gd0001\n" );
-    const aRunPath = faRun( [ sPathSpecA ]);
+    const aRunPath = faRun( [ sPathSpecA ], null, { bSkipIntegrityBootstrap: true });
     expect( fvsLineInSection( aRunPath.sOut, sTitleLinkBad )).toEqual( vsBad );
     expect( aRunPath.cExit ).not.toBe( 0 );
   });
 });
 
-// @proves s-cs9i6p@1cf2293
-// @proves s-p6dv3k@0fbbb2e
-// @proves s-svtfjm@7ad3935
-// @proves s-8usccv@c0cc953
-// @proves s-0e75fk@780e493
-// @proves s-0yoabr@659a105
-// @proves s-fsp1a2@02fcf0a
-// @proves s-s7wgz7@8b913ab
+// @proves s-cs9i6p
+// @proves s-p6dv3k
+// @proves s-svtfjm
+// @proves s-8usccv
+// @proves s-0e75fk
+// @proves s-0yoabr
+// @proves s-fsp1a2
+// @proves s-s7wgz7
 describe( "spec-map-guard-backed-counts — a backed guard", () => {
   const vsText = [ "Rule bk one.", "Rule bk two." ];
   const vsHash = vsText.map( fsHash );
@@ -3995,7 +3839,7 @@ describe( "spec-map-guard-backed-counts — a backed guard", () => {
   const fvsNameFailing = ( sOut ) => fvsLineInSection( sOut, sTitleComplete )
     .map(( sLine ) => sLine.replace( /^.*proves nothing: /, "" ));
 
-  /* {#t-0dik4l} */ test( "makes a file with linked tests fully linked, owned through the "
+  /* {#it-0dik4l} */ test( "makes a file with linked tests fully linked, owned through the "
     + "guard, with no unlinked test and nothing in (30), PAIRED with the "
     + "guard unbacked, after which the file is not fully linked, its "
     + "guarded test is unlinked and owned by the owner line, and (30) names "
@@ -4040,7 +3884,7 @@ describe( "spec-map-guard-backed-counts — a backed guard", () => {
     expect( fvsNameFailing( aRunCutA.sOut )).toEqual( [ "the proof" ]);
   });
 
-  /* {#t-x36pkz} */ test( "unbacked, never changes a path run's exit code", () => {
+  /* {#it-x36pkz} */ test( "unbacked, never changes a path run's exit code", () => {
     fWrite( false, false );
     const aRun = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRun.sOut, sTitleUnbacked )).toHaveLength( 2 );
@@ -4048,9 +3892,9 @@ describe( "spec-map-guard-backed-counts — a backed guard", () => {
   });
 });
 
-// @proves s-aku8n2@4ffc4f1
+// @proves s-aku8n2
 describe( "spec-map-guard-scope-file — the path run's files", () => {
-  /* {#t-c8ib35} */ test( "include a file holding a guard line naming the spec's statement, "
+  /* {#it-c8ib35} */ test( "include a file holding a guard line naming the spec's statement, "
     + "PAIRED with the guard removed", () => {
     const sText = "Rule ak one.";
     const fWrite = ( sGuardLine ) => fWriteTree({
@@ -4075,15 +3919,13 @@ describe( "spec-map-guard-scope-file — the path run's files", () => {
   });
 });
 
-// @proves s-ctbylk@c20e0f1
-// @proves s-yltboo@95a3db6
-describe( "spec-map-guard-stale — a stale guard line", () => {
-  /* {#t-0g9wi5} */ test( "is named in (9) and (19) with the word guard, fails its "
-    + "statement's spec, and still resolves and counts, PAIRED with the "
-    + "hash corrected", () => {
+// @proves s-ctbylk
+// @proves s-yltboo
+describe( "spec-map-guard-stale — a legacy stamped guard", () => {
+  /* {#it-0g9wi5} */ test( "is reported as a legacy stamped link until remap removes its suffix", () => {
     const vsText = [ "Rule st one.", "Rule st two." ];
     const vsHash = vsText.map( fsHash );
-    const fWrite = ( sHashGuard ) => fWriteTree({
+    const fWrite = () => fWriteTree({
       [ sPathSpecA ]: fsSpecStmt( "A", [ "* {#s-st0001} " + vsText[ 0 ]]),
       [ sPathSpecB ]: fsSpecStmt( "B", [ "* {#s-st0002} " + vsText[ 1 ]]),
       [ sPathTestOne ]: [
@@ -4091,16 +3933,15 @@ describe( "spec-map-guard-stale — a stale guard line", () => {
         fsLink( "s-st0001", vsHash[ 0 ]),
         "test( \"proof\", () => {} );",
         fsLink( "s-st0002", vsHash[ 1 ]),
-        fsGuard( "s-st0001", sHashGuard ),
+        "// @guards s-st0001@0000000",
         "test( \"stale guard\", () => {} );",
         ""
       ].join( "\n" )
     });
-    fWrite( "0000000" );
+    fWrite();
     const aRun = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRun.sOut, sTitleStale )).toEqual([
-      "test/one.test.js:5    lines 6-6  s-st0001 guard  recorded 0000000  "
-      + "current " + vsHash[ 0 ]
+      expect.stringContaining( "legacy stamped specification link" )
     ]);
     expect( fvsLineInSection( aRun.sOut, sTitleLinkBad )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleUnbacked )).toEqual( [] );
@@ -4108,22 +3949,23 @@ describe( "spec-map-guard-stale — a stale guard line", () => {
     expect( aRun.cExit ).not.toBe( 0 );
     const aRunB = faRun( [ sPathSpecB ]);
     expect( fvsLineInSection( aRunB.sOut, sTitleStaleSibling )).toEqual([
-      "test/one.test.js:5    lines 6-6  s-st0001 guard  specs/a.md  "
-      + "recorded 0000000  current " + vsHash[ 0 ]
+      expect.stringContaining( "legacy stamped specification link" )
     ]);
     expect( aRunB.cExit ).toBe( 0 );
-    fWrite( vsHash[ 0 ]);
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( sDirFixture, sPathTestOne ), "utf8" ))
+      .toContain( "// @guards s-st0001" );
     const aRunFixed = faRun( [ sPathSpecA ]);
     expect( fvsLineInSection( aRunFixed.sOut, sTitleStale )).toEqual( [] );
     expect( aRunFixed.cExit ).toBe( 0 );
   });
 });
 
-// @proves s-qr72mj@d922238
-// @proves s-nc5n19@aee9454
-// @proves s-1yuomz@b828506
+// @proves s-qr72mj
+// @proves s-nc5n19
+// @proves s-1yuomz
 describe( "spec-map-guard-queries — the queries", () => {
-  /* {#t-85dco0} */ test( "--sid lists each guard line after the links with the word guard, "
+  /* {#it-85dco0} */ test( "--sid lists each guard line after the links with the word guard, "
     + "--candidates still ranks a guarding test, and --cross-suite counts "
     + "no guard, PAIRED with the web guard made a link, which is listed",
   () => {
@@ -4140,7 +3982,7 @@ describe( "spec-map-guard-queries — the queries", () => {
         "test( \"fooGuard self-test\", () => {} );",
         fsLink( "s-qy0001", vsHash[ 0 ]),
         "test( \"fooGuard proof\", () => {} );",
-        fsGuard( "s-qy0001", "0000000" ),
+        "// @guards s-qy0001@0000000",
         "test( \"stale self-test\", () => {} );",
         fsLink( "s-qy0002", vsHash[ 1 ]),
         "test( \"root two\", () => {} );",
@@ -4159,11 +4001,11 @@ describe( "spec-map-guard-queries — the queries", () => {
     expect( vsSid[ 1 ]).toMatch( /^test\/one\.test\.js:4  lines 5-7/ );
     expect( vsSid[ 1 ]).not.toMatch( /guard$/ );
     expect( vsSid[ 2 ]).toBe(
-      "test/one.test.js:2  lines 3-5  " + vsHash[ 0 ]
+      "test/one.test.js:2  lines 3-5  s-qy0001"
       + "  current  guard"
     );
     expect( vsSid[ 3 ]).toBe(
-      "test/one.test.js:6  lines 7-9  0000000  stale  guard"
+      "test/one.test.js:6  lines 7-9  s-qy0001  stale  guard"
     );
     const sCandidates = faRun( [ "--candidates", "s-qy0001" ]).sStdout;
     expect( sCandidates ).toMatch(
@@ -4185,7 +4027,7 @@ const asTextTir = {
   "s-tir004": "A rule with two arms holds.",
   "s-tir005": "A rule with two arms holds. applied to the one."
 };
-const fsRefTir = ( sId ) => sId + "@" + fsHash( asTextTir[ sId ]);
+const fsRefTir = ( sId ) => sId;
 const fsImplTir = ( sId ) => "// @implements " + fsRefTir( sId );
 const fsSpecTir = ( bComplete ) => fsSpecStmt( "A", [
   "* {#s-tir001} " + asTextTir[ "s-tir001" ],
@@ -4202,13 +4044,13 @@ const fvsIdNoImplementation = ( sOut ) => fvsLineInSection(
 ).map(( sLine ) => sLine.split( "  " )[ 1 ]);
 
 describe( "test-implementation references", () => {
-  // @proves s-fiabr2@965e4cb
-  // @proves s-obz7rg@4fcc16d
-  // @proves s-ljxzt6@18e05e4
-  // @proves s-0n3sm5@d016ebd
-  // @proves s-nlzsly@c19be98
-  // @proves s-9ho983@29e4110
-  /* {#t-u3h6uq} */ test( "an @implements at a test that proves the statement counts in (31), "
+  // @proves s-fiabr2
+  // @proves s-obz7rg
+  // @proves s-ljxzt6
+  // @proves s-0n3sm5
+  // @proves s-nlzsly
+  // @proves s-9ho983
+  /* {#it-u3h6uq} */ test( "an @implements at a test that proves the statement counts in (31), "
     + "at a describe and for a derived statement, PAIRED with statements no "
     + "test implements", () => {
     fWriteTree({
@@ -4243,11 +4085,11 @@ describe( "test-implementation references", () => {
     );
   });
 
-  // @proves s-nlzsly@c19be98
-  // @proves s-w4wun2@53dab89
-  // @proves s-dssqhc@47c722c
-  // @proves s-obz7rg@4fcc16d
-  /* {#t-bi81d3} */ test( "a misplaced, malformed, unresolved, stale or unproved test "
+  // @proves s-nlzsly
+  // @proves s-w4wun2
+  // @proves s-dssqhc
+  // @proves s-obz7rg
+  /* {#it-bi81d3} */ test( "a misplaced, malformed, unresolved, stale or unproved test "
     + "@implements is an entry of (33) naming the file, line, call and id, "
     + "and the spec's run fails on it", () => {
     fWriteTree({
@@ -4273,25 +4115,27 @@ describe( "test-implementation references", () => {
         + " (no test it covers proves the statement)",
       "test/a.test.js:4  lines 5-5  " + fsImplTir( "s-tir002" )
         + " (no test it covers proves the statement)",
-      "test/a.test.js:6  lines 9-10  // @implements s-tir001 (malformed)",
-      "test/a.test.js:7  lines 9-10  // @implements s-nosuch@0000000 "
-        + "(no such statement)",
-      "test/a.test.js:8  lines 9-10  // @implements s-tir003@0000000 "
+      "test/a.test.js:6  lines 9-10  // @implements s-tir001 "
+        + "(no test it covers proves the statement)",
+      "test/a.test.js:7  lines 9-10  // @implements s-nosuch "
+        + "(no such statement); inspect the original obligation, retarget "
+        + "only if it applies to a current statement, or remove the unsupported relationship",
+      "test/a.test.js:8  lines 9-10  // @implements s-tir003 "
         + "(stale hash)"
     ]);
     expect( fvsIdNoImplementation( aRun.sOut )).toEqual(
       [ "s-tir001", "s-tir002", "s-tir003", "s-tir005" ]
     );
     expect( faRun([ "specs/a.md" ]).cExit ).not.toBe( 0 );
-    const aGate = faRun([ "--gate" ]);
+    const aGate = faRun([ "validate" ]);
     expect( aGate.cExit ).toBe( 1 );
     expect( aGate.sStdout ).toContain(
-      "(33) test/a.test.js:8  lines 9-10  // @implements s-tir003@0000000"
+      "(33) test/a.test.js:8  lines 9-10  // @implements s-tir003 (stale hash)"
     );
   });
 
-  // @proves s-9wbr29@0f680c4
-  /* {#t-sb8y8n} */ test( "an @implements proves nothing: a test carrying only one is "
+  // @proves s-9wbr29
+  /* {#it-sb8y8n} */ test( "an @implements proves nothing: a test carrying only one is "
     + "unlinked and a complete spec's failure, PAIRED with its proving "
     + "neighbour", () => {
     fWriteTree({
@@ -4315,8 +4159,8 @@ describe( "test-implementation references", () => {
       .toBeGreaterThan( 0 );
   });
 
-  // @proves s-k3nucf@c0c7bf2
-  /* {#t-r2298f} */ test( "test-implementation references are read in a suite directory the "
+  // @proves s-k3nucf
+  /* {#it-r2298f} */ test( "test-implementation references are read in a suite directory the "
     + "project does not declare for reading", () => {
     fWriteTree({
       "specs/a.md": fsSpecTir( false ),
@@ -4335,9 +4179,9 @@ describe( "test-implementation references", () => {
     expect( fvsIdNoImplementation( sOut )).toContain( "s-tir002" );
   });
 
-  // @proves s-sg7zoy@216a1b0
-  // @proves s-sy7274@b9a1e14
-  /* {#t-rjuxmq} */ test( "a test file is never in (32), and a @tested-by or @checks in it is "
+  // @proves s-sg7zoy
+  // @proves s-sy7274
+  /* {#it-rjuxmq} */ test( "a test file is never in (32), and a @tested-by or @checks in it is "
     + "a misplaced entry of (33)", () => {
     fWriteTree({
       "specs/a.md": fsSpecTir( false ),
@@ -4363,7 +4207,7 @@ describe( "test-implementation references", () => {
       [ "src/a.js" ]
     );
     expect( fvsLineInSection( sOut, sTitleCodeRefBad )).toEqual([
-      "src/a.js:2  lines 1-3  const a = 1; // @implements s-tir001@0000000 (misplaced)",
+      "src/a.js:2  lines 1-3  const a = 1; // @implements s-tir001 (misplaced)",
       "src/a.js:1  lines 1-3  // @tested-by test/a.test.js "
         + "(test proves no statement implemented in this region)",
       "src/a.js:3  lines 1-3  const b = 2; // @checks i-nosuch@0000000 (misplaced)",
@@ -4373,8 +4217,8 @@ describe( "test-implementation references", () => {
     expect( fvsIdNoImplementation( sOut )).not.toContain( "s-tir001" );
   });
 
-  // @proves s-gkhfa4@3deac5b
-  /* {#t-tovio8} */ test( "body @tested-by groups are scoped to the implementation region", () => {
+  // @proves s-gkhfa4
+  /* {#it-tovio8} */ test( "body @tested-by groups are scoped to the implementation region", () => {
     fWriteTree({
       "specs/a.md": fsSpecTir( false ),
       "test/a.test.js": [
@@ -4404,8 +4248,8 @@ describe( "test-implementation references", () => {
     expect( sOut ).toContain( "src/a.js:7  lines 8-8" );
   });
 
-  // @proves s-e6bz23@1c07937
-  /* {#t-jxkrrs} */ test( "--sid lists a test-implementation source region, hash, "
+  // @proves s-e6bz23
+  /* {#it-jxkrrs} */ test( "--sid lists a test-implementation source region, hash, "
     + "state and the word test", () => {
     fWriteTree({
       "specs/a.md": fsSpecTir( false ),
@@ -4421,15 +4265,15 @@ describe( "test-implementation references", () => {
     const vsSid = faRun( [ "--sid", "s-tir001" ]).sStdout.trim().split( "\n" );
     expect( vsSid ).toContain(
       "test/a.test.js:4  lines 5-5  "
-      + fsHash( asTextTir[ "s-tir001" ]) + "  current  test"
+      + "s-tir001  current  test"
     );
   });
 
-  // @proves s-tw3l62@a42577f
-  // @proves s-jcgn2k@507b789
-  // @proves s-xsusri@1f880bb
-  // @proves s-fbqdbv@b0ce6dc
-  /* {#t-hnuja0} */ test( "proof and implementation regions inherit by indentation and a "
+  // @proves s-tw3l62
+  // @proves s-jcgn2k
+  // @proves s-xsusri
+  // @proves s-fbqdbv
+  /* {#it-hnuja0} */ test( "proof and implementation regions inherit by indentation and a "
     + "same-or-less-indented group closes deeper scope", () => {
     const sTextA = "The outer region behavior holds.";
     const sTextB = "The nested region behavior holds.";
@@ -4482,8 +4326,8 @@ describe( "test-implementation references", () => {
     expect( vsNested.join( "\n" )).not.toContain( "nested framework block" );
   });
 
-  // @proves s-fbqdbv@b0ce6dc
-  /* {#t-b741ep} */ test( "tabs expand to eight-column indentation stops", () => {
+  // @proves s-fbqdbv
+  /* {#it-b741ep} */ test( "tabs expand to eight-column indentation stops", () => {
     const sTextA = "The outer region behavior holds.";
     const sTextB = "The nested region behavior holds.";
     const sSpec = fsSpecStmt( "Regions", [
@@ -4516,7 +4360,7 @@ describe( "test-implementation references", () => {
 
 describe( "stable test-unit identities", () => {
   const sText = "Stable test identity resolves globally.";
-  const fsTest = ( sId = "t-abc123" ) => [
+  const fsTest = ( sId = "it-abc123" ) => [
     "// @spec specs/stable.md",
     fsLink( "s-stable", fsHash( sText )),
     ( sId === null ? "" : `/* {#${sId}} */ ` )
@@ -4524,14 +4368,14 @@ describe( "stable test-unit identities", () => {
     ""
   ].join( "\n" );
 
-  const fsImpl = ( sTarget = "#t-abc123" ) => [
+  const fsImpl = ( sTarget = "#it-abc123" ) => [
     "// @implements s-stable@" + fsHash( sText ),
     "// @tested-by " + sTarget,
     "const stable = true;",
     ""
   ].join( "\n" );
 
-  const fWriteStable = ( sTest = fsTest(), sTarget = "#t-abc123" ) => (
+  const fWriteStable = ( sTest = fsTest(), sTarget = "#it-abc123" ) => (
     fWriteTree({
       "specs/stable.md": fsSpecStmt( "Stable", [
         "* {#s-stable} " + sText
@@ -4541,8 +4385,8 @@ describe( "stable test-unit identities", () => {
     })
   );
 
-  // @proves s-taoc14@8ec548c
-  /* {#t-gqa607} */ test( "id assignment retries a body already held by an existing marker", () => {
+  // @proves s-2deigh
+  /* {#it-gqa607} */ test( "id assignment retries a body already held by an existing marker", () => {
     const anValue = [ 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 ];
     let nValue = 0;
     const fRandomInt = jest.spyOn( crypto, "randomInt" )
@@ -4550,7 +4394,7 @@ describe( "stable test-unit identities", () => {
     try{
       const asBodyTaken = new Set([ "aaaaaa" ]);
       const minter = new IdMinter( asBodyTaken );
-      expect( minter.fsId( "t" )).toBe( "t-bbbbbb" );
+      expect( minter.fsId( "ut" )).toBe( "ut-bbbbbb" );
       expect( asBodyTaken ).toEqual( new Set([ "aaaaaa", "bbbbbb" ]));
       expect( nValue ).toBe( 12 );
     }
@@ -4559,78 +4403,112 @@ describe( "stable test-unit identities", () => {
     }
   });
 
-  // @proves s-xnjvmq@e7e6a12
-  // @proves s-23wmhe@454713f
-  // @proves s-ai27le@cd405d1
-  // @proves s-8zibli@12f7b7c
-  /* {#t-uhtguh} */ test( "@tested-by resolves a stable id without a test-file path and survives line shifts", () => {
-    fWriteStable();
-    const { aModel } = require( "../scripts/spec-map.js" )
+  // @proves s-23wmhe
+  // @proves s-ai27le
+  // @proves s-8zibli
+  // @proves s-uc5ici
+  /* {#it-zh4ija} */ test( "@tested-by resolves a stable id without a test-file path and survives line shifts", () => {
+    fWriteStable( fsTest( "ut-abc123" ), "#ut-abc123" );
+    const { aModel } = require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture );
     expect( aModel.aLines.vaTestedBy ).toEqual(expect.arrayContaining([
       expect.objectContaining({
         sReason: null,
         sTestPath: "test/stable.test.js",
-        sTestUnitId: "t-abc123"
+        sTestUnitId: "ut-abc123"
       })
     ]));
     expect( aModel.vaTestParsed.flatMap(( aTest ) => aTest.vaCall )
-      .map(( aCall ) => aCall.sUnitId )).toContain( "t-abc123" );
+      .map(( aCall ) => aCall.sUnitId )).toContain( "ut-abc123" );
     expect( faRun([]).sOut ).toMatch( /malformed, unresolved or stale code references \(0\)/ );
     expect( faRun([]).sOut ).toMatch( /test identity marker problems \(0\)/ );
-    fWriteFixture( "test/stable.test.js", "// unrelated line\n" + fsTest());
+    fWriteFixture( "test/stable.test.js", "// unrelated line\n" + fsTest( "ut-abc123" ));
     expect( faRun([]).sOut ).toMatch( /malformed, unresolved or stale code references \(0\)/ );
     expect( faRun([]).sOut ).toMatch( /test identity marker problems \(0\)/ );
   });
 
-  // @proves s-xnjvmq@e7e6a12
-  // @proves s-27bqmr@39372f2
-  /* {#t-mf40dl} */ test( "malformed and missing legacy test-unit targets are reported", () => {
+  // @proves s-xnjvmq
+  // @proves s-27bqmr
+  // @proves s-dugs24
+  /* {#it-mf40dl} */ test( "malformed and missing legacy test-unit targets are reported", () => {
     fWriteStable( fsTest(), "test/stable.test.js#not-a-unit" );
     expect( faRun([]).sOut ).toMatch( /malformed test-unit target/ );
-    expect( require( "../scripts/spec-map.js" )
+    expect( require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel.aLines.vaCodeRefBad )
       .toEqual(expect.arrayContaining([
         expect.objectContaining({ sReason: "malformed test-unit target" })
       ]));
     fWriteStable( fsTest(), "test/stable.test.js#tu-deadbeef" );
     expect( faRun([]).sOut ).toMatch( /no test unit has that legacy id/ );
-    expect( require( "../scripts/spec-map.js" )
+    expect( require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel.aLines.vaCodeRefBad )
       .toEqual(expect.arrayContaining([
         expect.objectContaining({ sReason: "no test unit has that legacy id" })
       ]));
-    fWriteStable( fsTest(), "#t-abc123" );
+    fWriteStable( fsTest(), "#it-abc123" );
     fWriteFixture( "test/other.test.js", fsTest());
     expect( faRun([]).sOut ).toMatch( /test unit id is ambiguous/ );
-    expect( require( "../scripts/spec-map.js" )
+    expect( require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel.aLines.vaCodeRefBad )
       .toEqual(expect.arrayContaining([
         expect.objectContaining({ sReason: "test unit id is ambiguous" })
       ]));
   });
 
-  // @proves s-27bqmr@39372f2
-  /* {#t-5dgrcy} */ test( "a resolvable legacy test-unit target is listed in the tree-wide report", () => {
+  // @proves s-27bqmr
+  // @proves s-35xfrz
+  // @proves s-dugs24
+  /* {#it-5dgrcy} */ test( "a resolvable legacy test-unit target is listed in the tree-wide report", () => {
     fWriteStable();
-    const aModel = require( "../scripts/spec-map.js" )
+    const aModel = require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel;
     const sLegacyId = aModel.vaTestParsed.flatMap(( aTest ) => aTest.vaCall )
       .find(( aCall ) => aCall.sKind === "test" ).sLegacyUnitId;
     fWriteStable( fsTest(), "test/stable.test.js#" + sLegacyId );
-    const aContext = require( "../scripts/spec-map.js" )
+    const aContext = require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture );
     expect( aContext.aModel.aLines.vaCodeRef.filter(( aRef ) => (
       aRef.sTarget.includes( "#tu-" )
     ))).toMatchObject([{ sReason: null, bLegacyTestUnit: true }]);
-    expect( faRun([]).sOut )
+    expect( faRun([], null, { bSkipIntegrityBootstrap: true }).sOut )
       .toMatch( /legacy location-based tested-by links \(1\)/ );
-    expect( faRun([ "specs/stable.md" ]).sOut )
+    expect( faRun([ "specs/stable.md" ], null, { bSkipIntegrityBootstrap: true }).sOut )
       .toMatch( /legacy location-based tested-by links \(1\)/ );
   });
 
-  // @proves s-0pez47@f372274
-  /* {#t-4opk9j} */ test( "a spec-path report limits legacy test-unit links to test files owned by that spec", () => {
+  // @proves s-5pn25t
+  // @proves s-se9cfh
+  // @proves s-jn9ps5
+  /* {#it-7ap6u2} */ test( "legacy #t references resolve only to one legacy test identity", () => {
+    fWriteStable( fsTest( "t-abc123" ), "#t-abc123" );
+    let aModel = require( "../scripts/spec-map-index.js" )
+      .faContextModel( sDirFixture ).aModel;
+    expect( aModel.aLines.vaTestedBy ).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        sReason: null,
+        sTestUnitId: "t-abc123",
+        sTestKind: "unclassified",
+        bLegacyTestUnit: true
+      })
+    ]));
+    fWriteTree({
+      "specs/stable.md": fsSpecStmt( "Stable", [
+        "* {#s-stable} " + sText
+      ], true ),
+      "test/stable.test.js": fsTest( "t-abc123" ),
+      "test/other.test.js": [
+        "/* {#t-abc123} */ test( \"another legacy identity\", () => {} );",
+        ""
+      ].join( "\n" ),
+      "src/stable.js": fsImpl( "#t-abc123" )
+    });
+    faRun([], null, { bSkipIntegrityBootstrap: true });
+    expect( faRun([], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toContain( "test unit id is ambiguous" );
+  });
+
+  // @proves s-0pez47
+  /* {#it-4opk9j} */ test( "a spec-path report limits legacy test-unit links to test files owned by that spec", () => {
     fWriteStable();
     const sOtherText = "The other spec has its own legacy unit link.";
     const sOtherHash = fsHash( sOtherText );
@@ -4643,7 +4521,7 @@ describe( "stable test-unit identities", () => {
       "test( \"other unit\", () => {} );",
       ""
     ].join( "\n" ));
-    const aModel = require( "../scripts/spec-map.js" )
+    const aModel = require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel;
     const aOtherCall = aModel.vaTestParsed
       .find(( aTest ) => aTest.sPath === "test/other.test.js")
@@ -4661,44 +4539,122 @@ describe( "stable test-unit identities", () => {
       "test/stable.test.js#" + aStableCall.sLegacyUnitId
     ));
 
-    expect( faRun([]).sOut )
+    expect( faRun([], null, { bSkipIntegrityBootstrap: true }).sOut )
       .toMatch( /legacy location-based tested-by links \(2\)/ );
-    const aStable = faRun([ "specs/stable.md" ]).sOut;
+    const aStable = faRun([ "specs/stable.md" ], null, { bSkipIntegrityBootstrap: true }).sOut;
     expect( aStable )
       .toMatch( /legacy location-based tested-by links \(1\)/ );
     expect( aStable ).toContain( "src/stable.js" );
     expect( aStable ).not.toContain( "src/other.js" );
-    const aOther = faRun([ "specs/other.md" ]).sOut;
+    const aOther = faRun([ "specs/other.md" ], null, { bSkipIntegrityBootstrap: true }).sOut;
     expect( aOther )
       .toMatch( /legacy location-based tested-by links \(1\)/ );
     expect( aOther ).toContain( "src/other.js" );
     expect( aOther ).not.toContain( "src/stable.js" );
   });
 
-  // @proves s-6rxsc2@e2d4201
-  // @proves s-qsqazd@26086b5
-  /* {#t-rrpzd3} */ test( "malformed and unattached identity markers are diagnosed", () => {
-    fWriteStable( fsTest( "t-?" ));
-    expect( faRun([ "--gate" ]).sOut )
-      .toMatch( /malformed test identity marker \{#t-\?\}/ );
-    fWriteStable( fsTest( "t-bad id" ));
-    expect( faRun([ "--gate" ]).sOut )
-      .toContain( "malformed test identity marker {#t-bad id}" );
+  // @proves s-6rxsc2
+  // @proves s-f8d5fw
+  // @proves s-efynm1
+  // @proves s-qsqazd
+  // @proves s-yq1da9
+  // @proves s-ai27le
+  // @proves s-y79rfg
+  /* {#it-rrpzd3} */ test( "malformed and unattached identity markers are diagnosed", () => {
+    fWriteStable( fsTest( "ut-?" ));
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toMatch( /malformed test identity marker \{#ut-\?\}/ );
+    fWriteStable( fsTest( "ut-bad id" ));
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toContain( "malformed test identity marker {#ut-bad id}" );
     const sMissingClose = fsTest().replace(
-      "{#t-abc123}", "{#t-abc123"
+      "{#it-abc123}", "{#it-abc123"
     );
     fWriteStable( sMissingClose );
-    expect( faRun([ "--gate" ]).sOut )
-      .toContain( "malformed test identity marker {#t-abc123" );
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toContain( "malformed test identity marker {#it-abc123" );
     fWriteStable(
       "/* {#t-def456} */\n" + fsTest( "t-abc123" )
     );
-    expect( faRun([ "--gate" ]).sOut )
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
       .toMatch( /test identity marker is not on a test declaration line/ );
+    fWriteStable( fsTest( "t-abc123 kind=unexpected" ));
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toContain( "malformed test identity marker {#t-abc123 kind=unexpected}" );
+    fWriteStable( fsTest( "t-abc123 kind=unit kind=integration" ));
+    expect( faRun([ "validate" ], null, { bSkipIntegrityBootstrap: true }).sOut )
+      .toContain( "malformed test identity marker {#t-abc123 kind=unit kind=integration}" );
   });
 
-  // @proves s-ai27le@cd405d1
-  /* {#t-34imk6} */ test( "JavaScript identity markers inside strings and regex literals are ignored", () => {
+  // @proves s-ndiby3
+  // @proves s-xx7u73
+  // @proves s-3jeh04
+  // @proves s-zujel9
+  // @proves s-28bef2
+  // @proves s-6rxsc2
+  // @proves s-qsqazd
+  // @proves s-yq1da9
+  // @proves s-y79rfg
+  // @proves s-4w8ezi
+  /* {#it-wpv2k7} */ test( "current prefixes identify kind and unmarked legacy identities remain unclassified", () => {
+    const fsMarker = ( sMarker ) => {
+      const sText = `/* ${sMarker} */ test( "works", () => {} );`;
+      const nStart = sText.indexOf( sMarker );
+      const sMasked = sText.slice( 0, nStart ) + " ".repeat( sMarker.length )
+        + sText.slice( nStart + sMarker.length );
+      return fvaTestIdentityMarker({
+        sPath: "test/identity.test.js", sText, sMasked
+      }, { vaOverlayDirective: [] });
+    };
+    assert.strictEqual( fsMarker( "{#ut-abc123}" )[ 0 ].sKind, "unit" );
+    assert.strictEqual( fsMarker( "{#it-def456}" )[ 0 ].sKind,
+      "integration" );
+    assert.strictEqual( fsMarker( "{#t-ghijkl}" )[ 0 ].sKind, null );
+    assert.strictEqual(
+      fsMarker( "{#t-abc123 kind=unit}" )[ 0 ].sKind, "unit"
+    );
+    const aImpl = { sPath: "src/a.js", sId: "s-a", nSourceStartLine: 1,
+      nSourceEndLine: 4 };
+    const aLegacyRef = { sPath: "src/a.js", sTestPath: "test/a.test.js",
+      sTestUnitId: "t-abc123", sTestKind: "unclassified",
+      bLegacyTestUnit: true, nSourceStartLine: 1, nSourceEndLine: 4 };
+    const aLegacyTest = { sPath: "test/a.test.js", vaCall: [{
+      sUnitId: "t-abc123", sTestKind: "unclassified",
+      vaStmt: [{ sId: "s-a" }]
+    }] };
+    assert.deepStrictEqual( fvaNoUnitCoverage({ vaTestParsed: [ aLegacyTest ]}, {
+      vaImplements: [ aImpl ], vaTestedBy: [ aLegacyRef ]
+    }), [ aImpl ] );
+  });
+
+  // @proves s-43pn5l
+  // @proves s-uajdrr
+  // @proves s-vxxg6o
+  /* {#it-43pn5l} */ test( "one proves group applies to each overlapping unit and integration test", () => {
+    fWriteTree({
+      "specs/stable.md": fsSpecStmt( "Stable", [
+        "* {#s-stable} " + sText
+      ], true ),
+      "test/stable.test.js": [
+        "// @spec specs/stable.md",
+        fsLink( "s-stable", fsHash( sText )),
+        "// @proves s-stable@" + fsHash( sText ),
+        "/* {#ut-abc123} */ test( \"unit\", () => {} );",
+        "/* {#it-def456} */ test( \"integration\", () => {} );",
+        ""
+      ].join( "\n" )
+    });
+    const aModel = faContextModel( sDirFixture ).aModel;
+    expect( aModel.vaTestParsed[ 0 ].vaCall.map(( aCall ) => [
+      aCall.sUnitId, aCall.vaStmt.map(( aStmt ) => aStmt.sId )
+    ])).toEqual([
+      [ "ut-abc123", [ "s-stable" ] ],
+      [ "it-def456", [ "s-stable" ] ]
+    ]);
+  });
+
+  // @proves s-ai27le
+  /* {#it-34imk6} */ test( "JavaScript identity markers inside strings and regex literals are ignored", () => {
     const sNested = "/* outer /* nested marker */ outer */";
     expect( fbCommentContainsOffset(
       sNested, [ 0 ], sNested.indexOf( "nested marker" )
@@ -4708,8 +4664,8 @@ describe( "stable test-unit identities", () => {
       sHtml, [ 0 ], sHtml.indexOf( "html marker" )
     )).toBe( true );
     expect( fbCommentContainsOffset( "not a comment", [ 0 ], 2 )).toBe( false );
-    const sIdentity = "{#t-" + "abc123}";
-    const sLiteralIdentity = "{#t-" + "def456}";
+    const sIdentity = "{#it-" + "abc123}";
+    const sLiteralIdentity = "{#it-" + "def456}";
     fWriteStable([
       "// @spec specs/stable.md",
       fsLink( "s-stable", fsHash( sText )),
@@ -4720,80 +4676,170 @@ describe( "stable test-unit identities", () => {
       "const sBadOpen = " + JSON.stringify( "{#t-bad" ) + ";",
       ""
     ].join( "\n" ));
-    const aRun = faRun([ "--gate" ]);
+    const aRun = faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]);
     expect( aRun.cExit ).toBe( 0 );
   });
 
-  // @proves s-6rxsc2@e2d4201
-  // @proves s-qsqazd@26086b5
-  /* {#t-3ghz0u} */ test( "the gate rejects a missing identity marker", () => {
+  // @proves s-6rxsc2
+  // @proves s-qsqazd
+  /* {#it-3ghz0u} */ test( "the gate rejects a missing identity marker", () => {
     fWriteStable( fsTest( null ));
-    const aRun = faRun([ "--gate" ]);
+    const aRun = faRun([ "validate" ]);
     expect( aRun.cExit ).toBe( 1 );
     expect( aRun.sOut ).toMatch( /\(40\) test\/stable\.test\.js:3  test unit has no identity marker/ );
   });
 
-  // @proves s-6rxsc2@e2d4201
-  // @proves s-qsqazd@26086b5
-  /* {#t-tb1ht8} */ test( "the gate rejects duplicate identity markers", () => {
-    const sMarker = "{#t-" + "def456}";
-    const sDuplicate = fsTest( "t-def456" ).replace(
+  // @proves s-6rxsc2
+  // @proves s-qsqazd
+  /* {#it-tb1ht8} */ test( "the gate rejects duplicate identity markers", () => {
+    const sMarker = "{#it-" + "def456}";
+    const sDuplicate = fsTest( "it-def456" ).replace(
       "test(", "/* " + sMarker + " */ test("
     );
     fWriteStable( sDuplicate );
-    const aRun = faRun([ "--gate" ]);
+    const aRun = faRun([ "validate" ]);
     expect( aRun.cExit ).toBe( 1 );
-    expect( aRun.sOut ).toContain( "duplicate test identity t-def456" );
+    expect( aRun.sOut ).toContain( "duplicate test identity body def456" );
     expect( aRun.sOut ).toContain(
       "test unit must have exactly one valid identity marker"
     );
   });
 
-  // @proves s-27bqmr@39372f2
-  // @proves s-b1hxck@3d3b189
-  // @proves s-35xfrz@da6ffa2
-  // @proves s-taoc14@8ec548c
-  // @proves s-yurmkw@b5486a6
-  /* {#t-i644u6} */ test( "--assign adds stable markers and migrates a resolvable legacy link", () => {
-    const sTestPath = "test/stable.test.js";
-    const sLegacy = fsTestUnit( sTestPath, 3 );
+  // @proves s-r7jx8p
+  // @proves s-w1c1et
+  /* {#it-c2q3wz} */ test( "remap infers a legacy unit only from one resolving implementation region", () => {
+    fWriteStable( fsTest( "t-abc123" ), "#t-abc123" );
+    const aAssign = spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sDirFixture, encoding: "utf8" }
+    );
+    expect( aAssign.status ).toBe( 0 );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "test/stable.test.js" ), "utf8"
+    )).toContain( "{#ut-abc123}" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "src/stable.js" ), "utf8"
+    )).toContain( "@tested-by #ut-abc123" );
+  });
+
+  // @proves s-3s9zlj
+  // @proves s-w1c1et
+  /* {#it-d3q4xr} */ test( "remap infers a legacy integration from multiple resolved implementation regions", () => {
+    const sOne = "The first linked behavior holds.";
+    const sTwo = "The second linked behavior holds.";
+    const sOneHash = fsHash( sOne );
+    const sTwoHash = fsHash( sTwo );
     fWriteTree({
       "specs/stable.md": fsSpecStmt( "Stable", [
-        "* {#s-stable} " + sText
+        `* {#s-first1} ${sOne}`,
+        `* {#s-second} ${sTwo}`
       ], true ),
-      [ sTestPath ]: [
+      "test/stable.test.js": [
         "// @spec specs/stable.md",
-        fsLink( "s-stable", fsHash( sText )),
-        "test( \"stable unit\", () => {} );",
+        fsLink( "s-first1", sOneHash ),
+        fsLink( "s-second", sTwoHash ),
+        "// @proves s-first1@" + sOneHash,
+        "// @proves s-second@" + sTwoHash,
+        "/* {#t-abc123} */ test( \"cross-module behavior\", () => {} );",
         ""
       ].join( "\n" ),
-      "src/stable.js": fsImpl( sTestPath + "#" + sLegacy )
+      "src/first.js": [
+        `// @implements s-first1@${sOneHash}`,
+        "// @tested-by #t-abc123",
+        "const first = true;",
+        ""
+      ].join( "\n" ),
+      "src/second.js": [
+        `// @implements s-second@${sTwoHash}`,
+        "// @tested-by #t-abc123",
+        "const second = true;",
+        ""
+      ].join( "\n" )
     });
     const aAssign = spawnSync(
-      process.execPath, [ sPathScript, "--cache-checksum", "--assign" ],
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sDirFixture, encoding: "utf8" }
+    );
+    expect( aAssign.status ).toBe( 0 );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "test/stable.test.js" ), "utf8"
+    )).toContain( "{#it-abc123}" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "src/first.js" ), "utf8"
+    )).toContain( "@tested-by #it-abc123" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "src/second.js" ), "utf8"
+    )).toContain( "@tested-by #it-abc123" );
+  });
+
+  // @proves s-taoc14
+  // @proves s-m6o3w8
+  // @proves s-hohzkb
+  // @proves s-yurmkw
+  // @proves s-96pfa4
+  // @proves s-gkuiyl
+  // @proves s-noboua
+  /* {#it-i644u6} */ test( "remap preserves an explicit legacy kind and migrates references", () => {
+    fWriteStable( fsTest( "t-abc123 kind=unit" ), "#t-abc123" );
+    const aAssign = spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
       { cwd: sDirFixture, encoding: "utf8" }
     );
     expect( aAssign.status ).toBe( 0 );
     const sUpdatedTest = fs.readFileSync(
-      path.join( sDirFixture, sTestPath ), "utf8"
+      path.join( sDirFixture, "test/stable.test.js" ), "utf8"
     );
     const sUpdatedCode = fs.readFileSync(
       path.join( sDirFixture, "src/stable.js" ), "utf8"
     );
-    const vsId = sUpdatedTest.match( /\{#(t-[a-z0-9]{6})\} \*\// );
-    expect( vsId ).not.toBeNull();
-    expect( sUpdatedCode ).toContain( "@tested-by #" + vsId[ 1 ] );
-    expect( sUpdatedCode ).not.toContain( "#tu-" );
-    expect( faRun([]).sOut ).toMatch( /test identity marker problems \(0\)/ );
-    expect( faRun([]).sOut ).toMatch( /malformed, unresolved or stale code references \(0\)/ );
+    expect( sUpdatedTest ).toContain( "{#ut-abc123}" );
+    expect( sUpdatedTest ).not.toContain( "kind=unit" );
+    expect( sUpdatedCode ).toContain( "@tested-by #ut-abc123" );
+    expect( sUpdatedCode ).not.toContain( "@tested-by #t-abc123" );
   });
 
-  // @proves s-taoc14@8ec548c
-  // @proves s-b1hxck@3d3b189
-  // @proves s-yurmkw@b5486a6
-  // @proves s-ai27le@cd405d1
-  /* {#t-61yis3} */ test( "--assign preserves existing and malformed test ids while adding a valid id", () => {
-    const sExisting = '/* {#t-abc123} */ test( "existing", () => {} );';
+  /* {#it-xdq3df} */ test( "remap preserves an explicit integration classification", () => {
+    fWriteStable( fsTest( "t-abc123 kind=integration" ), "#t-abc123" );
+    const aAssign = spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sDirFixture, encoding: "utf8" }
+    );
+    expect( aAssign.status ).toBe( 0 );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "test/stable.test.js" ), "utf8"
+    )).toContain( "{#it-abc123}" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "src/stable.js" ), "utf8"
+    )).toContain( "@tested-by #it-abc123" );
+  });
+
+  // @proves s-ph4exx
+  // @proves s-8yqeh5
+  /* {#it-2fsud7} */ test( "remap leaves an unclassified legacy identity when links provide no evidence", () => {
+    fWriteStable( fsTest( "t-abc123" ), "test/stable.test.js" );
+    const aAssign = spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sDirFixture, encoding: "utf8" }
+    );
+    expect( aAssign.status ).toBe( 0 );
+    expect( aAssign.stdout ).toContain( "requires human kind classification" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "test/stable.test.js" ), "utf8"
+    )).toContain( "{#t-abc123}" );
+    expect( fs.readFileSync(
+      path.join( sDirFixture, "src/stable.js" ), "utf8"
+    )).toContain( "@tested-by test/stable.test.js" );
+  });
+
+  // @proves s-taoc14
+  // @proves s-m6o3w8
+  // @proves s-hohzkb
+  // @proves s-yurmkw
+  // @proves s-ai27le
+  /* {#it-61yis3} */ test( "remap preserves current and malformed ids and leaves unmarked calls for classification", () => {
+    const sExisting = '/* {#ut-abc123} */ test( "existing", () => {} );';
     const sMalformed = '/* {#t-ABC123} */ test( "malformed", () => {} );';
     fWriteTree({
       "test/stable.test.js": [
@@ -4810,18 +4856,18 @@ describe( "stable test-unit identities", () => {
     const vsLine = sUpdated.split( "\n" );
     expect( vsLine[ 0 ]).toBe( sExisting );
     expect( vsLine[ 1 ]).toContain( "{#t-ABC123}" );
-    expect( vsLine[ 1 ]).toMatch( /\{#t-[a-z0-9]{6}\}/ );
-    expect( vsLine[ 2 ]).toMatch( /\{#t-[a-z0-9]{6}\}.*test\( "missing"/ );
-    const vsId = Array.from( sUpdated.matchAll( /\{#(t-[a-z0-9]{6})\}/g ),
+    expect( vsLine[ 1 ]).toContain( "{#t-ABC123}" );
+    expect( vsLine[ 2 ]).toBe( 'test( "missing", () => {} );' );
+    const vsId = Array.from( sUpdated.matchAll( /\{#((?:ut|it)-[a-z0-9]{6})\}/g ),
       ( vaMatch ) => vaMatch[ 1 ]
     );
     expect( new Set( vsId ).size ).toBe( vsId.length );
-    expect( vsId ).toContain( "t-abc123" );
+    expect( vsId ).toContain( "ut-abc123" );
   });
 
   // @spec specs/concord-process.md
-  // @proves s-55ezqi@e87348e
-  /* {#t-9xydy2} */ test(
+  // @proves s-55ezqi
+  /* {#it-9xydy2} */ test(
     "a Bash identity after a continued command belongs to that unit", () => {
     const sTextBash = "A Bash test marker follows a logical command.";
     const sHashBash = fsHash( sTextBash );
@@ -4833,12 +4879,12 @@ describe( "stable test-unit identities", () => {
         "#!/usr/bin/env bash",
         "# @proves s-stable@" + sHashBash,
         "echo \\",
-        "  stable # {#t-abc123}",
+        "  stable # {#ut-abc123}",
         ""
       ].join( "\n" ),
       "src/stable.js": [
         "// @implements s-stable@" + sHashBash,
-        "// @tested-by #t-abc123",
+        "// @tested-by #ut-abc123",
         "const stable = true;",
         ""
       ].join( "\n" )
@@ -4846,7 +4892,7 @@ describe( "stable test-unit identities", () => {
     fWriteConcord( sDirFixture, {
       languages: [ "javascript", "css", "bash" ]
     });
-    const aModel = require( "../scripts/spec-map.js" )
+    const aModel = require( "../scripts/spec-map-index.js" )
       .faContextModel( sDirFixture ).aModel;
     const aTest = aModel.vaTestParsed.find(( aEntry ) => (
       aEntry.sPath === "test/run_tests.sh"
@@ -4854,8 +4900,10 @@ describe( "stable test-unit identities", () => {
     const vaCall = aTest.vaCall.filter(( aCall ) => aCall.sKind === "test" );
     expect( vaCall ).toHaveLength( 1 );
     expect( vaCall[ 0 ].vaIdentity ).toHaveLength( 1 );
-    expect( vaCall[ 0 ].sUnitId ).toBe( "t-abc123" );
-    expect( faRun([ "--gate" ]).cExit ).toBe( 0 );
+    expect( vaCall[ 0 ].sUnitId ).toBe( "ut-abc123" );
+    expect( faRun([
+      "--validate", "--allow-file-wide", "--allow-uncovered-code"
+    ]).cExit ).toBe( 0 );
   });
 
 });

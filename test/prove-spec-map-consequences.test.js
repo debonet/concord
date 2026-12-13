@@ -5,7 +5,8 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
-const { sPathSpecMap: sPathScript, fWriteConcord } = require(
+const { sPathConcord: sPathScript, faCanonicalMapArgs, fzCleanMapCache,
+  fWriteConcord } = require(
   "./concord-fixture.js"
 );
 
@@ -40,9 +41,10 @@ const fWriteTree = ( asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
+  fzCleanMapCache( sDirFixture );
   const aResult = spawnSync(
     process.execPath,
-    [ sPathScript ].concat( vsArg ),
+    [ sPathScript ].concat( faCanonicalMapArgs( vsArg )),
     { cwd : sDirFixture, encoding : "utf8", maxBuffer : 64 * 1024 * 1024 }
   );
   return { cExit : aResult.status, sStdout : aResult.stdout };
@@ -84,9 +86,8 @@ afterAll(() => {
 });
 
 describe( "spec-map — a guidance line's area is the spec holding it", () => {
-  // @proves s-trjdbr@93aa3fd
-  // @proves s-6umdw1@f9827d2
-  /* {#t-0v53cu} */ test( "--guidance prints each g line under the spec holding it, and a "
+  // @proves s-trjdbr
+  /* {#it-0v53cu} */ test( "--guidance prints each g line under the spec holding it, and a "
     + "spec's lines for one audience are those whose audience list holds "
     + "that label", () => {
     fWriteTree({
@@ -120,9 +121,7 @@ describe( "spec-map — the checks a change touches", () => {
   const sTextFunc = "function fOne(){ return 1;}\nfunction fTwo(){ return 1;}\n";
   const sTextCheck = "**Do:** open it. **Look for:** a box.";
 
-  // @proves s-lgrhug@02a57ce
-  // @proves s-d0p52k@7cbfb97
-  /* {#t-13lgpz} */ test( "the worklist resets checks linked from changed implementation "
+  /* {#it-13lgpz} */ test( "the worklist resets checks linked from changed implementation "
     + "files, PAIRED with an untouched file and a reworded spec statement, "
     + "which do not reset the checks", () => {
     fWriteTree({

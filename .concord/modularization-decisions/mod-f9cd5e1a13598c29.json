@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-f9cd5e1a13598c29",
+  "evidence_fingerprint": "f9cd5e1a13598c297a8b07b0f7c0cb9b16460e9ead39f26628b78b1df3dd8b64",
+  "disposition": "will-not-act-upon",
+  "note": "Node and Bash shebang detection are small parts of one source-scope policy used by the common eligibility predicate. The Node helper has no independent production caller.",
+  "reviewed_at": "2026-12-11T14:21:38.451Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-source-scope.js",
+      "test/language-readings.test.js",
+      "test/spec-coverage-bash-source-path-unit.test.js",
+      "test/spec-coverage-bash.test.js",
+      "test/spec-coverage-path-in-scope-unit.test.js",
+      "test/spec-coverage-source-scope-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

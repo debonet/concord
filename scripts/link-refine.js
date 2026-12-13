@@ -3,11 +3,15 @@
 const crypto = require( "crypto" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map.js" );
+const { faContextModel } = require( "./spec-map-index.js" );
+const {
+  faLegacyLedger, faReviewRecords, faLedger, fWriteReviewed,
+  faReviewLedgerState, faMarkCandidate
+} = require( "./link-refine-ledger.js" );
 
-const sLedger = ".concord/link-refinements.json";
-// @implements s-ezrc0k@88a09f8
-// @tested-by #t-9nj65t
+// @implements s-dll578
+// #im-ab253e29
+// @tested-by #ut-m2t0c3
 const fsInstructions = ( aRef, bFileComplete ) => {
   if( aRef.sKind === "tested-by" && aRef.sReason !== null ){
     return bFileComplete
@@ -37,8 +41,9 @@ const fsInstructions = ( aRef, bFileComplete ) => {
       + "file-wide @implements or @checks with --mark. Then run "
       + "`next_command`. Do not guess a boundary.";
 };
-// @implements s-b0zh9k@818eaad
-// @tested-by #t-xquemh
+// @implements s-b0zh9k
+// #im-0e63d909
+// @tested-by #ut-xquemh
 const fsReviewId = ( aRef, nOccurrence ) => "link-" + crypto.createHash( "sha256" )
   .update(JSON.stringify([
     aRef.sKind,
@@ -54,15 +59,19 @@ const fsLegacyReviewId = ( aRef ) => "link-" + crypto.createHash( "sha256" )
     aRef.sTarget.trim()
   ]), "utf8" ).digest( "hex" ).slice( 0, 16 );
 
-// @implements s-vnyh3u@a87256c
-// @tested-by #t-ygrkfw
+// @implements s-vnyh3u
+// #im-9297350b
+// @tested-by #ut-o1csyp
+// @tested-by #it-ygrkfw
 const fnShardForReview = ( sReviewId, nFanout ) => {
   const sHash = crypto.createHash( "sha256" )
     .update( sReviewId, "utf8" ).digest( "hex" );
   return BigInt( "0x" + sHash ) % nFanout + 1n;
 };
 
-// @implements s-y2844l@aa8b776
+// @implements s-y2844l
+// #im-e6c386d0
+// @tested-by #ut-hxq1ww
 const faShardParsed = ( sValue ) => {
   if( typeof sValue !== "string" ){ return null;}
   const aMatch = /^(\d+)\/(\d+)$/.exec( sValue );
@@ -74,16 +83,33 @@ const faShardParsed = ( sValue ) => {
     : null;
 };
 
-// @implements s-fm7gwn@7832222
+// @implements s-fm7gwn
+// #im-a09d2e9a
+// @tested-by #ut-1l6pai
 const fbInShard = ( aRef, aShard ) => aShard === null
   || fnShardForReview( aRef.sReviewId, aShard.nFanout )
     === aShard.nIndex;
 
-// @implements s-xubr7e@b84b95c
-// @implements s-ofjnmo@0fc5b3b
-// @implements s-sqvdh9@886fac3
-// @tested-by #t-9nj65t
-// @tested-by #t-lu6h6d
+// @implements s-wvxc6z
+// #im-371cd045
+// @tested-by #ut-ve0ux5
+// @tested-by #ut-i26yw5
+// @tested-by #it-q2aavi
+const fzMarkShardGuard = ( aCandidate, sReviewId, aShard, fWriteErr ) => {
+  if( !fbInShard( aCandidate, aShard )){
+    fWriteErr( `concord migrate link-refine: candidate ${sReviewId}`
+      + ` is not assigned to shard ${aShard.sValue}\n` );
+    return 1;
+  }
+  return 0;
+};
+
+// @implements s-xubr7e
+// @implements s-ofjnmo
+// @implements s-sqvdh9
+// #im-41dff532
+// @tested-by #it-9nj65t
+// @tested-by #ut-lu6h6d
 const fsConcordCommand = ( sDirRoot ) => {
   try{
     const aPackage = JSON.parse( fs.readFileSync(
@@ -102,12 +128,65 @@ const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   return bFileComplete ? `${sConcord} diagnostics && ${sNext}` : sNext;
 };
 
-// @implements s-dsknnx@5e2e77c
-// @implements s-5ep1ix@351e0bf
-// @implements s-zikeka@eadf8f9
-// @tested-by #t-p5yma8
-// @tested-by #t-ygrkfw
-// @tested-by #t-3tk5hi
+// @implements s-od1qw1
+// @implements s-syibma
+// #im-e0efac5d
+// @tested-by #it-sil9z2
+// @tested-by #ut-6yxfjh
+const faNextResult = (
+  vaOpen, vaOpenAll, aShard, sConcord, vaStale, aModel
+) => {
+  const aCandidate = vaOpen[ 0 ];
+  const sPathCandidate = aCandidate.sPathCode || aCandidate.sPath;
+  const nFileRemaining = vaOpenAll.filter(( aEntry ) => (
+    aEntry.sReviewId !== aCandidate.sReviewId
+    && ( aEntry.sPathCode || aEntry.sPath ) === sPathCandidate
+  )).length;
+  const bFileComplete = nFileRemaining === 0;
+  return {
+    available: true,
+    shard: aShard === null ? null : aShard.sValue,
+    remaining_count: vaOpen.length - 1,
+    file_remaining_count: nFileRemaining,
+    file_complete: bFileComplete,
+    next_command: fsNextCommand( sConcord, aShard, bFileComplete ),
+    stale_review_ids: vaStale.map(( aEntry ) => aEntry.sReviewId ),
+    candidate: faReviewContext( aModel, aCandidate, bFileComplete )
+  };
+};
+
+// @implements s-5ba7j5
+// @implements s-6o49wi
+// @implements s-vh7zar
+// #im-434c3a03
+// @tested-by #ut-9me5lv
+// @tested-by #ut-jf0e6g
+// @tested-by #ut-jy1pd7
+const faMarkResult = (
+  sReviewId, nRemaining, nFileRemaining, sConcord, aShard
+) => {
+  const bFileComplete = nFileRemaining === 0;
+  return {
+    marked: sReviewId,
+    decision: "keep",
+    remaining_count: nRemaining,
+    file_remaining_count: nFileRemaining,
+    file_complete: bFileComplete,
+    next_command: fsNextCommand( sConcord, aShard, bFileComplete ),
+    instructions: bFileComplete
+      ? "This is the last open link in this file. Run `next_command`; it runs `concord diagnostics` before requesting another candidate."
+      : "This candidate remains file-wide. Run `next_command` to continue reviewing the queue."
+  };
+};
+
+// @implements s-dsknnx
+// @implements s-5ep1ix
+// @implements s-zikeka
+// #im-8560e47d
+// @tested-by #ut-p5yma8
+// @tested-by #ut-czms6l
+// @tested-by #it-3tk5hi
+// @tested-by #it-c41xhe
 const fvaCandidate = ( aModel ) => {
   const vaRef = aModel.aLines.vaCodeRef
     .filter(( aRef ) => aRef.sKind === "tested-by"
@@ -134,97 +213,24 @@ const fvaCandidate = ( aModel ) => {
   });
 };
 
-// @implements s-qz1b03@62ed634
-// @tested-by #t-ib5c9j
-// @tested-by #t-i6gi9h
-// @tested-by #t-zz862h
-const faLedger = ( sDirRoot ) => {
-  const sPathLegacy = path.join( sDirRoot, sLedger );
-  const sDirRecords = path.join( sDirRoot, ".concord", "link-refinements" );
-  const vaReviewed = [];
-  if( fs.existsSync( sPathLegacy )){
-    let aData;
-    try { aData = JSON.parse( fs.readFileSync( sPathLegacy, "utf8" )); }
-    catch( e ){
-      throw new Error( `${sLedger} is not valid JSON: ${e.message}` );
-    }
-    if( aData === null || typeof aData !== "object"
-      || !Array.isArray( aData.vaReviewed )
-      || aData.vaReviewed.some(( aEntry ) => (
-        aEntry === null || typeof aEntry !== "object"
-        || typeof aEntry.sReviewId !== "string"
-        || aEntry.sDecision !== "keep"
-      ))
-    ){
-      throw new Error( `${sLedger} has an invalid shape` );
-    }
-    vaReviewed.push( ...aData.vaReviewed );
-  }
-  if( fs.existsSync( sDirRecords )){
-    if( !fs.statSync( sDirRecords ).isDirectory()){
-      throw new Error( ".concord/link-refinements is not a directory" );
-    }
-    for( const sName of fs.readdirSync( sDirRecords ).sort()){
-      if( !sName.endsWith( ".json" )){ continue;}
-      const sReviewId = sName.slice( 0, -5 );
-      let aEntry;
-      try {
-        aEntry = JSON.parse( fs.readFileSync(
-          path.join( sDirRecords, sName ), "utf8"
-        ));
-      }
-      catch( e ){
-        throw new Error(
-          `.concord/link-refinements/${sName} is not valid JSON: ${e.message}`
-        );
-      }
-      if( !/^link-[0-9a-f]{16}$/.test( sReviewId )
-        || aEntry === null || typeof aEntry !== "object"
-        || aEntry.sReviewId !== sReviewId || aEntry.sDecision !== "keep"
-      ){
-        throw new Error( `.concord/link-refinements/${sName} has an invalid shape` );
-      }
-      vaReviewed.push( aEntry );
-    }
-  }
-  return { sPathLegacy, sDirRecords,
-    vaReviewed: Array.from(
-      new Map( vaReviewed.map(( a ) => [ a.sReviewId, a ])).values()
-    ) };
-};
-
-// @implements s-qz1b03@62ed634
-// @implements s-5ti78o@db3f68c
-const fWriteReviewed = ( aLedger, sReviewId ) => {
-  fs.mkdirSync( aLedger.sDirRecords, { recursive: true });
-  const sPath = path.join( aLedger.sDirRecords, sReviewId + ".json" );
-  const sText = JSON.stringify({ sReviewId, sDecision: "keep" }, null, 2 ) + "\n";
-  if( fs.existsSync( sPath )){
-    if( fs.readFileSync( sPath, "utf8" ) === sText ){ return;}
-    throw new Error( `.concord/link-refinements/${sReviewId}.json conflicts` );
-  }
-  const sTemp = sPath + "." + process.pid + ".tmp";
-  fs.writeFileSync( sTemp, sText, { flag: "wx" });
-  try { fs.renameSync( sTemp, sPath ); }
-  catch( e ){
-    if( e.code === "EEXIST" || e.code === "ENOTEMPTY" ){
-      fs.rmSync( sTemp, { force: true });
-      if( fs.readFileSync( sPath, "utf8" ) === sText ){ return;}
-    }
-    throw e;
-  }
-};
-
 const fsMarkerText = ( aModel, sId ) => {
   const vaMarker = aModel.avaMarkerForId.get( sId ) || [];
   return vaMarker.length === 1 ? vaMarker[ 0 ].sText : null;
 };
 
-// @implements s-x0ovxt@2274600
-// @implements s-huxyy0@1cd40d0
-// @tested-by #t-3tk5hi
-// @tested-by #t-c41xhe
-// @tested-by #t-9nj65t
+// @implements s-euvmsh
+// @implements s-zouz7z
+// @implements s-ypij1e
+// @implements s-t22npb
+// @implements s-acolcs
+// #im-1a6db71e
+// @tested-by #ut-ihdm7r
+// @tested-by #ut-yqo0bi
+// @tested-by #it-sil9z2
+// @tested-by #it-9nj65t
+// @tested-by #ut-ks1ikw
+// @tested-by #ut-su0vdv
+// @tested-by #ut-714ygy
 const faReviewContext = ( aModel, aRef, bFileComplete ) => {
   const sPathCode = aRef.sPathCode || aRef.sPath;
   const aFile = aModel.vaCode.find(( aEntry ) => aEntry.sPath === sPathCode );
@@ -273,10 +279,48 @@ const faReviewContext = ( aModel, aRef, bFileComplete ) => {
   };
 };
 
-const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
+// @implements s-0ueftg
+// @implements s-6bdb49
+// @tested-by #ut-gxtr92
+// #im-92effbe5
+const fzWriteCount = ( vaCandidateAll, asReviewed, aShard, fWrite ) => {
+  const vaCandidate = vaCandidateAll.filter(( aEntry ) => fbInShard(
+    aEntry, aShard
+  ));
+  const vaOpen = vaCandidate.filter(( aEntry ) => (
+    !asReviewed.has( aEntry.sReviewId )
+  ));
+  fWrite( String( vaOpen.length ) + "\n" );
+  return 0;
+};
+
+// @implements s-syibma
+// #im-f1174da0
+// @tested-by #ut-t8buh0
+const faOpenForShard = ( vaCandidateAll, asReviewed, aShard ) => {
+  const vaCandidate = vaCandidateAll.filter(( aEntry ) => fbInShard(
+    aEntry, aShard
+  ));
+  const vaOpenAll = vaCandidateAll.filter(( aEntry ) => (
+    !asReviewed.has( aEntry.sReviewId )
+  ));
+  const vaOpen = vaCandidate.filter(( aEntry ) => (
+    !asReviewed.has( aEntry.sReviewId )
+  ));
+  return { vaOpenAll, vaOpen };
+};
+
+// @tested-by #it-9nj65t
+const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const sConcord = fsConcordCommand( sDirRoot );
-  // @implements s-7q4zt1@592d734
-  // @tested-by #t-ka0k58
+  // @implements s-7q4zt1
+  // @implements s-ttcl29
+  // #im-5ad23532
+  // @tested-by #it-ka0k58
+  // @tested-by #it-dza3iq
+  // @tested-by #it-bhmelu
+  // @tested-by #ut-u6kb8f
+  // @tested-by #ut-al1wk2
   const sUsage = "usage: concord migrate link-refine --count [--shard <index>/<fanout>]"
     + " | --next [--shard <index>/<fanout>]"
     + " | --mark <review_id> keep [--shard <index>/<fanout>]\n";
@@ -289,8 +333,9 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   const bMark = sAction === "--mark" && /^link-[0-9a-f]{16}$/.test( vsArg[ 1 ])
     && vsArg[ 2 ] === "keep";
   const bHasShard = vsArg.length === ( sAction === "--mark" ? 5 : 3 );
+  const fShardParsed = aDeps.faShardParsed || faShardParsed;
   const aShard = bHasShard && vsArg[ nShardStart ] === "--shard"
-    ? faShardParsed( vsArg[ nShardStart + 1 ] )
+    ? fShardParsed( vsArg[ nShardStart + 1 ] )
     : null;
   const bArgsValid = bBaseShape
     && ( sAction !== "--mark" || bMark )
@@ -302,8 +347,11 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   }
   const aContext = faContextModel( sDirRoot );
   if( aContext.sProblem !== null ){
-    // @implements s-w8ivpb@ffb0e3a
-    // @tested-by #t-cutbt9
+    // @implements s-f1q8z3
+    // @tested-by #it-cutbt9
+    // @tested-by #it-ni3ufi
+    // @tested-by #ut-2l1vdg
+    // #im-b5ed1e08
     fWriteErr( `concord migrate link-refine: ${aContext.sProblem}\n` ); return 2;
   }
   let aLedger;
@@ -312,65 +360,39 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;
   }
   const vaCandidateAll = fvaCandidate( aContext.aModel );
-  // @implements s-syibma@cf748af
-  // @tested-by #t-ygrkfw
-  const vaCandidate = vaCandidateAll.filter(( aEntry ) => fbInShard(
-    aEntry, aShard
-  ));
-  const asCurrent = new Set();
-  const asLedgerIds = new Set( aLedger.vaReviewed
-    .map(( aEntry ) => aEntry.sReviewId ));
-  const asReviewed = new Set();
-  for( const aEntry of vaCandidateAll ){
-    asCurrent.add( aEntry.sReviewId );
-    asCurrent.add( aEntry.sLegacyReviewId );
-    if( asLedgerIds.has( aEntry.sReviewId )
-      || asLedgerIds.has( aEntry.sLegacyReviewId )){
-      asReviewed.add( aEntry.sReviewId );
-    }
-  }
-  const vaStale = aLedger.vaReviewed.filter(( aEntry ) => (
-    !asCurrent.has( aEntry.sReviewId )
-  ));
-  const vaOpenAll = vaCandidateAll.filter(( aEntry ) => (
-    !asReviewed.has( aEntry.sReviewId )
-  ));
-  const vaOpen = vaCandidate.filter(( aEntry ) => (
-    !asReviewed.has( aEntry.sReviewId )
-  ));
-  // @implements s-0ueftg@99306dc
-  // @implements s-6bdb49@d9c69ef
+  const { asReviewed, vaStale } = faReviewLedgerState(
+    vaCandidateAll, aLedger.vaReviewed
+  );
+  const { vaOpenAll, vaOpen } = faOpenForShard(
+    vaCandidateAll, asReviewed, aShard
+  );
   if( sAction === "--count" ){
-    fWrite( String( vaOpen.length ) + "\n" ); return 0;
+    return fzWriteCount( vaCandidateAll, asReviewed, aShard, fWrite );
   }
   if( sAction === "--mark" ){
-    // @implements s-ggr18u@4828ae1
-    const aCandidate = vaCandidateAll.find(( aEntry ) => (
-      aEntry.sReviewId === vsArg[ 1 ]
-      || aEntry.sLegacyReviewId === vsArg[ 1 ]
-    ));
-    if( aCandidate === undefined ){
-      fWriteErr( `concord migrate link-refine: no current candidate ${vsArg[ 1 ]}\n` );
+    const aMarked = faMarkCandidate(
+      vaCandidateAll, vsArg[ 1 ], aLedger, asReviewed, false
+    );
+    if( aMarked.sProblem !== null ){
+      fWriteErr( `concord migrate link-refine: ${aMarked.sProblem}\n` );
       return 1;
     }
-    if( !aCandidate.bFileWide || aCandidate.sReason !== null ){
-      const sRelationship = aCandidate.sKind === "tested-by"
-        ? "an invalid tested-by" : "an invalid or scoped";
-      fWriteErr( `concord migrate link-refine: cannot keep ${sRelationship}`
-        + " relationship; correct or remove it first\n" );
-      return 1;
-    }
-    // @implements s-wvxc6z@b523800
-    if( !fbInShard( aCandidate, aShard )){
-      fWriteErr( `concord migrate link-refine: candidate ${vsArg[ 1 ]}`
-        + ` is not assigned to shard ${aShard.sValue}\n` );
-      return 1;
-    }
-    if( !asReviewed.has( aCandidate.sReviewId )){
-      try { fWriteReviewed( aLedger, aCandidate.sReviewId ); }
-      catch( e ){
-        fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;
+    const aCandidate = aMarked.aCandidate;
+    const nShardStatus = fzMarkShardGuard(
+      aCandidate, vsArg[ 1 ], aShard, fWriteErr
+    );
+    if( nShardStatus !== 0 ){ return nShardStatus; }
+    try {
+      const aRecorded = faMarkCandidate(
+        vaCandidateAll, vsArg[ 1 ], aLedger, asReviewed
+      );
+      if( aRecorded.sProblem !== null ){
+        fWriteErr( `concord migrate link-refine: ${aRecorded.sProblem}\n` );
+        return 1;
       }
+    }
+    catch( e ){
+      fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;
     }
     const vaRemaining = vaOpen.filter(( aEntry ) => (
       aEntry.sReviewId !== aCandidate.sReviewId
@@ -382,20 +404,14 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     ));
     const nFileRemaining = vaFileRemaining.length;
     const bFileComplete = nFileRemaining === 0;
-    // @implements s-5ba7j5@a841210
-    fWrite( JSON.stringify({
-      marked: vsArg[ 1 ], decision: "keep",
-      remaining_count: vaRemaining.length,
-      file_remaining_count: nFileRemaining,
-      file_complete: bFileComplete,
-      next_command: fsNextCommand( sConcord, aShard, bFileComplete ),
-      instructions: bFileComplete
-        ? "This is the last open link in this file. Run `next_command`; it runs `concord diagnostics` before requesting another candidate."
-        : "This candidate remains file-wide. Run `next_command` to continue reviewing the queue."
-    }) + "\n" );
+    fWrite( JSON.stringify( faMarkResult(
+      vsArg[ 1 ], vaRemaining.length, nFileRemaining, sConcord, aShard
+    )) + "\n" );
     return 0;
   }
-  // @implements s-6s6cvb@82b0976
+  // @implements s-6s6cvb
+  // @tested-by #ut-vokw2d
+  // #im-2eb48b3d
   if( vaOpen.length === 0 ){
     fWrite( JSON.stringify({ available: false,
       message: aShard === null
@@ -407,23 +423,23 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
       stale_review_ids: vaStale.map(( aEntry ) => aEntry.sReviewId ) }) + "\n" );
     return 0;
   }
-  const aCandidate = vaOpen[ 0 ];
-  const sPathCandidate = aCandidate.sPathCode || aCandidate.sPath;
-    const nFileRemaining = vaOpenAll.filter(( aEntry ) => (
-      aEntry.sReviewId !== aCandidate.sReviewId
-      && ( aEntry.sPathCode || aEntry.sPath ) === sPathCandidate
-    )).length;
-  const bFileComplete = nFileRemaining === 0;
-  // @implements s-huxyy0@1cd40d0
-  fWrite( JSON.stringify({ available: true,
-    shard: aShard === null ? null : aShard.sValue,
-    remaining_count: vaOpen.length - 1,
-    file_remaining_count: nFileRemaining,
-    file_complete: bFileComplete,
-    next_command: fsNextCommand( sConcord, aShard, bFileComplete ),
-    stale_review_ids: vaStale.map(( aEntry ) => aEntry.sReviewId ),
-    candidate: faReviewContext( aContext.aModel, aCandidate, bFileComplete ) }) + "\n" );
+  // @implements s-fqam7r
+  // #im-ad1ba4f5
+  // @tested-by #it-9nj65t
+  // @tested-by #ut-ylixqv
+  fWrite( JSON.stringify( faNextResult(
+    vaOpen, vaOpenAll, aShard, sConcord, vaStale, aContext.aModel
+  )) + "\n" );
   return 0;
 };
 
-module.exports = { fzMain, fsReviewId, fvaCandidate, faReviewContext };
+module.exports = {
+  fzMain, fsInstructions, fsReviewId, fnShardForReview, fbInShard,
+  fzMarkShardGuard,
+  fzWriteCount,
+  faOpenForShard,
+  fvaCandidate, faReviewContext,
+  faNextResult, faMarkResult,
+  faLedger, faLegacyLedger, faReviewRecords,
+  fWriteReviewed, faReviewLedgerState, faMarkCandidate, faShardParsed
+};

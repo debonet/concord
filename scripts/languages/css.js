@@ -1,13 +1,7 @@
 "use strict";
 
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
 const fCreateJavaScript = require( "./javascript" );
 
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
 class CssClassifier {
   constructor( sText ){
     this.sText = sText;
@@ -60,9 +54,9 @@ class CssClassifier {
   }
 }
 
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
+// @implements s-ovyl2e
+// @tested-by #ut-l3sqy3
+// #im-1fa31968
 const fvnCommentCss = ( sText ) => {
   const vsClass = new CssClassifier( sText ).fvsClass();
   return Array.from( sText, ( ch, n ) => n ).filter(( n ) => (
@@ -71,9 +65,31 @@ const fvnCommentCss = ( sText ) => {
   ));
 };
 
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
+// @implements s-py0bhu
+// #im-c9b49171
+// @tested-by #it-mi7j3q
+// @tested-by #it-a1j4y9
+// @tested-by #ut-uvrj89
+const faDependenciesForCss = ( sText ) => {
+  const vsClass = new CssClassifier( sText ).fvsClass();
+  const vaDependency = [];
+  const reImport = /@import\s+(?:url\(\s*)?(?:(["'])(.*?)\1|([^\s);]+))\s*\)?/gi;
+  for( const aMatch of sText.matchAll( reImport )){
+    if( vsClass[ aMatch.index ] !== "c" ){ continue; }
+    const sSpecifier = aMatch[ 2 ] ?? aMatch[ 3 ];
+    vaDependency.push({
+      sSpecifier,
+      nLine: sText.slice( 0, aMatch.index ).split( "\n" ).length,
+      sKind: "CSS @import"
+    });
+  }
+  return { bParsed: true, vaDependency, vaUnexamined: [] };
+};
+
+// @implements s-rv4wbq
+// @implements s-dkjdl0
+// #im-24f93680
+// @tested-by #ut-if90o9
 const fvaCodeReferenceForCss = ( aFile, aJavaScript ) => {
   const vsLine = aFile.sText.split( "\n" );
   const snComment = new Set( fvnCommentCss( aFile.sText ));
@@ -87,11 +103,13 @@ const fvaCodeReferenceForCss = ( aFile, aJavaScript ) => {
   return aJavaScript.fvaCodeReference({ ...aFile, sText: sComments });
 };
 
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @implements s-k9xdwy@0bf1515
-// @implements s-p54hx2@dfa5570
-// @tested-by #t-tybit5
+// @implements s-k9xdwy
+// @implements s-xp3ei7
+// @implements s-2t4tbs
+// @implements s-cn3oqp
+// @tested-by #ut-ebhshn
+// @tested-by #it-udjihm
+// #im-216092dc
 const fCreate = ( f ) => {
   const aJavaScript = fCreateJavaScript( f );
   return {
@@ -102,30 +120,53 @@ const fCreate = ( f ) => {
     faHeader: () => ({ nLineCode: Infinity, nLineDoc: 0 }),
     faSource: ( sText ) => ({ sMasked: sText, asnComment: new Set() }),
     fvaTestUnit: () => [],
-    // @implements s-5sx69i@8713b08
-    // @tested-by #t-zkm850
+    // @implements s-5sx69i
+    // #im-d6c60ff3
+    // @tested-by #it-zkm850
+    // @tested-by #ut-lwb6nt
     fvaNamedFunction: () => [],
+    // @implements s-ytxfg0
+    // @tested-by #ut-5zwrww
+    // #im-d9a3e537
     fsNormal: ( sPath, sText ) => f.fsCodeNormal(
       sText, new CssClassifier( sText ).fvsClass()
     ),
+    // @implements s-ytxfg0
+    // @tested-by #ut-krjc9c
+    // #im-c7e0fc12
     fvsClass: ( sPath, sText ) => new CssClassifier( sText ).fvsClass(),
     fvaCodeReference: ( aFile ) => fvaCodeReferenceForCss(
       aFile, aJavaScript
     ),
+    // @implements s-py0bhu
+    // @tested-by #ut-9nb0j2
+    // #im-c585d8f0
+    fvaDependencies: ( aFile ) => faDependenciesForCss( aFile.sText ),
+    // @implements s-ovyl2e
+    // @tested-by #ut-d008h4
+    // @tested-by #ut-n9xwnw
+    // #im-787012f7
     fvaFollows: ( aFile ) => aJavaScript.fvaFollows( aFile ),
     ftComments: ( aFile ) => [ [], fvnCommentCss( aFile.sText ) ],
     freCallWrapper: () => null,
     fbDirectiveGapLine: () => false
   };
 };
-// @implements s-3fzgrr@cc19c25
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
+// @implements s-rh750h
+// @implements s-k9xdwy
+// @tested-by #it-tybit5
+// @tested-by #it-udjihm
+// @tested-by #it-9m9cym
+// @tested-by #ut-njg5sk
+// #im-ffe00f04
 fCreate.sLanguageName = "css";
 fCreate.vsExtension = [ ".css" ];
-// @implements s-5sx69i@8713b08
-// @tested-by #t-zkm850
+// @implements s-5sx69i
+// #im-a685a2d9
+// @tested-by #it-zkm850
+// @tested-by #ut-cm0g3k
 fCreate.fvaNamedFunctionForPath = () => [];
 fCreate.CssClassifier = CssClassifier;
 fCreate.fvnCommentCss = fvnCommentCss;
+fCreate.faDependenciesForPath = faDependenciesForCss;
 module.exports = fCreate;

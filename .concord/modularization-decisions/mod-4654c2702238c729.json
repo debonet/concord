@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-4654c2702238c729",
+  "evidence_fingerprint": "4654c2702238c7295b8dbd4c9d2e9c532c0a2a5b69a349cfdfe7cde9289ae3f0",
+  "disposition": "will-not-act-upon",
+  "note": "The groups jointly serialize the context graph into a deterministic budgeted pack: render node details and pointers, preserve required metadata, estimate tokens, and select details. They share one output format and budget invariant; splitting individual rendering helpers would fragment that contract without making it independently easier to validate.",
+  "reviewed_at": "2026-12-13T15:30:48.667Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/context-pack.js",
+      "test/context-node-body.test.js",
+      "test/context-node-order.test.js",
+      "test/context-render.test.js",
+      "test/context-select-details.test.js",
+      "test/context.integration.test.js",
+      "test/context.test.js"
+    ]
+  }
+}

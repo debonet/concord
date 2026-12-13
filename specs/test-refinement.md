@@ -1,14 +1,12 @@
 # Concord: test refinement
 
-Statement ids: new
+Statement ids: complete
 
-## Purpose
 
 Give an agent a repeatable process for each implementation region that lacks a specific test-unit link. The agent determines whether an existing test unit verifies the region, strengthens or adds tests when needed, and links the code region to the verifying test unit.
 
-## Terms
 
-* {#d-al888b} **Uncovered implementation region** — one effective source region carrying one or more `@implements` links for which at least one implemented statement has no valid, specific `@tested-by #t-<id>` link to a test unit that proves that same statement.
+* {#d-al888b} **Uncovered implementation region** — one effective source region carrying one or more `@implements` links for which at least one implemented statement has no valid, specific `@tested-by #ut-<id>` link to a unit test that proves that same statement.
 
 * {#d-53d6rh} **Review candidate** — one uncovered implementation region, its implemented statement ids and text, its exact source snippet, and the parsed test units whose proof links overlap those statements.
 
@@ -16,7 +14,6 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#s-9s9ypf <m-1qg3ua@35f282e} For each behavior in the region, evaluate the following test dimensions when applicable and record why a dimension does not apply when that decision is not self-evident: expected behavior for valid inputs; expected failure or rejection; malformed, unexpected, boundary, and missing inputs; state changes, side effects, persistence, and repeated calls or idempotence; error propagation and useful diagnostics; unavailable, failing, or slow dependencies, including timeout and retry behavior when the implementation defines it; ordering, concurrency, and race behavior when callers can overlap or order matters; cleanup, cancellation, and resource release when resources are acquired; compatibility and round-trip behavior when formats or public interfaces require it; authorization, isolation, and security boundaries when behavior crosses a trust boundary.
 
-* {#s-7p1sk3 <arch} Checklist dimensions are prompts, not a requirement to create a test for every dimension for every region. The agent tests the dimensions relevant to the specified behavior and reports omitted dimensions with their reasons.
 
 ## Command
 
@@ -40,7 +37,7 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#s-dinlgw <arch} If a candidate is available, `--next` returns `next_command` to request another candidate in the same shard. When it is the last open candidate in its source file across all shards, the command says that the file is complete and sets `next_command` to run `concord diagnostics` before requesting another candidate.
 
-* {#s-ww297v <arch} The command does not mark a candidate complete. It disappears from the queue only after the implementation region links to a valid specific test unit that proves every implemented statement in the region.
+* {#s-ww297v <arch} The command does not mark a candidate complete. It disappears from the queue only after the implementation region links to a valid specific `#ut-` unit test that proves every implemented statement in the region; an `#it-` integration test never closes the candidate.
 
 * {#s-3hllks <arch} The command never infers behavioral coverage from a matching `@proves` link alone. The reviewing agent inspects the region, specification, test-unit body, and checklist to determine whether the test exercises the relevant behavior.
 
@@ -52,11 +49,14 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#g-apg0af for=test-refiner} For each candidate, the agent reads the governing specification, implementation snippet, and candidate test units; checks the checklist; and inspects test bodies rather than trusting their names or links.
 
-* {#g-guwa0x for=test-refiner} If an existing test genuinely exercises the behavior, the agent ensures its proof links identify the implemented statements and adds a region-scoped `@tested-by #t-<id>` link to the implementation. If the test lacks a stable identity marker, the agent adds one with a placeholder and runs `concord reamp` before linking it.
+* {#g-guwa0x for=test-refiner} If an existing unit test genuinely exercises the behavior, the agent ensures its proof links identify the implemented statements and adds a region-scoped `@tested-by #ut-<id>` link to the implementation. If the test lacks a stable identity marker, the agent adds one with a placeholder and runs `concord remap` before linking it.
 
-* {#g-ardoie for=test-refiner} If existing tests do not exercise the behavior, the agent adds or strengthens tests, gives every new test unit a stable `#t-` marker, links their test units to the appropriate specification statements, then adds the region-scoped `@tested-by #t-<id>` link to a test unit that actually verifies each implemented statement.
+* {#g-ardoie for=test-refiner} If existing tests do not exercise the behavior, the agent adds or strengthens tests, gives every new unit test a stable `#ut-` marker and every new integration test a stable `#it-` marker, links their test units to the appropriate specification statements, then adds the region-scoped `@tested-by #ut-<id>` link to a unit test that actually verifies each implemented statement.
 
 * {#s-tn5eaa <arch,m-z2a132@26e4243} Before adding test-unit links, the agent narrows a file-wide or otherwise overbroad `@implements` group when it covers independent code behaviors. It splits that group into cohesive source regions, runs `diagnostics`, and fetches fresh candidates before linking tests. Multiple test units may cover different branches of one cohesive region; the agent links every relevant unit and considers the region covered only when their assertions collectively verify its specified behavior. It never closes a broad candidate with links to tests that cover only separate pieces of independent behavior.
+* {#s-q45siv <arch,m-itacmk@d52f8ab} The test-refiner uses `#ut-` only for a test that verifies exactly one implementation region in one module.
+* {#s-jzskz4 <arch,m-itacmk@d52f8ab} The test-refiner uses `#it-` for a test that intentionally verifies behavior across implementation regions or modules.
+* {#s-3flano <arch,m-itacmk@d52f8ab} Integration tests and unclassified legacy test units may be inspected as evidence, but they do not close an implementation region's missing-unit-test candidate.
 
 * {#g-w33h0o for=test-refiner} The agent does not change specifications. If the specification does not make the required behavior clear enough to test, the agent stops on that candidate and reports the specific ambiguity for an architect or human to resolve.
 

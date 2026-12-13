@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-486f458caef0ec49",
+  "evidence_fingerprint": "486f458caef0ec49e47fa44a25c3103151b46a3077147b1b7ec29e3abca336ac",
+  "disposition": "will-not-act-upon",
+  "note": "Keep candidate context recovery, relationship collection, criteria, and deterministic candidate construction together as one evidence-discovery path; identity hashing is already separately tested and no second production consumer justifies further modules.",
+  "reviewed_at": "2026-12-11T14:06:02.090Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/review-content-candidates.js",
+      "test/review-content-evidence-hash.test.js",
+      "test/review-content.test.js"
+    ]
+  }
+}

@@ -6,7 +6,7 @@ Concord now supports `@tested-by <test-file>#tu-<id>`, which identifies one pars
 
 ## Review the change
 
-Run `concord spec-map` from the project root. The report now includes:
+Run `concord diagnostics` from the project root. The report now includes:
 
 - `legacy file-only tested-by links`: accepted path-only links to review.
 - `implementation regions without a specific test-unit link`: each implementation statement whose code region is not linked to a test call that proves that same statement.
@@ -31,8 +31,8 @@ The coordinator may launch one `link-refiner` agent per shard in parallel. Choos
 concord link-refine --next --shard <index>/<fanout>
 ```
 
-Each result supplies one candidate, the source file, the named test file, the implemented statements, each parsed test call's `#tu-` target, line range and proof statements, plus a `next_command`. The reviewer replaces a path-only target with a specific test-unit target and scopes the directive to the code region only when that unit proves the same statement. It retains a legacy path-only link only when the file-wide claim is accurate and no specific unit is a valid replacement; it removes a false relationship. After the last open candidate in a source file, the returned command runs `concord spec-map` before handing out another candidate.
+Each result supplies one candidate, the source file, the named test file, the implemented statements, each parsed test call's `#tu-` target, line range and proof statements, plus a `next_command`. The reviewer replaces a path-only target with a specific test-unit target and scopes the directive to the code region only when that unit proves the same statement. It retains a legacy path-only link only when the file-wide claim is accurate and no specific unit is a valid replacement; it removes a false relationship. After the last open candidate in a source file, the returned command runs `concord diagnostics` before handing out another candidate.
 
-Agents must use the active project's installed Concord. In Concord's source checkout, use `bin/concord` instead of a global install. Do not manually read or edit the link-refinement ledger. Once all shards report no candidates, run one final `concord spec-map` and the project's full test suite.
+Agents must use the active project's installed Concord. In Concord's source checkout, use `bin/concord` instead of a global install. Do not manually read or edit the link-refinement ledger. Once all shards report no candidates, run one final `concord diagnostics` and the project's full test suite.
 
 When the migration and checks are complete, update `Concord migrations applied through: YYYY-MM-DD` in the project's root `AGENTS.md` to the current date.

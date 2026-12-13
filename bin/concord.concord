@@ -1,5 +1,0 @@
---- a/bin/concord
-+++ b/bin/concord
-@@ -5,0 +6,2 @@
-+@implements s-c744tt@ebf0776
-+@tested-by #t-n1b1lu

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-0d8aa91746bbe114",
+  "evidence_fingerprint": "0d8aa91746bbe114236ef49240c275e260ea3177e8358a7e6bd572d737025627",
+  "disposition": "will-not-act-upon",
+  "note": "Decision reading, motive/HEAD currentness, scope evaluation, gate output, and persistence compose one modularization decision lifecycle. Existing unit tests isolate the behaviors and callers use the common facade.",
+  "reviewed_at": "2026-12-11T14:38:35.563Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/modularization-state.js",
+      "test/modularization-gate-entry-unit.test.js",
+      "test/modularization-head-unit.test.js",
+      "test/modularization-motive-status-unit.test.js",
+      "test/modularization-open-state-unit.test.js",
+      "test/modularization.test.js"
+    ]
+  }
+}

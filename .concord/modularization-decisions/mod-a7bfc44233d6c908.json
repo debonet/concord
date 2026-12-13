@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "id": "mod-a7bfc44233d6c908",
+  "evidence_fingerprint": "a7bfc44233d6c908d6e4b24bff394e18e09c0fa14fff4d327c1301cff303528b",
+  "disposition": "will-not-act-upon",
+  "note": "Keep scripts/languages/bash.js as one language module. Its shell scanner, comment handling, dependencies, test identity parsing, and source regions are components of one language reader; separating the independently tested parser methods would expose shared parsing complexity rather than create separately usable modules.",
+  "reviewed_at": "2026-12-13T13:50:07.930Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/bash.js",
+      "test/bash-code-references.test.js",
+      "test/bash-comment-masking.test.js",
+      "test/bash-dependencies-unit.test.js",
+      "test/bash-executable-line.test.js",
+      "test/bash-here-delimiter.test.js",
+      "test/bash-language.integration.test.js",
+      "test/bash-language.test.js",
+      "test/bash-logical-command-end-unit.test.js",
+      "test/bash-named-functions.test.js",
+      "test/bash-reader-adapter-unit.test.js",
+      "test/bash-shebang-unit.test.js",
+      "test/bash-shebang.test.js",
+      "test/bash-test-identity-insertion.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

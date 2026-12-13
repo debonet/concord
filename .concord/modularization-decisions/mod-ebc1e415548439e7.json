@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-ebc1e415548439e7",
+  "evidence_fingerprint": "ebc1e415548439e7e3594b0adb3fe5855601725f51d8b79e6a4470c957aa22d0",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the small CSS adapter with the CSS and JavaScript reader behavior.",
+  "reviewed_at": "2026-12-11T13:38:09.832Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/css.js",
+      "test/css-code-reference-unit.test.js",
+      "test/css-named-function-regions.test.js",
+      "test/css-reader-contract.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

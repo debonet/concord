@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-ed76f4c47cd56286",
+  "evidence_fingerprint": "ed76f4c47cd56286dd217e38ef543e930c08ae86d70cf8415e55592efa286489",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed the command groups. Argument parsing, project/map loading, page rendering and output writing are stages of the single concord tree command, and the request object is passed directly between them. Separate files would only fragment the command adapter and its injected dependencies; the linked command and integration tests exercise the full boundary. Keep these stages together as one tree-command module.",
+  "reviewed_at": "2026-12-13T15:28:32.943Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/tree.js",
+      "test/tree-command-unit.test.js",
+      "test/tree-command.integration.test.js",
+      "test/tree-exit-status-unit.test.js",
+      "test/tree-primitives-unit.test.js",
+      "test/tree.test.js"
+    ]
+  }
+}

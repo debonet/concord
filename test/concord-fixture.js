@@ -4,8 +4,45 @@ const fs = require( "fs" );
 const path = require( "path" );
 
 const sDirRepo = path.join( __dirname, ".." );
-const sPathSpecMap = path.join( sDirRepo, "bin", "spec-map" );
+const sPathConcord = path.join( sDirRepo, "bin", "concord" );
+const sPathLegacySpecMap = path.join( sDirRepo, "bin", "spec-map" );
 const sPathSpecCoverage = path.join( sDirRepo, "bin", "spec-coverage" );
+
+const faCanonicalMapArgs = ( vsArg ) => {
+  const vs = vsArg;
+  if( new Set([
+    "diagnostics", "query", "validate", "remap", "clean", "migrate"
+  ]).has( vs[ 0 ] )){ return vs;}
+  if( vs.length === 0 || !vs[ 0 ].startsWith( "--" )){
+    return [ "diagnostics", ...vs ];
+  }
+  const sFlag = vs[ 0 ];
+  if( sFlag === "--assign" ){ return [ "remap", ...vs.slice( 1 ) ];}
+  if( sFlag === "--clear-cache" ){ return [ "clean", ...vs.slice( 1 ) ];}
+  if( sFlag === "--split-parts" ){
+    return [ "migrate", "--split-parts", ...vs.slice( 1 ) ];
+  }
+  if( sFlag === "--validate" ){ return [ "validate", ...vs.slice( 1 ) ];}
+  return [ "query", ...vs ];
+};
+
+const fsCanonicalMapOutput = ( vsArg, sOutput ) => sOutput;
+
+const fzCanonicalMapInProcess = (
+  vsArg, sDirRoot, fWrite, fWriteErr
+) => {
+  const [ sCommand, ...vsCommandArg ] = faCanonicalMapArgs( vsArg );
+  const sModule = sCommand === "migrate" ? "concord-migrate" : sCommand;
+  const { fzMain } = require( `../scripts/${sModule}.js` );
+  return fzMain( vsCommandArg, sDirRoot, fWrite, fWriteErr );
+};
+
+const fzCleanMapCache = ( sDirRoot ) => {
+  const { spawnSync } = require( "child_process" );
+  return spawnSync( process.execPath, [ sPathConcord, "clean" ], {
+    cwd: sDirRoot, encoding: "utf8"
+  });
+};
 
 const aCoverageFixture = {
   runs: [
@@ -42,8 +79,13 @@ const fWriteConcord = ( sDir, aOverride ) => {
 };
 
 module.exports = {
-  sPathSpecMap,
+  sPathLegacySpecMap,
+  sPathConcord,
   sPathSpecCoverage,
+  faCanonicalMapArgs,
+  fsCanonicalMapOutput,
+  fzCanonicalMapInProcess,
+  fzCleanMapCache,
   aConfigFixture,
   aCoverageFixture,
   fsConcordJson,

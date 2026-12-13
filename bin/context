@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// @tested-by test/context.test.js
-// @implements s-wq42my@339610a
 "use strict";
 
 const { fzContext } = require( "../scripts/context.js" );
 
+// @implements s-wq42my
+// @tested-by #ut-m0nnzs
+// #im-c314d482
 process.exitCode = fzContext(
   process.argv.slice( 2 ),
   process.cwd(),

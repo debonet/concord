@@ -7,7 +7,7 @@ const v8 = require( "v8" );
 const { spawn } = require( "child_process" );
 const { ParseCache, fClearCache } = require( "../scripts/spec-map-cache.js" );
 const { fzMain } = require( "../scripts/spec-map.js" );
-const { sPathSpecMap, fWriteConcord } = require(
+const { sPathLegacySpecMap: sPathSpecMap, fWriteConcord } = require(
   "./concord-fixture.js"
 );
 
@@ -82,115 +82,8 @@ afterAll(() => {
 });
 
 describe( "spec-map's persistent parse cache", () => {
-  // @proves s-y9wiwd@22a1a09
-  /* {#t-89p0t6} */ test( "stores the cache inside a directory-based Git metadata folder", () => {
-    fWriteTree({});
-    fs.mkdirSync( path.join( sDirFixture, ".git" ), { recursive: true });
-    const aCache = new ParseCache( sDirFixture, "git-cache" );
-    aCache.fxParse(
-      "spec", faCacheInput( "specs/a.md", "alpha" ), ( aInput ) => aInput
-    );
-    expect( fs.existsSync( path.join(
-      sDirFixture, ".git", "spec-map", "cache"
-    ))).toBe( true );
-    expect( fs.existsSync( path.join(
-      sDirFixture, "tmp", "spec-map", "cache"
-    ))).toBe( false );
-  });
-
-  // @proves s-y9wiwd@22a1a09
-  /* {#t-c0wefa} */ test( "uses the temporary cache path when .git is a file", () => {
-    fWriteTree({});
-    fs.writeFileSync( path.join( sDirFixture, ".git" ), "gitdir: ../.git/worktrees/x\n" );
-    new ParseCache( sDirFixture, "git-file-cache" ).fxParse(
-      "spec", faCacheInput( "specs/a.md", "alpha" ), ( aInput ) => aInput
-    );
-    expect( fs.existsSync( path.join(
-      sDirFixture, "tmp", "spec-map", "cache"
-    ))).toBe( true );
-  });
-
-  // @proves s-7wq05d@8da6561
-  /* {#t-j5zioj} */ test( "recomputes malformed or incompatible cache entries", () => {
-    fWriteTree({});
-    let cParse = 0;
-    const aFile = faCacheInput( "specs/a.md", "alpha" );
-    const fxParse = ( aInput ) => ( cParse++, aInput.sText );
-    new ParseCache( sDirFixture, "malformed-header" )
-      .fxParse( "spec", aFile, fxParse );
-    const asEntry = fs.readdirSync( sPathCacheDir, { recursive: true })
-      .filter(( sEntry ) => sEntry.endsWith( ".bin" ));
-    expect( asEntry ).toHaveLength( 1 );
-    const sPathEntry = path.join( sPathCacheDir, asEntry[ 0 ] );
-    [ "headerless cache data", "bad:header\npayload" ].forEach(( sBad ) => {
-      fs.writeFileSync( sPathEntry, sBad );
-      expect( new ParseCache( sDirFixture, "malformed-header" )
-        .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
-    });
-    const fWriteTamperedEntry = ( fHeader, fValue ) => {
-      const aCurrent = fs.readFileSync( sPathEntry );
-      const nCurrentHeader = aCurrent.indexOf( 10 );
-      const asCurrentHeader = aCurrent.toString(
-        "utf8", 0, nCurrentHeader
-      ).split( ":" );
-      let aValue = v8.deserialize( aCurrent.subarray( nCurrentHeader + 1 ));
-      if( fValue !== undefined ){ aValue = fValue( aValue );}
-      const yValue = v8.serialize( aValue );
-      if( fHeader !== undefined ){ fHeader( asCurrentHeader );}
-      asCurrentHeader[ 3 ] = crypto.createHash( "sha256" )
-        .update( yValue ).digest( "hex" );
-      fs.writeFileSync( sPathEntry, Buffer.concat([
-        Buffer.from( asCurrentHeader.join( ":" ) + "\n" ), yValue
-      ]));
-    };
-    const aaTampered = [
-      [ "header version", ( asHeader ) => { asHeader[ 0 ] = "4"; } ],
-      [ "header fingerprint", ( asHeader ) => { asHeader[ 1 ] = "other"; } ],
-      [ "header kind", ( asHeader ) => { asHeader[ 2 ] = "test"; } ],
-      [ "serialized version", undefined, ( aValue ) => ({
-        ...aValue, nVersion: 4
-      }) ],
-      [ "serialized fingerprint", undefined, ( aValue ) => ({
-        ...aValue, sFingerprint: "other"
-      }) ],
-      [ "serialized kind", undefined, ( aValue ) => ({
-        ...aValue, sKind: "test"
-      }) ],
-      [ "serialized key", undefined, ( aValue ) => ({
-        ...aValue, sKey: "specs/not-a.md"
-      }) ]
-    ];
-    aaTampered.forEach(( [ sName, fHeader, fValue ], n ) => {
-      fWriteTamperedEntry( fHeader, fValue );
-      expect( new ParseCache( sDirFixture, "malformed-header" )
-        .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
-      expect( cParse ).toBe( n + 4 );
-    });
-    expect( cParse ).toBe( aaTampered.length + 3 );
-  });
-
-  // @proves s-w83alg@dde527f
-  // @proves s-pcodyd@5016f26
-  /* {#t-u8nlkz} */ test( "checksum mode reuses unchanged content and reparses same-size edits", () => {
-    fWriteTree({});
-    let cParse = 0;
-    const aFile = faCacheInput( "specs/a.md", "alpha" );
-    const fxParse = ( aInput ) => ( cParse++, aInput.sText );
-    new ParseCache( sDirFixture, "checksum" ).fxParse(
-      "spec", aFile, fxParse
-    );
-    const aCacheCheck = new ParseCache( sDirFixture, "checksum" );
-    aCacheCheck.bCheckContent = true;
-    expect( aCacheCheck.fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
-    expect( cParse ).toBe( 1 );
-    expect( aCacheCheck.fxParse( "spec", {
-      ...aFile, sText: "bravo"
-    }, fxParse )).toBe( "bravo" );
-    expect( cParse ).toBe( 2 );
-  });
-
-  // @proves s-7tvl91@3d42caf
-  /* {#t-0ggavu} */ test( "sidecar metadata reaches the parser and invalidates its cached parse", () => {
+  // @proves s-7tvl91
+  /* {#it-0ggavu} */ test( "sidecar metadata reaches the parser and invalidates its cached parse", () => {
     fWriteTree({});
     let cParse = 0;
     const aSidecar = {
@@ -250,9 +143,8 @@ describe( "spec-map's persistent parse cache", () => {
     expect( cParse ).toBe( aaSidecarChanges.length + 2 );
   });
 
-  // @proves s-gw6o7i@4c98f1e
-  // @proves s-etnggy@3444b25
-  /* {#t-2sgt3m} */ test( "reuses a parse only for the same path, contents and parser "
+  // @proves s-etnggy
+  /* {#it-2sgt3m} */ test( "reuses a parse only for the same path, contents and parser "
     + "fingerprint", () => {
     let cParse = 0;
     const aFile = faCacheInput( "specs/a.md", "alpha" );
@@ -274,36 +166,7 @@ describe( "spec-map's persistent parse cache", () => {
     expect( cParse ).toBe( 3 );
   });
 
-  // @proves s-etnggy@3444b25
-  // @proves s-gb47zx@a41b9a3
-  /* {#t-flztd1} */ test( "invalidates independently when input size or mtime changes", () => {
-    fWriteTree({});
-    let cParse = 0;
-    const aFile = faCacheInput( "specs/a.md", "alpha", 1 );
-    const fxParse = ( aInput ) => ( cParse++, aInput.sText );
-    new ParseCache( sDirFixture, "metadata-fields" )
-      .fxParse( "spec", aFile, fxParse );
-    new ParseCache( sDirFixture, "metadata-fields" )
-      .fxParse( "spec", aFile, fxParse );
-    expect( cParse ).toBe( 1 );
-
-    expect( new ParseCache( sDirFixture, "metadata-fields" ).fxParse(
-      "spec", { ...aFile, sText: "alphas", nSize: "6" }, fxParse
-    )).toBe( "alphas" );
-    expect( cParse ).toBe( 2 );
-
-    expect( new ParseCache( sDirFixture, "metadata-fields" )
-      .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
-    expect( cParse ).toBe( 3 );
-
-    expect( new ParseCache( sDirFixture, "metadata-fields" ).fxParse(
-      "spec", { ...aFile, sMtimeNs: "2" }, fxParse
-    )).toBe( "alpha" );
-    expect( cParse ).toBe( 4 );
-  });
-
-  // @proves s-gw6o7i@4c98f1e
-  /* {#t-rcx2d8} */ test( "reuses a statement hash across cache instances", () => {
+  /* {#it-rcx2d8} */ test( "reuses a statement hash across cache instances", () => {
     let cHash = 0;
     const fsHash = ( sText ) => ( cHash++, "hash:" + sText );
     const aCold = new ParseCache( sDirFixture, "hash-parser" );
@@ -315,8 +178,8 @@ describe( "spec-map's persistent parse cache", () => {
     expect( cHash ).toBe( 2 );
   });
 
-  // @proves s-gb47zx@a41b9a3
-  /* {#t-txteao} */ test( "an edit to one input does not reparse unchanged files", () => {
+  // @proves s-gb47zx
+  /* {#it-txteao} */ test( "an edit to one input does not reparse unchanged files", () => {
     const aaFile = [ "a", "b", "c" ].map(( sName ) => (
       faCacheInput( `specs/${sName}.md`, `text ${sName}` )
     ));
@@ -339,29 +202,30 @@ describe( "spec-map's persistent parse cache", () => {
     expect( cParse ).toBe( 4 );
   });
 
-  // @proves s-w83alg@dde527f
-  // @proves s-pcodyd@5016f26
-  /* {#t-704wsv} */ test( "the default trusts size and modification time while the checksum "
-    + "option detects same-size edits that preserve modification time", () => {
+  // @proves s-6j4v9q
+  // @proves s-dsiqit
+  /* {#it-704wsv} */ test( "the retired cache-checksum option clears the cache before dispatch", () => {
     fWriteTree({
       "specs/a.md": "# A\n\n## API\n\n* {#s-cch006} First text.\n"
     });
     const sPathSpec = path.join( sDirFixture, "specs", "a.md" );
-    const aBefore = fs.statSync( sPathSpec );
+    const aFixedTime = new Date( "2026-01-01T00:00:00.000Z" );
+    fs.utimesSync( sPathSpec, aFixedTime, aFixedTime );
     const sHashBefore = faRun([ "--hash", "s-cch006" ]).sOut;
     fs.writeFileSync( sPathSpec,
       "# A\n\n## API\n\n* {#s-cch006} Other text.\n"
     );
-    fs.utimesSync( sPathSpec, aBefore.atime, aBefore.mtime );
+    fs.utimesSync( sPathSpec, aFixedTime, aFixedTime );
     expect( faRun([ "--hash", "s-cch006" ]).sOut ).toBe( sHashBefore );
     expect( faRun([
       "--cache-checksum", "--hash", "s-cch006"
     ]).sOut ).not.toBe( sHashBefore );
   });
 
-  // @proves s-akhzjv@81fd58b
-  // @proves s-7wq05d@8da6561
-  /* {#t-kk3sdl} */ test( "warm and corrupt-cache runs match a fresh report", () => {
+  // @spec specs/spec-map.md
+  // @proves s-9mxl0a
+  // @proves s-7wq05d
+  /* {#it-kk3sdl} */ test( "warm and corrupt-cache runs match a fresh report", () => {
     fWriteTree({
       "specs/a.md": "# A\n\n## API\n\n* {#s-cch001} A rule.\n"
     });
@@ -416,9 +280,9 @@ describe( "spec-map's persistent parse cache", () => {
     expect( faRun([])).toEqual( aCold );
   });
 
-  // @proves s-7wq05d@8da6561
-  // @proves s-opw47h@9740a63
-  /* {#t-lsg9rz} */ test( "failed atomic cache writes remove their temporary file", () => {
+  // @proves s-7wq05d
+  // @proves s-opw47h
+  /* {#it-lsg9rz} */ test( "failed atomic cache writes remove their temporary file", () => {
     fWriteTree({});
     const aCache = new ParseCache( sDirFixture, "rename-failure" );
     const fsRename = jest.spyOn( fs, "renameSync" ).mockImplementation(() => {
@@ -438,9 +302,12 @@ describe( "spec-map's persistent parse cache", () => {
     expect( asEntries.filter(( sEntry ) => sEntry.endsWith( ".bin" ))).toEqual([]);
   });
 
-  // @proves s-n7r3dl@2e6c5ca
-  // @proves s-zhg7ac@f7ba2b1
-  /* {#t-85yeev} */ test( "file-set and inclusion edits use current statements and hashes", () => {
+  // @proves s-0vnzcm
+  // @proves s-o2rdbo
+  // @proves s-abnt7s
+  // @proves s-zhg7ac
+  // @proves s-fc4ubx
+  /* {#it-85yeev} */ test( "file-set and inclusion edits use current statements and hashes", () => {
     fWriteTree({
       "specs/a.md": [
         "# A", "", "## API", "",
@@ -466,6 +333,9 @@ describe( "spec-map's persistent parse cache", () => {
       path.join( sDirFixture, "specs", "c.md" )
     );
     expect( faRun([ "--hash", "s-cch003" ]).cExit ).toBe( 0 );
+    const sRenamedSource = faRun([ "--sid", "s-cch003" ]).sOut;
+    expect( sRenamedSource ).toContain( "specs/c.md" );
+    expect( sRenamedSource ).not.toContain( "specs/b.md" );
     fs.writeFileSync(
       path.join( sDirFixture, "specs", "d.md" ),
       "# D\n\n## API\n\n* {#s-cch005} New file.\n"
@@ -475,8 +345,8 @@ describe( "spec-map's persistent parse cache", () => {
     expect( faRun([ "--hash", "s-cch003" ]).cExit ).toBe( 1 );
   });
 
-  // @proves s-opw47h@9740a63
-  /* {#t-750n55} */ test( "concurrent reports are complete and equivalent", async () => {
+  // @proves s-opw47h
+  /* {#it-750n55} */ test( "concurrent reports are complete and equivalent", async () => {
     fWriteTree({
       "specs/a.md": "# A\n\n## API\n\n* {#s-cch004} A rule.\n"
     });
@@ -487,10 +357,10 @@ describe( "spec-map's persistent parse cache", () => {
     aaRun.forEach(( aRun ) => expect( aRun ).toEqual( aBefore ));
   });
 
-  // @proves s-4kencv@792e5b5
-  // @proves s-69o630@1bf1c96
-  // @proves s-tot8yl@4ad75b1
-  /* {#t-8aym7g} */ test( "clears only the current cache before reading settings", () => {
+  // @proves s-4kencv
+  // @proves s-69o630
+  // @proves s-xo02s8
+  /* {#it-8aym7g} */ test( "clears only the current cache before reading settings", () => {
     fWriteTree({});
     fs.writeFileSync(
       path.join( sDirFixture, "concord.json" ), "{ malformed"
@@ -507,78 +377,67 @@ describe( "spec-map's persistent parse cache", () => {
     const aRun = faRun([ "--clear-cache" ]);
     expect( aRun ).toEqual({
       cExit: 0,
-      sOut: "spec-map: cache cleared\n",
-      sErr: ""
+      sOut: "concord clean: cache cleared\n",
+      sErr: expect.stringContaining( "spec-map is deprecated" )
     });
     expect( fs.existsSync( sPathCacheDir )).toBe( false );
     expect( fs.readFileSync( path.join( sPathOther, "keep" ), "utf8" ))
       .toBe( "other data" );
   });
 
-  // @proves s-4kencv@792e5b5
-  /* {#t-m3rd2x} */ test( "clear removes an abandoned cache path after .git changes type", () => {
+  // @proves s-69o630
+  // @proves s-xo02s8
+  // @proves s-ws11ii
+  // @proves s-nl7dsj
+  // @proves s-w3tkc0
+  /* {#it-ce4f0q} */ test( "clean clears an empty cache but preserves modularization decisions", () => {
     fWriteTree({});
-    fs.writeFileSync( path.join( sDirFixture, ".git" ), "gitdir: elsewhere\n" );
-    fs.mkdirSync( sPathCacheDir, { recursive: true });
-    fs.writeFileSync( path.join( sPathCacheDir, "entry" ), "cache" );
-    fs.rmSync( path.join( sDirFixture, ".git" ));
-    fs.mkdirSync( path.join( sDirFixture, ".git" ));
-    const sPathGitCache = path.join( sDirFixture, ".git", "spec-map", "cache" );
-    fs.mkdirSync( sPathGitCache, { recursive: true });
-    fs.writeFileSync( path.join( sPathGitCache, "entry" ), "cache" );
-
-    fClearCache( sDirFixture );
-
-    expect( fs.existsSync( sPathGitCache )).toBe( false );
-    expect( fs.existsSync( sPathCacheDir )).toBe( false );
-  });
-
-  // @proves s-69o630@1bf1c96
-  // @proves s-tot8yl@4ad75b1
-  // @proves s-ws11ii@a5eec16
-  // @proves s-nl7dsj@587681f
-  // @proves s-34nedm@2605ed2
-  /* {#t-ce4f0q} */ test( "clean clears an empty cache when invoked without arguments", () => {
-    fWriteTree({});
+    const sPathDecision = path.join(
+      sDirFixture, ".concord", "modularization-decisions", "example.json"
+    );
+    fs.mkdirSync( path.dirname( sPathDecision ), { recursive: true });
+    fs.writeFileSync( sPathDecision, "decision\n" );
     expect( faRunConcord([ "clean" ])).toEqual({
       cExit: 0,
-      sOut: "spec-map: cache cleared\n",
+      sOut: "concord clean: cache cleared\n",
       sErr: ""
     });
+    expect( fs.readFileSync( sPathDecision, "utf8" )).toBe( "decision\n" );
   });
 
-  // @proves s-8ydtei@83a4ba4
-  /* {#t-a8etr7} */ test( "reports cache filesystem errors", () => {
+  // @proves s-7wb5lg
+  /* {#it-a8etr7} */ test( "reports cache filesystem errors", () => {
     fWriteTree({});
-    const fsRm = jest.spyOn( fs, "rmSync" ).mockImplementation(() => {
-      const xError = new Error( "fixture removal failure" );
-      xError.code = "EACCES";
-      throw xError;
-    });
+    const { fzMain: fzClean } = require( "../scripts/clean.js" );
     let sOut = "";
     let sErr = "";
-    const cExit = fzMain(
-      [ "--clear-cache" ], sDirFixture,
+    const cExit = fzClean(
+      [], sDirFixture,
       ( sText ) => { sOut += sText; },
-      ( sText ) => { sErr += sText; }
+      ( sText ) => { sErr += sText; }, {
+        fClearCache: () => {
+          const xError = new Error( "fixture removal failure" );
+          xError.code = "EACCES";
+          throw xError;
+        }
+      }
     );
-    fsRm.mockRestore();
     expect({ cExit, sOut, sErr }).toEqual({
       cExit: 1,
       sOut: "",
-      sErr: "spec-map: unable to clear cache: fixture removal failure\n"
+      sErr: "concord clean: unable to clear cache: fixture removal failure\n"
     });
   });
 
-  // @proves s-h8i6xs@8462414
-  /* {#t-d5nvcm} */ test( "rejects extra arguments without clearing the cache", () => {
+  // @proves s-h8i6xs
+  /* {#it-d5nvcm} */ test( "rejects extra arguments without clearing the cache", () => {
     fWriteTree({});
     fs.mkdirSync( sPathCacheDir, { recursive: true });
     fs.writeFileSync( path.join( sPathCacheDir, "keep" ), "cache data" );
     const aRun = faRun([ "--clear-cache", "--hashes" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sOut ).toBe( "" );
-    expect( aRun.sErr ).toContain( "usage: concord spec-map" );
+    expect( aRun.sErr ).toContain( "usage: concord clean" );
     expect( fs.readFileSync( path.join( sPathCacheDir, "keep" ), "utf8" ))
       .toBe( "cache data" );
   });

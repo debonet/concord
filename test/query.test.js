@@ -1,84 +1,99 @@
 "use strict";
 
 const assert = require( "assert" );
-const path = require( "path" );
 const { fzMain } = require( "../scripts/query.js" );
 
-// @spec specs/concord-process.md
-// @proves s-p0iqya@b90052d
-// @proves s-lv9sfv@dee2a71
-// @proves s-futppm@e53942d
-/* {#t-q610zp} */ test( "query forwards supported forms and rejects malformed arguments", () => {
-  let vaForward = null;
-  const fzMap = ( ...aArgs ) => { vaForward = aArgs[ 0 ]; return 7; };
-  let sErr = "";
-  [
-    [ "--hash", "s-aaaaaa" ], [ "--sid", "s-aaaaaa" ],
-    [ "--candidates", "s-aaaaaa" ], [ "--root", "s-aaaaaa" ],
-    [ "--supersession", "m-aaaaaa" ],
-    [ "--hashes" ], [ "--cross-suite" ], [ "--probes" ],
-    [ "--interactive" ], [ "--guidance" ],
-    [ "--guidance", "--for", "fixer" ],
-    [ "--pass", "i-aaaaaa" ], [ "--pass", "i-aaaaaa", "--note", "ok" ],
-    [ "--fail", "i-aaaaaa" ], [ "--unable", "i-aaaaaa" ],
-    [ "--reopen", "i-aaaaaa" ], [ "--answers", "answers.json" ],
-    [ "--worklist", "worklist.html" ],
-    [ "--worklist", "worklist.html", "--work", "src/changed.js" ]
-  ].forEach(( vsArg ) => {
-    vaForward = null;
-    assert.strictEqual( fzMain(
-      vsArg, "/project", () => {}, ( s ) => { sErr += s; },
-      { fzSpecMap: fzMap }
-    ), 7 );
-    assert.deepStrictEqual( vaForward, vsArg );
-  });
+const aReader = { sPath: "project" };
+const aDeps = {
+  faContextModel: () => ({ sProblem: null, reader: aReader }),
+  fzQuery: jest.fn(() => 7),
+  fzList: jest.fn(() => 8),
+  fzRecord: jest.fn(() => 9),
+  fzAnswers: jest.fn(() => 10),
+  fzWorklist: jest.fn(() => 11),
+  fzArch: jest.fn(() => 12)
+};
 
-  assert.strictEqual( sErr, "" );
-
-  vaForward = null;
-  assert.strictEqual( fzMain(
-    [ "--assign" ], "/project", () => {}, ( s ) => { sErr += s; },
-    { fzSpecMap: fzMap }
-  ), 2 );
-  assert.strictEqual( vaForward, null );
-  assert.match( sErr, /usage: concord query/ );
-
-  [
-    [ "--hash" ], [ "--sid", "s-aaaaaa", "extra" ],
-    [ "--hashes", "extra" ], [ "--guidance", "fixer" ],
-    [ "--guidance", "--for", "" ], [ "--pass", "i-aaaaaa", "--note" ],
-    [ "--reopen", "i-aaaaaa", "--note", "reason" ], [ "--answers" ],
-    [ "--worklist" ], [ "--worklist", "worklist.html", "--other", "file" ]
-  ].forEach(( vsArg ) => {
-    vaForward = null;
-    let sInvalidErr = "";
-    assert.strictEqual( fzMain(
-      vsArg, "/project", () => {}, ( s ) => { sInvalidErr += s; },
-      { fzSpecMap: fzMap }
-    ), 2 );
-    assert.strictEqual( vaForward, null );
-    assert.match( sInvalidErr, /usage: concord query/ );
-  });
-
-  let sOut = "";
-  let sDefaultErr = "";
-  const nDefault = fzMain(
-    [ "--hash", "s-p0iqya" ], path.join( __dirname, ".." ),
-    ( s ) => { sOut += s; }, ( s ) => { sDefaultErr += s; }
+// @proves s-p0iqya
+// @proves s-ti48q4
+/* {#ut-i3xvmr} */ test( "query sends targeted lookups to its query operation", () => {
+  const nExit = fzMain(
+    [ "--hash", "s-aaaaaa" ], "/project", () => {}, () => {}, aDeps
   );
-  assert.strictEqual( nDefault, 0 );
-  assert.strictEqual( sOut.trim(), "b90052d" );
-  assert.strictEqual( sDefaultErr, "" );
+  assert.strictEqual( nExit, 7 );
+  expect( aDeps.fzQuery ).toHaveBeenCalledWith(
+    aReader, [ "--hash", "s-aaaaaa" ], expect.any( Function ), expect.any( Function )
+  );
+  expect( aDeps.fzQuery ).toHaveBeenCalledTimes( 1 );
 });
 
-// @proves s-bj7aw1@111f761
-/* {#t-1r6ms1} */ test( "query help prints usage without forwarding a query", () => {
+// @proves s-9xh4or
+// @proves s-yajaf7
+// @proves s-hbugc9
+// @proves s-futppm
+/* {#ut-du92jf} */ test( "query routes guidance and list forms to their own operations", () => {
+  expect( fzMain(
+    [ "--guidance", "--for", "fixer" ], "/project", () => {}, () => {}, aDeps
+  )).toBe( 8 );
+  expect( aDeps.fzList ).toHaveBeenLastCalledWith(
+    aReader, [ "--guidance", "--for", "fixer" ], expect.any( Function )
+  );
+  expect( fzMain(
+    [ "--interactive" ], "/project", () => {}, () => {}, aDeps
+  )).toBe( 8 );
+  expect( aDeps.fzList ).toHaveBeenCalledWith(
+    aReader, [ "--interactive" ], expect.any( Function )
+  );
+  expect( fzMain(
+    [ "--pass", "i-check1" ], "/project", () => {}, () => {}, aDeps
+  )).toBe( 9 );
+  expect( aDeps.fzRecord ).toHaveBeenCalledWith(
+    aReader, [ "--pass", "i-check1" ], expect.any( Function )
+  );
+  expect( fzMain(
+    [ "--worklist", "tmp/checks.html" ], "/project", () => {}, () => {}, aDeps
+  )).toBe( 11 );
+  expect( aDeps.fzWorklist ).toHaveBeenCalledWith(
+    aReader, [ "--worklist", "tmp/checks.html" ], expect.any( Function ),
+    expect.any( Function )
+  );
+  expect( fzMain(
+    [ "--answers", "tmp/answers.json" ], "/project", () => {}, () => {}, aDeps
+  )).toBe( 10 );
+  expect( aDeps.fzAnswers ).toHaveBeenCalledWith(
+    aReader, "tmp/answers.json", expect.any( Function ), expect.any( Function )
+  );
+});
+
+// @proves s-mv1cre
+/* {#ut-q610zp} */ test( "query rejects malformed forms before loading project data", () => {
+  let sErr = "";
+  const faContext = jest.fn();
+  const cExit = fzMain(
+    [ "--assign" ], "/project", () => {}, ( s ) => { sErr += s; },
+    { faContextModel: faContext }
+  );
+  assert.strictEqual( cExit, 2 );
+  assert.match( sErr, /^usage: concord query/ );
+  expect( faContext ).not.toHaveBeenCalled();
+
+  sErr = "";
+  assert.strictEqual( fzMain(
+    [ "--hash", "s-aaaaaa", "extra" ], "/project", () => {},
+    ( s ) => { sErr += s; }, { faContextModel: faContext }
+  ), 2 );
+  assert.match( sErr, /^usage: concord query/ );
+  expect( faContext ).not.toHaveBeenCalled();
+});
+
+// @proves s-bj7aw1
+/* {#ut-1r6ms1} */ test( "query help prints usage without reading the index", () => {
   let sOut = "";
   let sErr = "";
   const nExit = fzMain(
     [ "--help" ], "/project", ( s ) => { sOut += s; },
     ( s ) => { sErr += s; },
-    { fzSpecMap: () => { throw new Error( "help must not query the map" ); } }
+    { faContextModel: () => { throw new Error( "help must not read project" ); } }
   );
   assert.strictEqual( nExit, 0 );
   assert.match( sOut, /^usage: concord query / );

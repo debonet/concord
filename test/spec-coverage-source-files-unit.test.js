@@ -1,0 +1,62 @@
+"use strict";
+
+const fs = require( "fs" );
+const path = require( "path" );
+const {
+  aCoverageFixture, fWriteConcord
+} = require( "./concord-fixture.js" );
+const { fvsPathSourceInScope } = require(
+  "../scripts/spec-coverage-measure.js"
+);
+
+const sDirRoot = fs.mkdtempSync(
+  path.join( __dirname, "..", "tmp", "coverage-source-files-unit-" )
+);
+
+afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
+
+// @proves s-ii54an
+// @proves s-46jkes
+/* {#ut-2kwr6j} */ test( "source enumeration includes every nested file in scope", () => {
+  fWriteConcord( sDirRoot, {
+    aCoverage: {
+      ...aCoverageFixture,
+      runs: [],
+      source_directories: [ "src", "packages/*/src", "missing" ]
+    }
+  });
+  fs.mkdirSync( path.join( sDirRoot, "src", "nested" ), { recursive: true });
+  fs.writeFileSync( path.join( sDirRoot, "src", "main.js" ), "const a = 1;\n" );
+  fs.writeFileSync(
+    path.join( sDirRoot, "src", "nested", "child.js" ), "const b = 2;\n"
+  );
+  fs.mkdirSync( path.join( sDirRoot, "src", "node_modules", "pkg" ), {
+    recursive: true
+  });
+  fs.writeFileSync(
+    path.join( sDirRoot, "src", "node_modules", "pkg", "index.js" ), "const ignored = 1;\n"
+  );
+  fs.mkdirSync( path.join( sDirRoot, "packages", "web", "src", "nested" ), {
+    recursive: true
+  });
+  fs.writeFileSync(
+    path.join( sDirRoot, "packages", "web", "src", "view.js" ), "const view = 1;\n"
+  );
+  fs.writeFileSync(
+    path.join( sDirRoot, "packages", "web", "src", "nested", "child.js" ),
+    "const child = 1;\n"
+  );
+  fs.mkdirSync( path.join( sDirRoot, "packages", "web", "test" ), {
+    recursive: true
+  });
+  fs.writeFileSync(
+    path.join( sDirRoot, "packages", "web", "test", "excluded.js" ), "const test = 1;\n"
+  );
+
+  expect( fvsPathSourceInScope( sDirRoot, [ "src", "packages/*/src", "missing" ])).toEqual([
+    "packages/web/src/nested/child.js",
+    "packages/web/src/view.js",
+    "src/main.js",
+    "src/nested/child.js"
+  ]);
+});

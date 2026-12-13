@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-8e15667ed0b5077d",
+  "evidence_fingerprint": "8e15667ed0b5077d5ad9be7fe98d36aeedbe60ab64a9272a27663c2758676725",
+  "disposition": "will-not-act-upon",
+  "note": "Keep.  implements one safe file-editing transaction shared by confirmed @implements additions and measured @tested-by additions: both need current source groups, placement, refusal checks, preservation of other lines, a resolving post-write validation, and a common report. The many spec clusters describe these stages and safeguards, not independent writers; splitting them would fragment one transactional contract.",
+  "reviewed_at": "2026-12-13T15:29:05.637Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-apply.js",
+      "test/link-propose-apply-unit.integration.test.js",
+      "test/link-propose-apply-unit.test.js",
+      "test/link-propose-apply.integration.test.js",
+      "test/link-propose-apply.test.js",
+      "test/link-propose-fs-report.test.js",
+      "test/link-propose-header-place.test.js"
+    ]
+  }
+}

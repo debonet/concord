@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// @implements s-4ebxr3@86c3944
-// @implements s-4pq89a@7127ba0
-// @tested-by test/concord-cli.test.js#tu-26fe595f
-// @tested-by test/concord-settings.test.js#tu-257eb4da
 "use strict";
 
 const { fzMain } = require( "../scripts/test-refine.js" );
 
+// @implements s-4pq89a
+// #im-6dd23838
+// @tested-by #ut-d79q2m
 process.exitCode = fzMain(
   process.argv.slice( 2 ), process.cwd(),
   ( s ) => process.stdout.write( s ),

@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "id": "mod-5b7d672f5858bcc9",
+  "evidence_fingerprint": "5b7d672f5858bcc9c9c6717bb5364e619da36b7c56ed10ce8a9cadcdf0f8b004",
+  "disposition": "will-not-act-upon",
+  "note": "The command module is a compact orchestration boundary: argv, configured root, reader/cache lifecycle, and output conventions are shared across its adapters. The cache backend and clean command already live in dedicated modules; extracting remaining small adapters would add wiring without reducing revalidation scope.",
+  "reviewed_at": "2026-12-11T14:24:03.669Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-command.js",
+      "test/concord-cli.test.js",
+      "test/concord-settings.test.js",
+      "test/concord.test.js",
+      "test/gate.test.js",
+      "test/prove-spec-map-line-types.test.js",
+      "test/spec-map-args-valid-unit.test.js",
+      "test/spec-map-cache-checksum-option-unit.test.js",
+      "test/spec-map-cache-clear-error-unit.test.js",
+      "test/spec-map-cache-command-unit.test.js",
+      "test/spec-map-cache.test.js",
+      "test/spec-map-cached-invocation-unit.test.js",
+      "test/spec-map-cli-usage-validation-unit.test.js",
+      "test/spec-map-compat-gate-dispatch-unit.test.js",
+      "test/spec-map-dispatch-assign-unit.test.js",
+      "test/spec-map-main-cache-unit.test.js",
+      "test/spec-map-main-project-root-unit.test.js",
+      "test/spec-map-split-dispatch-unit.test.js",
+      "test/spec-map-validate-dispatch-unit.test.js",
+      "test/spec-map.test.js"
+    ]
+  }
+}

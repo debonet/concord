@@ -32,7 +32,7 @@ specification statement:
 4. Review every new or changed candidate produced by remediation. Repeat the
    review and remediation until all current items are adequate or every
    remaining issue is explicitly waiting on the human.
-5. Run `concord reamp`, the full test suite, `concord validate` and
+5. Run `concord remap`, the full test suite, `concord validate` and
    `concord spec-coverage`. Resolve any failures before completing the
    migration.
 

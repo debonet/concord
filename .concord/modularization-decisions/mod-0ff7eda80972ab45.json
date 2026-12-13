@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-0ff7eda80972ab45",
+  "evidence_fingerprint": "0ff7eda80972ab45373464602a2bd0b72301b5508c3cd11a9c80baf4316cd1b1",
+  "disposition": "acted-upon",
+  "note": "The source contains one separate #ut unit and one separate #it integration unit covering the same four context-sparsity statements. The unit and integration groups are currently in one file; moving the entire #it group to a dedicated integration test file preserves its identity, behavior, and proof links while leaving the unit file assigned to its single module.",
+  "reviewed_at": "2026-12-13T13:19:05.991Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/context-sparse-intent.test.js"
+    ]
+  }
+}

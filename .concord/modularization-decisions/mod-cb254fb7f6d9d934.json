@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "id": "mod-cb254fb7f6d9d934",
+  "evidence_fingerprint": "cb254fb7f6d9d9349ad5c39884a978b2cf7c9eeb1c4c72b37fdddfe8bc7a3c32",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the TypeScript reader helpers with that language reader.",
+  "reviewed_at": "2026-12-11T13:38:09.784Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/typescript.js",
+      "test/language-readings.test.js",
+      "test/typescript-call-wrapper-unit.test.js",
+      "test/typescript-code-reference-unit.test.js",
+      "test/typescript-dependencies-unit.test.js",
+      "test/typescript-fs-normal-unit.test.js",
+      "test/typescript-jsx-attribute-normalization-unit.test.js",
+      "test/typescript-jsx-directive.test.js",
+      "test/typescript-named-functions.test.js",
+      "test/typescript-normalization-unit.test.js",
+      "test/typescript-normalization.test.js",
+      "test/typescript-reader-contract.test.js",
+      "test/typescript-reading.test.js",
+      "test/typescript-source-mask-unit.test.js",
+      "test/typescript-test-identity-insertion.test.js",
+      "test/typescript-test-reader-adapter-unit.test.js",
+      "test/typescript-test-suffix.test.js",
+      "test/typescript-test-unit-delegation-unit.test.js",
+      "test/typescript-test-unit.test.js",
+      "test/typescript-tsx-parser.test.js",
+      "test/typescript-type-erasure.test.js"
+    ]
+  }
+}

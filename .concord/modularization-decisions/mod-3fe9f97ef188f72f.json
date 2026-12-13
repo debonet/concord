@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "mod-3fe9f97ef188f72f",
+  "evidence_fingerprint": "3fe9f97ef188f72f8a34c601aacbeb422de32cbf4bdb0220ebfc683cc34b34e8",
+  "disposition": "will-not-act-upon",
+  "note": "Keep scripts/languages/html.js cohesive: the specification requires one module per language, and HtmlScanner/comment parsing is shared by header, normalization, dependencies, directive parsing, code references, and follows. The recommendation treats independently tested language behaviors as separate modules even though they share the language reader boundary.",
+  "reviewed_at": "2026-12-13T13:45:46.623Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/html.js",
+      "test/html-code-reference-unit.test.js",
+      "test/html-comment-spans-unit.test.js",
+      "test/html-dependencies-unit.test.js",
+      "test/html-dependencies.integration.test.js",
+      "test/html-header-unit.test.js",
+      "test/html-language-reader-source.test.js",
+      "test/html-module-contract.test.js",
+      "test/html-named-functions-unit.test.js",
+      "test/html-normalization-unit.test.js",
+      "test/html-test-reader-hooks-unit.test.js",
+      "test/html-test-units-unit.test.js",
+      "test/language-html.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

@@ -11,7 +11,7 @@ you can compare the checker reports before and after.
 From the project root, save the output of:
 
 ```sh
-npm run spec-map
+concord diagnostics
 npm run spec-coverage
 ```
 
@@ -30,7 +30,7 @@ statements its source regions implement. Keep the initial header group for
 statements implemented throughout the whole file; put narrower groups before
 the source regions they describe. A blank line or intervening comment after
 the initial group allows a body group before the first function. Use the current statement hash printed by
-`spec-map --hash <statement-id>`:
+`concord query --hash <statement-id>`:
 
 ```js
 // @implements s-xxxxxx@hhhhhhh
@@ -73,9 +73,9 @@ Do not remove statements or tests as part of this link migration.
 Run the normal checker workflow from the project root:
 
 ```sh
-npm run spec-map -- --assign
-npm run spec-map
-npm run spec-map -- --gate
+concord remap
+concord diagnostics
+concord validate
 npm run spec-coverage
 ```
 
@@ -87,7 +87,7 @@ recorded result became stale after the source references moved.
 
 ## 5. Compare and finish
 
-Compare the new whole-tree `spec-map` and `spec-coverage` reports with the
+Compare the new whole-tree `concord diagnostics` and `concord spec-coverage` reports with the
 saved reports. Investigate any reduction in test units or proof links before
 calling the migration complete. Review the remaining `p` links and `i`
 markers to confirm specs no longer point outside the spec set.

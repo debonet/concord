@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-da1708029fc573a2",
+  "evidence_fingerprint": "da1708029fc573a2a2e6f9269a33863c4ee966b5394ae49beed287c25e89d5cf",
+  "disposition": "will-not-act-upon",
+  "note": "This is the CSS language adapter. Its groups jointly provide the language-specific reading contract, while the user-authored language modularity rule requires all support for a language to live in one dedicated file; splitting syntax normalization, named-function discovery, comment reading, or test discovery into separate files would violate that contract and create boundaries without independent correctness value.",
+  "reviewed_at": "2026-12-13T15:27:19.158Z",
+  "intent_id": "m-efrniq",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/css.js",
+      "test/css-code-reference-unit.test.js",
+      "test/css-named-function-regions.test.js",
+      "test/css-reader-contract.integration.test.js",
+      "test/css-reader-contract.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

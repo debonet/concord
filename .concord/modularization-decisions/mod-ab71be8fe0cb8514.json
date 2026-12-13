@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-ab71be8fe0cb8514",
+  "evidence_fingerprint": "ab71be8fe0cb851484b58c2cbe101b34bfd0cc7da269cff408089715eaaeac9e",
+  "disposition": "will-not-act-upon",
+  "note": "Coverage collection steps share LineUnits and per-test record shapes across attribution, unmeasured execution tracking, and record creation.",
+  "reviewed_at": "2026-12-11T14:18:36.999Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-collect.js",
+      "test/spec-coverage-jest.test.js",
+      "test/spec-coverage-place-run-unit.test.js",
+      "test/spec-coverage-record-result-unit.test.js",
+      "test/spec-coverage-unit-attribution.test.js",
+      "test/spec-coverage-unmeasured-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

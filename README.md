@@ -44,13 +44,42 @@ Specifications stand alone. Test units and code regions point to the specificati
   </tbody>
 </table>
 
-The checker can follow these links when code is moved or rewritten because the specification does not name source or test files. Each test unit has a stable `{#t-xxxxxx}` marker on its declaration line, and a code region names it with `@tested-by #t-xxxxxx`. The ID stays the same when the test is renamed, moved, or edited. Concord checks that the test proves a specification statement implemented by that code region. Older `@tested-by <path>#tu-<hash>` links remain readable until `concord reamp` migrates them; path-only `@tested-by <path>` links also remain readable and are reported as legacy links.
+The checker can follow these links when code is moved or rewritten because the specification does not name source or test files. Unit tests use stable `{#ut-xxxxxx}` identities and integration tests use stable `{#it-xxxxxx}` identities on their declaration lines. A code region names its verifying unit with `@tested-by #ut-xxxxxx`; integration links provide additional evidence but never satisfy unit-test coverage. IDs stay the same when tests are renamed, moved, or edited. Older `@tested-by <path>#tu-<hash>` links remain readable until `concord remap` migrates them; path-only `@tested-by <path>` links also remain readable and are reported as legacy links.
 
 ### Source-region links
 
 `@implements`, `@tested-by`, and `@checks` groups can label code regions; `@proves` and `@guards` groups label test regions. A group applies below its marker; groups at deeper indentation add links to their enclosing groups, while a new group at the same or lesser indentation replaces that level. An initial contiguous group of code relationship directives at the top of a file remains file-wide for compatibility. A blank line or intervening comment ends that header group, so later groups can scope regions, including the first function in the file. Concord uses these source ranges without relying on test-framework names or `describe` structure, and the context pack and graph browser can show the linked snippets instead of entire files.
 
 For an artifact without inline Concord comments, its `<artifact-path>.concord` sidecar can contain an insertion-only unified diff with virtual directive lines at the relevant positions. A legacy sidecar containing a plain directive list is treated as a synthetic diff at the top of the file.
+
+### Unit and integration tests
+
+Concord distinguishes unit tests, which verify one implementation region in
+one module, from integration tests, which may span implementation regions and
+modules. Their prefixes encode the kind:
+
+```js
+/* {#ut-abc123} */ test( "rejects an invalid option", () => {} );
+/* {#it-def456} */ test( "starts the installed package", () => {} );
+```
+
+A unit test links to exactly one implementation region, which belongs to one
+module. An integration test may link to several regions and modules; it does
+not close unit-test coverage gaps. Concord applies each `@proves` group to
+every test unit whose source overlaps it, so one group can prove multiple
+`#ut-` or `#it-` tests. Do not create proof identities such as `#pf-`.
+Legacy `#t-` markers are migrated when their kind is established by an old
+`kind=unit|integration` attribute or unambiguous `@tested-by` links. Otherwise
+they remain readable and must be classified by a human; `remap` does not
+guess from a test name, path, or location. To record a human classification,
+add `kind=unit` or `kind=integration` to the legacy marker, then run
+`concord remap`; it preserves the id body while replacing `#t-` with `#ut-` or `#it-`.
+See the dated migration guide.
+
+`@proves` links stay on test source groups. Each test unit whose source overlaps
+such a group inherits the statements it names, so one group can prove the same
+statements for several `#ut-` and `#it-` units. Concord links the graph and viewer directly
+through those stable test-unit identities; proof groups have no separate tag.
 
 ## Start using Concord
 
@@ -99,11 +128,14 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-11-24 | [Parallel link refinement](docs/migration-20261124.md) |
 | 2026-11-25 | [Separate intent and guidance files](docs/migration-20261125.md) |
 | 2026-11-26 | [Specific test-unit links](docs/migration-20261126.md) |
-| 2026-11-27 | [Stable test-unit identities, strict validation and diagnostics command](docs/migration-20261127.md) |
+| 2026-11-27 | [Historical `#t-` test identities; superseded for identities by the 2026-12-08 guide](docs/migration-20261127.md) |
 | 2026-12-01 | [Failed test runs do not produce completed coverage measurements](docs/migration-20261201.md) |
 | 2026-12-02 | [Remove specifications derived from superseded motives](docs/migration-20261202.md) |
 | 2026-12-03 | [Review existing motives and specification statements](docs/migration-20261203.md) |
 | 2026-12-07 | [Concord default motives for modularity](docs/migration-20261207.md) |
+| 2026-12-08 | [Visualize modules, proposed changes, and migrate test identities](docs/migration-20261208.md) |
+| 2026-12-11 | [Stable module names and spec-map command migration](docs/migration-20261211.md) |
+| 2026-12-12 | [Keep each specification and test file within one module; remove hashes from specification links](docs/migration-20261212.md) |
 
 ## Instructions for agents
 
@@ -112,7 +144,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 > 1. Read the project's root `AGENTS.md` and run `concord agents-sync` at the start of the session.
 > 2. For behavior changes, update the owning specification first. The architect records the contract and returns a fixer plan.
 > 3. The fixer implements that plan in code and tests. Tests link to the statements they verify; code links to its statements and tests.
-> 4. After specification edits, run `concord reamp`, then `concord validate`. Run the project's full test suite and declared `spec-coverage` target before completing the fix.
+> 4. After specification edits, run `concord remap`, then `concord validate`. Run the project's full test suite and declared `spec-coverage` target before completing the fix.
 > 5. Install the version-controlled pre-commit hook. It runs the configured gate so unresolved mapping errors stop a commit.
 > 6. During a migration that offers link refinement, explain its scope and ask the user whether to run it; follow that guide's yes/no steps. Use `concord migrate link-refine` and the generated `link-refiner` agent. The coordinator chooses a fanout, starts one agent per shard, and gives each a unique `index/fanout`. Each agent reviews only its shard and follows the command's file-boundary checkpoint instructions.
 
@@ -127,13 +159,27 @@ Run commands from the adopting project root:
 | `concord init` | Creates missing project setup and attempts to install the commit gate. |
 | `concord migrate` | Updates a former adoption or opt-out marker in the root `AGENTS.md`. |
 | `concord agents-sync` | Generates the supported agent-tool files from Concord roles. |
-| `concord validate` | Runs the commit gate: checks current links, rejects file-wide code relationships, and requires specific tests for implementation regions. |
+| `concord validate` | Runs the commit gate and reports completeness separately: a passing gate means no blocking findings, not that every spec is complete or fully evidenced. |
 | `concord validate --allow-file-wide` | Temporarily allows otherwise valid file-wide code relationships. |
-| `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without specific test-unit links. |
-| `concord reamp` | Assigns missing semantic ids and refreshes stamps and retyped references. |
+| `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without a unit-kind test link. |
+
+Validation prints a non-blocking completeness summary before its final gate
+result. It counts incomplete spec files, placeholder IDs, statements without
+test proof or implementation evidence, and implementation regions without a
+unit-test link. These counts include findings from incomplete specs;
+the gate result still reports only blocking findings.
+| `concord modularize` | Refreshes the module/proposal report and returns the module-naming worklist plus the open recommendation count. |
+| `concord modularize --count` | Prints only the current open recommendation count. |
+| `concord modularize --name <module-id> "<1-4 words>"` | Saves a short model-supplied display name for an inferred module. |
+| `concord modularize --next` | Gives the calling agent specific inspection steps and the evidence for one recommendation. |
+| `concord modularize --view <id>` | Shows a chosen open recommendation without changing its place in the queue or its disposition. |
+| `concord modularize --mark <id> <disposition> --note "..." --intent <m-id>` | Records the analysis and links the human's disposition to a motive. |
+| `concord remap` | Records hashes for new specification ids, retires deleted ids, strips legacy specification-link hashes, and handles legacy semantic-id assignments and retyped references. |
 | `concord clean` | Clears the current project's persistent Concord cache. |
 | `concord diagnostics` | Produces the project-wide relationship and checker report; add one spec path for a report on that spec. |
 | `concord query <option>` | Looks up IDs, roots, test candidates, probes, cross-suite links, guidance, motive supersession chains, and interactive-check status. Also records interactive-check results and creates/imports their worklist. |
+| `concord get <tag> [<tag> ...]` | Prints the full content covered by each tag, including a code or test region when the tag identifies one. Accepts ids with or without `#`. |
+| `concord find <tag> [<tag> ...]` | Prints the project-relative file and inclusive line range for each tag. Accepts ids with or without `#`. |
 | `concord migrate` | Converts legacy project markers. Use its subcommands for part splitting, link proposals, and link/test refinement. |
 | `concord spec-coverage` | Checks test execution coverage against linked statements. |
 | `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
@@ -141,13 +187,121 @@ Run commands from the adopting project root:
 | `concord review-content --nextreview` | Hands one statement or motive to a content-reviewer agent with review criteria and loop instructions. |
 | `concord review-content --mark <id> <verdict> --note "..."` | Records the reviewer's finding; reviewers do not edit source files or review records. |
 | `concord context --for <role> --intent "<description>" --budget <tokens>` | Finds related recorded motives from new intent text, then builds a role-specific context pack with details and pointers within the budget. |
-| `concord tree [--output <path>]` | Writes a self-contained, searchable HTML browser for the project's Concord graph to `tmp/concord-tree.html` or the selected path. |
+| `concord tree [--output <path>]` | Writes a self-contained, searchable HTML browser for the project's Concord graph, modules, and current proposed changes to `tmp/concord-tree.html` or the selected path. |
+
 | `concord migrate link-propose ...` | Suggests likely implementation or test links for migration review. |
 | `concord migrate link-refine --count [--shard <index>/<fanout>]` | Counts file-wide code links and invalid `@tested-by` links awaiting review. |
 | `concord migrate link-refine --next [--shard <index>/<fanout>]` | Gives the generated agent its next link candidate and says when the source file is complete. |
-| `concord migrate test-refine --count [--shard <index>/<fanout>]` | Counts implementation regions that lack a specific test-unit link. |
+| `concord migrate test-refine --count [--shard <index>/<fanout>]` | Counts implementation regions that lack a unit-test link. |
 | `concord migrate test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
 | `concord migrate --split-parts` | Converts legacy multi-part statements into separate derived statements. |
+
+`get` and `find` use Concord's cached tag index. Repeated lookups reuse the
+indexed content and locations; when a source file's size or modification time
+changes, Concord refreshes that file's index entries and keeps entries for
+unchanged files. `concord clean` clears the index along with the rest of the
+project cache. For example:
+
+```sh
+concord get '#s-abc123'
+concord find m-abc123
+concord get s-abc123 m-def456 im-010203
+```
+
+`find` prints locations as `<path>:L<start>-L<end>`. An unknown or ambiguous
+tag produces a diagnostic and a nonzero exit status.
+
+### Modularization review gate
+
+`concord modularize` returns the module inventory, each module's specification
+ids and saved name, and instructions for the model to name every unnamed
+module. Ask the model for a concise 1-to-4-word name based on each module's
+listed spec statements, then save it with
+`concord modularize --name <module-id> "<name>"`. After naming the modules,
+run `concord modularize --next` and follow its instructions. Use
+`concord modularize --count` when a numeric-only count is needed. To inspect a
+particular open recommendation
+without advancing or clearing earlier queue items, run
+`concord modularize --view <id>`; viewing leaves the queue unchanged. Inspect
+the cited statements, motives, code
+regions and test units; work out the specific boundary change being suggested;
+and check for shared responsibilities, dependencies and counterevidence. Then
+explain to the human in plain language what Concord flagged, why, what change
+it would mean, and what the static evidence cannot establish. Wait for the
+human's decision. Record that decision and rationale verbatim as a new motive
+in a configured `intent/` directory, run `concord remap`, and link the motive
+when recording the disposition:
+
+```sh
+concord modularize --mark <id> acted-upon --note "Summarize the reviewed evidence." --intent m-xxxxxx
+concord modularize --mark <id> will-not-act-upon --note "Summarize the reviewed evidence." --intent m-xxxxxx
+concord modularize --mark <id> defer-and-ask-later --note "Summarize the reviewed evidence." --intent m-xxxxxx
+```
+
+`acted-upon` satisfies the gate while its recommendation evidence stays
+current. `will-not-act-upon` suppresses future recommendations with the same
+kind and affected paths while its motive remains current; superseding that
+motive makes the recommendation eligible for review again. A deferral lets
+this commit proceed and becomes open again after the next commit. The reviewed
+dispositions are stored in
+`.concord/modularization-decisions/`; commit those records with the project.
+When an expired deferral reopens, `--next` shows its prior note and tells the
+agent to ask the human whether to act, keep the boundary, or defer again.
+`concord clean` leaves them intact. `concord validate` refuses to commit while
+any current recommendation has no effective disposition. Read
+[`specs/modularization.md`](specs/modularization.md) for candidate signals and
+record semantics. Names are saved by a stable module id anchored to the
+lexicographically smallest persistent implementation-group identity. Spec
+changes, other implementation-group membership changes, and file moves keep
+the name while that anchor remains in the module. If a module splits, the
+result containing its old anchor keeps the name; a result with a new anchor
+needs one.
+
+The tree's first tab, **Modules**, lists inferred modules and their defining
+specifications. Concord assigns stable module ids and colors, but does not
+invent names. The `concord modularize` worklist gives the model each module's
+spec ids and asks it to name every unnamed module. Selecting a spec from the
+Modules tab keeps Modules active. Selecting a spec from Specs keeps Specs
+active; the preference changes when the user directly selects one of those
+tabs and browser history restores the saved view. The report generated by
+`concord modularize` supplies the current module inventory and open proposals;
+the tree adds a **Suggested changes** tab when that report matches the current
+project. Selecting a proposal previews the resulting memberships without
+changing current ones. A split pairs the source module color with a distinct
+color for each result; a merge uses a shared pair of its source colors.
+
+Module rows expand and collapse their spec lists, one at a time, with the same
+roll-down and roll-up behavior as file rows. The activated row stays anchored
+when possible, and reduced-motion preferences disable the animation. The selected
+spec remains highlighted in its module. Re-selecting the current spec leaves
+the view and browser history unchanged. Tags for module specs, code, tests and
+other mapped artifacts carry their module color in a rounded background; the
+viewer chooses white text for colors whose RGB sum is below 381 and black text
+for lighter colors.
+
+concord clean clears parse caches and keeps the report, saved module names,
+and review decisions. Running concord modularize refreshes the report; the
+tree hides it when its graph fingerprint is stale and explains how to refresh.
+The [2026-12-08 migration guide](docs/migration-20261208.md) describes the
+optional naming and visualization workflow.
+
+A `specification-split` identifies a specification statement whose removal
+disconnects implementation groups in Concord's global graph. The graph links
+each `@implements` group to its specifications and joins groups whose source
+regions overlap or whose files have direct, statically detected local
+dependencies. Test overlap is reported as evidence, not treated as a code
+dependency. It uses biconnected components to distinguish a cohesive cluster
+from a chain of bridge-only links: a spec-split candidate must leave at least
+two file-disjoint partitions with multiple implementation groups, and at
+least one partition must contain a cohesive biconnected component. It examines
+articulation specs throughout the block-cut decomposition, so nested candidate
+boundaries are considered without a global pair-separation score. The report
+shows the candidate statement, cohesive components, and code-file partitions
+that could become independent if the statement were replaced with separate
+obligations. Concord does not invent that replacement wording; the reviewing
+agent inspects the contract and code, proposes statements such as X and Y, and
+names which files each would cover. The agent should check for indirect or
+runtime coupling and retain any necessary integration obligation.
 
 ### Human checks
 
@@ -169,13 +323,13 @@ Use `concord query --supersession <m-id>` to follow the direct chain and see its
 
 ### Reviewing implementation regions without specific tests
 
-The checker can tell whether a code region has a test-unit link, but a missing link does not prove that no test exercises its behavior. Use the generated `test-refiner` agent to inspect each open region, look for an existing test that actually exercises it, or add or strengthen tests when needed. The queue groups multiple implemented statements in the same source region into one review candidate. Its count is therefore a count of reviewable regions, not the number of uncovered statement links printed by `diagnostics`.
+The checker can tell whether a code region has a unit-test link, but a missing link does not prove that no test exercises its behavior. Use the generated `test-refiner` agent to inspect each open region, look for an existing test that actually exercises it, or add or strengthen tests when needed. The queue groups multiple implemented statements in the same source region into one review candidate. Its count is therefore a count of reviewable regions, not the number of uncovered statement links printed by `diagnostics`.
 
 Start the pass with `concord migrate test-refine --count`. Then start one `test-refiner` agent per available shard, each running `concord migrate test-refine --next --shard <index>/<fanout>` repeatedly. Shards are derived from stable review ids. The returned `next_command` continues the loop and runs `concord diagnostics` before moving past the last open candidate in a file. Run a final `concord diagnostics`, the full test suite, and `concord spec-coverage` after all shards finish.
 
 For each region, the agent reads its governing specification and inspects candidate test bodies. The checklist asks it to consider valid expected behavior; expected failures; malformed, missing, unexpected, and boundary inputs; state changes, side effects, persistence, and idempotence; error propagation and diagnostics; failing, unavailable, or slow dependencies and timeout/retry behavior when relevant; ordering, concurrency, and races; cleanup and cancellation; compatibility and round trips; and authorization, isolation, and security boundaries. These are prompts: test relevant dimensions and say why an omission is inapplicable. A matching `@proves` link alone is not evidence that a test covers the behavior.
 
-When an existing test genuinely verifies the region, link the code region to that specific test unit using its `@tested-by #t-xxxxxx` marker. Otherwise, add or strengthen tests, assign each new test a stable `#t-` marker, ensure their `@proves` links name the correct specification statements, then add the region-scoped tested-by link. If the specification is too vague to determine expected behavior, stop and report the gap for an architect or the human; do not invent a contract or weaken the behavior to close the queue.
+When an existing unit test genuinely verifies the region, link the code region to that specific test unit using its `@tested-by #ut-xxxxxx` marker. Otherwise, add or strengthen tests with an explicit `#ut-?` or `#it-?` marker, ensure their `@proves` links name the correct specification statements, then add the region-scoped tested-by link. Choose unit only when the test verifies exactly one implementation region in one module; use integration when it intentionally spans regions or modules. Integration tests remain useful evidence but do not close unit-test coverage gaps. If the specification is too vague to determine expected behavior, stop and report the gap for an architect or the human; do not invent a contract or weaken the behavior to close the queue.
 
 Before adding test links, check that the implementation region is cohesive and that its specified behavior is covered by the supplied test units collectively. Multiple units may cover different branches of one cohesive behavior; link each relevant unit. If a file-wide group or other broad region covers independent functions, split its `@implements` groups into cohesive source regions first, then refresh `diagnostics` and fetch new candidates. Never close a broad region with tests that cover only separate pieces of independent behavior.
 
@@ -226,6 +380,7 @@ under the project's ignored `tmp/` directory.
 
 - [Concord process and adoption](specs/concord-process.md)
 - [Statement links and checker behavior](specs/spec-map.md)
+- [Command ownership and implementation boundaries](specs/spec-map-programs.md)
 - [Line types and the link model](specs/spec-map-line-types.md)
 - [Test coverage](specs/spec-coverage.md)
 - [Conflict detection](specs/spec-conflicts.md)
@@ -233,5 +388,9 @@ under the project's ignored `tmp/` directory.
 - [Migration guide for projects before 2026-11-23](docs/migration-20261123.md)
 - [Migration guide for separate intent and guidance files](docs/migration-20261125.md)
 - [Migration guide for specific test-unit links](docs/migration-20261126.md)
-- [Migration guide for stable test-unit identities, strict validation and diagnostics](docs/migration-20261127.md)
+- [Historical migration to `#t-` test identities, superseded for identities by the 2026-12-08 guide](docs/migration-20261127.md)
+- [Migration guide for module-aware unit and integration test kinds](docs/migration-20261208.md)
+- [Migration guide for stable module names and spec-map command migration](docs/migration-20261211.md)
+- [Migration guide for one-module specification and test files](docs/migration-20261212.md)
+- [Hash-free specification links and immutable statements](docs/migration-20261212.md#remove-hashes-from-specification-links)
 - [All specifications](specs/)

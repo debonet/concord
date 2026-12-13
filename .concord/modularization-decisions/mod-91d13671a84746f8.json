@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "id": "mod-91d13671a84746f8",
+  "evidence_fingerprint": "91d13671a84746f87f69ca88fe5063b6dda79f984a29f2081efa13364971be28",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed all source-splitting and test-splitting groups. They are coupled stages of one migration: derive replacement statement IDs and spec text, build the mapping, rewrite tests using that mapping, and report code/test references that require manual handling. The test splitter depends on the exact split labels and generated IDs from the spec transformation, and the command shares one reader/writer and reporting contract. Extracting these helpers would create boundaries that have to change together instead of reducing safe-change or validation scope.",
+  "reviewed_at": "2026-12-13T15:27:16.816Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-split-parts.js",
+      "test/concord-cli.test.js",
+      "test/spec-map-by-hand-unit.test.js",
+      "test/spec-map-cross-suite-helper-unit.test.js",
+      "test/spec-map-line-split-unit.test.js",
+      "test/spec-map-part-list-error-unit.test.js",
+      "test/spec-map-rewritten-output-unit.test.js",
+      "test/spec-map-split-command-unit.test.js",
+      "test/spec-map-split-hash-unit.test.js",
+      "test/spec-map-split-id-for-label-unit.test.js",
+      "test/spec-map-split-internals-unit.test.js",
+      "test/spec-map-split-line-unit.test.js",
+      "test/spec-map-split-output-unit.test.js",
+      "test/spec-map-splittable-unit.test.js",
+      "test/spec-map-test-implements-preserves-source-unit.test.js",
+      "test/spec-map-test-implements-region-unit.test.js",
+      "test/spec-map-test-splitter-guard-unit.test.js",
+      "test/spec-map-test-splitter-link-unit.test.js",
+      "test/spec-map-test-splitter-preserves-source-unit.test.js",
+      "test/spec-map-test-splitter-preserves-source.integration.test.js",
+      "test/spec-map.test.js"
+    ]
+  }
+}

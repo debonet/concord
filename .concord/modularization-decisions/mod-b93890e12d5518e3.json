@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "mod-b93890e12d5518e3",
+  "evidence_fingerprint": "b93890e12d5518e3ff13cd4d4bfbe4d730071021a7024be2fcbcb8c8dfd3c4ee",
+  "disposition": "will-not-act-upon",
+  "note": "The groups all construct and render the find-conflicts report protocol: candidate public fields, anchor/possible-issue explanation, review instructions, JSON dispatch/count and human-readable reports. The distinct formatting branches share the same candidate and dispatch schema, and changes to that schema require coordinated validation. These are facets of one report boundary, not independently changeable modules; keep them together.",
+  "reviewed_at": "2026-12-13T15:27:00.294Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/find-conflicts-report.js",
+      "test/conflict-reviewer-instructions.test.js",
+      "test/find-conflicts-anchors.test.js",
+      "test/find-conflicts-human-report.test.js",
+      "test/find-conflicts-merge.integration.test.js",
+      "test/find-conflicts-merge.test.js",
+      "test/find-conflicts-possible-issue.test.js",
+      "test/find-conflicts-public-claim.test.js",
+      "test/find-conflicts-review-dispatch.test.js",
+      "test/spec-conflicts-nextopen.test.js",
+      "test/spec-conflicts-report-count.test.js",
+      "test/spec-conflicts-unit.test.js",
+      "test/spec-conflicts.test.js"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "id": "mod-7c91b78953ed6ca7",
+  "evidence_fingerprint": "7c91b78953ed6ca73f59bfb8ec8683434b9dbe01691df9bedc231ed8e377aa54",
+  "disposition": "will-not-act-upon",
+  "note": "spec-map-split-parts is already a focused vertical slice extracted from the checker core. The remaining helper groups derive parts, rewrite code/test links, and format the command result for that same migration operation. Splitting these helpers would make the cohesive feature depend on several tiny modules.",
+  "reviewed_at": "2026-12-11T15:00:26.883Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-split-parts.js",
+      "test/concord-cli.test.js",
+      "test/spec-map-by-hand-unit.test.js",
+      "test/spec-map-line-split-unit.test.js",
+      "test/spec-map-part-list-error-unit.test.js",
+      "test/spec-map-rewritten-output-unit.test.js",
+      "test/spec-map-split-command-unit.test.js",
+      "test/spec-map-split-hash-unit.test.js",
+      "test/spec-map-split-id-for-label-unit.test.js",
+      "test/spec-map-split-internals-unit.test.js",
+      "test/spec-map-split-line-unit.test.js",
+      "test/spec-map-split-output-unit.test.js",
+      "test/spec-map-splittable-unit.test.js",
+      "test/spec-map-test-implements-preserves-source-unit.test.js",
+      "test/spec-map-test-implements-region-unit.test.js",
+      "test/spec-map-test-splitter-guard-unit.test.js",
+      "test/spec-map-test-splitter-link-unit.test.js",
+      "test/spec-map-test-splitter-preserves-source-unit.test.js",
+      "test/spec-map.test.js"
+    ]
+  }
+}

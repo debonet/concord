@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "mod-ea33fe995bd59275",
+  "evidence_fingerprint": "ea33fe995bd59275580b4a2533427b609ec5b33c0d3b27ee1a54293f6ca8c821",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the HTML parser services with the single-file HTML reader.",
+  "reviewed_at": "2026-12-11T13:38:10.002Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/html.js",
+      "test/html-code-reference-unit.test.js",
+      "test/html-comment-spans-unit.test.js",
+      "test/html-dependencies-unit.test.js",
+      "test/html-header-unit.test.js",
+      "test/html-language-reader-source.test.js",
+      "test/html-module-contract.test.js",
+      "test/html-named-functions-unit.test.js",
+      "test/html-normalization-unit.test.js",
+      "test/html-test-reader-hooks-unit.test.js",
+      "test/html-test-units-unit.test.js",
+      "test/language-html.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

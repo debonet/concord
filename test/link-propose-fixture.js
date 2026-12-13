@@ -2,7 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faModel, fzMain: fzSpecMap } = require( "../scripts/spec-map.js" );
+const { faModel } = require( "../scripts/spec-map-index.js" );
+const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const { fzMain } = require( "../scripts/link-propose.js" );
 const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
@@ -61,7 +62,7 @@ const faRun = ( sDir, vsArg ) => {
 
 const fsSpecMap = ( sDir, vsArg ) => {
   let sOut = "";
-  fzSpecMap( vsArg, sDir, ( s ) => { sOut += s;}, ( s ) => { sOut += s;});
+  fzDiagnostics( vsArg, sDir, ( s ) => { sOut += s;}, ( s ) => { sOut += s;});
   return sOut;
 };
 
@@ -114,17 +115,17 @@ const faFileMeasured = ( sDir, vsPath ) => Object.fromEntries(
 );
 
 const fvsCandidateLines = ( sOut, sId ) => sOut.split( "\n" )
-  .filter(( sLine ) => sLine.startsWith( "? " + sId + "@" ));
+  .filter(( sLine ) => sLine.startsWith( "? " + sId + " hash=" ));
 
 const fsLineFor = ( sOut, sId, sPath ) => fvsCandidateLines( sOut, sId )
-  .find(( sLine ) => sLine.split( " " )[ 2 ] === sPath );
+  .find(( sLine ) => sLine.split( " " )[ 3 ] === sPath );
 
 const frScoreFor = ( sOut, sId, sPath ) => Number(
-  fsLineFor( sOut, sId, sPath ).split( " " )[ 3 ]
+  fsLineFor( sOut, sId, sPath ).split( " " )[ 4 ]
 );
 
 const fvsPathCandidate = ( sOut, sId ) => fvsCandidateLines( sOut, sId )
-  .map(( sLine ) => sLine.split( " " )[ 2 ]);
+  .map(( sLine ) => sLine.split( " " )[ 3 ]);
 
 const fRemoveFixtures = () => {
   fs.rmSync( sDirBase, { recursive: true, force: true });

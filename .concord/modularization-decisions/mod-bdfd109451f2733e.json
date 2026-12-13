@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-bdfd109451f2733e",
+  "evidence_fingerprint": "bdfd109451f2733e58c82fb14a6a238faf7c0b0559e7806ba39489ed583e135f",
+  "disposition": "will-not-act-upon",
+  "note": "Run failure summaries, command checks, run-path resolution, and suite-record reading feed one fzMeasure transaction; these helpers do not form a separate production responsibility.",
+  "reviewed_at": "2026-12-11T14:38:52.048Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-measure.js",
+      "test/spec-coverage-measure-global-no-write-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

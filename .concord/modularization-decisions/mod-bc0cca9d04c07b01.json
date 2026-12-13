@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-bc0cca9d04c07b01",
+  "evidence_fingerprint": "bc0cca9d04c07b010e15bf17179c0cbe9e2656d59fc26b255dea321e7d0f2a89",
+  "disposition": "will-not-act-upon",
+  "note": "The three recommendations are the optional observation-path check, reading the configured observations file, and assembling that file with rules and citing code for one observation-source input adapter. They share the same configured file and the same read-only data path; splitting them would add imports without making an independent behavior easier to understand or verify. The candidate does not establish that separate modules are needed.",
+  "reviewed_at": "2026-12-13T15:42:50.889Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-source-observations.js",
+      "test/observations.test.js",
+      "test/spec-map-observation-input-unit.test.js",
+      "test/spec-map-observations-file-unit.test.js"
+    ]
+  }
+}

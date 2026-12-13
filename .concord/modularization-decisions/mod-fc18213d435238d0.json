@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "id": "mod-fc18213d435238d0",
+  "evidence_fingerprint": "fc18213d435238d0fb76df18d272dc33cde573327a4d7a79871bfa2369765bff",
+  "disposition": "will-not-act-upon",
+  "note": "concord-init coordinates one setup workflow. The independent packaged-motive planner is already extracted; the remaining groups sequence settings, build targets, adoption markers and hook installation, so splitting them further would distribute one initialization transaction across small modules.",
+  "reviewed_at": "2026-12-11T15:00:26.902Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/concord-init.js",
+      "test/concord-cli.test.js",
+      "test/concord-init-adoption-write-unit.test.js",
+      "test/concord-init-adoption.test.js",
+      "test/concord-init-build-routing-unit.test.js",
+      "test/concord-init-entry-unit.test.js",
+      "test/concord-init-guidance-directory-unit.test.js",
+      "test/concord-init-hook-invocation-unit.test.js",
+      "test/concord-init-hook-refusal-unit.test.js",
+      "test/concord-init-main.test.js",
+      "test/concord-init-optional-skill-unit.test.js",
+      "test/concord-init-uncovered-behavior-unit.test.js"
+    ]
+  }
+}

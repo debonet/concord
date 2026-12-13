@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-842995f52421e91c",
+  "evidence_fingerprint": "842995f52421e91cd3e2f70f78af4120ad2b89d3d4bfd7473cdb92941a4a1602",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the landing page together because splitting the served page adds build complexity without a useful boundary.",
+  "reviewed_at": "2026-12-11T13:38:09.692Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "site/index.html",
+      "test/website-agent-prompt-unit.test.js",
+      "test/website-content-unit.test.js",
+      "test/website-hero-links-unit.test.js",
+      "test/website-model-heading-unit.test.js",
+      "test/website-pillars-unit.test.js",
+      "test/website.test.js"
+    ]
+  }
+}

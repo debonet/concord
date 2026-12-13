@@ -22,6 +22,8 @@
 >
 > m-1234 > ... > i-1232 > p-3221"
 
+> {#m-jia6s8} USER: "The breadcrumb history is a mess. Let me make this simple for you: when you click on something from the left hand pane the breadcrumb trail (including the preceeding items on the right hand pane) starts over from the selected item. Period. Only right hand pane clicks grow the breadcrumb trail (and preceeding items)."
+
 > {#m-hgho7o} USER: "syntheic reverse links, (e.g. derived-from) aren't showing the snippet for the link destination, (eg the m-12232 link is showing a spec not a motive)"
 
 > {#m-5pb5km} USER: "It would be useful to show the expanded motive and spec content (the ones in the breadcrumbs) when looking at tests and code. So something like:

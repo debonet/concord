@@ -1,34 +1,49 @@
 "use strict";
 
-const fs = require( "fs" );
 const path = require( "path" );
-const { asLanguageName, faReaders } = require( "./languages" );
+const { asLanguageName } = require( "./languages" );
+const {
+  fsCanonicalMember,
+  fsMemberJoined,
+  vaAliasConfigRoot,
+  vaAliasConfigSuite,
+  vaAliasConfigCoverage,
+  vaAliasConfigRun,
+  faNormalizeMembers
+} = require( "./concord-config-legacy.js" );
 
 const sFileConfig = "concord.json";
 const sSegmentAny = "*";
 const sDirSpecs = "specs";
 const vsLanguageKnown = asLanguageName;
-const maReaderForTestValidation = faReaders(() => ({}));
 const syTestDirectoriesDeclared = Symbol( "test_directories declared" );
 
-// @implements s-zstgty@57da9d2
-// @tested-by #t-3vlr75
-// @tested-by #t-r2g254
+// @implements s-zstgty
+// #im-dd3b992f
+// @tested-by #it-r2g254
+// @tested-by #it-vvt0vn
+// @tested-by #it-ynupcg
+// @tested-by #ut-ntk19z
 const fbObject = ( x ) => (
   x !== null && typeof x === "object" && !Array.isArray( x )
 );
 
 const fbStringFull = ( x ) => typeof x === "string" && x !== "";
 
-// @implements s-am7qu4@d7b2d60
+// @implements s-am7qu4
+// #im-489d3817
+// @tested-by #it-6k5ewj
+// @tested-by #ut-pcx7fi
 const fsProblemString = ( x ) => (
   fbStringFull( x ) ? null : "is not a non-empty string"
 );
 
-// @implements s-p0hy2x@2a46a85
-// @tested-by #t-pahjbk
-// @tested-by #t-0j4dkp
-// @tested-by #t-phxkpp
+// @implements s-p0hy2x
+// #im-3ce47d7e
+// @tested-by #it-pahjbk
+// @tested-by #it-0j4dkp
+// @tested-by #it-phxkpp
+// @tested-by #ut-z4lbou
 const fbProjectRelativePath = ( sPath ) => {
   const sPathPosix = fsPathPosix( sPath );
   return !path.posix.isAbsolute( sPath )
@@ -73,6 +88,10 @@ const ffsProblemTestFiles = ( x ) => {
   )) || null;
 };
 
+// @implements s-4e02kl
+// #im-61ac15d8
+// @tested-by #it-0j4dkp
+// @tested-by #ut-a8tp0r
 const fsNormalizeTestPath = ( sPath ) => {
   if( typeof sPath !== "string" || sPath.includes( "\\" )
     || path.posix.isAbsolute( sPath )
@@ -98,8 +117,10 @@ const ffsProblemProjectRelativePaths = ( bFull ) => ( x ) => {
     ? null : "contains a path that is not project-relative";
 };
 
-// @implements s-8e5lcx@a5dab9c
-// @tested-by #t-63alkm
+// @implements s-p0hy2x
+// @implements s-z5kxid
+// #im-1751b270
+// @tested-by #ut-wz99wo
 const fsProblemFileWideExceptionPath = ( x ) => {
   if( typeof x === "string" && x.includes( "*" )){
     return "is not an exact project-relative source-file path";
@@ -107,8 +128,9 @@ const fsProblemFileWideExceptionPath = ( x ) => {
   return fsProblemProjectRelativePath( x );
 };
 
-// @implements s-8e5lcx@a5dab9c
-// @tested-by #t-63alkm
+// @implements s-od2axj
+// #im-130022b8
+// @tested-by #ut-lc95mr
 const ffsProblemFileWideExceptions = ( x ) => {
   if( !Array.isArray( x ) || x.length === 0 ){
     return "is not a non-empty array of exact project-relative source-file paths";
@@ -122,6 +144,14 @@ const fsProblemCoverageRunner = ( x ) => (
   x === "bash" ? null : "must be `bash` when present"
 );
 
+// @implements s-1okgj5
+// #im-0fccf461
+// @tested-by #it-2sa81m
+// @tested-by #ut-6dw2ay
+const fsProblemImplementationIdentityVersion = ( x ) => (
+  x === 1 ? null : "must be the supported implementation identity version 1"
+);
+
 const ffsProblemStrings = ( bFull ) => ( x ) => (
   Array.isArray( x )
   && ( !bFull || x.length > 0 )
@@ -131,15 +161,13 @@ const ffsProblemStrings = ( bFull ) => ( x ) => (
       + "array of non-empty strings"
 );
 
-// @implements s-liocgl@6c02b38
-// @tested-by #t-vf3bqb
-// @tested-by #t-hf21b5
-// @tested-by #t-wq2gx7
+// @implements s-4al561
+// #im-4a5befad
+// @tested-by #ut-sv747e
 const fsPathPosix = ( sPath ) => path.posix.normalize(
   sPath.split( path.sep ).join( "/" )
 );
 
-// @implements s-liocgl@6c02b38
 const fsProblemPathSpecs = ( x ) => {
   const sProblem = ffsProblemStrings( true )( x );
   if( sProblem !== null ){ return sProblem;}
@@ -156,11 +184,12 @@ const fsProblemPathSpecs = ( x ) => {
   }) ? "contains an invalid project-relative directory pattern" : null;
 };
 
-// @implements s-j38rej@7fe18e5
-// @tested-by #t-yng1op
-// @tested-by #t-3vlr75
-// @tested-by #t-smqfpn
-// @tested-by #t-n5k953
+// @implements s-wenl9f
+// @implements s-sniy4u
+// #im-0a591faf
+// @tested-by #it-14nyz8
+// @tested-by #it-ntqv6u
+// @tested-by #ut-ft7ewf
 const fsProblemLanguage = ( x ) => {
   const sProblem = ffsProblemStrings( true )( x );
   if( sProblem !== null ){ return sProblem;}
@@ -169,7 +198,10 @@ const fsProblemLanguage = ( x ) => {
     : "names a language other than " + vsLanguageKnown.join( ", " );
 };
 
-// @implements s-i0n88z@8f1c352
+// @implements s-omxrw6
+// #im-5f685117
+// @tested-by #it-dth3de
+// @tested-by #ut-8pr5yp
 const fsProblemNamesTwice = ( va ) => (
   new Set( va.map(( a ) => a.sName )).size < va.length
     ? "names one name twice"
@@ -190,7 +222,10 @@ const ffsProblemObjects = ( aSchema ) => ( x, sMember ) => {
   return sProblem === null ? null : { sMember, sProblem };
 };
 
-// @implements s-i0n88z@8f1c352
+// @implements s-56dxwc
+// @implements s-k17i03
+// #im-1e2e1c8b
+// @tested-by #ut-bn3pjc
 const aSchemaSuite = {
   sName: { bRequired: true, fsProblem: fsProblemString },
   vsDir: {
@@ -198,14 +233,24 @@ const aSchemaSuite = {
   }
 };
 
-// @implements s-xqx0r5@ae22890
+// @implements s-3zm4so
+// @implements s-i0ipcw
+// @implements s-n7g8m3
+// #im-3d051fdb
+// @tested-by #ut-cph1oy
 const aSchemaRun = {
   sName: { bRequired: true, fsProblem: fsProblemString },
   sDirRun: { bRequired: true, fsProblem: fsProblemCoverageDirectory },
   sRunner: { bRequired: false, fsProblem: fsProblemCoverageRunner }
 };
 
-// @implements s-xqx0r5@ae22890
+// @implements s-6kb9rp
+// @implements s-q7nlcz
+// @implements s-gh2v4k
+// @implements s-7wugmz
+// @implements s-dyli1g
+// @tested-by #ut-cpqjq3
+// #im-0b71415e
 const aSchemaCoverage = {
   vaRun: {
     bRequired: true, faProblem: ffsProblemObjects( aSchemaRun )
@@ -217,71 +262,112 @@ const aSchemaCoverage = {
   sPathReview: { bRequired: true, fsProblem: fsProblemProjectRelativePath }
 };
 
-// @implements s-zstgty@57da9d2
-// @implements s-am7qu4@d7b2d60
-// @implements s-j38rej@7fe18e5
-// @implements s-sx6vdb@f89dcd2
-// @implements s-wu6tv6@dae6381
 const aSchemaConfig = {
+  // @implements s-am7qu4
+  // #im-91277e6f
+  // @tested-by #it-6k5ewj
+  // @tested-by #ut-el0ykg
+  // @tested-by #ut-alrymu
   sName: { bRequired: true, fsProblem: fsProblemString },
-  // @implements s-liocgl@6c02b38
-  // @tested-by #t-vf3bqb
-  // @tested-by #t-hf21b5
-  // @tested-by #t-wq2gx7
-  // @tested-by #t-z02nyq
+  // @tested-by #it-bp7ab2
+  // @tested-by #it-xhvv02
+  // @tested-by #it-2sa81m
+  // @tested-by #ut-x6cjbz
+  // @implements s-1okgj5
+  // @implements s-1ndqsv
+  // #im-a1113bdd
+  nImplementationIdentityVersion: {
+    bRequired: false, fsProblem: fsProblemImplementationIdentityVersion
+  },
+  // @tested-by #ut-exa4de
+  // @implements s-waf6ar
+  // @implements s-ar5eof
+  // #im-7187f497
   dirs_specs: { bRequired: false, fsProblem: fsProblemPathSpecs },
-  // @implements s-jui3zn@efc964c
-  // @tested-by #t-gkxfo2
-  // @tested-by #t-eiwhvi
+  // @tested-by #it-aclyp9
+  // @tested-by #ut-msioft
+  // @tested-by #it-y9qwtc
+  // @tested-by #it-58xddk
+  // @tested-by #it-rxxll0
+  // @implements s-ci3l4w
+  // @implements s-bd65u8
+  // @implements s-d4cr5r
+  // #im-58bbceed
   dirs_intents: { bRequired: false, fsProblem: fsProblemPathSpecs },
-  // @implements s-heb3sm@4ea5a39
-  // @tested-by #t-xm3sqe
-  // @tested-by #t-k1jhek
-  // @tested-by #t-3vlr75
-  // @tested-by #t-dwlnog
+  // @tested-by #it-xm3sqe
+  // @tested-by #it-k1jhek
+  // @tested-by #it-3vlr75
+  // @tested-by #it-dwlnog
+  // @tested-by #it-4ywi94
+  // @tested-by #it-1azlou
+  // @tested-by #ut-85mmuh
+  // @implements s-heb3sm
+  // #im-62390271
   dirs_guidance: { bRequired: false, fsProblem: fsProblemPathSpecs },
-  // @implements s-f8wslg@bbe3f2c
-  // @tested-by #t-0j4dkp
-  // @tested-by #t-a3wc9a
+  // @tested-by #it-0j4dkp
+  // @tested-by #it-a3wc9a
+  // @tested-by #ut-g1at12
+  // @implements s-f8wslg
+  // #im-d08aa4ee
   vsDirTest: { bRequired: false, fsProblem: ffsProblemTestDirectories },
-  // @implements s-wm74ag@16f09ef
-  // @tested-by #t-phxkpp
-  // @tested-by #t-a3wc9a
-  // @tested-by #t-ybezs2
+  // @tested-by #it-phxkpp
+  // @tested-by #it-a3wc9a
+  // @tested-by #it-4yu0f8
+  // @tested-by #ut-beqz9q
+  // @implements s-wm74ag
+  // #im-f4b70e27
   vsPathTest: { bRequired: false, fsProblem: ffsProblemTestFiles },
-  // @implements s-i0n88z@8f1c352
+  // @tested-by #it-dth3de
+  // @tested-by #ut-lexob6
+  // @tested-by #ut-g70c8y
+  // @implements s-i0n88z
+  // @implements s-usekkl
+  // #im-7ebcaef3
   vaSuite: {
     bRequired: true, faProblem: ffsProblemObjects( aSchemaSuite )
   },
-  // @implements s-j38rej@7fe18e5
+  // @tested-by #it-14nyz8
+  // @tested-by #it-ntqv6u
+  // @tested-by #ut-nc0i72
+  // @implements s-wenl9f
+  // @implements s-sniy4u
+  // #im-4116618a
   vsLanguage: { bRequired: true, fsProblem: fsProblemLanguage },
-  // @implements s-sx6vdb@f89dcd2
+  // @tested-by #it-57syfq
+  // @tested-by #ut-ih3cpe
+  // @implements s-re769l
+  // #im-b617b150
   vsDirRead: { bRequired: true, fsProblem: ffsProblemStrings( false )},
   vsDirIgnored: { bRequired: true, fsProblem: ffsProblemStrings( false )},
-  // @implements s-8e5lcx@a5dab9c
-  // @tested-by #t-xxlgt1
-  // @tested-by #t-63alkm
   vsPathFileWideExceptions: {
     bRequired: false, fsProblem: ffsProblemFileWideExceptions
   },
-  // @implements s-wu6tv6@dae6381
-  // @tested-by #t-pffp29
+  // @tested-by #it-pffp29
+  // @tested-by #ut-5jhl6x
+  // @implements s-wu6tv6
+  // #im-f2c2a6ba
   sPathRecord: {
     bRequired: true, fsProblem: fsProblemProjectRelativePath
   },
-  // @implements s-pwo03p@df815c0
-  // @tested-by #t-pahjbk
-  // @tested-by #t-qhu4vo
+  // @tested-by #it-pahjbk
+  // @tested-by #it-qhu4vo
+  // @tested-by #ut-8exs4r
+  // @implements s-pwo03p
+  // #im-18ec86ba
   sPathObservations: {
     bRequired: false, fsProblem: fsProblemProjectRelativePath
   },
-  // @implements s-bqv6fu@d463477
+  // @tested-by #ut-v9gfk2
+  // @implements s-bqv6fu
+  // @implements s-0w4rbg
+  // #im-15885bd8
   vsPathRules: {
     bRequired: false, fsProblem: ffsProblemProjectRelativePaths( false )
   },
-  // @implements s-xqx0r5@ae22890
-  // @tested-by #t-yng1op
-  // @tested-by #t-3vlr75
+  // @tested-by #it-t1wza9
+  // @tested-by #ut-vf7m80
+  // @implements s-kjbai1
+  // #im-7273383d
   aCoverage: {
     bRequired: false,
     faProblem: ( x, sMember ) => faProblemForObject(
@@ -289,119 +375,34 @@ const aSchemaConfig = {
   )}
 };
 
-// @implements s-tps44b@b10f867
-// @tested-by #t-may6l2
-const fsMemberJoined = ( sOuter, sMember ) => (
-  sOuter === "" ? sMember : sOuter + "." + sMember
-);
-
-const asCanonicalKey = {
-  sName: "name",
-  dirs_specs: "spec_directories",
-  dirs_intents: "intent_directories",
-  dirs_guidance: "guidance_directories",
-  vsDirTest: "test_directories",
-  vsPathTest: "test_files",
-  vaSuite: "suites",
-  vsDir: "directories",
-  vsLanguage: "languages",
-  vsDirRead: "read_directories",
-  vsDirIgnored: "ignored_directories",
-  vsPathFileWideExceptions: "file_wide_relationship_exceptions",
-  sPathRecord: "record_file",
-  sPathObservations: "observations_file",
-  vsPathRules: "rules_files",
-  aCoverage: "coverage",
-  vaRun: "runs",
-  sDirRun: "directory",
-  sRunner: "runner",
-  vsCommandBefore: "commands_before",
-  vsDirSource: "source_directories",
-  sPathReview: "review_file"
-};
-
-// @implements s-tps44b@b10f867
-const fsCanonicalMember = ( sMember ) => sMember.replace(
-  /\b[a-zA-Z][a-zA-Z0-9_]*\b/g,
-  ( sKey ) => asCanonicalKey[ sKey ] || sKey
-);
-
-// @implements s-tps44b@b10f867
-const vaAliasConfigRoot = [
-  [ "sName", "name" ],
-  [ "dirs_specs", "spec_directories" ],
-  [ "dirs_intents", "intent_directories" ],
-  [ "dirs_guidance", "guidance_directories" ],
-  [ "vsDirTest", "test_directories" ],
-  [ "vsPathTest", "test_files" ],
-  [ "vaSuite", "suites" ],
-  [ "vsLanguage", "languages" ],
-  [ "vsDirRead", "read_directories" ],
-  [ "vsDirIgnored", "ignored_directories" ],
-  [ "vsPathFileWideExceptions", "file_wide_relationship_exceptions" ],
-  [ "sPathRecord", "record_file" ],
-  [ "sPathObservations", "observations_file" ],
-  [ "vsPathRules", "rules_files" ],
-  [ "aCoverage", "coverage" ]
-];
-
-// @implements s-tps44b@b10f867
-const vaAliasConfigSuite = [
-  [ "sName", "name" ], [ "vsDir", "directories" ]
-];
-
-// @implements s-tps44b@b10f867
-const vaAliasConfigCoverage = [
-  [ "vaRun", "runs" ],
-  [ "vsCommandBefore", "commands_before" ],
-  [ "vsDirSource", "source_directories" ],
-  [ "sPathReview", "review_file" ]
-];
-
-// @implements s-tps44b@b10f867
-const vaAliasConfigRun = [
-  [ "sName", "name" ], [ "sDirRun", "directory" ],
-  [ "sRunner", "runner" ]
-];
-
-// @implements s-tps44b@b10f867
-// @implements s-np5ty8@bb18bff
-// @tested-by #t-may6l2
-// @tested-by #t-jxb2p3
-// @tested-by #t-snebcf
-// @tested-by #t-b9ea9j
-const faNormalizeMembers = (
-  aInput, vaAlias, sInputPath, sCanonicalBasePath, vaWarning
-) => {
-  if( !fbObject( aInput )){ return { aValue: aInput, aProblem: null };}
-  const aValue = { ...aInput };
-  for( const [ sLegacy, sCanonical ] of vaAlias ){
-    const bLegacy = Object.hasOwn( aInput, sLegacy );
-    const bCanonical = Object.hasOwn( aInput, sCanonical );
-    const sLegacyPath = fsMemberJoined( sInputPath, sLegacy );
-    const sCanonicalPath = fsMemberJoined( sCanonicalBasePath, sCanonical );
-    if( bLegacy && bCanonical ){
-      return {
-        aValue: null,
-        aProblem: {
-          sMember: sCanonicalPath,
-          sProblem: "conflicts with legacy key " + sLegacyPath
-        }
-      };
-    }
-    if( bLegacy ){
-      // @implements s-ulp42m@25ec2c6
-      vaWarning.push({ sLegacyPath, sCanonicalPath });
-    }
-    if( bCanonical ){
-      aValue[ sLegacy ] = aValue[ sCanonical ];
-      delete aValue[ sCanonical ];
-    }
-  }
-  return { aValue, aProblem: null };
-};
-
-// @implements s-tps44b@b10f867
+// @implements s-ijn7io
+// @implements s-yjs8mx
+// @implements s-qfibyy
+// @implements s-qrfqw2
+// @implements s-wfarvc
+// @implements s-se5t5i
+// @implements s-jp5vdm
+// @implements s-zar0m0
+// @implements s-lu8ks3
+// @implements s-axp77r
+// @implements s-1rrgwe
+// @implements s-yir92r
+// @implements s-b6ub92
+// @implements s-v91yy7
+// @implements s-rdpdbw
+// @implements s-ucd6ya
+// @implements s-4cw7ps
+// #im-639d493f
+// @tested-by #it-may6l2
+// @tested-by #it-gzl4tf
+// @tested-by #ut-dj65be
+// @tested-by #ut-8icu6p
+// @tested-by #ut-09y1wb
+// @tested-by #ut-axulty
+// @tested-by #ut-di5a86
+// @tested-by #ut-yqvrk4
+// @tested-by #ut-mqekxn
+// @tested-by #ut-i33vyo
 const faNormalizeConfig = ( aInput ) => {
   const vaWarning = [];
   if( !fbObject( aInput )){
@@ -493,15 +494,21 @@ const faNormalizeConfig = ( aInput ) => {
   return { aConfig, vaWarning, aProblem: null };
 };
 
-// @implements s-w8ivpb@ffb0e3a
-// @tested-by #t-3vlr75
+// @implements s-y64nb6
+// @tested-by #it-g54r52
+// @tested-by #ut-d4bioj
+// #im-da5d5ba9
 const faProblemForMember = ( aRule, x, sMember ) => {
   if( aRule.faProblem !== undefined ){ return aRule.faProblem( x, sMember );}
   const sProblem = aRule.fsProblem( x );
   return sProblem === null ? null : { sMember, sProblem };
 };
 
-// @implements s-w8ivpb@ffb0e3a
+// @tested-by #ut-efruly
+// @implements s-zstgty
+// @implements s-wz50rh
+// @implements s-y64nb6
+// #im-9fdf490c
 const faProblemForObject = ( aSchema, x, sOuter ) => {
   if( !fbObject( x )){
     return { sMember: sOuter, sProblem: "is not a JSON object" };
@@ -539,9 +546,9 @@ const fsLineForProblem = ( aProblem ) => (
       + " " + aProblem.sProblem
 );
 
-// @implements s-bqv6fu@d463477
-// @tested-by #t-pahjbk
-// @tested-by #t-qhu4vo
+// @tested-by #ut-cf5e28
+    // @implements s-nd0f73
+    // #im-b1765cb0
 const faProblemRulesObservations = ( aConfig ) => {
   if( aConfig.sPathObservations === undefined ){ return null;}
   const sPathObs = fsPathPosix( aConfig.sPathObservations );
@@ -557,12 +564,17 @@ const fxJsonParsed = ( sText ) => {
   catch( xErr ){ return null;}
 };
 
-// @implements s-zstgty@57da9d2
-// @implements s-w8ivpb@ffb0e3a
-// @tested-by #t-3vlr75
-// @tested-by #t-r2g254
-// @tested-by #t-jxb2p3
-// @tested-by #t-a3wc9a
+// @tested-by #it-3vlr75
+// @tested-by #it-r2g254
+// @tested-by #it-a3wc9a
+// @tested-by #it-fcafoj
+// @tested-by #it-vvt0vn
+// @tested-by #it-ynupcg
+    // @implements s-zstgty
+    // @implements s-z2z2j1
+    // @implements s-y64nb6
+    // #im-60f00752
+    // @tested-by #ut-0w1hi1
 const faConfigForText = ( sText ) => {
   const aParsed = fxJsonParsed( sText );
   if( aParsed === null ){
@@ -593,300 +605,28 @@ const faConfigForText = ( sText ) => {
     };
 };
 
-// @implements s-pmq9t1@b4e0844
-// @tested-by #t-6oolbw
-const fnPrefixMatched = ( vsPart, sPattern ) => {
-  const vsPattern = sPattern.split( "/" ).filter(( s ) => s !== "" );
-  const bMatch = vsPattern.length <= vsPart.length && vsPattern.every((
-    sSegment, n
-  ) => sSegment === sSegmentAny || sSegment === vsPart[ n ]);
-  return bMatch ? vsPattern.length : -1;
+module.exports = {
+  sFileConfig,
+  sSegmentAny,
+  sDirSpecs,
+  syTestDirectoriesDeclared,
+  fbObject,
+  faConfigForText,
+  faProblemForObject,
+  faProblemForMember,
+  fsProblemString,
+  fsProblemLanguage,
+  fsProblemImplementationIdentityVersion,
+  fsPathPosix
 };
-
-class ConfigReader {
-  constructor( sDirRoot ){
-    this.sDirRoot = sDirRoot;
-  }
-
-  faConfig(){
-    // @implements s-jhtp93@4c4ca3c
-    // @implements s-92u5vq@c29e9c7
-    // @tested-by #t-dal7u5
-    // @tested-by #t-bnmlug
-    // @tested-by #t-ip8kth
-    const sPath = path.join( this.sDirRoot, sFileConfig );
-    // @implements s-2fs4an@26c553f
-    // @tested-by #t-dal7u5
-    if( !fs.existsSync( sPath )){
-      return {
-        aConfig: null,
-        sProblem: sFileConfig + " is missing from the working directory"
-      };
-    }
-    // @implements s-jhtp93@4c4ca3c
-    // @implements s-92u5vq@c29e9c7
-    // @tested-by #t-ip8kth
-    // @tested-by #t-bnmlug
-    // @tested-by #t-vf3bqb
-    try{
-      const aRead = faConfigForText( fs.readFileSync( sPath, "utf8" ));
-      // @implements s-ulp42m@25ec2c6
-      // @tested-by #t-may6l2
-      // @tested-by #t-amfsl1
-      ( aRead.vaWarning || []).forEach(( aWarning ) => {
-        process.stderr.write(
-          sFileConfig + ": " + aWarning.sLegacyPath
-          + " is deprecated; use " + aWarning.sCanonicalPath
-          + " (see specs/concord-process.md#the-settings-file)\n"
-        );
-      });
-      // @implements s-w8ivpb@ffb0e3a
-      // @tested-by #t-3vlr75
-      if( aRead.sProblem !== null ){ return aRead;}
-      const aConfig = aRead.aConfig;
-      // @implements s-hm6w7v@00ae645
-      // @tested-by #t-yrub66
-      const sBadTestDir = aConfig[ syTestDirectoriesDeclared ]
-        ? aConfig.vsDirTest.find(( sDir ) => {
-        try{
-          return !fs.statSync( path.join( this.sDirRoot, sDir )).isDirectory();
-        } catch( xError ){
-          return true;
-        }
-        }) : undefined;
-      if( sBadTestDir !== undefined ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig + ": test_directories path does not name an "
-            + "existing directory: " + sBadTestDir
-        };
-      }
-      const sBadTestFile = aConfig.vsPathTest.find(( sPathTest ) => {
-        const sAbsolute = path.join( this.sDirRoot, sPathTest );
-        let sText;
-        try{
-          if( !fs.statSync( sAbsolute ).isFile() ){ return true;}
-          sText = fs.readFileSync( sAbsolute, "utf8" );
-        } catch( xError ){
-          return true;
-        }
-        return !aConfig.vsLanguage.some(( sLanguage ) => {
-          const aReader = maReaderForTestValidation.get( sLanguage );
-          return aReader !== undefined && (
-            typeof aReader.fbCanReadPath === "function"
-              ? aReader.fbCanReadPath( sAbsolute, sText )
-              : aReader.vsExtension.some(( sExtension ) => (
-                sAbsolute.endsWith( sExtension )
-              ))
-          );
-        });
-      });
-      if( sBadTestFile !== undefined ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig + ": test_files path does not name a regular "
-            + "file in a configured language: " + sBadTestFile
-        };
-      }
-      // @implements s-8e5lcx@a5dab9c
-      // @tested-by #t-xxlgt1
-      // @tested-by #t-gbet50
-      const sBadFileWideException = ( aConfig.vsPathFileWideExceptions || [])
-        .find(( sPathException ) => {
-          try{
-            return !fs.statSync(
-              path.join( this.sDirRoot, sPathException )
-            ).isFile();
-          } catch( xError ){
-            return true;
-          }
-        });
-      if( sBadFileWideException !== undefined ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig + ": file_wide_relationship_exceptions path "
-            + "does not name a regular file: " + sBadFileWideException
-        };
-      }
-      // @implements s-liocgl@6c02b38
-      // @implements s-6rfqdf@00eba76
-      // @tested-by #t-vf3bqb
-      // @tested-by #t-hf21b5
-      // @tested-by #t-wq2gx7
-      // @tested-by #t-z02nyq
-      // @tested-by #t-0onyda
-      // @tested-by #t-x6pwfp
-      // @tested-by #t-0dv1v0
-      const bDeclared = aConfig.dirs_specs !== undefined;
-      aConfig.dirs_specs = aConfig.dirs_specs || [ sDirSpecs ];
-      // @implements s-jui3zn@efc964c
-      // @tested-by #t-gkxfo2
-      // @tested-by #t-eiwhvi
-      // @tested-by #t-0dv1v0
-      const bIntentsDeclared = aConfig.dirs_intents !== undefined;
-      aConfig.dirs_intents = aConfig.dirs_intents || [];
-      // @implements s-heb3sm@4ea5a39
-      // @tested-by #t-xm3sqe
-      // @tested-by #t-dwlnog
-      // @tested-by #t-0dv1v0
-      const bGuidanceDeclared = aConfig.dirs_guidance !== undefined;
-      aConfig.dirs_guidance = aConfig.dirs_guidance || [];
-      // @implements s-liocgl@6c02b38
-      // @tested-by #t-vf3bqb
-      // @tested-by #t-hf21b5
-      // @tested-by #t-wq2gx7
-      const vsDirSpecs = Array.from( new Set(
-        aConfig.dirs_specs.flatMap(( sPattern ) => this.fvsDirExpanded(
-          sPattern, aConfig.vsDirIgnored
-        ))
-          .filter(( sDir ) => {
-            const sDirAbs = path.join( this.sDirRoot, sDir );
-            return fs.existsSync( sDirAbs )
-              && fs.statSync( sDirAbs ).isDirectory();
-          })
-      ));
-      // @implements s-6rfqdf@00eba76
-      // @tested-by #t-0onyda
-      // @tested-by #t-x6pwfp
-      const bLiteralMissing = bDeclared && aConfig.dirs_specs.some((
-        sPattern
-      ) => (
-        !sPattern.split( "/" ).includes( sSegmentAny )
-        && !vsDirSpecs.includes( sPattern )
-      ));
-      if( bLiteralMissing ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig
-            + ": spec_directories literal pattern does not name an existing "
-            + "directory"
-        };
-      }
-      // @implements s-jui3zn@efc964c
-      // @tested-by #t-gkxfo2
-      // @tested-by #t-eiwhvi
-      const vsDirIntents = Array.from( new Set(
-        aConfig.dirs_intents.flatMap(( sPattern ) => this.fvsDirExpanded(
-          sPattern, aConfig.vsDirIgnored
-        )).filter(( sDir ) => {
-          const sDirAbs = path.join( this.sDirRoot, sDir );
-          return fs.existsSync( sDirAbs )
-            && fs.statSync( sDirAbs ).isDirectory();
-        })
-      ));
-      const bIntentLiteralMissing = bIntentsDeclared
-        && aConfig.dirs_intents.some(( sPattern ) => (
-          !sPattern.split( "/" ).includes( sSegmentAny )
-          && !vsDirIntents.includes( sPattern )
-        ));
-      if( bIntentLiteralMissing ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig
-            + ": intent_directories literal pattern does not name an existing "
-            + "directory"
-        };
-      }
-      // @implements s-heb3sm@4ea5a39
-      // @tested-by #t-0dv1v0
-      // @tested-by #t-xm3sqe
-      // @tested-by #t-k1jhek
-      const vsDirGuidance = Array.from( new Set(
-        aConfig.dirs_guidance.flatMap(( sPattern ) => this.fvsDirExpanded(
-          sPattern, aConfig.vsDirIgnored
-        )).filter(( sDir ) => {
-          const sDirAbs = path.join( this.sDirRoot, sDir );
-          return fs.existsSync( sDirAbs )
-            && fs.statSync( sDirAbs ).isDirectory();
-        })
-      ));
-      const bGuidanceLiteralMissing = bGuidanceDeclared
-        && aConfig.dirs_guidance.some(( sPattern ) => (
-          !sPattern.split( "/" ).includes( sSegmentAny )
-          && !vsDirGuidance.includes( sPattern )
-        ));
-      if( bGuidanceLiteralMissing ){
-        return {
-          aConfig: null,
-          sProblem: sFileConfig
-            + ": guidance_directories literal pattern does not name an existing "
-            + "directory"
-        };
-      }
-      // @implements s-pwo03p@df815c0
-      // @implements s-jpfy1o@af3aa2b
-      // @tested-by #t-fhmrdb
-      // @tested-by #t-pahjbk
-      // @tested-by #t-clqhhz
-      // @tested-by #t-qhu4vo
-      // @tested-by #t-lcubi0
-      if( aConfig.sPathObservations !== undefined ){
-        const sPathObs = fsPathPosix( aConfig.sPathObservations );
-        const sDirObs = vsDirSpecs.concat( vsDirIntents, vsDirGuidance )
-          .find(( sDir ) => (
-          sPathObs === sDir || sPathObs.startsWith( sDir + "/" )
-        ));
-        if( sDirObs !== undefined ){
-          return {
-            aConfig: null,
-            sProblem: sFileConfig + ": observations_file lies under "
-              + sDirObs + "/"
-          };
-        }
-      }
-      return aRead;
-    }
-    // @implements s-w8ivpb@ffb0e3a
-    // @tested-by #t-2n3jws
-    // @tested-by #t-gfidwq
-    catch( xErr ){
-      return { aConfig: null, sProblem: sFileConfig + " cannot be read" };
-    }
-  }
-
-  // @implements s-92u5vq@c29e9c7
-  // @implements s-liocgl@6c02b38
-  // @implements s-zupjie@e48f894
-  // @tested-by #t-vf3bqb
-  // @tested-by #t-hf21b5
-  // @tested-by #t-wq2gx7
-  // @tested-by #t-z02nyq
-  // @tested-by #t-ip8kth
-  // @tested-by #t-6oolbw
-  // @tested-by #t-o4fn63
-  fvsDirExpanded( sPattern, vsDirIgnored ){
-    return sPattern.split( "/" ).filter(( s ) => s !== "" ).reduce((
-      vsDir, sSegment
-    ) => vsDir.flatMap(( sDir ) => (
-      sSegment === sSegmentAny
-        ? this.fvsDirChild( sDir, vsDirIgnored )
-        : [ sDir === "" ? sSegment : path.join( sDir, sSegment )]
-    )), [ "" ]);
-  }
-
-  // @implements s-92u5vq@c29e9c7
-  // @implements s-sx6vdb@f89dcd2
-  // @tested-by #t-bnmlug
-  // @tested-by #t-ip8kth
-  // @tested-by #t-o4fn63
-  fvsDirChild( sDir, vsDirIgnored ){
-    const sDirAbs = path.join( this.sDirRoot, sDir );
-    if( !fs.existsSync( sDirAbs )){ return [];}
-    if( !fs.statSync( sDirAbs ).isDirectory()){ return [];}
-    return fs.readdirSync( sDirAbs, { withFileTypes: true })
-      .filter(( aEntry ) => aEntry.isDirectory())
-      .filter(( aEntry ) => !vsDirIgnored.includes( aEntry.name ))
-      .map(( aEntry ) => path.join( sDir, aEntry.name ));
-  }
-}
+const { ConfigReader } = require( "./concord-config-reader" );
+const { fnPrefixMatched } = require( "./concord-path-scope" );
 
 class ConfigStore {
   constructor(){
     this.aaConfigForRoot = new Map();
   }
 
-  // @implements s-pmq9t1@b4e0844
-  // @tested-by #t-jvpl25
   faConfig( sDirRoot ){
     if( !this.aaConfigForRoot.has( sDirRoot )){
       this.aaConfigForRoot.set(
@@ -897,12 +637,6 @@ class ConfigStore {
   }
 }
 
-const configStore = new ConfigStore();
-
-module.exports = {
-  sFileConfig,
-  faConfigForText,
-  fnPrefixMatched,
-  ConfigReader,
-  configStore
-};
+module.exports.ConfigReader = ConfigReader;
+module.exports.fnPrefixMatched = fnPrefixMatched;
+module.exports.configStore = new ConfigStore();

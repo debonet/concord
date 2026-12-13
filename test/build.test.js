@@ -4,12 +4,14 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
+const { spawnSync } = require( "child_process" );
 const aPackage = require( "../package.json" );
 
 const sRoot = path.resolve( __dirname, ".." );
+const sPathConcord = path.join( sRoot, "bin", "concord" );
 
-// @proves s-wkn4ht@e2eb501
-/* {#t-nx07q4} */ test( "npm test includes the website test in the suite", () => {
+// @proves s-wkn4ht
+/* {#ut-nx07q4} */ test( "npm test includes the website test in the suite", () => {
   expect( aPackage.scripts.test ).toBe( "jest" );
   expect( aPackage.jest.roots ).toContain( "<rootDir>/test" );
   expect( fs.existsSync(
@@ -17,9 +19,58 @@ const sRoot = path.resolve( __dirname, ".." );
   )).toBe( true );
 });
 
-// @proves s-p5xc9h@0df203d
-/* {#t-te4xor} */ test( "browser installation script installs Chromium", () => {
+// @proves s-p5xc9h
+/* {#ut-te4xor} */ test( "browser installation script installs Chromium", () => {
   expect( aPackage.scripts[ "install:website-browser" ] ).toContain(
     "playwright install chromium"
   );
+});
+
+// @proves s-s6e3j6
+// @proves s-4h3884
+/* {#ut-mdctbw} */ test( "the npm package contains its runtime resources and excludes the website", () => {
+  const vaRequired = [
+    "AGENTS.md", "README.md", "observations.md", "orchestration.md",
+    "bin/", "docs/", "roles/", "skills/concord/SKILL.md", "specs/", "scripts/"
+  ];
+  for( const sPath of vaRequired ){
+    expect( aPackage.files ).toContain( sPath );
+  }
+
+  const aPack = spawnSync( "npm", [ "pack", "--dry-run", "--json" ], {
+    cwd: sRoot,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      NPM_CONFIG_CACHE: path.join( sRoot, "tmp", "npm-cache" )
+    }
+  });
+  expect( aPack.status ).toBe( 0 );
+  const vaPacked = JSON.parse( aPack.stdout )[ 0 ].files.map(( aFile ) => aFile.path );
+  for( const sPath of [
+    "AGENTS.md", "README.md", "observations.md", "orchestration.md",
+    "bin/concord", "docs/migration-20261208.md", "roles/architect.md",
+    "skills/concord/SKILL.md", "specs/build.md", "scripts/concord.js"
+  ]){
+    expect( vaPacked ).toContain( sPath );
+  }
+  expect( vaPacked.some(( sPath ) => sPath.startsWith( "site/" ))).toBe( false );
+});
+
+// @proves s-m0o9n9
+// @proves s-hlhd1s
+/* {#ut-p59qes} */ test( "npm package file list includes the canonical skill without its sidecar", () => {
+  expect( aPackage.files ).toContain( "skills/concord/SKILL.md" );
+  expect( aPackage.files ).not.toContain( "skills/concord/SKILL.md.concord" );
+});
+
+// @proves s-j4s48g
+/* {#ut-p8j7w3} */ test( "the deprecated spec-map shim remains available through its stated transition", () => {
+  const aRun = spawnSync( process.execPath, [ sPathConcord, "spec-map", "--help" ], {
+    cwd: sRoot, encoding: "utf8"
+  });
+
+  expect( aRun.status ).toBe( 0 );
+  expect( aRun.stdout ).toMatch( /^usage: concord spec-map / );
+  expect( aRun.stderr ).toContain( "removed from releases dated 2027-01-12 or later" );
 });

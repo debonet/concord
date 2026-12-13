@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "names": {
+    "module-0e7d1b1a34ea3548": "Content Review Migration",
+    "module-15a5cb4599e9bbc7": "Site Deployment",
+    "module-172d8994775d3686": "Concord Core",
+    "module-190d382282c33fa1": "Commit Hook",
+    "module-50a12596c9b59ab0": "Concord CLI Entry",
+    "module-5769322770b664ac": "Concord Website",
+    "module-5eaaf661ba67bb5e": "Content Review Workflow",
+    "module-5ec9b54829ff2d50": "Hand Check Recorder",
+    "module-738b002d41fd128c": "Concord Agent Skill",
+    "module-8d37e028acfc2871": "Test Refinement",
+    "module-b8afa7f1b22b1a20": "Site Domain",
+    "module-e7c2f6da6dd9819f": "Content Review Rules",
+    "module-fd3b55f701659d84": "Adoption Migration",
+    "module-ff077d4e83a35232": "Agent File Sync"
+  },
+  "legacy_names": {
+    "composition-34d0fdb38dc724f8": "Content Review Rules",
+    "composition-a2c4f98bb73ab74e": "Hand Check Recorder",
+    "composition-7a84ecb2fbfe6dca": "Site Deployment",
+    "composition-1aeca5363eb4e3d4": "Test Refinement",
+    "composition-70596a2b2247af07": "Commit Hook",
+    "composition-c3f38f21c9de4a93": "Content Review Migration",
+    "composition-ec848262240071c3": "Concord Core",
+    "composition-a00e66bd54397913": "Agent File Sync",
+    "composition-297c3c32f701d124": "Concord CLI Entry",
+    "composition-e0524c920edbccaa": "Concord Agent Skill",
+    "composition-50e5935fd56f1c7f": "Concord Website",
+    "composition-d76d5ce5f5422a6b": "Site Domain",
+    "composition-c78a2c7d8d1d334d": "Adoption Migration",
+    "composition-61a117638a39c584": "Content Review Workflow"
+  }
+}

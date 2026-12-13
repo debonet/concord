@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-7cbf72afaf6a5d7b",
+  "evidence_fingerprint": "7cbf72afaf6a5d7bba6b165ce7d5da64a25fe81cf599c78c56e4152616181c68",
+  "disposition": "will-not-act-upon",
+  "note": "Keep module construction, graph dependencies, recommendation generation, and report assembly together because they share the implementation graph and report model; state persistence and CLI layers are already separate.",
+  "reviewed_at": "2026-12-11T14:06:41.970Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/modularization.js",
+      "test/modularization-dependencies-unit.test.js",
+      "test/modularization-implementation-regions-unit.test.js",
+      "test/modularization-recommendation-unit.test.js",
+      "test/modularization-recommendations-unit.test.js",
+      "test/modularization-spec-bridge-unit.test.js",
+      "test/modularization.test.js"
+    ]
+  }
+}

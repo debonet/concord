@@ -5,7 +5,8 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
-const { sPathSpecMap: sPathScript, fWriteConcord } = require(
+const { sPathConcord: sPathScript, faCanonicalMapArgs, fzCleanMapCache,
+  fsCanonicalMapOutput, fWriteConcord } = require(
   "./concord-fixture.js"
 );
 
@@ -22,8 +23,9 @@ const fsWithTestIds = ( sPath, sBody ) => {
   return sBody.split( "\n" ).map(( sLine ) => sLine.replace(
     /^(\s*)(?=(?:test|it)\s*\()/g,
     ( sMatch ) => {
+      if( /\{#(?:ut|it)-[a-z0-9]{6}\}/.test( sLine )){ return sMatch;}
       nId++;
-      return sMatch + `/* {#t-${sPrefix}${nId.toString( 36 ).padStart( 3, "0" )}} */ `;
+      return sMatch + `/* {#it-${sPrefix}${nId.toString( 36 ).padStart( 3, "0" )}} */ `;
     }
   )).join( "\n" );
 };
@@ -39,15 +41,16 @@ const fWriteTree = ( asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
+  fzCleanMapCache( sDirFixture );
   const aResult = spawnSync(
     process.execPath,
-    [ sPathScript ].concat( vsArg ),
+    [ sPathScript ].concat( faCanonicalMapArgs( vsArg )),
     { cwd : sDirFixture, encoding : "utf8", maxBuffer : 64 * 1024 * 1024 }
   );
   return {
     cExit : aResult.status,
-    sOut : aResult.stdout + aResult.stderr,
-    sStdout : aResult.stdout,
+    sOut : fsCanonicalMapOutput( vsArg, aResult.stdout + aResult.stderr ),
+    sStdout : fsCanonicalMapOutput( vsArg, aResult.stdout ),
     sStderr : aResult.stderr
   };
 };
@@ -70,27 +73,6 @@ afterAll(() => {
   fs.rmSync( sDirFixture, { recursive : true, force : true });
 });
 
-describe( "spec-map-line-types a motive's arch root", () => {
-  // @proves s-kgnjaq@cedcec8
-  /* {#t-dkoggn} */ test( "a motive recording an architect's reason that carries arch is "
-    + "named for the CEO to ratify; PAIRED with a motive that does not "
-    + "carry arch, which is not named", () => {
-    fWriteTree({
-      "specs/a.md": fsSpec( "A", [
-        "* {#m-aaaaa1} The CEO said: \"keep it plain\".",
-        "* {#m-aaaaa2 <arch} The architect judged the cost too high.",
-        "* {#s-aaaaa3 <m-aaaaa1} Keep it plain.",
-        "* {#s-aaaaa4 <m-aaaaa2} Cost stays low."
-      ])
-    });
-    const aRun = faRun( [ "specs/a.md" ]);
-    const vsArch = fvsLineInSection( aRun.sOut, "statements rooted in arch" );
-    const sArch = vsArch.join( "\n" );
-    expect( sArch ).toMatch( /m-aaaaa2/ );
-    expect( sArch ).not.toMatch( /m-aaaaa1/ );
-  });
-});
-
 describe( "spec-map-line-types the guidance query for one audience", () => {
   const fWriteGuidance = () => fWriteTree({
     "specs/g.md": fsSpec( "G", [
@@ -101,8 +83,8 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
     ])
   });
 
-  // @proves s-zi228u@46140ad
-  /* {#t-tyqgok} */ test( "--guidance --for prints only the lines whose audience holds the "
+  // @proves s-zi228u
+  /* {#ut-tyqgok} */ test( "--guidance --for prints only the lines whose audience holds the "
     + "label, each with its whole normalised text; PAIRED with plain "
     + "--guidance, which lists every line", () => {
     fWriteGuidance();
@@ -116,8 +98,8 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
     expect( faRun( [ "--guidance" ]).sStdout ).toMatch( /g-gaaa02/ );
   });
 
-  // @proves s-zx5mcq@5669484
-  /* {#t-756cm3} */ test( "--guidance --for prints no reference line under a selected line; "
+  // @proves s-prcyne
+  /* {#ut-756cm3} */ test( "--guidance --for prints no reference line under a selected line; "
     + "PAIRED with plain --guidance, which keeps its reference lines", () => {
     fWriteTree({
       "specs/g.md": fsSpec( "G", [
@@ -135,24 +117,6 @@ describe( "spec-map-line-types the guidance query for one audience", () => {
     expect( aFor.sStdout ).not.toMatch( /^ {4}/m );
   });
 
-  // @proves s-aphyp7@1f4c6b6
-  /* {#t-cmppac} */ test( "--for with no label or anywhere but directly after --guidance "
-    + "prints the usage line to stderr and exits 2; PAIRED with the well "
-    + "placed form, which exits 0", () => {
-    fWriteGuidance();
-    [
-      [ "--guidance", "--for" ],
-      [ "--for", "fixer" ],
-      [ "--for", "fixer", "--guidance" ],
-      [ "--guidance", "specs/g.md", "--for", "fixer" ]
-    ].forEach(( vsArg ) => {
-      const aRun = faRun( vsArg );
-      expect( aRun.cExit ).toBe( 2 );
-      expect( aRun.sStderr ).toMatch( /^usage: / );
-      expect( aRun.sStdout ).toBe( "" );
-    });
-    expect( faRun( [ "--guidance", "--for", "fixer" ]).cExit ).toBe( 0 );
-  });
 });
 
 const fsHashText = ( sText ) => require( "crypto" ).createHash( "sha1" )
@@ -161,14 +125,14 @@ const fsHashText = ( sText ) => require( "crypto" ).createHash( "sha1" )
 const sTextMisplaced = "A rule an implementation file carries out.";
 const sHashMisplaced = fsHashText( sTextMisplaced );
 
-const fWriteMisplaced = ( asBody, vsLineExtra = []) => fWriteTree({
+const fWriteMisplaced = ( asBody, vsLineExtra = [], sTestIdentity = "ut-mpl001" ) => fWriteTree({
   "specs/a.md": fsSpec( "A", [
     "* {#s-mpl001} " + sTextMisplaced
   ].concat( vsLineExtra )).replace( "\n\n", "\n\nStatement ids: complete\n\n" ),
   "test/a.test.js": [
     "// @spec specs/a.md",
     "// @proves s-mpl001@" + sHashMisplaced,
-    "test( \"proves it\", () => {});",
+    `/* {#${sTestIdentity}} */ test( "proves it", () => {});`,
     ""
   ].join( "\n" ),
   ...asBody
@@ -182,11 +146,11 @@ const fvsMisplaced = ( aRun ) => (
 
 const sNoImplementation = /with no implementation link \(1\):\n\s+specs\/a\.md:\d+ {2}s-mpl001/;
 
-// @proves s-fbqdbv@b0ce6dc
-// @proves s-lm68rf@a7ce036
-// @proves s-dkjdl0@511a833
+// @proves s-fbqdbv
+// @proves s-lm68rf
+// @proves s-dkjdl0
 describe( "spec-map-line-types: a code reference outside the header", () => {
-  /* {#t-u9c5o4} */ test( "a mid-file @implements opens a source region, PAIRED with the "
+  /* {#ut-u9c5o4} */ test( "a mid-file @implements opens a source region, PAIRED with the "
     + "same reference in the header, which applies file-wide", () => {
     const sRef = "// @implements s-mpl001@" + sHashMisplaced;
     fWriteMisplaced({
@@ -210,67 +174,10 @@ describe( "spec-map-line-types: a code reference outside the header", () => {
     expect( aControl.sStdout ).not.toMatch( sNoImplementation );
   });
 
-  // @proves s-gkhfa4@3deac5b
-  // @proves s-bw4530@acfa706
-  // @proves s-bqioq5@e78161a
-  // @proves s-5un01z@b74caaa
-  /* {#t-0rbd15} */ test( "mid-file @tested-by and @checks links are read and checked "
-    + "against their region", () => {
-    fWriteMisplaced({
-      "src/a.js": [
-        "const a = 1;",
-        "// @tested-by test/a.test.js",
-        "// @checks i-mpl002@0000000",
-        ""
-      ].join( "\n" )
-    }, [ "* {#i-mpl002} Look at the page and see it drawn." ]);
-    const aRun = faRun([]);
-    expect( fvsMisplaced( aRun )).toEqual([
-      expect.stringContaining( "test proves no statement implemented in this region" ),
-      expect.stringContaining( "stale hash" )
-    ]);
-    expect( fvsLineInSection(
-      aRun.sStdout, "implementation files with no test link"
-    )).toContain( "src/a.js" );
-  });
-
-  /* {#t-3vd6vr} */ test( "a malformed mid-file reference is reported, not skipped", () => {
-    fWriteMisplaced({
-      "src/a.js": [
-        "const a = 1;", "// @implements nonsense", "/* @tested-by */", ""
-      ].join( "\n" )
-    });
-    expect( fvsMisplaced( faRun([])).length ).toBe( 2 );
-  });
-
-  /* {#t-68nbbt} */ test( "a reference inside a string, not a comment, is not read", () => {
-    fWriteMisplaced({
-      "src/a.js": [
-        "// @tested-by test/a.test.js",
-        "// @implements s-mpl001@" + sHashMisplaced,
-        "const a = \"// @implements s-mpl001@0000000\";", ""
-      ].join( "\n" )
-    });
-    expect( fvsMisplaced( faRun([]))).toEqual([]);
-  });
-
-  /* {#t-hyh74e} */ test( "--gate accepts a header reference and a body region naming the "
-    + "same statement", () => {
-    const sRef = "// @implements s-mpl001@" + sHashMisplaced;
-    const vsHead = [ "// @tested-by test/a.test.js", sRef, "const a = 1;" ];
-    fWriteMisplaced({ "src/a.js": vsHead.concat([ "" ]).join( "\n" ) });
-    expect( faRun([ "--gate" ]).cExit ).toBe( 0 );
-    fWriteMisplaced({
-      "src/a.js": vsHead.concat([ sRef, "" ]).join( "\n" )
-    });
-    const aGate = faRun([ "--gate" ]);
-    expect( aGate.cExit ).toBe( 0 );
-    expect( aGate.sStdout ).toBe( "Gate: pass\n" );
-  });
 });
 
-// @proves s-0hg5qn@087947b
-/* {#t-urvldx} */ test( "a #! first line of a JavaScript file is part of the header, and "
+// @proves s-0hg5qn
+/* {#ut-urvldx} */ test( "a #! first line of a JavaScript file is part of the header, and "
   + "@implements after code opens a source region", () => {
   const sRef = "// @implements s-mpl001@" + sHashMisplaced;
   fWriteMisplaced({

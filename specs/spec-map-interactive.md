@@ -148,7 +148,10 @@ unchecked ones in front of him.
   file in the form of the CEO's questions page, to be published as a
   claude.ai artifact with the `comments`, `db` and `user` capabilities,
   titled `AIOS hand checks`, holding one card per worklist check in
-  worklist order. {#s-3m5iin <m-58bbc0@97f6bed} Each card shows the check's text after
+  worklist order. {#s-q7m4bx <arch} The worklist page writer resolves its
+  packaged page template and companion script from the Concord installation,
+  independent of the adopting project's working directory.
+  {#s-3m5iin <m-58bbc0@97f6bed} Each card shows the check's text after
   `**Do:**` as what to do and its text after `**Look for:**` as what to
   look for, then three radio options, `Pass — ` followed by the look-for
   text, `Fail` and `Couldn't check`, then a free-text note box.
@@ -158,14 +161,8 @@ unchecked ones in front of him.
   {#s-4kpjgj <arch} Text taken from a spec is shown as plain text: `**` and
   code-span backticks removed, every other character shown as written and
   never read as HTML, so a look-for text holding `<dialog>` shows those
-  eight characters. {#s-6zslo8 <m-58bbc0@97f6bed} A card whose check has an answer saved
-  in the page moves into a collapsed group headed `Already answered`.
-  {#s-kglaz5 <arch} Each answer is saved in the page's db under `answers/<id>`
-  as an object of `sId`, `sHash` and `asHashForTarget` as the page was
-  written, `sKey` (`pass`, `fail` or `unable`) and `sNote`; a few seconds
-  after the last change the page sends one comment to Claude whose text
-  is a JSON array of every answer changed since its previous comment, in
-  the form `--answers` reads. {#s-ezm2c1 <arch} A page written with no check on
+  eight characters.
+* {#s-ezm2c1 <arch} A page written with no check on
   the worklist says there is nothing to check.
 * {#s-hiu3ve <m-58bbc0@97f6bed} **Recording answers.** `concord query --answers <file>` reads a JSON array
   of answers in that form and appends, for each in order, one record with
@@ -178,7 +175,6 @@ unchecked ones in front of him.
   id that is no `i` line held by exactly one marker, it names the problem
   on stderr, appends nothing and exits non-zero; otherwise it exits 0.
 
-## Dependencies
 
 * {#p-jvx23e >specs/spec-map.md} `specs/spec-map.md`, the core of Concord, and
   the command line that records verdicts and writes the worklist. A

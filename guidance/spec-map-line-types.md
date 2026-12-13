@@ -67,7 +67,7 @@ its type. Follow these lines when doing the batch.
 
 * {#g-qm3hj7 <arch for=main via=prompt} **Every batch ends with `--assign`.** When
   a batch's architect has handed back and no architect is running, the
-  main thread runs `concord reamp` once: it gives the
+  main thread runs `concord remap` once: it gives the
   batch's placeholders their ids and re-aims retyped root references and
   pointer targets in every spec (Retyped references), whichever batch ran
   first. It then launches one fixer for the batch to re-stamp the test

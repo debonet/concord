@@ -14,7 +14,7 @@ is marked, and how Concord checks that each is satisfied.
 
 * {#d-yhsx1r <m-v9bxg2@2a81a64,m-la578k@404c7f8} **Concord** — the product name and
   spec, test and code linking framework that `specs/spec-map.md` and its
-  sibling specs define, run as `npm run spec-map`.
+  sibling specs define, run as `concord diagnostics`.
 * {#s-fc5ccj <m-k55xs4@88cd8e4} **Six line types.** A line is the text a marker covers
   (The statement a marker covers), and its type is the letter its id
   opens with: `s` a statement, which tests prove; `p` a pointer, to spec files
@@ -78,28 +78,35 @@ is marked, and how Concord checks that each is satisfied.
   declares a project-collection target, through the target list its marker carries after its id
   part: one space, `>`, then one or more targets separated by commas with
   no spaces, before the closing `}`, as in
-  `{#p-xxxxxx >specs/build.md#build-and-test,s-aaaaaa}`. {#s-en1xk7 <arch} A
-  target is a line id of any type, or a spec path, optionally followed by
-  `#` and a heading slug,
-  the heading's text lowercased with every run of characters other than
-  letters and digits replaced by one `-` and a leading or trailing `-`
-  removed. {#s-m176ue <arch} The target list is part of the marker, not of the
-  line's text, so it never changes the line's hash.
-* {#s-dhs2hx <arch,m-tpuy30@018a42c} A target resolves when its id is held by exactly one
-  marker in a spec, when its path names a `.md` file under any of the project's
-  declared spec directories, or when its spec holds a heading of any level
-  whose slug is its slug. A project-collection target has the form
-  `folder/*/spec/` or `folder/*/specs/`: it names each child project's spec
-  directory beneath one matched directory, without naming packages individually.
-  {#s-9zllrl <arch,m-tpuy30@018a42c} The parent-relative target has exactly one `*`
-  path segment, and that segment is the only wildcard; its final two path
-  segments are `*` and `spec` or `specs`. Every path segment before `*` is
-  non-empty. Each match is the child project's named spec directory. It has
-  its own root `concord.json` whose `spec_directories` selects that directory (or
-  omits `spec_directories` when it is the default `specs/` root), and at least one `.md`
-  spec file. A match without that project settings file or without a spec
-  file is reported as a dangling target in (22). A collection with no
-  matches is valid. {#s-x1kbkj <arch,m-tpuy30@018a42c} The collection discovers child
+  `{#p-xxxxxx >specs/build.md#build-and-test,s-aaaaaa}`.
+* {#s-en1xk7 <arch} A target is a line id of any type, a spec path optionally followed by `#` and
+  a heading slug, or a parent-relative project-collection path.
+* {#s-swch4h <arch}
+  A heading slug is formed by lowercasing the heading text, replacing each run
+  of characters other than letters or digits with one `-`, and removing a
+  leading or trailing `-`.
+* {#s-m176ue <arch} The target list is part of the marker, not of the line's text, so it never changes the line's hash.
+* {#s-dhs2hx <arch,m-tpuy30@018a42c} A line-id target resolves when its id is
+  held by exactly one marker in a spec.
+* {#s-zqlnzb <arch} A `p` line-id target's hash is the current text hash of the
+  uniquely resolved marker; a missing or ambiguous marker has no hash.
+* {#s-0f78mr <arch} A spec-path target resolves when its path names a
+  `.md` file under any of the project's declared spec directories.
+* {#s-u2gns6 <arch} A target with a heading slug resolves when the named
+  spec holds a heading of any level whose slug matches the target slug.
+* {#s-9zllrl <arch,m-tpuy30@018a42c} A parent-relative collection target has
+  exactly one `*` path segment, and that segment is the only wildcard; its
+  final two path segments are `*` and `spec` or `specs`. Every path segment
+  before `*` is non-empty.
+* {#s-rrjuyz <arch} A matching directory is a child project's named spec
+  directory when its root `concord.json` selects that directory through
+  `spec_directories`, or omits `spec_directories` when the directory is the
+  default `specs/` root, and the directory contains at least one `.md` spec
+  file.
+* {#s-df9lk4 <arch} A match without the child project's settings file or
+  without a spec file is reported as a dangling target in (22), while a
+  collection with no matches is valid.
+  {#s-x1kbkj <arch,m-tpuy30@018a42c} The collection discovers child
   spec paths but does not add their statements to the parent project's map
   or resolve any child link; each child project runs and gates its own map.
   {#s-w75973 <arch} A `p`
@@ -113,22 +120,60 @@ is marked, and how Concord checks that each is satisfied.
 
 * {#s-5i9gec <arch,m-r3llz8@7fee9b6} **Implementation reference.** `@implements s-xxxxxx@hhhhhhh` names one statement implemented by an implementation file; it resolves when the id names exactly one `s` line and the recorded hash matches.
 * {#s-50dzy6 <arch,m-r3llz8@7fee9b6} **Legacy test-file reference.** `@tested-by <path>` in an implementation file names a project-relative test file; it resolves when the path names exactly one test file the project declares. It remains accepted for backward compatibility and is reported for refinement because it does not identify a specific test unit.
-* {#s-xnjvmq <m-gd4p2n@a6899de,m-crpm38@dfb3e45} **Stable test-unit reference.** `@tested-by #t-xxxxxx` names the test unit carrying that project-unique id, without naming its file or location. It resolves only when exactly one test unit carries the id and that unit's effective `@proves` links prove at least one statement implemented by the code region that owns the reference. The id remains unchanged when the test's name, file or source lines change.
-* {#s-27bqmr <m-gd4p2n@a6899de,m-crpm38@dfb3e45} **Legacy location-based test-unit reference.** `@tested-by <path>#tu-<hash>` names a parsed test call by its former path-and-line-derived id. It remains readable during migration, resolves only when that old identity names exactly one current test unit, and is listed as a legacy reference until `concord reamp` replaces it with the unit's `@tested-by #t-xxxxxx` reference; `spec-map --assign` remains a compatibility form.
+* {#s-xnjvmq <m-gd4p2n@a6899de,m-crpm38@dfb3e45} **Stable test-unit reference.** `@tested-by #ut-xxxxxx` names a unit test, and `@tested-by #it-xxxxxx` names an integration test, without naming its file or location. Either resolves only when exactly one test unit carries the id and its effective `@proves` links prove at least one statement implemented by the code region that owns the reference. The identity remains unchanged when the test's name, file or source lines change.
+* {#s-5pn25t <m-c7c59d@6885d52} **Legacy stable test reference.** During migration, `@tested-by #t-xxxxxx` names a legacy test unit.
+* {#s-se9cfh <m-c7c59d@6885d52} A legacy `@tested-by #t-xxxxxx` reference resolves only when exactly one legacy test marker carries that id.
+* {#s-jn9ps5 <m-c7c59d@6885d52} A legacy `#t-` test identity remains readable until its marker is explicitly classified and migrated.
+* {#s-4w8ezi <m-c7c59d@6885d52} A legacy `#t-` test identity does not count as unit-test coverage.
+* {#s-27bqmr <m-gd4p2n@a6899de,m-crpm38@dfb3e45} **Legacy location-based test-unit reference.** `@tested-by <path>#tu-<hash>` names a parsed test call by its former path-and-line-derived id. It remains readable during migration, resolves only when that old identity names exactly one current test unit, and is listed as a legacy reference until `concord remap` replaces it with the unit's `@tested-by #ut-xxxxxx` or `@tested-by #it-xxxxxx` reference; `spec-map --assign` remains a compatibility form.
 * {#s-bqioq5 <arch,m-r3llz8@7fee9b6} **Hand-check reference.** `@checks i-xxxxxx@hhhhhhh` in an implementation file names an interactive check that the file supports; it resolves when the id names exactly one `i` line and its recorded hash matches.
+
+### Implementation-group identity markers
+
+* {#s-mhktj1 <m-msemdh@f4d3b9f,m-0ctk3u@bc14b3f} Each logical group of one or more `@implements` references has exactly one persistent implementation-group identity, written as a standalone language comment `#im-<8 lowercase hexadecimal characters>` immediately after the complete contiguous directive group that contains those references, at the same indentation. The complete group includes adjacent `@tested-by` and `@checks` directives. The marker belongs to that preceding group; it is metadata, not a directive or source line in the group's owned region.
+* {#s-ovfhvf <m-msemdh@f4d3b9f} A persistent implementation-group identity is generated once from the group's project-relative creation path and source location together with a cryptographic nonce, then stored in its `#im-` marker. Once stored, its value is independent of the group's path, line range, scope, and source contents; moving or editing the group leaves the ID unchanged when the marker moves with it.
+* {#s-coib03 <m-msemdh@f4d3b9f} The marker does not open, close, split, extend, or otherwise change the `@implements` group or its source scope. Readers ignore it when determining directive-group boundaries and source ownership. It must be in a comment position recognized by the target's language reading.
+* {#s-zby0sx <m-msemdh@f4d3b9f,m-0ctk3u@bc14b3f} A `.concord` sidecar may carry `#im-` identity markers as insertion-only diff additions immediately after their corresponding complete virtual directive group, including adjacent `@tested-by` and `@checks` directives. The marker maps to no target source line and does not change the target's line numbers or the group's scope. A legacy directive-list sidecar associates its marker with its single file-wide `@implements` group.
+* {#s-0hpg5i <m-msemdh@f4d3b9f} `#im-?` is a placeholder for a new implementation-group identity. `concord remap` generates an eight-character lowercase hexadecimal id from the group's project-relative creation location and a fresh cryptographic nonce, retries if that id already exists, and writes the resulting `#im-` marker beside the group. After migration is recorded, remap also assigns and writes an ID for every new unmarked group. Later remap runs preserve every valid stored implementation-group id.
+* {#s-1829aw <m-msemdh@f4d3b9f} The checker associates an implementation-group marker only with the immediately preceding `@implements` group at the same indentation and with no intervening blank line or unrelated source line. Every present marker must associate with exactly one group, and every group must have at most one marker. A duplicate id, multiple markers for one group, malformed marker, or marker that associates with zero or multiple groups is reported and refuses validation. After `implementation_identity_version: 1` is recorded in `concord.json`, a group without a marker is also reported and refuses validation; before migration, an unmarked group remains readable with its legacy location-derived identity.
+* {#s-w9e7ta <m-msemdh@f4d3b9f} During migration, an implementation group without a stored id remains readable with its former location-derived identity, computed as the first eight lowercase hexadecimal characters of SHA-256 over `<project-relative-path>:L<first>-L<last>` or `<project-relative-path>:whole-file`. `concord remap --migrate-implementation-identities` writes that exact current id beside every such group before any source movement or line changes, preserves every existing stored id, and records migration completion as `implementation_identity_version: 1` in the root `concord.json`. The migration command refuses to write if an existing group identity is duplicated or malformed.
+* {#s-e86s05 <m-msemdh@f4d3b9f} A location-derived identity shown for an unmigrated group is compatibility-only; it is not treated as a stored identity after the group moves or changes scope. The explicit migration records every current identity before such edits can occur.
 
 ### Test identity markers
 
-* {#s-ai27le <m-gd4p2n@a6899de,m-crpm38@dfb3e45,arch} A test identity marker is `{#t-xxxxxx}`, where the six-character id body is lowercase letters or digits. It is a source identity marker, not a spec line type, proof directive or test name. Each parsed test unit has exactly one such marker at the marker location defined and recognized by its language reading, in a comment position that reading supports. For JavaScript, the marker may prefix the test call as `/* {#t-xxxxxx} */ test( "does a thing", () => {} );`. A test language reading that cannot carry the marker inline may use a `.concord` insertion diff with the standalone marker immediately before that declaration; Concord associates that virtual marker with the following test call.
+* {#s-ai27le <m-gd4p2n@a6899de,m-crpm38@dfb3e45,arch} A unit-test identity marker is `{#ut-xxxxxx}` and an integration-test identity marker is `{#it-xxxxxx}`, where each six-character id body is lowercase letters or digits. These are explicit stable identities, not synthetic ids, spec line types, proof directives or test names. Each parsed test unit has exactly one matching marker at the marker location defined and recognized by its language reading, in a comment position that reading supports. For JavaScript, the marker may prefix the test call as `/* {#ut-xxxxxx} */ test( "does a thing", () => {} );`. A test language reading that cannot carry the marker inline may use a `.concord` insertion diff with the standalone marker immediately before that declaration; Concord associates that virtual marker with the following test call.
 * {#s-6rxsc2 <m-gd4p2n@a6899de,m-crpm38@dfb3e45} Test identity ids are globally unique across the project marker namespace. A marker with a malformed id, a duplicate id, two markers associated with one test unit, a marker associated with no test unit, or a discovered unit without exactly one marker is reported in (40) and refuses the commit gate.
 * {#s-8zibli <m-gd4p2n@a6899de,m-crpm38@dfb3e45} A test marker's identity is the id written in the marker, not its file, line, name, declaration text or test-framework nesting. Moving or editing the test preserves its id when the marker moves with it. A copied test must receive a newly assigned id.
-* {#s-b1hxck <m-gd4p2n@a6899de,m-crpm38@dfb3e45} A `{#t-?}` marker is a placeholder for a test-unit id. `concord reamp` assigns it once; it never changes a valid existing `#t-` id. `spec-map --assign` remains a compatibility form.
-
-
+* {#s-b1hxck <m-gd4p2n@a6899de,m-crpm38@dfb3e45} A `{#ut-?}` or `{#it-?}` marker is a placeholder for the corresponding stable test-unit id, and `concord remap` assigns it once.
+* {#s-m6o3w8 <m-gd4p2n@a6899de,m-crpm38@dfb3e45} `concord remap` preserves every valid existing `#ut-` or `#it-` id.
+* {#s-hohzkb <m-gd4p2n@a6899de,m-crpm38@dfb3e45} `spec-map --assign` remains a compatibility form for assigning test identity placeholders.
+* {#s-yq1da9 <arch,m-itacmk@d52f8ab} Current `#ut-` and `#it-` markers carry their test kind in the prefix and have no `kind` attribute. During migration, Concord reads legacy `{#t-xxxxxx kind=unit}` and `{#t-xxxxxx kind=integration}` markers as explicit classifications. A legacy marker may have at most one kind attribute; any other value or repeated kind attribute is malformed.
+* {#s-96pfa4 <m-c7c59d@6885d52} `concord remap` migrates a legacy `#t-<id>` marker with `kind=unit` to `#ut-<id>` and one with `kind=integration` to `#it-`, preserving the six-character id.
+* {#s-gkuiyl <m-c7c59d@6885d52} When `concord remap` migrates a legacy `#t-` marker, it updates every resolvable reference to that test identity.
+* {#s-noboua <m-c7c59d@6885d52} `concord remap` removes the legacy `kind` attribute from each migrated test marker.
+* {#s-r7jx8p <m-c7c59d@6885d52} For a legacy `#t-<id>` marker with no explicit `kind` attribute, `concord remap` uses only resolving `@tested-by` links as kind evidence: exactly one distinct implementation region in exactly one inferred module is sufficient for `#ut-`.
+* {#s-3s9zlj <m-c7c59d@6885d52} For a legacy `#t-<id>` marker with no explicit `kind` attribute, multiple implementation regions or modules in resolving `@tested-by` links are sufficient for `#it-`.
+* {#s-ph4exx <m-c7c59d@6885d52} With no resolving `@tested-by` link, unresolved links, or conflicting module evidence, `concord remap` preserves the legacy marker and its references.
+* {#s-5nuz89 <m-c7c59d@6885d52} With no resolving `@tested-by` link, unresolved links, or conflicting module evidence, `concord remap` reports that a human must classify the test.
+* {#s-8yqeh5 <m-c7c59d@6885d52} Test names, source location and file names never determine the kind of a legacy test identity.
+* {#s-v7zzs5 <m-c7c59d@6885d52} An unresolved legacy `#t-` marker is not unit-test coverage evidence.
+* {#s-0gndvz <m-c7c59d@6885d52} An unresolved legacy `#t-` marker remains readable during migration.
+* {#s-8efsh0 <m-c7c59d@6885d52} `concord validate` reports an unresolved legacy `#t-` marker as requiring classification.
+* {#s-43pn5l <m-c7c59d@6885d52} An `@proves` group applies each of its resolved statements to every parsed unit or integration test whose source range overlaps the group; one group may therefore prove multiple `#ut-` and `#it-` identities.
+* {#s-vxxg6o <m-c7c59d@6885d52} `@proves` groups have no separate `#pf-` identity; each proof relationship points directly from an overlapping `#ut-` or `#it-` test to the statements named by the group.
+* {#p-vtttdb >s-ndiby3,s-x8xwmn} Test-unit cardinality and integration-test scope are specified under Test identity markers.
+* {#s-y79rfg <arch,m-itacmk@d52f8ab} A legacy `#t-` test identity without enough evidence to choose a current kind remains readable for backward-compatible reference resolution and is reported as unclassified; it is not unit-test coverage evidence or input to unit-test module-independence analysis.
+* {#s-ndiby3 <arch,m-itacmk@d52f8ab} A `#ut-` unit test must be linked by `@tested-by` to exactly one distinct implementation region, identified by the synthetic implementation-region identity, and that implementation region must belong to exactly one inferred module. Repeated links to the same implementation region count once. A unit test may prove multiple specification statements implemented by that one region.
+* {#s-f8d5fw <arch} For unit-test cardinality, an implementation group qualifies for a test only when the test has an effective resolving `@tested-by` link to that group and the group's resolved `@implements` statement ids intersect the test's effective `@proves` statement ids; file or line-range overlap by itself does not qualify a group.
+* {#s-efynm1 <arch} Unit-test cardinality counts each persistent `#im-` identity once, even when that group implements several statements proved by the test or is reached by repeated links.
+* {#s-x8xwmn <arch,m-itacmk@d52f8ab} An `#it-` integration test may prove statements implemented by multiple implementation regions in one or more inferred modules and may be linked by those regions. Its links remain valid evidence of integration behavior but do not satisfy any implementation region's required unit-test coverage.
+* {#s-xx7u73 <arch,m-itacmk@d52f8ab} Concord reports a `#ut-` unit test that links to no implementation region, more than one distinct implementation region, or an implementation region with no unique module as a test-kind validation error; an `#it-` integration test is not subject to those cardinality rules.
+* {#s-5hx2m3 <arch,m-itacmk@d52f8ab} `concord remap` preserves the identity prefix when it assigns a placeholder test id or refreshes references. A current identity sidecar may carry `{#ut-xxxxxx}` or `{#it-xxxxxx}` immediately before its test declaration; legacy sidecars may carry `#t-` with a kind attribute until migrated.
 * {#s-7tlfzo <arch,m-r3llz8@7fee9b6,m-s984lp@a12d67a,m-2xr2e6@7e323df} **Header groups.** An initial contiguous group of one or more `@implements`, `@tested-by` or `@checks` directives at the top of an implementation file applies file-wide. A blank line or intervening non-directive comment ends the header group; subsequent directive groups are body groups, including before the first source statement. Once a body group starts, later groups remain body groups.
 * {#s-fbqdbv <arch,m-qu5x9t@d66daae,m-wacjw4@d15cf8c,m-s984lp@a12d67a,m-2xr2e6@7e323df} **Source groups.** A body group of one or more directives of the same relationship type (`@implements`, `@tested-by` or `@checks`) applies to the source region after the group through the line before the next group of that type at the same or a lesser indentation, or the end of file. Groups at deeper indentation add their links to the enclosing groups; a group at the same indentation replaces that level and closes deeper groups. Tabs advance to the next column divisible by eight when comparing indentation. Other relationship types do not end a group's region. Each group resolves its own links independently, so the same link may be named by several groups in one file.
   {#s-lm68rf <arch,m-qu5x9t@d66daae,m-s984lp@a12d67a,m-2xr2e6@7e323df} The effective links for a source line are the union of active enclosing groups and the file-wide header group of that relationship type.
-* {#s-dkjdl0 <arch,m-2xr2e6@7e323df} An implementation directive comment whose text begins `@implements`, `@tested-by` or `@checks` is read wherever it appears in a supported comment position, well formed or not. A group that cannot resolve does not link its source region and is reported with its path and line.
+* {#s-dkjdl0 <arch,m-2xr2e6@7e323df} In a supported implementation-comment position, a comment whose text begins `@implements`, `@tested-by` or `@checks` is read as a directive even when the rest of its text is malformed.
+* {#s-3qxx5r <arch,m-2xr2e6@7e323df} A malformed or unresolved reference contributes no link from its directive group to the source region; other references in that group that resolve remain effective.
 * {#s-gkhfa4 <arch,m-2xr2e6@7e323df} **Region references.** `@tested-by` and `@checks` references are valid in both header and body groups. A modern `@tested-by` link names one test unit whose effective proofs overlap statements implemented by its owned code region; a legacy path-only `@tested-by` link names a test file for backward compatibility and is reported for refinement. A resolving `@checks` link names an interactive check supported by its owned code region.
 * {#s-d4b5k9 <arch,m-z2a132@26e4243} **Specific tests are preferred.** Each implemented code region should name the individual test unit that verifies it, using a body group placed immediately before that region. A top-of-file group with a test-unit reference is valid only when that single test unit proves every specification statement implemented in the file. A legacy path-only reference in a header remains valid for compatibility but is discouraged; projects should retain it only when the named test file's tests collectively verify every specification statement implemented in the file and refinement cannot identify a narrower valid relationship.
   {#s-bw4530 <arch} Each malformed, misplaced, unresolved or stale reference is an entry of (33), naming the implementation file, the directive line, the owned source range when available, the reference as written and the problem.
@@ -162,10 +207,11 @@ is marked, and how Concord checks that each is satisfied.
 * {#s-hux5ev <arch,m-6xfc3x@133dbfe} Every command that reads sidecar directives uses the same normalization and virtual-file representation. It retains a mapping from virtual lines to original target lines so source ranges and diagnostics refer to the target.
 * {#s-tmfilh <m-grzw3i@3db6f05} A body group inserted by a sidecar owns the original target source lines after its insertion point, up to the next group at the same or lesser indentation or the end of the target. Mapping a region back to the artifact uses each source line's original line identity, not its shifted virtual line number; virtual directive lines are excluded. A group with no original source lines owns an empty region and never maps to an unrelated line such as line 1.
 * {#s-i13kgq <arch,m-z254i5@9034d48,m-g3gzui@c316288} A legacy directive list is converted to a synthetic insertion hunk at the start of the target. Its `@implements`, `@tested-by`, `@checks` and `@follows` directives retain their current file-wide meaning.
-* {#s-wt7bpq <arch,m-6xfc3x@133dbfe,m-2xr2e6@7e323df} A diff sidecar may place `@implements`, `@tested-by` and `@checks` groups at body locations and uses the same indentation and region rules as inline code relationships. For a test target whose reading cannot carry identity markers inline, the diff may instead add a standalone `#t-` identity marker immediately before the test declaration. Concord associates that virtual marker with the following test call. Sidecar additions are Concord metadata and need not form valid source-language syntax; the target is never edited.
+* {#s-wt7bpq <arch,m-6xfc3x@133dbfe,m-2xr2e6@7e323df} A diff sidecar may place `@implements`, `@tested-by` and `@checks` groups at body locations and uses the same indentation and region rules as inline code relationships. For a test target whose reading cannot carry identity markers inline, the diff may instead add a standalone `#ut-` or `#it-` identity marker immediately before the test declaration. Concord associates that virtual marker with the following test call. An implementation sidecar carries a persistent `#im-` marker as a standalone addition immediately after its `@implements` group; the marker maps to no target line and does not change scope. Sidecar additions are Concord metadata and need not form valid source-language syntax; the target is never edited.
 * {#s-v7ww36 <m-sjwtwk@fe2b2dc} **Invalid sidecars.** Concord reports each discovered `.concord` file that is not read because its target is absent, not a regular file, a comment-capable implementation file, a test file whose reading supports inline test identity markers, or another sidecar. The report names the sidecar path and the reason. A malformed or misplaced line in a read sidecar is reported with the sidecar path, line number and text as a malformed or misplaced code reference.
+* {#s-473kbr <arch} Each malformed or misplaced line in a read sidecar contributes exactly one code-reference finding, regardless of how many parsing paths recognize it.
 * {#s-h9tc2m <m-sjwtwk@fe2b2dc} **Artifact content hash.** The implementation content hash for an artifact read through its sidecar is computed from the artifact's raw bytes, without language normalization; changing any byte in the artifact changes the hash, while changing only the sidecar does not change the artifact content hash.
-* {#s-m9jtjo <m-sjwtwk@fe2b2dc} **Re-typed references.** `--assign` rewrites a re-typed `@implements` or `@checks` reference in a read sidecar to the current statement or interactive-check id, retaining its stamp, and reports the sidecar path and line. It also assigns missing stable test ids in eligible test sidecars and rewrites resolvable legacy `@tested-by <path>#tu-<hash>` references in readable code or sidecars to `@tested-by #t-xxxxxx`.
+* {#s-m9jtjo <m-sjwtwk@fe2b2dc} **Re-typed references.** `--assign` rewrites a re-typed `@implements` or `@checks` reference in a read sidecar to the current statement or interactive-check id, retaining its stamp, and reports the sidecar path and line. It also assigns missing stable test ids in eligible test sidecars and rewrites resolvable legacy `@tested-by <path>#tu-<hash>` references in readable code or sidecars to `@tested-by #ut-xxxxxx` or `@tested-by #it-xxxxxx` according to the resolved test identity.
 * {#s-k3sml3 <m-sjwtwk@fe2b2dc} **Stale references.** A change to a referenced statement or interactive check makes the corresponding sidecar reference stale under the same rules as an inline implementation reference. The stale-reference report names the sidecar path and line; the artifact remains the implementation target.
 
 ### Definitions
@@ -339,12 +385,11 @@ is marked, and how Concord checks that each is satisfied.
   {#s-zi228u <arch,m-xjun0a@9dd245b} Given `--for <label>` after it, the query prints only
   the guidance lines whose audience list holds that label, each with its whole
   normalised text in place of its opening words, so the main thread can put
-  them in an agent's prompt as printed. {#s-zx5mcq <arch,m-xjun0a@9dd245b} With
+  them in an agent's prompt as printed. {#s-prcyne <arch,m-xjun0a@9dd245b} With
   `--for`, the query prints no guidance reference line (no file, line or
   stale mark) and nothing else but the selected lines and their spec
-  groupings. {#s-aphyp7 <arch} `--for` with no label,
-  or anywhere but directly after `--guidance`, maps nothing, prints the usage
-  line to stderr and exits 2.
+  groupings.
+* {#s-zge4f6 <arch,m-b4h874@e33f978} `query --guidance` accepts `--for <label>` only immediately after `--guidance` and only with one nonempty label; otherwise it prints query usage to standard error, loads no project data and exits 2.
 
 ### Retyping a spec
 
@@ -353,13 +398,21 @@ is marked, and how Concord checks that each is satisfied.
 ### Queries and exits across types
 
 * {#s-kz8d46 <arch} `--hash <id>` answers for a line of any type.
-  {#s-1igmuk <arch,m-tpuy30@018a42c} `--sid <id>` on a line that is not a statement prints its
-  spec, line and type, then: for a pointer each target and whether it
-  resolves, and for a project-collection target each discovered child spec
-  path; for a definition its term and the spec and line of each block
-  using it; for a motive what `--root` prints for it; for an interactive
-  check its status and every record naming it; and for guidance every
-  guidance reference naming it and whether it is stale; it exits 0.
+* {#s-o4q3m9 <arch,m-tpuy30@018a42c} `--sid <id>` on a non-statement line prints
+  that line's specification path, line number and type, then exits 0.
+* {#s-vh5sez <arch,m-tpuy30@018a42c} `--sid <id>` on a pointer line prints each
+  target and whether it resolves.
+* {#s-4c6s2h <arch,m-tpuy30@018a42c} For a project-collection target, `--sid <id>`
+  prints every discovered child specification path.
+* {#s-67viow <arch,m-tpuy30@018a42c} `--sid <id>` on a definition line prints the
+  defined term and the specification path and line number of each block that
+  uses it.
+* {#s-l1rarj <arch,m-tpuy30@018a42c} `--sid <id>` on a motive line prints the
+  information that `--root <id>` prints for that motive.
+* {#s-ojtgvf <arch,m-tpuy30@018a42c} `--sid <id>` on an interactive-check line
+  prints its status and every record that names it.
+* {#s-cvfgqg <arch,m-tpuy30@018a42c} `--sid <id>` on a guidance line prints each
+  guidance reference that names it and whether that reference is stale.
 * {#s-xuw25u <arch} **Complete specs.** In a complete spec, (23) and (24)
   entries for its lines are completeness failures, reported in (10); with
   its path the run exits non-zero on them. In a spec that is not complete

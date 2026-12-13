@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-005d5086b6c9123a",
+  "evidence_fingerprint": "005d5086b6c9123a96d764091fe1256c30702291d5fb6ac3f0bba3d2f524f389",
+  "disposition": "acted-upon",
+  "note": "The one #it-w3roa5 test is an integration test that spans an unassigned set of specifications, while the five #ut tests belong to module-172d8994775d3686. Moving the integration test intact to a separate integration-test file preserves its identity, body, behavior, and proof links and leaves the source unit-test file module-pure.",
+  "reviewed_at": "2026-12-13T13:16:40.121Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/link-propose-command-unit.test.js"
+    ]
+  }
+}

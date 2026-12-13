@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-4116d1c1d40e114e",
+  "evidence_fingerprint": "4116d1c1d40e114e0d6641ed965aedeff6ad46f67f793120718f52e2860e7cfd",
+  "disposition": "will-not-act-upon",
+  "note": "Observation assignment is one transformation pipeline: parse entries, allocate IDs and stamps, construct the edits, and apply them to source text. The text editor is a private helper used only by that operation, so a split would add wiring without an independent responsibility.",
+  "reviewed_at": "2026-12-11T15:00:26.920Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-observations-assignment.js",
+      "test/observations-assign-entry-unit.test.js",
+      "test/observations-edit-entry-unit.test.js",
+      "test/observations-text-edit-unit.test.js",
+      "test/observations.test.js"
+    ]
+  }
+}

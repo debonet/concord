@@ -16,8 +16,8 @@ compare the checker reports before and after.
 From the project root, save the output of:
 
 ```sh
-npm run spec-map > tmp/obs-migration/spec-map-before.txt
-npm run spec-map -- --gate > tmp/obs-migration/gate-before.txt
+concord diagnostics > tmp/obs-migration/spec-map-before.txt
+concord validate > tmp/obs-migration/gate-before.txt
 ```
 
 Use the project's declared targets if it does not use npm. Copy every file
@@ -43,7 +43,7 @@ observations file with a one-line title and nothing else:
 # <Project> observations
 ```
 
-Run `npm run spec-map` once. List (37) now names every line in the rules
+Run `concord diagnostics` once. List (37) now names every line in the rules
 files that reads like an observation (a date, `flake`, `flaky`,
 `red once`). It does not find an undated incident told in other words
 ("seen again", "still unexplained"), so read each rules file once for
@@ -89,7 +89,7 @@ never a hand check.
 ## 4. Assign the ids and cite them
 
 ```sh
-npm run spec-map -- --assign
+concord remap
 ```
 
 This gives each `{#o-?}` its id and stamps each target. Now replace the
@@ -101,8 +101,8 @@ file sits in a comment.
 ## 5. Check and compare
 
 ```sh
-npm run spec-map > tmp/obs-migration/spec-map-after.txt
-npm run spec-map -- --gate
+concord diagnostics > tmp/obs-migration/spec-map-after.txt
+concord validate
 ```
 
 Lists (34), malformed entries, and (35), citations naming no entry, must
@@ -120,6 +120,6 @@ this migration edits no spec, test or code.
 
 An entry whose status is `retirable` is one whose targets tests already
 prove. Run every suite of the project; if they pass, delete each citation
-`npm run spec-map -- --sid <o-id>` lists, then the entry, and run the
+`concord query --sid <o-id>` lists, then the entry, and run the
 checker again: (35) stays empty. Commit with the project's ordinary
 commit gate enabled.

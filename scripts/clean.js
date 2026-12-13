@@ -1,0 +1,42 @@
+"use strict";
+
+const { fClearCache } = require( "./spec-map-cache.js" );
+
+const sUsage = "usage: concord clean\n";
+
+// @implements s-t7f2gm
+// @implements s-5b7d2a
+// @implements s-ep4f5k
+// @implements s-4kencv
+// @implements s-69o630
+// @implements s-xo02s8
+// @implements s-7wb5lg
+// @implements s-w3tkc0
+// @tested-by #ut-n50ivx
+// @tested-by #ut-5q7w3n
+// @tested-by #ut-faf66j
+// @tested-by #ut-vmkc5e
+// @tested-by #ut-0sc6us
+// @tested-by #ut-enj078
+// @tested-by #ut-vmkc5e
+// @tested-by #ut-0sc6us
+// #im-f75025b9
+const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
+  if( vsArg.length !== 0 ){
+    ( fWriteErr || fWrite )( sUsage );
+    return 2;
+  }
+  try{
+    ( aDeps.fClearCache || fClearCache )( sDirRoot );
+    fWrite( "concord clean: cache cleared\n" );
+    return 0;
+  }
+  catch( xError ){
+    ( fWriteErr || fWrite )(
+      "concord clean: unable to clear cache: " + xError.message + "\n"
+    );
+    return 1;
+  }
+};
+
+module.exports = { fzMain, sUsage };

@@ -42,9 +42,10 @@ files' headers.
   implementation file at that project-relative path is a candidate,
   whatever its rank, with
   that file as its only candidate line, and exits 0.
-* {#s-ms5aa9 <arch} **How many.** `--top <n>`, given with either proposal form,
-  prints at most `<n>` candidates per statement, `<n>` a positive integer;
-  without it a proposal prints at most 5.
+* {#s-ms5aa9 <arch} **Explicit limit.** `--top <n>`, given with either proposal
+  form, prints at most `<n>` candidates per statement.
+* {#s-l8ny53 <arch} **Default limit.** Without `--top`, a proposal prints at most
+  5 candidates per statement.
 * {#s-5eou7w <m-l5wmu2@e9804b6,arch} **Applying.** `link-propose --apply <confirm file>`
   writes the references the confirm file's `y` lines confirm (Applying,
   below).
@@ -71,10 +72,13 @@ files' headers.
   file as `spec-map` reads one (`specs/spec-map.md`, The three-way map);
   {#s-g1tzs3 <arch} an implementation file with no evidence for a statement is
   never its candidate.
-* {#s-m58vba <arch} **Executes.** Evidence `executes=<n>`: in the last completed
-  measurement of `spec-coverage` (`specs/spec-coverage.md`), `<n>` of the
-  statement's proving tests execute at least one line of the file, the
-  proving tests read from the tree as it stands when the command runs.
+* {#s-b1ftta <arch} **Executed-file evidence.** A proving test contributes
+  execution evidence for a candidate file only when the last completed
+  `spec-coverage` measurement records at least one executed line in that file
+  for the test.
+* {#s-qy3hrx <arch} **Execution count.** Evidence `executes=<n>` counts the distinct
+  proving test files whose measured execution includes at least one line of
+  the candidate file.
   {#s-i4ogyf <arch} With no completed measurement, or one the command cannot
   read as a valid measurement, no candidate carries `executes`, and the run
   still completes.
@@ -94,20 +98,24 @@ files' headers.
   load the file through a chain of two or more loads, the chain passing
   through any JavaScript or TypeScript file of the project outside its
   ignored directories, test helpers included.
-* {#s-twarwp <arch} **Mentions.** Evidence `mentions=<n>`: `<n>` test files
-  holding a proving test of the statement hold a string literal naming the
-  file's project-relative path, or a tail of that path no other
-  implementation file of the project ends with, so a stylesheet or page a
-  test reads by path is a candidate as a module it loads is.
+* {#s-epo23m <arch} **Path match.** A test file mentions a candidate when it holds a
+  string literal naming the candidate's project-relative path or a suffix of
+  that path that no other implementation file in the project shares.
+* {#s-4j3efn <arch} **Mention count.** Evidence `mentions=<n>` counts each test file
+  with at least one proving test of the statement at most once, when a literal
+  in that file matches the candidate path.
 * {#s-50fqg8 <arch} **Names and defines.** The statement's distinctive terms
   are those `--candidates` reads (`specs/spec-map.md`, Query forms).
   Evidence `defines=<terms>` names the terms that are identifiers the file
   declares, in a JavaScript or TypeScript file; {#s-x28dlo <arch} evidence
   `names=<terms>` names the other terms found verbatim in the file's text
   outside its comments.
-* {#s-x6xwzh <arch} **Siblings.** Evidence `sibling=<n>`: the file holds a
-  resolving `@implements` reference for `<n>` other statements under the
-  same heading of the same spec.
+* {#s-nx74d5 <arch} **Sibling count.** For a candidate implementation file and a
+  statement, its sibling count is the number of other statements under the
+  same heading of the same spec for which that file holds a resolving
+  `@implements` reference.
+* {#s-a92xug <arch} **Sibling evidence.** When a candidate's evidence includes
+  `sibling=<n>`, `<n>` equals that file's sibling count for the statement.
 * {#s-kbxici <arch} **Stale references.** Evidence `stale=<hash>`: the file
   holds an `@implements` reference naming the statement with the recorded
   hash `<hash>`, which differs from its current hash.
@@ -124,10 +132,13 @@ files' headers.
 * {#s-2f5c83 <arch} **More evidence never hurts.** Of two candidates whose
   evidence is the same but for one item that only the first carries, the
   first scores at least as high.
-* {#s-gfqr47 <arch} **Specific tests weigh more.** Of two candidates whose only
-  evidence is `loads`, `reaches` or `executes` from test files that are
-  equal in number, the one whose test files load, reach or execute fewer
-  implementation files in all scores higher.
+* {#s-09fs47 <arch} **Evidence spread.** For a candidate supported only by `loads`,
+  `reaches` or `executes`, its specificity reflects the number of distinct
+  implementation files loaded, reached or executed by the test files that
+  provide that evidence.
+* {#s-9ttbgh <arch} **Specificity ranking.** When two candidates have equal counts
+  and only `loads`, `reaches` or `executes` evidence, the candidate with the
+  smaller evidence spread scores higher.
 * {#s-kuxzw7 <arch} **Shared files weigh less.** Of two candidates whose only
   evidence is `loads`, `reaches` or `executes` of equal counts, the one that
   the proving tests of fewer statements of the whole project load, reach or
@@ -139,19 +150,20 @@ files' headers.
 
 ## The proposal format
 
-* {#s-h6nvbh <arch} **Lines.** The proposal format is plain text, one item per
+* {#s-f19xqa <arch} **Lines.** The proposal format is plain text, one item per
   line: a context line opens with `#`; a candidate line is a verdict, the
-  statement's id and current hash as `<id>@<hash>`, the candidate's
-  project-relative path, its score and its evidence items, separated by
-  single spaces.
+  statement's bare `s-` id, its current hash as separate `hash=<hash>` evidence
+  metadata, the candidate's project-relative path, its score and its evidence
+  items, separated by single spaces.
   {#s-1ihvga <arch} A proposal run prints every candidate line with the verdict
   `?`, meaning unconfirmed.
 * {#s-lnre2x <arch} **First line.** A proposal run's first line is a context
   line naming the coverage measurement it read, with its granularity and
   revision, or saying it read none.
-* {#s-v1uxhn <arch} **One statement.** For each statement, in spec path order
-  and then line order, it prints a context line giving the id and current
-  hash, the spec and line, and the statement's whole normalised text,
+* {#s-2m8vjr <arch} **One statement.** For each statement, in spec path order
+  and then line order, it prints a context line giving the bare `s-` id,
+  `hash=<current hash>` as separate evidence metadata, the spec and line, and
+  the statement's whole normalised text,
   {#s-ibre86 <arch} with the word `untested` when the statement has no proving
   tests and `none` when it has no candidate, {#s-ae8jdy <arch} then its
   candidate lines.
@@ -161,17 +173,18 @@ files' headers.
   file, is well formed, so a caller redirects it to a file, sets verdicts
   and passes that file to `--apply`.
 * {#s-fbr7pr <arch} **Paths with spaces.** An implementation file whose path
-  holds whitespace is never a candidate, and each such file is named once
-  on stderr.
+  holds whitespace is never a candidate.
+* {#s-1harch <arch} Each implementation file whose path holds whitespace is named
+  once on stderr.
 
 An example of a proposal run's output:
 
 ```
 # coverage: test granularity, revision 7aa1799
-# s-k3p9qa@1a2b3c4 specs/buffer.md:42 A closing buffer saves its text.
-? s-k3p9qa@1a2b3c4 src/buffer/save.js 0.84 executes=3 loads=2 defines=fSave
-? s-k3p9qa@1a2b3c4 src/buffer/index.js 0.31 reaches=2
-# s-q8z0vv@9f8e7d6 specs/buffer.md:57 untested none A buffer's title ...
+# s-k3p9qa hash=1a2b3c4 specs/buffer.md:42 A closing buffer saves its text.
+? s-k3p9qa hash=1a2b3c4 src/buffer/save.js 0.84 executes=3 loads=2 defines=fSave
+? s-k3p9qa hash=1a2b3c4 src/buffer/index.js 0.31 reaches=2
+# s-q8z0vv hash=9f8e7d6 specs/buffer.md:57 untested none A buffer's title ...
 # Proposals: 2 statements, 1 with candidates, 1 without
 ```
 
@@ -182,10 +195,11 @@ An example of a proposal run's output:
   rejects it; or `?`, not yet judged.
   {#s-ck7s5x <arch} Only a `y` line causes a write; `n` and `?` lines cause
   none.
-* {#s-ieckkc <arch} **Form.** A confirm file's blank lines and lines opening
+* {#s-u6bn4k <arch} **Form.** A confirm file's blank lines and lines opening
   with `#` are ignored; every other line is a verdict, one or more spaces,
-  `<id>@<hash>`, one or more spaces and a path, optionally followed by
-  whitespace and any text, which `--apply` ignores.
+  a bare `s-` id, one or more spaces, `hash=<hash>` evidence metadata, one or
+  more spaces and a path, optionally followed by whitespace and any text,
+  which `--apply` ignores.
   {#s-gj3tfl <arch} A caller may add a `y` line for a file no proposal named; it
   is applied as a proposed one is.
 * {#s-kx8ajy <arch} **A malformed file writes nothing.** A confirm file holding a
@@ -194,48 +208,54 @@ An example of a proposal run's output:
 
 ## Applying
 
-* {#s-pzjwup <arch} **Refused lines.** `--apply` refuses a `y` line, naming it on
-  stdout with its line number and the reason, when its id is marked at no
-  place or at more than one, when the id is no `s` line, when its recorded
-  hash differs from the statement's current hash (`stale proposal`), or
-  when its path names no implementation file of the project.
+* {#s-pzjwup <arch} **Refused lines.** `--apply` prints each refused `y` line to
+  stdout with its line number and the reason.
+  {#s-xhlwiw <arch} `--apply` refuses a `y` line when its id matches no marked line
+  or matches more than one marked line.
+  {#s-l3ebxd <arch} `--apply` refuses a `y` line when its id names a line whose type
+  is not `s`.
+  {#s-0riyhq <arch} `--apply` refuses a `y` line when its recorded hash differs from
+  the statement's current hash, reporting the reason `stale proposal`.
+  {#s-i97tx5 <arch} `--apply` refuses a `y` line when its path names no
+  implementation file of the project.
   {#s-pyr21s <arch} A refused line causes no write, and the other `y` lines are
   applied.
 * {#s-yua8vz <arch} **Writing a confirmed link.** For each `y` line it does not
   refuse, when the file already holds a resolving `@implements` reference
-  for the id it writes nothing; {#s-txnavs <arch} when the file holds an
-  `@implements` reference for the id with another hash, it replaces that
-  hash with the statement's current hash; {#s-oncg4p <arch} otherwise it adds an
-  `@implements <id>@<hash>` reference, the hash the statement's current
-  hash.
+  for the id it writes nothing; {#s-b5n1yc <arch} when the file holds a
+  legacy hash-qualified `@implements` reference for that id, it leaves that
+  reference unchanged; {#s-4qpv8c <arch} otherwise it adds an
+  `@implements <id>` reference using the statement's bare stable id.
 * {#s-cgc0vb <arch} A `y` line repeated in one confirm file is applied once.
-* {#s-98n0jr <arch} **Where a line goes.** Each `@implements` line it adds is a
-  directive comment of the file's language reading, sits in the file's
-  header, and is read by `spec-map` after the run as a resolving reference of
-  that file. Each `@tested-by` line it adds is a directive comment of that
-  reading in a source group that owns only the measured executable region it
-  names; `spec-map` reads it after the run as a resolving test-unit reference
-  for that region. {#s-6bjsoh <arch}arch} When source-group rules can represent exactly
-  the executable lines the unit is measured to execute, the command writes
-  the test-unit reference normally. It never writes a group that would also
-  claim an executable line the unit did not execute. If the group cannot
-  represent that measured region exactly, it leaves the source unchanged and
-  reports the skipped candidate and reason. {#s-68w9rn <arch} Added `@implements` lines sit directly
+* {#s-98n0jr <arch} **Where an implementation line goes.** Each `@implements`
+  line it adds is a directive comment of the file's language reading, sits in
+  the file's header, and is read by `spec-map` after the run as a resolving
+  reference of that file.
+  {#s-h9y7yd <arch} Each `@tested-by` line it adds is a directive comment of the
+  file's language reading in a source group that owns only the measured
+  executable region it names; `spec-map` reads it after the run as a resolving
+  test-unit reference for that region.
+  {#s-6bjsoh <arch} When source-group rules can represent exactly the executable
+  lines the unit is measured to execute, the command writes the test-unit
+  reference normally.
+  {#s-ilzqd7 <arch} The command never writes a group that claims an executable line
+  the unit did not execute.
+  {#s-bt0p38 <arch} If source-group rules cannot represent the measured region
+  exactly, the command leaves the source unchanged and reports the skipped
+  candidate and reason.
+  {#s-68w9rn <arch} Added `@implements` lines sit directly
   after the last implementation, test-unit or hand-check reference already
   in the header, or, when the header holds none, at the header's start;
-  {#s-mfht72 <arch} a first line that opens `#!` stays first. Added
-  `@tested-by` groups follow the source-group rules of
-  `specs/spec-map-line-types.md`, Code references, and do not widen their
-  ownership beyond the measured region.
+  {#s-mfht72 <arch} A first line that opens `#!` stays first.
   {#s-97oh4r <arch} A file whose language allows no header line before a
   construct that must stay first, as a CSS `@charset` rule, is not written,
   and its `y` lines are refused with the reason `no header place`.
-* {#s-8qoeyd <arch} **Nothing else changes.** A file it writes differs from the
-  file it read only by the lines it added and the hashes it replaced.
-* {#s-0dezvq <arch} **Every write resolves.** When a line it would add or a
-  hash it would replace in a file would not be read by `spec-map` as a
-  resolving reference, it leaves that file as it found it and refuses the
-  file's `y` lines with the reason `would not resolve`.
+* {#s-mk2wj9 <arch} **Nothing else changes.** A file it writes differs from the
+  file it read only by the lines it added.
+* {#s-0dezvq <arch} **Every added reference resolves.** When a line it would
+  add to a file would not be read by `spec-map` as a resolving reference, it
+  leaves that file as it found it and refuses the file's `y` lines with the
+  reason `would not resolve`.
 * {#s-b2wi6l <arch} **Another writer.** When a file's contents on disk change
   between the run reading it and writing it, the run leaves the file as the
   other writer left it and refuses its `y` lines with the reason
@@ -245,12 +265,11 @@ An example of a proposal run's output:
   supported by the latest valid coverage measurement (Test-unit references,
   below). Without such a measurement, `--apply` writes its confirmed
   implementation references and adds no test-unit references.
-* {#s-bswa11 <arch} **Its output.** It prints one line per change,
-  `<path>:<line>  + @implements <id>@<hash>`,
-  `<path>:<line>  ~ @implements <id>@<old hash> -> <new hash>` or
-  `<path>:<line>  + @tested-by #t-xxxxxx`, `<line>` the changed line's
+* {#s-7rz4pu <arch} **Its output.** It prints one line per change,
+  `<path>:<line>  + @implements <id>` or
+  `<path>:<line>  + @tested-by #ut-xxxxxx`, `<line>` the changed line's
   number in the file after the run. A skipped candidate is printed as
-  `<path>:<line>  skipped @tested-by #t-xxxxxx  cannot express measured region
+  `<path>:<line>  skipped @tested-by #ut-xxxxxx  cannot express measured region
   without widening`; then it prints
   `Applied: <a> added, <r> re-stamped, <t> tested-by, <s> skipped, <f> refused`.
 * {#s-3smw7c <arch} **Exit.** It exits 0 when it refused no line, and 1
@@ -259,20 +278,22 @@ An example of a proposal run's output:
 ## Test-unit references
 
 * {#s-rzukyl <arch,m-6pxcni@29fc8b1} **Due test units.** For an implementation source region,
-  a due test unit has a stable `#t-xxxxxx` identity, proves at least one statement
+  a due unit test has a stable `#ut-xxxxxx` identity, proves at least one statement
   named by that region's resolving `@implements` references, and the latest
   valid coverage measurement records it executing an executable line in
   that region.
 * {#s-6ch142 <arch,m-6pxcni@29fc8b1} **Missing references.** A source region's missing test-unit
-  references are its due test units that no resolving `@tested-by #t-xxxxxx`
+  references are its due unit tests that no resolving `@tested-by #ut-xxxxxx`
   reference names for the lines the unit executes; the command adds a
   region-scoped reference for each missing unit, placed and checked as
   Applying gives. A region with no due test units receives no reference.
 * {#s-aok5ze <arch} A test-unit reference is never inferred from a test-file path,
   a load, a mention or a statement proof without measured execution in the
   source region.
-* {#s-ysdk89 <arch} `--tested-by` prints its output and exits as `--apply`
-  does, with no refused lines.
+* {#s-ysdk89 <arch} `--tested-by` produces no refused lines and exits 0.
+* {#s-491kbz <arch} `--tested-by` prints its added test-unit references, skipped
+  candidates, and summary using the line forms defined for `--apply` in
+  Applying, Its output.
 
 ## Evaluation
 
@@ -302,8 +323,9 @@ An example of a proposal run's output:
 * {#s-lqs3hw <arch} **Nothing removed.** It never removes a line, and never adds
   or changes a `@checks`, `@proves`, `@guards`, `@spec` or `@follows`
   reference.
-* {#s-u56cnv <arch} **Nothing run.** It runs no suite, no measurement and no
-  `git`.
+* {#s-u56cnv <arch} **No test suite.** It runs no test suite.
+* {#s-x0jvzk <arch} It runs no coverage measurement.
+* {#s-hydx73 <arch} It runs no `git` command.
 * {#s-wx8o4v <m-l5wmu2@e9804b6,arch} **The checker decides.** Every reference it writes
   is judged by `spec-map` alone: the command defines no rule of what
   resolves, what is listed or what refuses a commit.

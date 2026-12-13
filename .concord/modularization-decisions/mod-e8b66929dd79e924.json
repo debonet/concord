@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-e8b66929dd79e924",
+  "evidence_fingerprint": "e8b66929dd79e924547584a4dab1c8afd29f92530b6960d97d5f5c871991d144",
+  "disposition": "will-not-act-upon",
+  "note": "The command module owns review-content argument parsing, candidate-index construction, current-record checks, mark/count/nextreview orchestration, and user-facing errors. The flagged duration parser is a small private helper used by option parsing; extracting it would create a file boundary around a few lines without reducing the behavior a maintainer must understand. The command’s main flow and argument rules form one independently testable module, and its direct unit tests plus command integration tests exercise those responsibilities.",
+  "reviewed_at": "2026-12-13T15:28:18.279Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/review-content.js",
+      "test/review-content-main-unit.test.js",
+      "test/review-content.integration.test.js",
+      "test/review-content.test.js"
+    ]
+  }
+}

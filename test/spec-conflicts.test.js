@@ -7,11 +7,19 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { promisify } = require( "util" );
 const execFile = promisify( require( "child_process" ).execFile );
-const { fsHashForText } = require( "../scripts/spec-map.js" );
+const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fzMain } = require( "../scripts/find-conflicts.js" );
 const {
-  fzMain, faCandidatePairs, faMergeCandidates, fvsToken,
-  fsClaimStorePath, faReadReview
-} = require( "../scripts/find-conflicts.js" );
+  faCandidatePairs, fvsToken, fsConflictId
+} = require( "../scripts/find-conflicts-scoring.js" );
+const { faMergeCandidates, fzClaimNext }
+  = require( "../scripts/find-conflicts-workflow.js" );
+const { fsClaimStorePath }
+  = require( "../scripts/find-conflicts-claim-store.js" );
+const { faReadReview }
+  = require( "../scripts/find-conflicts-review-store.js" );
+const { fsReportHuman }
+  = require( "../scripts/find-conflicts-report.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "spec-conflicts-" + process.pid );
@@ -20,6 +28,23 @@ const fWrite = ( sPathRel, sText ) => {
   const sPath = path.join( sDirFixture, sPathRel );
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });
   fs.writeFileSync( sPath, sText );
+};
+
+const faProjectSnapshot = () => {
+  const maFiles = new Map();
+  const fWalk = ( sDir ) => {
+    fs.readdirSync( sDir, { withFileTypes: true }).forEach(( aEntry ) => {
+      if( aEntry.name === "tmp" ){ return; }
+      const sPath = path.join( sDir, aEntry.name );
+      if( aEntry.isDirectory() ){
+        fWalk( sPath );
+      } else {
+        maFiles.set( path.relative( sDirFixture, sPath ), fs.readFileSync( sPath, "utf8" ));
+      }
+    });
+  };
+  fWalk( sDirFixture );
+  return maFiles;
 };
 
 const fHash = ( sText ) => fsHashForText( sText.replace( /\s+/g, " " ).trim());
@@ -89,29 +114,8 @@ const faClaims = () => [
   { sId: "s-ddd001", sText: "The service accepts an empty upload request without a body.", bImpl: false }
 ];
 
-// @proves s-ogk3jb@8fa2e26
-/* {#t-rw3dov} */ test( "shared handout timestamps live under the repository tmp directory", () => {
-  fWriteTree({});
-  assert.strictEqual(
-    fsClaimStorePath( sDirRepo ),
-    path.join( sDirRepo, "tmp", "concord-spec-conflict-claims.json" )
-  );
-  fs.mkdirSync( path.join( sDirFixture, ".git" ), { recursive: true });
-  const fsExecFile = jest.spyOn( childProcess, "execFileSync" )
-    .mockImplementation(() => { throw new Error( "not a Git worktree" ); });
-  try{
-    assert.strictEqual(
-      fsClaimStorePath( sDirFixture ),
-      path.join( sDirFixture, "tmp", "concord-spec-conflict-claims.json" )
-    );
-  }
-  finally{
-    fsExecFile.mockRestore();
-  }
-});
-
-// @proves s-c6h4x1@cb8325c
-/* {#t-a5s88h} */ test( "claim queue lock contention waits and then completes the count", () => {
+// @proves s-0e4cgz
+/* {#it-a5s88h} */ test( "claim queue lock contention waits and then completes the count", () => {
   fWriteTree({});
   let bContended = false;
   const fMkdirOriginal = fs.mkdirSync;
@@ -139,8 +143,8 @@ const faClaims = () => [
   }
 });
 
-// @proves s-4ourqh@0f7f2f4
-/* {#t-jkvy9n} */ test( "superseded motives remain historical but leave active conflict candidates", () => {
+// @proves s-4ourqh
+/* {#it-jkvy9n} */ test( "superseded motives remain historical but leave active conflict candidates", () => {
   fWriteTree({ bCode: false, bTests: false });
   const sOld = "The service accepts blue uploads.";
   const sCurrent = "The service rejects blue uploads.";
@@ -176,20 +180,21 @@ const faClaims = () => [
   )));
 });
 
-// @proves s-1o8t4f@8aa8457
-// @proves s-l1ejuq@1deedca
-// @proves s-mdie6i@36eaf6e
-// @proves s-q61vzh@fe0e1ba
-// @proves s-run5j3@cf92ada
-// @proves s-vf9dot@ceef407
-// @proves s-432gno@de4d68a
-// @proves s-of7uc3@d1614af
-// @proves s-490dus@bed4927
-// @proves s-9zm2bs@bb16fa3
-// @proves s-jizeit@d73f506
-// @proves s-32qvc5@b756ab8
-// @proves s-j84nl9@3646653
-/* {#t-scat3g} */ test( "spec-conflicts only compares s claims sharing a code or test anchor", () => {
+// @proves s-1o8t4f
+// @proves s-l1ejuq
+// @proves s-mdie6i
+// @proves s-q61vzh
+// @proves s-run5j3
+// @proves s-1897lp
+// @proves s-0m6mra
+// @proves s-p2gsl1
+// @proves s-of7uc3
+// @proves s-490dus
+// @proves s-9zm2bs
+// @proves s-jizeit
+// @proves s-32qvc5
+// @proves s-j84nl9
+/* {#it-scat3g} */ test( "spec-conflicts only compares s claims sharing a code or test anchor", () => {
   fWriteTree({ vaClaim: faClaims(), vaOther: [
     { sId: "g-eee001", sText: "The service accepts an empty upload request." },
     { sId: "d-fff001", sText: "The service rejects an empty upload request." }
@@ -213,6 +218,9 @@ const faClaims = () => [
   assert.deepStrictEqual( aPair.shared_anchors.implementation_files, [ "src/service.js" ] );
   assert.deepStrictEqual( aPair.shared_anchors.test_units, [ { path: "test/same.test.js", line: 3 } ] );
   assert.match( aPair.possible_issue, /share implementation or test anchors/i );
+  // @proves s-vf9dot
+  assert.match( aPair.possible_issue, /and indexed terms \(.+\)/i );
+  assert.match( aPair.possible_issue, /compare scope and conditions/i );
   assert.ok( aPair.shared_terms.length > 0 );
   expect( aPair ).toEqual( expect.objectContaining({
     id: expect.stringMatching( /^conflict-[0-9a-f]{16}$/ ),
@@ -248,13 +256,12 @@ const faClaims = () => [
   assert.ok( !aRun.sOut.includes( "src/service.js" ));
 });
 
-// @proves s-iib1an@f2c34dd
-// @proves s-x8rqkl@cfb11c0
-// @proves s-jd1hx6@ff5337c
-// @proves s-q61vzh@fe0e1ba
-// @proves s-run5j3@cf92ada
-// @proves s-432gno@de4d68a
-/* {#t-042u4c} */ test( "find-conflicts indexes specification, motive and guidance claims by shared artifact anchors", () => {
+// @proves s-iib1an
+// @proves s-x8rqkl
+// @proves s-jd1hx6
+// @proves s-q61vzh
+// @proves s-run5j3
+/* {#it-042u4c} */ test( "find-conflicts indexes specification, motive and guidance claims by shared artifact anchors", () => {
   fWriteTree({ bCode: false, bTests: false });
   const aConfig = JSON.parse( fs.readFileSync(
     path.join( sDirFixture, "concord.json" ), "utf8"
@@ -319,32 +326,11 @@ const faClaims = () => [
   ].includes( "p-ppp001" ))).toBe( false );
 });
 
-// @proves s-32qvc5@b756ab8
-/* {#t-hashid} */ test( "conflict identity excludes claim types and uses only sorted ids and texts", () => {
-  const aPair = {
-    aFirst: { sType: "m", sId: "m-shared", sText: "same claim" },
-    aSecond: { sType: "g", sId: "g-other", sText: "other claim" },
-    asAnchor: [ "code:src/service.js" ], asSharedTerms: [ "claim" ], nScore: 1
-  };
-  const aRetypedPair = {
-    ...aPair,
-    aFirst: { ...aPair.aFirst, sType: "s" },
-    aSecond: { ...aPair.aSecond, sType: "s" }
-  };
-  const sExpected = "conflict-" + crypto.createHash( "sha256" )
-    .update( JSON.stringify([ [ "g-other", "other claim" ], [ "m-shared", "same claim" ] ]) )
-    .digest( "hex" ).slice( 0, 16 );
-  assert.strictEqual( faMergeCandidates({ version: 1, conflicts: [] }, [ aPair ])
-    .aUpdated.conflicts[ 0 ].id, sExpected );
-  assert.strictEqual( faMergeCandidates({ version: 1, conflicts: [] }, [ aRetypedPair ])
-    .aUpdated.conflicts[ 0 ].id, sExpected );
-});
-
-// @proves s-6j3n2p@deb46d2
-// @proves s-a7d2ke@9dbc467
-// @proves s-x5iowz@596734d
-// @proves s-j84nl9@3646653
-/* {#t-dkeoca} */ test( "claims with shared terms but no common code or test anchor do not pair", () => {
+// @proves s-6j3n2p
+// @proves s-a7d2ke
+// @proves s-x5iowz
+// @proves s-j84nl9
+/* {#it-dkeoca} */ test( "claims with shared terms but no common code or test anchor do not pair", () => {
   fWriteTree({ vaClaim: [
     { sId: "s-aaa001", sText: "The service accepts an empty upload request.", sUnit: "one" },
     { sId: "s-bbb001", sText: "The service rejects an empty upload request.", sUnit: "two" }
@@ -370,30 +356,19 @@ const faClaims = () => [
   ])).map(( aPair ) => [ aPair.aFirst.sId, aPair.aSecond.sId ])).toEqual([]);
 });
 
-// @proves s-wroxli@a1038eb
-/* {#t-unk6hz} */ test( "find-conflicts rejects invalid project settings before analyzing claims", () => {
-  fWriteTree({ vaClaim: faClaims() });
-  fWrite( "concord.json", "{ malformed\n" );
-  const aRun = faRun();
-  assert.strictEqual( aRun.nExit, 2 );
-  assert.match( aRun.sErr, /concord\.json is not one JSON object/ );
-  assert.strictEqual( aRun.sOut, "" );
-});
-
-// @proves s-a5663z@b17746a
-// @proves s-k28ggu@edbcbce
-// @proves s-490dus@bed4927
-// @proves s-oacf60@4479a31
-// @proves s-jizeit@d73f506
-// @proves s-y6b91m@5d7f2ee
-// @proves s-6j3n2p@deb46d2
-// @proves s-a7d2ke@9dbc467
-// @proves s-vf9dot@ceef407
-// @proves s-432gno@de4d68a
-// @proves s-xrmdr0@df4c1f4
-// @proves s-4we0bz@682a97c
-// @proves s-0e4cgz@1fe3e66
-/* {#t-3lkcz8} */ test( "find-conflicts prints only a count by default and details in human mode", () => {
+// @proves s-a5663z
+// @proves s-k28ggu
+// @proves s-490dus
+// @proves s-oacf60
+// @proves s-jizeit
+// @proves s-6j3n2p
+// @proves s-a7d2ke
+// @proves s-1897lp
+// @proves s-p2gsl1
+// @proves s-xrmdr0
+// @proves s-4we0bz
+// @proves s-0e4cgz
+/* {#it-3lkcz8} */ test( "find-conflicts prints only a count by default and details in human mode", () => {
   fWriteTree({ vaClaim: faClaims().concat([{
     sId: "s-eee001",
     sText: "The service accepts an empty upload request when its body is empty.",
@@ -450,15 +425,18 @@ const faClaims = () => [
   assert.strictEqual( Number( faRunMaster([ "--count" ]).sOut.trim()), nCount );
 });
 
-// @proves s-auhz9l@5187048
-// @proves s-32qvc5@b756ab8
-// @proves s-37a70o@fd48021
-// @proves s-o7y7jj@8aa8ddb
-// @proves s-3qdzw2@23e83f2
-// @proves s-5holqh@246e2d5
-// @proves s-5mgaed@94f4323
-// @proves s-o3lq0h@8b8de27
-/* {#t-mu1aqy} */ test( "limits and review history retain open items but suppress stale new items", () => {
+// @proves s-auhz9l
+// @proves s-32qvc5
+// @proves s-37a70o
+// @proves s-o7y7jj
+// @proves s-uhjodk
+// @proves s-nok4q3
+// @proves s-2gc1dv
+// @proves s-cqecec
+// @proves s-3qdzw2
+// @proves s-5holqh
+// @proves s-o3lq0h
+/* {#it-mu1aqy} */ test( "limits and review history retain open items but suppress stale new items", () => {
   fWriteTree({ vaClaim: faClaims() });
   faRun();
   const aTarget = faReadReview( sDirFixture ).aReview.conflicts.find(( aItem ) => (
@@ -517,8 +495,9 @@ const faClaims = () => [
   assert.strictEqual( faRun([ "--count", "--since", "999999999999d" ]).nExit, 2 );
 });
 
-// @proves s-o3lq0h@8b8de27
-/* {#t-wykgy4} */ test( "candidate refresh caps new records and retains older reviewed history", () => {
+// @proves s-o3lq0h
+// @proves s-g6nlhg
+/* {#it-wykgy4} */ test( "candidate refresh caps new records and retains older reviewed history", () => {
   const faPair = ( n ) => ({
     aFirst: {
       sId: `s-first-${n}`, sText: `first claim ${n}`,
@@ -569,39 +548,46 @@ const faClaims = () => [
   assert.ok( !aRefreshed.vaReport.some(( aRecord ) => aRecord.id === aHistoryId.id ));
 });
 
-// @proves s-szig7f@a0fba79
-// @proves s-w1y11l@a8a530c
-// @proves s-tiu5mc@5061d9b
-// @proves s-w3u13c@1f1013b
-// @proves s-adm6xl@3131120
-// @proves s-8utq9p@2aa3077
-// @proves s-nz8p2n@bcf0bd3
-// @proves s-e0aj7e@393ccd5
-// @proves s-namloz@75976c7
-// @proves s-s1tiy9@c8cf9e3
-// @proves s-7kf4xq@3f2e32f
-// @proves s-hp3m8v@bfec02c
-// @proves s-k4z0bs@aa030fb
-// @proves s-6zq3hc@b978d3c
-// @proves s-v7ca4r@403c0f3
-// @proves s-9tz7a2@99d9da5
-// @proves s-c6h4x1@cb8325c
-// @proves s-4phc2k@abbaaf8
-// @proves s-vh5m1r@2739781
-// @proves s-j5m8r0@d0d3d6c
-// @proves s-uw4f3x@b5190fe
-// @proves s-ogk3jb@8fa2e26
-// @proves s-9a4t7g@7ad74c8
-// @proves s-hr7p9x@ac3b457
-// @proves s-49pthq@660fcd0
-// @proves s-mwj2lx@8ec1364
-// @proves s-1oc3uc@2ccf138
-// @proves s-u5605f@d947cd4
-// @proves s-l6tk8o@84909c8
-// @proves s-ij58ip@35a9fa8
-// @proves s-xno68n@59c8bd6
-// @proves s-58tw54@9aab637
-/* {#t-1pueon} */ test( "nextreview timestamps unique handouts and nextopen returns stored open items", async () => {
+// @proves s-szig7f
+// @proves s-6yh3bx
+// @proves s-w1y11l
+// @proves s-tiu5mc
+// @proves s-w3u13c
+// @proves s-adm6xl
+// @proves s-8utq9p
+// @proves s-nz8p2n
+// @proves s-e0aj7e
+// @proves s-namloz
+// @proves s-s1tiy9
+// @proves s-7kf4xq
+// @proves s-hp3m8v
+// @proves s-bdvkyx
+// @proves s-3jhiqw
+// @proves s-nc4c5e
+// @proves s-avykac
+// @proves s-k4z0bs
+// @proves s-6zq3hc
+// @proves s-v7ca4r
+// @proves s-9tz7a2
+// @proves s-c6h4x1
+// @proves s-4phc2k
+// @proves s-vh5m1r
+// @proves s-j5m8r0
+// @proves s-uw4f3x
+// @proves s-ogk3jb
+// @proves s-9a4t7g
+// @proves s-hr7p9x
+// @proves s-49pthq
+// @proves s-mwj2lx
+// @proves s-1oc3uc
+// @proves s-u5605f
+// @proves s-l6tk8o
+// @proves s-ij58ip
+// @proves s-xno68n
+// @proves s-58tw54
+// @proves s-0e4cgz
+// @proves s-2gc1dv
+/* {#it-1pueon} */ test( "nextreview timestamps unique handouts and nextopen returns stored open items", async () => {
   fWriteTree({ vaClaim: faClaims() });
   const nInitial = Number( faRun().sOut.trim());
   const vaInitial = faReadReview( sDirFixture ).aReview.conflicts.filter(( aItem ) => aItem.status === "new" );
@@ -615,6 +601,8 @@ const faClaims = () => [
   const sConfig = fs.readFileSync( path.join( sDirFixture, "concord.json" ), "utf8" );
 
   fs.unlinkSync( path.join( sDirFixture, "concord.json" ));
+  const sReviewBeforeHandout = fs.readFileSync( sReviewPath, "utf8" );
+  const maProjectBeforeHandout = faProjectSnapshot();
   const sModule = path.join( sDirRepo, "scripts", "find-conflicts.js" );
   const sClaimScript = `const { fzMain } = require(${JSON.stringify( sModule )}); fzMain(["--nextreview"], process.cwd(), process.stdout.write.bind(process.stdout), process.stderr.write.bind(process.stderr));`;
   const [ aClaimOne, aClaimTwo ] = await Promise.all([
@@ -645,16 +633,30 @@ const faClaims = () => [
     "candidate_id", "verdict", "remaining_count", "reason", "evidence",
     "recommended_next_step"
   ]);
+  assert.deepStrictEqual( aNextReview.review_dispatch.verdict_rules, {
+    incorrect: "Both claims can be true.",
+    confirmed_conflict: "The claims cannot both be true.",
+    inconclusive: "Evidence is insufficient or the candidate is stale."
+  });
   assert.match( aNextReview.review_dispatch.instructions, /never inspect or edit spec-conflicts\.json manually/i );
+  assert.match( aNextReview.review_dispatch.coordination, /workers do not edit project files or update spec-conflicts\.json/i );
   assert.match( aNextReview.instructions, /candidate was handed out to you/i );
+  assert.match( aNextReview.instructions, /review only this candidate/i );
+  assert.match( aNextReview.instructions, /do not mark it or edit project files/i );
+  assert.match( aNextReview.instructions, /incorrect.*both claims can be true/i );
+  assert.match( aNextReview.instructions, /confirmed_conflict.*cannot both be true/i );
+  assert.match( aNextReview.instructions, /inconclusive.*insufficient.*candidate is stale/i );
   assert.notStrictEqual( aSecondClaim.candidate.id, aNextReview.candidate.id );
   assert.strictEqual( Number( faRun([ "--count" ]).sOut.trim()), cInitial - 2 );
   assert.strictEqual( Number( faRun([ "--count" ]).sOut.trim()), 0 );
   const aEmpty = faJson( faRun([ "--nextreview" ]));
   assert.strictEqual( aEmpty.candidate, null );
+  assert.strictEqual( aEmpty.verdict, "not_assigned" );
   assert.strictEqual( aEmpty.remaining_count, 0 );
   assert.strictEqual( aEmpty.next_command, null );
   assert.match( aEmpty.instructions, /no additional conflicts to review at this time/i );
+  assert.strictEqual( fs.readFileSync( sReviewPath, "utf8" ), sReviewBeforeHandout );
+  assert.deepStrictEqual( faProjectSnapshot(), maProjectBeforeHandout );
   const aHandouts = JSON.parse( fs.readFileSync( fsClaimStorePath( sDirFixture ), "utf8" ));
   assert.match( aHandouts[ aNextReview.candidate.id ], /^\d{4}-\d\d-\d\dT/ );
 
@@ -724,9 +726,9 @@ const faClaims = () => [
   });
 });
 
-// @proves s-3qdzw2@23e83f2
-// @proves s-jorvck@057c853
-/* {#t-cgjphc} */ test( "spec-conflicts validates review status and preserves malformed review files", () => {
+// @proves s-3qdzw2
+// @proves s-jorvck
+/* {#it-cgjphc} */ test( "spec-conflicts validates review status and preserves malformed review files", () => {
   fWriteTree({ vaClaim: faClaims() });
   faRun();
   const sId = faReadReview( sDirFixture ).aReview.conflicts[ 0 ].id;
@@ -758,10 +760,10 @@ const faClaims = () => [
   assert.strictEqual( faRun([ "--mark", sId, "open" ]).nExit, 2 );
 });
 
-// @proves s-auhz9l@5187048
-// @proves s-5mgaed@94f4323
-// @proves s-wroxli@a1038eb
-/* {#t-p2cqkz} */ test( "conflict review write failures report errors and remove temporary files", () => {
+// @proves s-auhz9l
+// @proves s-5mgaed
+// @proves s-wroxli
+/* {#it-p2cqkz} */ test( "conflict review write failures report errors and remove temporary files", () => {
   fWriteTree({ vaClaim: faClaims() });
   const fsRename = jest.spyOn( fs, "renameSync" ).mockImplementation(() => {
     throw new Error( "fixture rename failure" );
@@ -790,10 +792,10 @@ const faClaims = () => [
   }
 });
 
-// @proves s-ogk3jb@8fa2e26
-// @proves s-9tz7a2@99d9da5
-// @proves s-szig7f@a0fba79
-/* {#t-r1gx0z} */ test( "an invalid shared handout queue fails count, handout and refresh commands", () => {
+// @proves s-ogk3jb
+// @proves s-9tz7a2
+// @proves s-szig7f
+/* {#it-r1gx0z} */ test( "an invalid shared handout queue fails count, handout and refresh commands", () => {
   fWriteTree({ vaClaim: faClaims() });
   faRun();
   const sPathClaims = fsClaimStorePath( sDirFixture );
@@ -810,14 +812,14 @@ const faClaims = () => [
   assert.match( aRefresh.sErr, /could not count eligible candidates: claim queue has an invalid format/ );
 });
 
-// @proves s-rh8mff@322b7f7
-// @proves s-b97pxb@a56c6b2
-// @proves s-iixdd3@05f8734
-// @proves s-g0vx2v@a2e1989
-// @proves s-9zm2bs@bb16fa3
-// @proves s-490dus@bed4927
-// @proves s-vf9dot@ceef407
-/* {#t-ivpli6} */ test( "the anchor-token index drops frequent tokens and bounds pairs per claim", () => {
+// @proves s-rh8mff
+// @proves s-b97pxb
+// @proves s-iixdd3
+// @proves s-j84nl9
+// @proves s-g0vx2v
+// @proves s-9zm2bs
+// @proves s-490dus
+/* {#it-ivpli6} */ test( "the anchor-token index drops frequent tokens and bounds pairs per claim", () => {
   assert.deepStrictEqual(
     fvsToken( "cacheKey cache_key foo! cacheKey 2FA" ),
     [ "cache", "key", "foo", "2", "fa" ]
@@ -876,6 +878,57 @@ const faClaims = () => [
   expect( faCandidatePairs( vaTied.slice().reverse()).map(( aPair ) => [
     aPair.aFirst.sId, aPair.aSecond.sId
   ])).toEqual( vaSorted );
+
+  // @proves s-axobha
+  const faRecordPair = (
+    nScore, sFirstPath, nFirstLine, sFirstId,
+    sSecondPath, nSecondLine, sSecondId
+  ) => ({
+    aFirst: {
+      sType: "s", sId: sFirstId, sPath: sFirstPath,
+      nLine: nFirstLine, sText: `Claim ${sFirstId}`
+    },
+    aSecond: {
+      sType: "s", sId: sSecondId, sPath: sSecondPath,
+      nLine: nSecondLine, sText: `Claim ${sSecondId}`
+    },
+    nScore, asSharedTerms: [ "shared" ], asAnchor: [ "code:src/shared.js" ]
+  });
+  const vaRecordPairs = [
+    faRecordPair( 0.5, "specs/f.md", 1, "s-f", "specs/a.md", 2, "s-second-2" ),
+    faRecordPair( 0.5, "specs/d.md", 1, "s-d-b", "specs/a.md", 1, "s-second-a" ),
+    faRecordPair( 0.5, "specs/c.md", 3, "s-c3", "specs/a.md", 1, "s-second-a" ),
+    faRecordPair( 0.5, "specs/e.md", 1, "s-e", "specs/b.md", 1, "s-second-b" ),
+    faRecordPair( 0.5, "specs/d.md", 1, "s-d-a", "specs/z.md", 1, "s-second-z" ),
+    faRecordPair( 0.5, "specs/e.md", 1, "s-e", "specs/a.md", 1, "s-second-a" ),
+    faRecordPair( 0.5, "specs/f.md", 1, "s-f", "specs/a.md", 1, "s-second-1" ),
+    faRecordPair( 0.5, "specs/g.md", 1, "s-g", "specs/a.md", 1, "s-second-b" ),
+    faRecordPair( 0.5, "specs/c.md", 2, "s-c2", "specs/z.md", 1, "s-second-c" ),
+    faRecordPair( 0.5, "specs/b.md", 1, "s-b", "specs/a.md", 1, "s-second-b" ),
+    faRecordPair( 0.5, "specs/g.md", 1, "s-g", "specs/a.md", 1, "s-second-a" ),
+    faRecordPair( 0.9, "specs/z.md", 9, "s-z", "specs/z2.md", 1, "s-z2" )
+  ];
+  const vaOrderedRecords = faMergeCandidates(
+    { version: 1, conflicts: [] }, vaRecordPairs
+  ).vaReport;
+  expect( vaOrderedRecords.map(( aRecord ) => [
+    aRecord.score, aRecord.first.path, aRecord.first.line,
+    aRecord.first.statement_id, aRecord.second.path, aRecord.second.line,
+    aRecord.second.statement_id
+  ])).toEqual([
+    [ 0.9, "specs/z.md", 9, "s-z", "specs/z2.md", 1, "s-z2" ],
+    [ 0.5, "specs/b.md", 1, "s-b", "specs/a.md", 1, "s-second-b" ],
+    [ 0.5, "specs/c.md", 2, "s-c2", "specs/z.md", 1, "s-second-c" ],
+    [ 0.5, "specs/c.md", 3, "s-c3", "specs/a.md", 1, "s-second-a" ],
+    [ 0.5, "specs/d.md", 1, "s-d-a", "specs/z.md", 1, "s-second-z" ],
+    [ 0.5, "specs/d.md", 1, "s-d-b", "specs/a.md", 1, "s-second-a" ],
+    [ 0.5, "specs/e.md", 1, "s-e", "specs/a.md", 1, "s-second-a" ],
+    [ 0.5, "specs/e.md", 1, "s-e", "specs/b.md", 1, "s-second-b" ],
+    [ 0.5, "specs/f.md", 1, "s-f", "specs/a.md", 1, "s-second-1" ],
+    [ 0.5, "specs/f.md", 1, "s-f", "specs/a.md", 2, "s-second-2" ],
+    [ 0.5, "specs/g.md", 1, "s-g", "specs/a.md", 1, "s-second-a" ],
+    [ 0.5, "specs/g.md", 1, "s-g", "specs/a.md", 1, "s-second-b" ]
+  ]);
 
   const vaDistributed = Array.from({ length: 80 }, ( _, n ) => ({
     sPath: `specs/distributed-${n}.md`, nLine: 1, sId: `s-dist${n}`,

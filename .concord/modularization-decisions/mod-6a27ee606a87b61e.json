@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "id": "mod-6a27ee606a87b61e",
+  "evidence_fingerprint": "6a27ee606a87b61e3f123831a8da15e89ab98875eff649a22d81be2b6c4a2a72",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed the implementation groups and their unit tests. Reset date, check-in-work matching, ordering, filtering, and worklist output are helper steps in one query-worklist operation; the command composes them using one model, path list, record policy, and output contract. The separate unit tests isolate those behaviors but do not show independent modules. Splitting them would scatter one command’s policy across files and increase revalidation cost.",
+  "reviewed_at": "2026-12-13T15:27:05.675Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-query-worklist.js",
+      "test/concord-settings.integration.test.js",
+      "test/concord.test.js",
+      "test/interactive-reset-verdicts-unit.test.js",
+      "test/spec-map-check-in-work-unit.test.js",
+      "test/spec-map-check-worklist-unit.test.js",
+      "test/spec-map-compare-worklist-unit.test.js",
+      "test/spec-map-core-unit.test.js",
+      "test/spec-map-worklist-command-unit.test.js",
+      "test/spec-map-worklist-path-list-unit.test.js"
+    ]
+  }
+}

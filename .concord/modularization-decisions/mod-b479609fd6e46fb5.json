@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-b479609fd6e46fb5",
+  "evidence_fingerprint": "b479609fd6e46fb5d67103eaa9f648ca3c56ef37dc08d4f494289179047a36b2",
+  "disposition": "will-not-act-upon",
+  "note": "The three groups are one persisted module-name state store. Reading and version validation, preserving names through graph changes, and atomic saving all consume the same v4 schema and stable anchor ids; splitting the groups would require coordinated validation and revalidation in several modules for every schema change. The dedicated unit tests separate these operations already, while the shared JSON contract is the boundary that should remain cohesive under the module-size principle.",
+  "reviewed_at": "2026-12-13T15:30:14.763Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/modularization-name-state.js",
+      "test/modularization-save-name-unit.test.js",
+      "test/modularization.integration.test.js",
+      "test/modularization.test.js"
+    ]
+  }
+}

@@ -30,8 +30,9 @@ const favzSnapshot = ( aCoverage ) => Object.fromEntries(
   ])
 );
 
-// @implements s-l38b55@a9d4313
-// @tested-by #t-2ebl5q
+// @implements s-446dq0
+// #im-99995ed6
+// @tested-by #ut-hbkczm
 const favzRaised = ( avzBefore, avzAfter ) => Object.fromEntries(
   Object.entries( avzAfter )
     .map(( tEntry ) => [
@@ -40,10 +41,9 @@ const favzRaised = ( avzBefore, avzAfter ) => Object.fromEntries(
     .filter(( tEntry ) => tEntry[ 1 ].length > 0 )
 );
 
-// @implements s-l38b55@a9d4313
-// @implements s-yzz1r5@8c1f740
-// @tested-by #t-xq4lle
-// @tested-by #t-i7meue
+// @implements s-wnf4e0
+// #im-28f74546
+// @tested-by #ut-0h761t
 const fvaSourcePositionFrameForStack = ( sStack, sPathTest ) => (
   String( sStack || "" ).split( "\n" )
     .map(( sLine ) => sLine.match( reFrame ))

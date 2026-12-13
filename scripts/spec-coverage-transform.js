@@ -1,8 +1,10 @@
 "use strict";
 
-const fs = require( "fs" );
 const path = require( "path" );
 const { fsSha1 } = require( "./spec-coverage-window.js" );
+const { fpluginCounterGuard, sTextSelf: sGuardText } = require(
+  "./spec-coverage-transform-guard.js"
+);
 const {
   vsParserPlugin, fsPathRel, fbInRootScope, fxMapForSource, fsKeyMapFile
 } = require( "./spec-coverage-collect.js" );
@@ -15,93 +17,17 @@ const { transformSync } = fxJestDependency( "@babel/core" );
 const pluginIstanbul = fxJestDependency( "babel-plugin-istanbul" ).default;
 const convertSourceMap = fxJestDependency( "convert-source-map" );
 
-const sPrefixCounter = "cov_";
-const sTextSelf = fs.readFileSync( __filename, "utf8" );
+const sTextSelf = require( "fs" ).readFileSync( __filename, "utf8" )
+  + sGuardText;
 
-const faNodeRootForMember = ( aNode ) => (
-  aNode.type === "MemberExpression"
-    ? faNodeRootForMember( aNode.object )
-    : aNode
-);
-
-const fbCounterCall = ( aNode ) => (
-  aNode.type === "CallExpression"
-  && aNode.arguments.length === 0
-  && aNode.callee.type === "Identifier"
-  && aNode.callee.name.startsWith( sPrefixCounter )
-);
-
-const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {
-  const bContextModule = path.resolve( aPluginOptions.sPath || "" )
-    === path.join( __dirname, "spec-coverage-context.js" );
-  const fGuard = ( pathUpdate ) => {
-    const aArg = pathUpdate.node.argument;
-    if( aArg.type !== "MemberExpression" ){ return;}
-    const aCounter = aArg.object;
-    if(
-      aCounter.type === "MemberExpression"
-      && aCounter.property.name === "s"
-      && aArg.computed
-      && aArg.property.type === "NumericLiteral"
-      && !bContextModule
-    ){
-      const aOriginal = pathUpdate.node;
-      aArg.object = t.conditionalExpression(
-        t.binaryExpression(
-          "===",
-          t.unaryExpression( "typeof", t.identifier( aCounter.object.callee.name )),
-          t.stringLiteral( "function" )
-        ),
-        aArg.object,
-        t.arrayExpression([])
-      );
-      const aHook = t.memberExpression(
-        t.identifier( "globalThis" ),
-        t.identifier( "__concordCoverageRecord" )
-      );
-      const aInvoke = t.callExpression( aHook, [
-        t.stringLiteral( aPluginOptions.sPath || "" ),
-        t.numericLiteral( aArg.property.value )
-      ]);
-      pathUpdate.replaceWith( t.sequenceExpression([
-        t.conditionalExpression(
-          t.binaryExpression(
-            "===",
-            t.unaryExpression( "typeof", aHook ),
-            t.stringLiteral( "function" )
-          ),
-          aInvoke,
-          t.numericLiteral( 0 )
-        ),
-        aOriginal
-      ]));
-      pathUpdate.skip();
-      return;
-    }
-    const aRoot = faNodeRootForMember( aArg.object );
-    if( !fbCounterCall( aRoot )){ return;}
-    aArg.object = t.conditionalExpression(
-      t.binaryExpression(
-        "===",
-        t.unaryExpression( "typeof", t.identifier( aRoot.callee.name )),
-        t.stringLiteral( "function" )
-      ),
-      aArg.object,
-      t.arrayExpression([])
-    );
-  };
-  return {
-    visitor: {
-      Program: {
-        exit( pathProgram ){
-          pathProgram.traverse({ UpdateExpression: fGuard });
-  }}}};
-};
-
-// @implements s-m3tqg6@8e17ef1
-// @implements s-poh5ca@ed6d98c
-// @tested-by #t-eynsyh
-// @tested-by #t-bccvt4
+// @implements s-m3tqg6
+// @implements s-poh5ca
+// #im-9efa2d1d
+// @tested-by #ut-eynsyh
+// @tested-by #ut-td4pld
+// @tested-by #it-bccvt4
+// @tested-by #it-h5zbrq
+// @tested-by #it-mqkual
 const faInputForProcessed = ( xProcessed, sBefore, sPath ) => {
   const aInput = typeof xProcessed === "string"
     ? { code: xProcessed, map: null }
@@ -140,8 +66,11 @@ const fxMapOwn = ( sSource, sPath, sDirRoot ) => (
     : fxMapForSource( sSource, sPath )
 );
 
-// @implements s-m3tqg6@8e17ef1
-// @tested-by #t-gmxew1
+// @implements s-m3tqg6
+// @tested-by #it-h5zbrq
+// @tested-by #it-mqkual
+// @tested-by #ut-bcdyma
+// #im-e412bf25
 const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
   try{
     return transformSync( sSource, {
@@ -162,15 +91,19 @@ const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
   catch( xErr ){ return null;}
 };
 
-// @tested-by #t-70xcgd
+// @implements s-m3tqg6
+// #im-c630f6eb
+// @tested-by #ut-kou376
+// @tested-by #ut-70xcgd
 const faOutputForResult = ( aResult, aInput ) => (
   aResult && typeof aResult.code === "string"
     ? { code: aResult.code, map: aResult.map || null }
     : aInput
 );
 
-// @implements s-m3tqg6@8e17ef1
-// @tested-by #t-sobme4
+// @implements s-m3tqg6
+// #im-6c5d4b3b
+// @tested-by #ut-g2oxmf
 const faInstrumented = ({ aInput, bMapAlways, sPath, aOptions }) => {
   const aResult = transformSync( aInput.code, {
     auxiliaryCommentBefore: " istanbul ignore next ",
@@ -194,7 +127,6 @@ const fxExportForModule = ( xModule ) => (
   xModule && xModule.__esModule && xModule.default ? xModule.default : xModule
 );
 
-// @implements s-m3tqg6@8e17ef1
 class GuardedTransformer {
   constructor( transformerInner, xConfigInner ){
     this.transformerInner = transformerInner;
@@ -217,48 +149,6 @@ class GuardedTransformer {
       : "";
   }
 
-  // @implements s-b2m4a7@f29ac23
-  // @tested-by #t-2jl1rm
-  async fsKeyInnerAsync( sSource, sPath, aOptions ){
-    const transformer = this.transformerInner;
-    if( transformer === null ){ return "";}
-    const aOptionsInner = this.faOptionsInner( aOptions );
-    return typeof transformer.getCacheKeyAsync === "function"
-      ? await transformer.getCacheKeyAsync( sSource, sPath, aOptionsInner )
-      : typeof transformer.getCacheKey === "function"
-        ? transformer.getCacheKey( sSource, sPath, aOptionsInner )
-        : "";
-  }
-
-  // @implements s-m3tqg6@8e17ef1
-  // @tested-by #t-n3h5lm
-  getCacheKey( sSource, sPath, aOptions ){
-    return fsSha1([
-      this.fsKeyInner( sSource, sPath, aOptions ),
-      sSource,
-      sPath,
-      fsKeyMapFile( sSource, sPath ),
-      aOptions.configString,
-      aOptions.instrument ? "instrument" : "",
-      sTextSelf
-    ].join( "\0" ));
-  }
-
-  // @implements s-b2m4a7@f29ac23
-  // @tested-by #t-2jl1rm
-  async getCacheKeyAsync( sSource, sPath, aOptions ){
-    return fsSha1([
-      await this.fsKeyInnerAsync( sSource, sPath, aOptions ),
-      sSource,
-      sPath,
-      fsKeyMapFile( sSource, sPath ),
-      aOptions.configString,
-      aOptions.instrument ? "instrument" : "",
-      sTextSelf
-    ].join( "\0" ));
-  }
-
-  // @implements s-m3tqg6@8e17ef1
   xProcessedInner( sSource, sPath, aOptions ){
     if(
       this.transformerInner !== null
@@ -274,20 +164,51 @@ class GuardedTransformer {
       );
   }
 
-  // @implements s-b2m4a7@f29ac23
-  // @tested-by #t-2jl1rm
-  async xProcessedInnerAsync( sSource, sPath, aOptions ){
-    if( this.transformerInner === null ){ return sSource;}
-    const transformer = this.transformerInner;
-    const aOptionsInner = this.faOptionsInner( aOptions );
-    return typeof transformer.processAsync === "function"
-      ? await transformer.processAsync( sSource, sPath, aOptionsInner )
-      : transformer.process( sSource, sPath, aOptionsInner );
+  getCacheKey( sSource, sPath, aOptions ){
+    return fsSha1([
+      this.fsKeyInner( sSource, sPath, aOptions ),
+      sSource,
+      sPath,
+      fsKeyMapFile( sSource, sPath ),
+      aOptions.configString,
+      aOptions.instrument ? "instrument" : "",
+      sTextSelf
+    ].join( "\0" ));
   }
 
-  // @implements s-m3tqg6@8e17ef1
-  // @tested-by #t-gmxew1
-  // @tested-by #t-m3ixxy
+// @implements s-ybkabd
+// @tested-by #ut-3gel76
+// @tested-by #it-148gnx
+// @tested-by #ut-mqr1w6
+// #im-4d5f5fb0
+  async getCacheKeyAsync( sSource, sPath, aOptions ){
+    return fsSha1([
+      await this.fsKeyInnerAsync( sSource, sPath, aOptions ),
+      sSource,
+      sPath,
+      fsKeyMapFile( sSource, sPath ),
+      aOptions.configString,
+      aOptions.instrument ? "instrument" : "",
+      sTextSelf
+    ].join( "\0" ));
+  }
+
+  async fsKeyInnerAsync( sSource, sPath, aOptions ){
+    const transformer = this.transformerInner;
+    if( transformer === null ){ return "";}
+    const aOptionsInner = this.faOptionsInner( aOptions );
+    return typeof transformer.getCacheKeyAsync === "function"
+      ? await transformer.getCacheKeyAsync( sSource, sPath, aOptionsInner )
+      : typeof transformer.getCacheKey === "function"
+        ? transformer.getCacheKey( sSource, sPath, aOptionsInner )
+        : "";
+  }
+
+// @implements s-m3tqg6
+// @tested-by #it-h5zbrq
+// @tested-by #it-mqkual
+// @tested-by #ut-cxr0nv
+// #im-5e785d34
   process( sSource, sPath, aOptions ){
     const sInstrumented = aOptions.instrument
       ? fsSourceInstrumented( sSource, sPath, aOptions )
@@ -301,7 +222,6 @@ class GuardedTransformer {
       );
   }
 
-  // @tested-by #t-wdjqvv
   faProcessedThenInstrumented( sSource, sPath, aOptions ){
     const aInput = faInputForProcessed(
       this.xProcessedInner( sSource, sPath, aOptions ), sSource, sPath
@@ -313,8 +233,10 @@ class GuardedTransformer {
       : aInput;
   }
 
-  // @implements s-b2m4a7@f29ac23
-  // @tested-by #t-2jl1rm
+// @implements s-q0tjx6
+// #im-c5db36dc
+// @tested-by #ut-dbote1
+// @tested-by #ut-iurvgw
   async processAsync( sSource, sPath, aOptions ){
     const sInstrumented = aOptions.instrument
       ? fsSourceInstrumented( sSource, sPath, aOptions )
@@ -334,6 +256,15 @@ class GuardedTransformer {
         aInput, bMapAlways: this.transformerInner === null, sPath, aOptions
       })
       : aInput;
+  }
+
+  async xProcessedInnerAsync( sSource, sPath, aOptions ){
+    if( this.transformerInner === null ){ return sSource;}
+    const transformer = this.transformerInner;
+    const aOptionsInner = this.faOptionsInner( aOptions );
+    return typeof transformer.processAsync === "function"
+      ? await transformer.processAsync( sSource, sPath, aOptionsInner )
+      : transformer.process( sSource, sPath, aOptionsInner );
   }
 }
 

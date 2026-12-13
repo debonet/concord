@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "mod-e2a50b843d52e6fb",
+  "evidence_fingerprint": "e2a50b843d52e6fb58b844b9bf24388c08bf8a8893210b91e75b60c06ef6cb65",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the Rust reader and its shared masker together.",
+  "reviewed_at": "2026-12-11T13:38:09.870Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/rust.js",
+      "test/language-readings.test.js",
+      "test/rust-code-references.test.js",
+      "test/rust-dependencies-unit.test.js",
+      "test/rust-header.test.js",
+      "test/rust-mask.test.js",
+      "test/rust-module-boundaries.test.js",
+      "test/rust-module-contract.test.js",
+      "test/rust-named-functions.test.js",
+      "test/rust-normalization-unit.test.js",
+      "test/rust-test-file-support.test.js",
+      "test/rust-wrapper.test.js",
+      "test/spec-map-source.test.js"
+    ]
+  }
+}

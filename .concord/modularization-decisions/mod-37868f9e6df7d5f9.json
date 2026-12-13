@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-37868f9e6df7d5f9",
+  "evidence_fingerprint": "37868f9e6df7d5f9f5b11fd6f21b6a1ab9ad583ade4ea33fac21d1ef72f292c2",
+  "disposition": "will-not-act-upon",
+  "note": "Keep. The three regions are one evidence reader: it computes candidate support from loaded/reached/executed files, maps measured execution to stable test units, and resolves path mentions. They share one model of fresh implementation paths and feed the same evidence API consumed by link ranking and tested-by writing. Splitting them would make each evidence kind depend on duplicated path/freshness state and add cross-module contracts; the behaviors are independently tested already, but are not independent modules.",
+  "reviewed_at": "2026-12-13T15:29:02.113Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-evidence.js",
+      "test/link-propose-evidence-measurement.test.js",
+      "test/link-propose-evidence-unit.test.js",
+      "test/link-propose-evidence.integration.test.js",
+      "test/link-propose.test.js"
+    ]
+  }
+}

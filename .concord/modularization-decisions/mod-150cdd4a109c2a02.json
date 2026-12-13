@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-150cdd4a109c2a02",
+  "evidence_fingerprint": "150cdd4a109c2a0239fe45bddbea2209bb9f362b3e6e022c5c3ea3eb91b2960d",
+  "disposition": "will-not-act-upon",
+  "note": "Keep one AST scan because it derives the related source facts together.",
+  "reviewed_at": "2026-12-11T13:38:10.057Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-source.js",
+      "test/link-propose-source-unit.test.js",
+      "test/link-propose.test.js"
+    ]
+  }
+}

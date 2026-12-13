@@ -3,7 +3,10 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain, faCandidates, fsReviewId, faOptions, fsClaimStorePath } = require(
+const {
+  fzMain, faCandidates, faContext, faRelationships, fsReviewId, faOptions,
+  fsClaimStorePath, faReadClaims
+} = require(
   "../scripts/review-content.js"
 );
 
@@ -33,193 +36,129 @@ const fWriteTree = () => {
   fWrite( "specs/widget.md", "# Widget\n\n## Rendering\n\n* {#s-bbbbbb <m-aaaaaa} The widget uses a blue background.\n" );
 };
 
-const faRun = ( vsArg = [] ) => {
+const faRun = ( vsArg = [], aDeps = {} ) => {
   let sOut = "", sErr = "";
   const nExit = fzMain(
     vsArg, sDirFixture,
-    ( s ) => { sOut += s; }, ( s ) => { sErr += s; }
+    ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, aDeps
   );
   return { nExit, sOut, sErr };
 };
 const faJson = ( aRun ) => JSON.parse( aRun.sOut );
 
-// @proves s-pdowp0@b992281
-// @proves s-emf3el@d43290a
-// @proves s-5ka78f@64f1ab5
-// @proves s-lqg4j2@2237f6e
-// @proves s-e93af4@dbb9c35
-// @proves s-ahh18p@e7476c5
-// @proves s-ieouo3@c5f34e2
-// @proves s-u0vjti@511ee3d
-/* {#t-gwkdk9} */ test( "content candidates include each current statement and motive with evidence", () => {
+// @proves s-z7aqfl
+/* {#ut-6rzjku} */ test( "recording an advisory content verdict changes review state but not project specs", () => {
   fWriteTree();
-  const vaCandidate = faCandidates( sDirFixture, { vaMarker: [
-    { sType: "s", sId: "s-aaaaaa", sPath: "specs/widget.md", nLine: 5,
-      sHash: "hash-a", sText: "obligation", sTextIncluded: "obligation" },
-    { sType: "m", sId: "m-bbbbbb", sPath: "intent/goals.md", nLine: 3,
-      sHash: "hash-b", sText: "human words", sTextIncluded: "human words" },
-    { sType: "p", sId: "p-cccccc", sPath: "specs/widget.md", nLine: 4, sText: "pointer" },
-    { sType: "s", sId: null, sPath: "specs/widget.md", nLine: 5, sText: "placeholder" }
-  ], aRootRefs: {
-    vaList: [ { aMarker: { sId: "s-aaaaaa", sType: "s",
-      sPath: "specs/widget.md", nLine: 5, sText: "obligation" }, sReason: null,
-      vaRef: [ { aTarget: { sId: "m-bbbbbb", sType: "m",
-        sPath: "intent/goals.md", nLine: 3, sText: "human words" }, sReason: null } ] } ],
-    vaInclusion: []
+  const sSpecPath = path.join( sDirFixture, "specs/widget.md" );
+  const sBefore = fs.readFileSync( sSpecPath, "utf8" );
+  const sId = "content-aaaaaaaaaaaaaaaa";
+  const aResult = faRun([
+    "--mark", sId, "adequate", "--note", "The statement is one obligation."
+  ], {
+    faBuildCandidateIndex: () => [{
+      id: sId, semantic_id: "s-bbbbbb", content_hash: "abc123"
+    }]
+  });
+
+  assert.strictEqual( aResult.nExit, 0, aResult.sErr );
+  assert.strictEqual( fs.readFileSync( sSpecPath, "utf8" ), sBefore );
+  assert.ok( fs.existsSync( path.join(
+    sDirFixture, ".concord", "content-reviews", sId + ".json"
+  )));
+});
+
+// @proves s-air9kq
+/* {#ut-zmo6d5} */ test( "missing source context returns null heading and context", () => {
+  const aContext = faContext( sDirFixture, {
+    sPath: "specs/missing.md", nLine: 4
+  });
+  assert.deepStrictEqual( aContext, { heading: null, context: null } );
+});
+
+// @proves s-hdc30x
+/* {#ut-hand8g} */ test( "relationship evidence omits absent endpoints", () => {
+  const aMarker = { sType: "s", sId: "s-aaaaaa" };
+  const aResult = faRelationships( aMarker, { aRootRefs: {
+    vaList: [{
+      aMarker, sReason: null,
+      vaRef: [{ aTarget: undefined, sReason: null }]
+    }],
+    vaInclusion: [{ aTarget: undefined, aMarker: undefined, sReason: null }]
   }});
-  assert.deepStrictEqual( vaCandidate.map(( aItem ) => aItem.type ), [ "motive", "statement" ] );
-  assert.match( vaCandidate[ 1 ].criteria, /independently testable obligation/ );
-  assert.match( vaCandidate[ 0 ].criteria, /human-source context/ );
-  assert.match( vaCandidate[ 0 ].marked_line, /#m-aaaaaa/ );
-  assert.match( vaCandidate[ 0 ].human_source_context.join( "\n" ), /Make the widget blue/ );
-  assert.deepStrictEqual( vaCandidate[ 1 ].roots.map(( aRoot ) => aRoot.semantic_id ), [ "m-bbbbbb" ] );
-  assert.deepStrictEqual( vaCandidate[ 0 ].derived_statements.map(( aChild ) => aChild.semantic_id ), [ "s-aaaaaa" ] );
-  assert.match( vaCandidate[ 1 ].content_hash, /^[a-f0-9]{64}$/ );
-  assert.strictEqual( fsReviewId({ sType: "s", sId: "s-aaaaaa", sHash: "same" }),
-    fsReviewId({ sType: "s", sId: "s-aaaaaa", sHash: "same" }) );
-  assert.notStrictEqual( fsReviewId({ sType: "s", sId: "s-aaaaaa", sHash: "same" }, { context: "before" }),
-    fsReviewId({ sType: "s", sId: "s-aaaaaa", sHash: "same" }, { context: "changed" }) );
-  assert.match( fs.readFileSync( path.join( sDirRepo, "roles/content-reviewer.md" ), "utf8" ),
-    /read-only/i );
+  assert.deepStrictEqual( aResult, { roots: [], derivedStatements: [] } );
 });
 
-// @proves s-5woy4l@664186e
-// @proves s-kxbyu7@aec28c4
-// @proves s-jhfhgy@33b99f8
-// @proves s-hdzg7h@9a18916
-// @proves s-ptcspv@d50aa3d
-// @proves s-7hxhcm@b49a710
-// @proves s-ps31xh@aa50757
-// @proves s-z7aqfl@d19cefb
-/* {#t-f1anv3} */ test( "review-content counts, atomically hands out distinct candidates and records verdicts", async () => {
-  fWriteTree();
-  const sBefore = fs.readFileSync( path.join( sDirFixture, "specs/widget.md" ), "utf8" );
-  assert.deepStrictEqual( faRun([ "--count" ]), { nExit: 0, sOut: "2\n", sErr: "" } );
-  const aFirst = faJson( faRun([ "--nextreview" ]));
-  const aSecond = faJson( faRun([ "--nextreview" ]));
-  const fValidate = () => {
-    const aResult = require( "child_process" ).spawnSync(
-      process.execPath,
-      [ path.join( sDirRepo, "bin", "concord" ), "validate" ],
-      { cwd: sDirFixture, encoding: "utf8" }
-    );
-    return { status: aResult.status, stdout: aResult.stdout, stderr: aResult.stderr };
+// @proves s-pdowp0
+// @proves s-5ka78f
+// @proves s-ahh18p
+// @proves s-ieouo3
+// @proves s-air9kq
+// @proves s-hdc30x
+/* {#ut-khbjdo} */ test( "candidate construction preserves supplied context and relationship evidence", () => {
+  const aStatement = {
+    sType: "s", sId: "s-aaaaaa", sPath: "specs/widget.md", nLine: 5,
+    sText: "statement body", sTextIncluded: "complete marked statement"
   };
-  const aValidationBefore = fValidate();
-  assert.notStrictEqual( aFirst.candidate.id, aSecond.candidate.id );
-  assert.strictEqual( aFirst.remaining_count, 1 );
-  assert.strictEqual( aSecond.remaining_count, 0 );
-  assert.strictEqual( faRun([ "--count" ]).sOut, "0\n" );
-  assert.match( aFirst.instructions, /content-reviewer/ );
-  assert.match( aFirst.instructions, /Do not edit files or record a verdict/ );
-  assert.match( aFirst.review_dispatch.coordination, /coordinator records/ );
-  const aNeedsNote = faRun([ "--mark", aFirst.candidate.id, "needs-splitting" ]);
-  assert.strictEqual( aNeedsNote.nExit, 2 );
-  assert.match( aNeedsNote.sErr, /--note is required/ );
-  const aAdequateWithoutNote = faRun([ "--mark", aFirst.candidate.id, "adequate" ]);
-  assert.strictEqual( aAdequateWithoutNote.nExit, 2 );
-  assert.match( aAdequateWithoutNote.sErr, /--note is required/ );
-  const aMarked = faJson( faRun([
-    "--mark", aFirst.candidate.id, "adequate", "--note", "One obligation with a single outcome."
-  ]));
-  assert.strictEqual( aMarked.recorded, true );
-  assert.strictEqual( faRun([ "--count" ]).sOut, "0\n" );
-  assert.deepStrictEqual( fValidate(), aValidationBefore );
-  assert.strictEqual( fs.readFileSync( path.join( sDirFixture, "specs/widget.md" ), "utf8" ), sBefore );
-
-  fWriteTree();
-  const fClaim = () => new Promise(( fResolve, fReject ) => {
-    const child = require( "child_process" ).spawn(
-      process.execPath,
-      [ path.join( sDirRepo, "bin", "concord" ), "review-content", "--nextreview" ],
-      { cwd: sDirFixture }
-    );
-    let sOut = "", sErr = "";
-    child.stdout.on( "data", ( sChunk ) => { sOut += sChunk; });
-    child.stderr.on( "data", ( sChunk ) => { sErr += sChunk; });
-    child.on( "error", fReject );
-    child.on( "close", ( nCode ) => nCode === 0
-      ? fResolve( JSON.parse( sOut )) : fReject( new Error( sErr )));
-  });
-  const [ aClaimOne, aClaimTwo ] = await Promise.all([ fClaim(), fClaim() ]);
-  assert.notStrictEqual( aClaimOne.candidate.id, aClaimTwo.candidate.id );
-
-  fWriteTree();
-  const aChildProcess = require( "child_process" );
-  aChildProcess.execFileSync( "git", [ "init", "--quiet" ], { cwd: sDirFixture });
-  const sGitCommon = aChildProcess.execFileSync(
-    "git", [ "rev-parse", "--git-common-dir" ],
-    { cwd: sDirFixture, encoding: "utf8" }
-  ).trim();
-  const sCommonRoot = path.dirname( path.resolve( sDirFixture, sGitCommon ));
-  assert.strictEqual(
-    fsClaimStorePath( sDirFixture ),
-    path.join( sCommonRoot, "tmp", "concord-content-review-claims.json" )
-  );
-});
-
-// @proves s-emf3el@d43290a
-// @proves s-jhfhgy@33b99f8
-/* {#t-7kznj6} */ test( "changed review context produces a new candidate even when the statement text is unchanged", () => {
-  fWriteTree();
-  const aFirst = faJson( faRun([ "--nextreview" ]));
-  const aSecond = faJson( faRun([ "--nextreview" ]));
-  const aStatement = [ aFirst.candidate, aSecond.candidate ]
-    .find(( aCandidate ) => aCandidate.semantic_id === "s-bbbbbb" );
-  assert.ok( aStatement );
-  faRun([ "--mark", aStatement.id, "adequate", "--note", "One stated behavior." ]);
-  fWrite( "specs/widget.md", "# Widget\n\n## Color rendering\n\n* {#s-bbbbbb <m-aaaaaa} The widget uses a blue background.\n" );
-  assert.strictEqual( faRun([ "--count" ]).sOut, "1\n" );
-  const aChanged = faJson( faRun([ "--nextreview" ]));
-  assert.notStrictEqual( aChanged.candidate.id, aStatement.id );
-  assert.strictEqual( aChanged.candidate.text, aStatement.text );
-  assert.match( JSON.stringify( aChanged.candidate.context ), /Color rendering/ );
-});
-
-// @proves s-d7r8mf@eb3db77
-// @proves s-kjlp5v@5506361
-/* {#t-iwlmc7} */ test( "review-content command is available through the master concord command", () => {
-  fWriteTree();
-  const aResult = require( "child_process" ).spawnSync(
-    process.execPath,
-    [ path.join( sDirRepo, "bin", "concord" ), "review-content", "--count" ],
-    { cwd: sDirFixture, encoding: "utf8" }
-  );
-  assert.strictEqual( aResult.status, 0, aResult.stderr );
-  assert.strictEqual( aResult.stdout, "2\n" );
-});
-
-// @proves s-air9kq@9e64035
-// @proves s-hdc30x@6753aba
-/* {#t-zfaj1q} */ test( "candidate discovery tolerates missing source context and dangling relationship endpoints", () => {
-  const aMarker = {
-    sType: "s", sId: "s-aaaaaa", sPath: "specs/removed.md", nLine: 4,
-    sText: "retained indexed statement", sTextIncluded: "retained indexed statement"
+  const aMotive = {
+    sType: "m", sId: "m-bbbbbb", sPath: "intent/goals.md", nLine: 3,
+    sText: "motive body", sTextIncluded: "verbatim human intent"
   };
-  const vaCandidate = faCandidates( sDirFixture, {
-    vaMarker: [ aMarker ],
-    aRootRefs: {
-      vaList: [{
-        aMarker, sReason: null,
-        vaRef: [{ aTarget: undefined, sReason: null }]
-      }],
-      vaInclusion: [{ aTarget: undefined, aMarker: undefined, sReason: null }]
-    }
+  const aModel = { vaMarker: [ aStatement, aMotive ] };
+  const fContext = ( sRoot, aMarker ) => ({
+    heading: "## Behavior",
+    markedLine: "* {#" + aMarker.sId + "} " + aMarker.sTextIncluded,
+    context: [{ line: aMarker.nLine, text: aMarker.sTextIncluded }]
   });
-  assert.strictEqual( vaCandidate.length, 1 );
-  assert.strictEqual( vaCandidate[ 0 ].text, "retained indexed statement" );
-  assert.strictEqual( vaCandidate[ 0 ].heading, null );
-  assert.strictEqual( vaCandidate[ 0 ].context, null );
-  assert.deepStrictEqual( vaCandidate[ 0 ].roots, [] );
-  assert.deepStrictEqual( vaCandidate[ 0 ].derived_statements, [] );
+  const fRelationships = ( aMarker ) => aMarker.sType === "s"
+    ? { roots: [{ semantic_id: "m-root" }], derivedStatements: [] }
+    : { roots: [], derivedStatements: [{ semantic_id: "s-child" }] };
+  const vaCandidate = faCandidates( sDirFixture, aModel, {
+    faContext: fContext,
+    faRelationships: fRelationships,
+    fsReviewId: ( aMarker ) => "content-" + aMarker.sId,
+    fsEvidenceHash: () => "a".repeat( 64 )
+  });
+  assert.deepStrictEqual( vaCandidate.map(( aItem ) => aItem.semantic_id ), [
+    "m-bbbbbb", "s-aaaaaa"
+  ]);
+  const aIntent = vaCandidate[ 0 ];
+  assert.strictEqual( aIntent.marked_line, "* {#m-bbbbbb} verbatim human intent" );
+  assert.strictEqual( aIntent.heading, "## Behavior" );
+  assert.deepStrictEqual( aIntent.human_source_context, [ "verbatim human intent" ] );
+  assert.deepStrictEqual( aIntent.derived_statements, [{ semantic_id: "s-child" }] );
+  assert.match( aIntent.criteria, /do not guess/i );
+  const aRequirement = vaCandidate[ 1 ];
+  assert.strictEqual( aRequirement.path, "specs/widget.md" );
+  assert.strictEqual( aRequirement.content_hash, "a".repeat( 64 ) );
+  assert.deepStrictEqual( aRequirement.roots, [{ semantic_id: "m-root" }] );
+  assert.match( aRequirement.criteria, /independently testable obligation/ );
 });
 
-// @proves s-lne4ix@294aa51
-// @proves s-g9swct@2407334
-/* {#t-457byo} */ test( "review-content validates cooldown durations and rejects invalid command arguments", () => {
-  assert.deepStrictEqual( faOptions([]), { sMode: "count", nSince: 3600000 });
-  assert.strictEqual( faOptions([ "--count", "--since", "0" ]).nSince, 0 );
-  assert.strictEqual( faOptions([ "--nextreview", "--since", "2h" ]).nSince, 7200000 );
+// @proves s-lne4ix
+/* {#ut-bnz4fh} */ test( "duration parser converts each supported unit and rejects invalid or overflowing values", () => {
+  for( const [ sDuration, nMilliseconds ] of [
+    [ "0", 0 ], [ "1s", 1000 ], [ "2m", 120000 ],
+    [ "3h", 10800000 ], [ "4d", 345600000 ]
+  ]){
+    assert.strictEqual(
+      faOptions([ "--count", "--since", sDuration ]).nSince,
+      nMilliseconds,
+      sDuration
+    );
+  }
+  for( const sDuration of [
+    "-1h", "1w", "999999999999999999999d"
+  ]){
+    assert.strictEqual(
+      faOptions([ "--count", "--since", sDuration ]),
+      null,
+      sDuration
+    );
+  }
+});
+
+// @proves s-g9swct
+/* {#ut-dpp76m} */ test( "review-content option parser rejects unsupported or incomplete arguments", () => {
   for( const vaArg of [
     [ "--count", "--since", "-1h" ], [ "--count", "--since", "1w" ],
     [ "--count", "--since", "999999999999999999999d" ],
@@ -230,96 +169,132 @@ const faJson = ( aRun ) => JSON.parse( aRun.sOut );
   ]){
     assert.strictEqual( faOptions( vaArg ), null, vaArg.join( " " ));
   }
+});
+
+// @proves s-cvhrd8
+// @proves s-x75lvl
+// @proves s-hibvrr
+// @proves s-lrj6fy
+/* {#ut-xyqpll} */ test( "review-content command refuses invalid inputs without state changes and claims locally without Git", () => {
+  fWriteTree();
+  const sConfig = path.join( sDirFixture, "concord.json" );
+  fs.unlinkSync( sConfig );
+  const aMissingConfig = faRun([ "--count" ]);
+  assert.strictEqual( aMissingConfig.nExit, 2 );
+  assert.strictEqual( aMissingConfig.sOut, "" );
+  assert.match( aMissingConfig.sErr, /review-content:/ );
+  assert.strictEqual( fs.existsSync( path.join( sDirFixture, ".concord" )), false );
+
+  fWriteTree();
+  const sState = path.join( sDirFixture, ".concord/content-reviews" );
+  fs.mkdirSync( sState, { recursive: true });
+  const sRecord = path.join( sState, "bad.json" );
+  fs.writeFileSync( sRecord, "{ invalid JSON\n" );
+  const aInvalidState = faRun([ "--count" ]);
+  assert.strictEqual( aInvalidState.nExit, 2 );
+  assert.strictEqual( aInvalidState.sOut, "" );
+  assert.match( aInvalidState.sErr, /is not valid JSON/ );
+  assert.strictEqual( fs.readFileSync( sRecord, "utf8" ), "{ invalid JSON\n" );
+
+  fWriteTree();
+  const aHandout = faRun([ "--nextreview" ]);
+  assert.strictEqual( aHandout.nExit, 0 );
+  assert.strictEqual( aHandout.sErr, "" );
+  const aPayload = faJson( aHandout );
+  assert.ok( aPayload.candidate );
+  assert.ok( aPayload.candidate.semantic_id );
+  assert.strictEqual( fs.existsSync( path.join( sDirFixture, ".git" )), false );
+  const sClaims = path.join( sDirFixture, "tmp/concord-content-review-claims.json" );
+  const aClaims = JSON.parse( fs.readFileSync( sClaims, "utf8" ));
+  assert.strictEqual( typeof aClaims[ aPayload.candidate.id ], "string" );
+  assert.strictEqual( fs.existsSync( path.join( sDirFixture, ".concord" )), false );
+
+  fWriteTree();
+  const sReview = path.join(
+    sDirFixture, ".concord/content-reviews/content-0123456789abcdef.json"
+  );
+  fs.mkdirSync( path.dirname( sReview ), { recursive: true });
+  fs.writeFileSync( sReview, JSON.stringify({
+    version: 1, id: "content-0123456789abcdef", semantic_id: "s-bbbbbb",
+    content_hash: "previous", verdict: "adequate", note: "prior review",
+    reviewed_at: "2026-12-09T12:00:00.000Z"
+  }) );
+  const sClaimsState = path.join(
+    sDirFixture, "tmp/concord-content-review-claims.json"
+  );
+  fs.writeFileSync( sClaimsState, JSON.stringify({
+    "content-0123456789abcdef": "2026-12-09T12:00:00.000Z"
+  }) );
+  const sReviewBefore = fs.readFileSync( sReview, "utf8" );
+  const sClaimsBefore = fs.readFileSync( sClaimsState, "utf8" );
+  const aDeps = { faBuildCandidateIndex: () => {
+    throw new Error( "simulated candidate index failure" );
+  } };
+  for( const vsArg of [
+    [ "--count" ], [ "--nextreview" ],
+    [ "--mark", "content-0123456789abcdef", "adequate", "--note", "replacement" ]
+  ]){
+    const aIndexFailure = faRun( vsArg, aDeps );
+    assert.strictEqual( aIndexFailure.nExit, 2 );
+    assert.strictEqual( aIndexFailure.sOut, "" );
+    assert.match( aIndexFailure.sErr, /could not build candidate index: simulated candidate index failure/ );
+    assert.strictEqual( fs.readFileSync( sReview, "utf8" ), sReviewBefore );
+    assert.strictEqual( fs.readFileSync( sClaimsState, "utf8" ), sClaimsBefore );
+    assert.strictEqual( fs.existsSync( sClaimsState + ".lock" ), false );
+  }
+});
+
+// @proves s-cvhrd8
+/* {#ut-i2lt06} */ test( "claim reader accepts absent and valid state, and rejects unreadable or invalid data without changing it", () => {
+  fWriteTree();
+  const sClaims = path.join( sDirFixture, "tmp/concord-content-review-claims.json" );
+  assert.deepStrictEqual( faReadClaims( sClaims ), {} );
+
+  const aValidClaims = { "content-1234567890abcdef": "2026-12-09T12:00:00.000Z" };
+  fs.writeFileSync( sClaims, JSON.stringify( aValidClaims ) );
+  assert.deepStrictEqual( faReadClaims( sClaims ), aValidClaims );
+
+  for( const [ sText, rError ] of [
+    [ "{ broken json\n", SyntaxError ],
+    [ "[]", /claim queue has an invalid format/ ],
+    [ "{\"content-1234567890abcdef\":\"not a timestamp\"}", /claim queue has an invalid format/ ]
+  ]){
+    fs.writeFileSync( sClaims, sText );
+    assert.throws( () => faReadClaims( sClaims ), rError );
+    assert.strictEqual( fs.readFileSync( sClaims, "utf8" ), sText );
+  }
+});
+
+// @proves s-hdzg7h
+/* {#ut-00iyo9} */ test( "claim store path uses the common repository root for Git worktrees", () => {
+  fWriteTree();
+  require( "child_process" ).execFileSync( "git", [ "init", "--quiet" ], {
+    cwd: sDirFixture
+  });
+  const sGitCommon = require( "child_process" ).execFileSync(
+    "git", [ "rev-parse", "--git-common-dir" ],
+    { cwd: sDirFixture, encoding: "utf8" }
+  ).trim();
+  const sCommonRoot = path.dirname( path.resolve( sDirFixture, sGitCommon ));
+  assert.strictEqual( fsClaimStorePath( sDirFixture ), path.join(
+    sCommonRoot, "tmp", "concord-content-review-claims.json"
+  ));
+});
+
+// @proves s-pbwngn
+// @proves s-5ocq59
+// @proves s-g3i5d4
+// @proves s-g9swct
+/* {#ut-mmrsue} */ test( "review-content rejects unknown and stale verdict ids and reports write failures", () => {
   fWriteTree();
   const aInvalid = faRun([ "--count", "--since", "nonsense" ]);
   assert.strictEqual( aInvalid.nExit, 2 );
   assert.match( aInvalid.sErr, /usage: concord review-content/ );
   assert.strictEqual( aInvalid.sOut, "" );
-});
+  assert.strictEqual( fs.existsSync( path.join(
+    sDirFixture, ".concord/content-reviews"
+  )), false, "invalid arguments do not create or modify review state" );
 
-// @proves s-cvhrd8@26d7602
-// @proves s-x75lvl@28d1111
-// @proves s-hibvrr@7b20e3c
-/* {#t-2qgove} */ test( "review-content reports invalid configuration and persistent state without overwriting it", () => {
-  fWriteTree();
-  const sConfig = path.join( sDirFixture, "concord.json" );
-  fs.writeFileSync( sConfig, "{ broken json\n" );
-  const aConfig = faRun([ "--count" ]);
-  assert.strictEqual( aConfig.nExit, 2 );
-  assert.match( aConfig.sErr, /review-content:/ );
-  assert.strictEqual( aConfig.sOut, "" );
-
-  fWriteTree();
-  fs.mkdirSync( path.join( sDirFixture, ".concord" ), { recursive: true });
-  const sState = path.join( sDirFixture, ".concord/content-reviews" );
-  fs.writeFileSync( sState, "not a directory" );
-  const aUnreadableState = faRun([ "--count" ]);
-  assert.strictEqual( aUnreadableState.nExit, 2 );
-  assert.match( aUnreadableState.sErr, /could not be read/ );
-  assert.strictEqual( aUnreadableState.sOut, "" );
-  assert.strictEqual( fs.readFileSync( sState, "utf8" ), "not a directory" );
-
-  fWriteTree();
-  const sRecords = path.join( sDirFixture, ".concord/content-reviews" );
-  fs.mkdirSync( sRecords, { recursive: true });
-  fs.writeFileSync( path.join( sRecords, "bad.json" ), "{ broken json\n" );
-  const aBadJson = faRun([ "--count" ]);
-  assert.strictEqual( aBadJson.nExit, 2 );
-  assert.match( aBadJson.sErr, /is not valid JSON/ );
-
-  fWriteTree();
-  fs.mkdirSync( sRecords, { recursive: true });
-  fs.writeFileSync( path.join( sRecords, "bad.json" ), JSON.stringify({
-    version: 1, id: "wrong-id", verdict: "adequate", content_hash: "x",
-    note: "evidence", reviewed_at: new Date().toISOString()
-  }) );
-  const aBadShape = faRun([ "--count" ]);
-  assert.strictEqual( aBadShape.nExit, 2 );
-  assert.match( aBadShape.sErr, /has an invalid format/ );
-
-  fWriteTree();
-  const sClaims = path.join( sDirFixture, "tmp/concord-content-review-claims.json" );
-  fs.writeFileSync( sClaims, JSON.stringify([ "not a claims object" ]) );
-  const aBadClaims = faRun([ "--count" ]);
-  assert.strictEqual( aBadClaims.nExit, 2 );
-  assert.match( aBadClaims.sErr, /claim queue has an invalid format/ );
-  assert.strictEqual( fs.readFileSync( sClaims, "utf8" ), JSON.stringify([ "not a claims object" ]) );
-
-  fWriteTree();
-  fs.writeFileSync( sClaims, JSON.stringify({
-    "content-0000000000000000": "not a timestamp"
-  }) );
-  const fDateParse = Date.parse;
-  const vsParsedClaim = [];
-  Date.parse = ( sValue ) => {
-    vsParsedClaim.push( sValue );
-    return fDateParse( sValue );
-  };
-  let aBadClaimValue;
-  try { aBadClaimValue = faRun([ "--count" ]); }
-  finally { Date.parse = fDateParse; }
-  assert.deepStrictEqual( vsParsedClaim, [ "not a timestamp" ] );
-  assert.strictEqual( aBadClaimValue.nExit, 2 );
-  assert.match( aBadClaimValue.sErr, /claim queue has an invalid format/ );
-
-  fWriteTree();
-  fWrite( "specs/widget.md", "# Widget\n\n"
-    + "* {#s-bbbbbb <m-aaaaaa} The widget uses a blue background.\n"
-    + "* {#p-dddddd >specs/missing.md} The missing pointer exercises file lookup.\n" );
-  fs.mkdirSync( path.join( sDirFixture, ".git" ), { recursive: true });
-  const aChildProcess = require( "child_process" );
-  const fExecFileSync = aChildProcess.execFileSync;
-  aChildProcess.execFileSync = () => { throw new Error( "git metadata unavailable" ); };
-  try {
-    assert.strictEqual( fsClaimStorePath( sDirFixture ), sClaims );
-    const aNoGit = faRun([ "--count" ]);
-    assert.deepStrictEqual( aNoGit, { nExit: 0, sOut: "2\n", sErr: "" } );
-  } finally { aChildProcess.execFileSync = fExecFileSync; }
-});
-
-// @proves s-pbwngn@30aab44
-// @proves s-g3i5d4@f4076d9
-/* {#t-mmrsue} */ test( "review-content rejects unknown and stale verdict ids and reports write failures", () => {
   fWriteTree();
   const aUnknown = faRun([
     "--mark", "content-0000000000000000", "adequate", "--note", "reviewed"
@@ -364,8 +339,9 @@ const faJson = ( aRun ) => JSON.parse( aRun.sOut );
   )), false );
 });
 
-// @proves s-pbwngn@30aab44
-/* {#t-rjz603} */ test( "review-content recovers from a timed-out handout lock without reporting a count", () => {
+// @proves s-pbwngn
+// @proves s-5ocq59
+/* {#ut-rjz603} */ test( "review-content recovers from a timed-out handout lock without reporting a count", () => {
   fWriteTree();
   const sLock = fsClaimStorePath( sDirFixture ) + ".lock";
   fs.mkdirSync( sLock, { recursive: true });
@@ -374,17 +350,4 @@ const faJson = ( aRun ) => JSON.parse( aRun.sOut );
   assert.strictEqual( aResult.sOut, "" );
   assert.match( aResult.sErr, /timed out waiting for the shared claim queue lock/ );
   assert.strictEqual( fs.existsSync( sLock ), true );
-});
-
-// @proves s-g9swct@2407334
-/* {#t-jitpfd} */ test( "review-content CLI wrapper forwards argument diagnostics to stderr", () => {
-  fWriteTree();
-  const aResult = require( "child_process" ).spawnSync(
-    process.execPath,
-    [ path.join( sDirRepo, "bin", "review-content" ), "--unknown" ],
-    { cwd: sDirFixture, encoding: "utf8" }
-  );
-  assert.strictEqual( aResult.status, 2 );
-  assert.strictEqual( aResult.stdout, "" );
-  assert.match( aResult.stderr, /usage: concord review-content/ );
 });

@@ -1,0 +1,81 @@
+"use strict";
+
+const fs = require( "fs" );
+const path = require( "path" );
+const { SuiteRunner } = require( "../scripts/spec-coverage-measure.js" );
+const { fsPathRecord } = require( "../scripts/spec-coverage-collect.js" );
+
+const sDirRoot = path.join(
+  __dirname, "..", "tmp", "spec-coverage-suite-runner-unit-" + process.pid
+);
+const sDirSuite = path.join( sDirRoot, "suite" );
+const sDirRun = path.join( sDirRoot, "tmp", "run", "probe" );
+
+beforeAll(() => {
+  fs.mkdirSync( path.join( sDirSuite, "test" ), { recursive: true });
+  fs.mkdirSync( sDirRun, { recursive: true });
+  fs.writeFileSync( path.join( sDirSuite, "package.json" ), JSON.stringify({
+    name: "coverage-suite-runner-unit",
+    jest: { roots: [ "<rootDir>/test" ] }
+  }));
+  fs.writeFileSync( path.join( sDirSuite, "test", "probe.test.js" ), [
+    "test( \"coverage record has its test callsite\", () => {",
+    "  expect( 2 + 2 ).toBe( 4 );",
+    "});",
+    ""
+  ].join( "\n" ));
+});
+
+afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
+
+jest.setTimeout( 120000 );
+
+// @proves s-yu6zbr
+/* {#ut-664xvs} */ test.each([
+  [ "dirty", " M file\n", true ],
+  [ "clean", "\n", false ]
+])( "ftGit records a %s working tree", ( _sState, sStatusOutput, bDirty ) => {
+  const vaCall = [];
+  const fRunner = ( fxSpawnSync ) => Object.assign(
+    Object.create( SuiteRunner.prototype ), { sDirRoot, fxSpawnSync }
+  );
+  const runner = fRunner(( sCommand, vsArg, aOptions ) => {
+    vaCall.push({ sCommand, vsArg, aOptions });
+    return { stdout: vsArg[ 0 ] === "rev-parse" ? "abc123\n" : sStatusOutput };
+  });
+
+  expect( runner.ftGit()).toEqual({ sRevision: "abc123", bDirty });
+  expect( vaCall.map(( aCall ) => [ aCall.sCommand, aCall.vsArg ])).toEqual([
+    [ "git", [ "rev-parse", "HEAD" ]],
+    [ "git", [ "status", "--porcelain" ]]
+  ]);
+  expect( vaCall.every(( aCall ) => aCall.aOptions.cwd === sDirRoot )).toBe( true );
+});
+
+// @proves s-mrpnyc
+/* {#ut-1m7xoz} */ test( "SuiteRunner starts a real Jest child and leaves a per-test coverage record", () => {
+  const vsError = [];
+  const aRun = new SuiteRunner( sDirRoot, ( s ) => vsError.push( s )).faRunSuite(
+    { sSuite: "probe", sDirRel: "suite" }, sDirRun
+  );
+
+  expect( aRun.xStatus ).toBe( 0 );
+  expect( aRun.aSummary ).toMatchObject({
+    cPassed: 1,
+    cFailed: 0,
+    cSkipped: 0,
+    cSuiteRuntimeError: 0,
+    vsPathSuiteError: []
+  });
+  expect( vsError ).toEqual([]);
+
+  const aRecord = JSON.parse( fs.readFileSync(
+    fsPathRecord( sDirRun, path.join( sDirSuite, "test", "probe.test.js" )),
+    "utf8"
+  ));
+  expect( aRecord.sPathTest ).toBe( "suite/test/probe.test.js" );
+  expect( aRecord.vaTest ).toHaveLength( 1 );
+  expect( aRecord.vaTest[ 0 ]).toMatchObject({
+    sName: "coverage record has its test callsite"
+  });
+});

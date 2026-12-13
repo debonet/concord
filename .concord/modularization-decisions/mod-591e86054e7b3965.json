@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-591e86054e7b3965",
+  "evidence_fingerprint": "591e86054e7b3965285ecf62d15c3a1b996b2add5ec92b3a57daea49e78f4501",
+  "disposition": "will-not-act-upon",
+  "note": "Keep save and restore behavior together because both use the same inline runtime and DOM state.",
+  "reviewed_at": "2026-12-11T13:38:09.908Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/worklist-page-script.js",
+      "test/concord.test.js",
+      "test/worklist-page-answers-unit.test.js"
+    ]
+  }
+}

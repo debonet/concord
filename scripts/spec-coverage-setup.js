@@ -6,9 +6,7 @@ const { sEnvRun, fvaSourcePositionFrameForStack } = require(
 const { fInstall: fInstallInvocationContext } = require(
   "./spec-coverage-context.js"
 );
-const { TestWindows, fbHasUnattributedSourceDelta } = require(
-  "./spec-coverage-window-tracker.js"
-);
+const { TestWindows } = require( "./spec-coverage-window-tracker.js" );
 
 if( process.env[ sEnvRun ] ){
   fInstallInvocationContext(
@@ -31,4 +29,4 @@ if( process.env[ sEnvRun ] ){
   afterAll(() => windows.fWrite());
 }
 
-module.exports = { TestWindows, fbHasUnattributedSourceDelta };
+module.exports = { TestWindows };

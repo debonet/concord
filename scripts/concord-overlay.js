@@ -2,10 +2,12 @@
 
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 
-// @implements s-yecw0i@c83eff2
-// @implements s-i13kgq@b2a9854
-// @implements s-n6yjkn@cfe625d
-// @tested-by #t-0e7gjp
+// @implements s-yecw0i
+// @implements s-i13kgq
+// @implements s-n6yjkn
+// @tested-by #it-0e7gjp
+// @tested-by #ut-mo6dpk
+// #im-6b40fcb4
 const faLegacy = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => {
   const vsDirective = sSidecarText.split( /\r?\n/ )
     .map(( sLine, n ) => ({ sLine, nSidecarLine: n + 1 }))
@@ -32,12 +34,19 @@ const faLegacy = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => {
   };
 };
 
-// @implements s-fh39a3@ac85fd8
-// @implements s-wt7bpq@0641ffa
-// @implements s-n6yjkn@cfe625d
-// @tested-by #t-knl4op
-// @tested-by #t-ma9qjw
-// @tested-by #t-al12f3
+// @implements s-fh39a3
+// @implements s-wt7bpq
+// @implements s-n6yjkn
+// @implements s-5hx2m3
+// @implements s-zby0sx
+// #im-61241e74
+// @tested-by #it-knl4op
+// @tested-by #ut-8jmugd
+// @tested-by #it-ma9qjw
+// @tested-by #ut-al12f3
+// @tested-by #ut-0kd6bk
+// @tested-by #ut-oopbh1
+// @tested-by #ut-fqcnf8
 const faUnified = (
   sTarget, sTargetPath, sSidecarPath, sPatch, bLegacy = false
 ) => {
@@ -60,7 +69,7 @@ const faUnified = (
   let cDirective = 0;
   let nMarkedNoFinalNewline = null;
   const reHunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:.*)$/;
-  const reDirective = /^\s*(?:@(implements|tested-by|checks|follows)\b|\{#t-[a-z0-9?]{6}\})/;
+  const reDirective = /^\s*(?:@(implements|tested-by|checks|follows)\b|#im-(?:[a-f0-9]{8}|\?)|\{#(?:ut|it|t)-(?:[a-z0-9]{6}|\?)(?:\s+[^}]+)?\})/;
   while( nPatch < vsPatch.length ){
     if( vsPatch[ nPatch ] === "" && nPatch === vsPatch.length - 1 ){ break; }
     const vsHunk = vsPatch[ nPatch ].match( reHunk );
@@ -152,20 +161,23 @@ const faUnified = (
   };
 };
 
-// @implements s-yecw0i@c83eff2
-// @implements s-n6yjkn@cfe625d
-// @tested-by #t-0e7gjp
-// @tested-by #t-knl4op
+// @implements s-yecw0i
+// @implements s-n6yjkn
+// #im-33e97c2b
+// @tested-by #it-0e7gjp
+// @tested-by #it-knl4op
+// @tested-by #ut-l3ip7c
 const faOverlay = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => (
   /^---/.test( sSidecarText )
     ? faUnified( sTarget, sTargetPath, sSidecarPath, sSidecarText )
     : faLegacy( sTarget, sTargetPath, sSidecarPath, sSidecarText )
 );
 
-// @implements s-n6yjkn@cfe625d
-// @implements s-wt7bpq@0641ffa
-// @tested-by #t-knl4op
-// @tested-by #t-ma9qjw
+// @implements s-n6yjkn
+// @implements s-wt7bpq
+// #im-f752b376
+// @tested-by #it-knl4op
+// @tested-by #ut-pn9hja
 const fsDiffForOverlay = ( sTarget, sTargetPath, sVirtual, vnLineMap ) => {
   const sPath = fsPosix( sTargetPath );
   const vsTarget = sTarget.split( /\r?\n/ );
@@ -198,4 +210,4 @@ const fsDiffForOverlay = ( sTarget, sTargetPath, sVirtual, vnLineMap ) => {
   return [ "--- a/" + sPath, "+++ b/" + sPath, ...vaHunk, "" ].join( "\n" );
 };
 
-module.exports = { faOverlay, fsDiffForOverlay };
+module.exports = { faOverlay, fsDiffForOverlay, faLegacy, faUnified };

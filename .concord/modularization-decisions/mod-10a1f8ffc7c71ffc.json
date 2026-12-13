@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "id": "mod-10a1f8ffc7c71ffc",
+  "evidence_fingerprint": "10a1f8ffc7c71ffcb91b34b1940aa7c99f17a6054c6ec3e3cca703ceec83b372",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed the code groups in scripts/agents-sync.js (argument parsing and role discovery, Claude/Codex plan construction, refusal/preflight/write orchestration, and output formatting) and their listed unit tests. They form one command pipeline: each stage consumes the plans and record structures created by the preceding stage, and the shared behavior is the safe, deterministic generation of both tool formats. Extracting each statement cluster into a separate module would expose internal plan/record shapes and add boundaries without reducing the amount of behavior a maintainer must understand to change agents-sync. Keep the current command module cohesive.",
+  "reviewed_at": "2026-12-13T15:26:23.741Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/agents-sync.js",
+      "test/agents-sync-agent-write-loop.test.js",
+      "test/agents-sync-codex.test.js",
+      "test/agents-sync-force.test.js",
+      "test/agents-sync-option-shape-unit.test.js",
+      "test/agents-sync-orchestration-unit.test.js",
+      "test/agents-sync-output.test.js",
+      "test/agents-sync-plan-roles-unit.test.js",
+      "test/agents-sync-preflight-loop-unit.test.js",
+      "test/agents-sync-preflight-loop.test.js",
+      "test/agents-sync-record-write-failure.test.js",
+      "test/agents-sync-refusal-analysis.test.js",
+      "test/agents-sync-refusal-unit.test.js",
+      "test/agents-sync-refusal.test.js",
+      "test/agents-sync-relative-roles.test.js",
+      "test/agents-sync-target-paths-unit.test.js",
+      "test/agents-sync-unit.test.js",
+      "test/agents-sync.test.js"
+    ]
+  }
+}

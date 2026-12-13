@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "id": "mod-612c218f22e6885a",
+  "evidence_fingerprint": "612c218f22e6885a8da4008c5a8e381230406cbd6532acb927c5585f4899bdbc",
+  "disposition": "will-not-act-upon",
+  "note": "The candidate groups are the operations of one find-conflicts command workflow: deterministic ordering and merging, eligible counting, atomic nextreview claim handout, nextopen selection, and verdict marking. They share the same persisted review state, candidate identity/order, cooldown and CLI response contract. Splitting by individual command option would scatter one user-facing workflow and increase cross-file coordination; retain this cohesive command module.",
+  "reviewed_at": "2026-12-13T15:26:56.836Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/find-conflicts-workflow.js",
+      "test/find-conflicts-availability.test.js",
+      "test/find-conflicts-count.test.js",
+      "test/find-conflicts-mark.test.js",
+      "test/find-conflicts-merge.integration.test.js",
+      "test/find-conflicts-merge.test.js",
+      "test/find-conflicts-nextopen-unit.test.js",
+      "test/find-conflicts-nextopen.integration.test.js",
+      "test/spec-conflicts-nextopen.integration.test.js",
+      "test/spec-conflicts-unit.test.js",
+      "test/spec-conflicts.test.js"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "id": "mod-94263ac00b639e7d",
+  "evidence_fingerprint": "94263ac00b639e7d07b8531281f608d002f534fe220ca17bf74d513df11a12c4",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the 340-line landing page as one static deployment artifact. Its section-specific specification statements and unit tests make edits locally reviewable already; splitting the page into fragment files would require an assembly step and add a build boundary without reducing the deployed or validated unit.",
+  "reviewed_at": "2026-12-11T22:55:41.033Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "site/index.html",
+      "test/website-agent-prompt-unit.test.js",
+      "test/website-big-projects-unit.test.js",
+      "test/website-content-unit.test.js",
+      "test/website-hero-links-unit.test.js",
+      "test/website-learn-section-unit.test.js",
+      "test/website-model-heading-unit.test.js",
+      "test/website-pillars-unit.test.js",
+      "test/website-static-artifact-unit.test.js",
+      "test/website.test.js"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "id": "mod-7b7c6a55b751a4c0",
+  "evidence_fingerprint": "7b7c6a55b751a4c04d94c24134273229c3b11828168d1134cdaf4f64a46d4e6e",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the compact dispatcher together because splitting it would add routing interfaces without a clear boundary.",
+  "reviewed_at": "2026-12-11T13:38:10.073Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/concord.js",
+      "test/concord-cli.test.js",
+      "test/concord-dispatch-plan-unit.test.js",
+      "test/concord-main-unit.test.js",
+      "test/concord-reamp.test.js",
+      "test/concord-spec-map-compat.test.js",
+      "test/concord-usage.test.js"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-2922d3c27d7243f5",
+  "evidence_fingerprint": "2922d3c27d7243f584f2edb362043c893feb9c42118d7afb3fbf6bfb6d40deec",
+  "disposition": "acted-upon",
+  "note": "I reviewed the linked module assignments and test bodies. Each file mixes module-assigned unit tests with unassigned integration tests. I will preserve every test body, identity, and proof link, and move only the integration tests into a separate integration file.",
+  "reviewed_at": "2026-12-13T13:43:22.373Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/spec-map-target-hasher-unit.test.js"
+    ]
+  }
+}

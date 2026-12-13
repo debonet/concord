@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-34b62f2d48027a85",
+  "evidence_fingerprint": "34b62f2d48027a850c82dbf150dae3854e8ddc57975ad99caa920f878298e040",
+  "disposition": "will-not-act-upon",
+  "note": "The tree command is now an orchestration facade; graph construction and HTML rendering already have separate modules. Request validation and page writing form one short command pipeline, with no separate caller or reduced revalidation boundary.",
+  "reviewed_at": "2026-12-11T14:14:59.739Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/tree.js",
+      "test/tree-command-unit.test.js",
+      "test/tree-exit-status-unit.test.js",
+      "test/tree-primitives-unit.test.js",
+      "test/tree.test.js"
+    ]
+  }
+}

@@ -2,218 +2,19 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fvaCodeReferenceResolved } = require( "./spec-map.js" );
+const { fvaCodeReferenceResolved } = require( "./spec-map-index.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
-
-const reConfirm = new RegExp(
-  "^([yn?]) +([a-z]-[a-z0-9]{6})@([0-9a-f]{7}) +(\\S+)(?:\\s.*)?$"
+const { faConfirmParsed } = require( "./link-propose-confirm.js" );
+const { fsReasonForLine, faValidatedLines } = require(
+  "./link-propose-apply-validation.js"
 );
+
 const reFileCss = /\.css$/;
 const reFileHtml = /\.html?$/;
 const reCharset = /^﻿?@charset/;
-const sReasonStale = "stale hash";
 const sKindImpl = "implements";
 const sKindTest = "tested-by";
 
-// @implements s-q2lggv@b84d55b
-// @implements s-ieckkc@85e1247
-// @implements s-kx8ajy@9826e66
-// @tested-by #t-wduoqq
-// @tested-by #t-sgl0xj
-const faConfirmParsed = ( sText ) => {
-  const aConfirm = { vaLine: [], vaBad: []};
-  sText.split( "\n" ).forEach(( sLineRaw, n ) => {
-    const sLine = sLineRaw.replace( /\r$/, "" );
-    if( sLine.trim() === "" || sLine.startsWith( "#" )){ return;}
-    const vsGroup = sLine.match( reConfirm );
-    if( vsGroup === null ){
-      aConfirm.vaBad.push({ nLine: n + 1, sLine });
-      return;
-    }
-    aConfirm.vaLine.push({
-      nLine: n + 1,
-      sVerdict: vsGroup[ 1 ],
-      sId: vsGroup[ 2 ],
-      sHash: vsGroup[ 3 ],
-      sPath: vsGroup[ 4 ]
-    });
-  });
-  return aConfirm;
-};
-
-const fsDirective = ( sPath, sKind, sTarget ) => {
-  const sBody = "@" + sKind + " " + sTarget;
-  if( /\.(?:sh|bash)$/.test( sPath )){ return "# " + sBody;}
-  if( reFileCss.test( sPath )){ return "/* " + sBody + " */";}
-  if( reFileHtml.test( sPath )){ return "<!-- " + sBody + " -->";}
-  return "// " + sBody;
-};
-
-// @implements s-97oh4r@a333fff
-// @tested-by #t-uuiowa
-const fbHeaderPlace = ( sPath, sText ) => (
-  !( reFileCss.test( sPath ) && reCharset.test( sText ))
-);
-
-// @implements s-68w9rn@eaeba77
-// @implements s-mfht72@b541140
-// @tested-by #t-oupsqc
-// @tested-by #t-uuiowa
-const fnInsertAt = ( vsLine, vaRef ) => {
-  const vaHeader = vaRef.filter(( aRef ) => aRef.bFileWide );
-  if( vaHeader.length > 0 ){
-    return Math.max( ...vaHeader.map(( aRef ) => aRef.nLine ));
-  }
-  return vsLine[ 0 ].startsWith( "#!" ) ? 1 : 0;
-};
-
-// @implements s-5eou7w@05eaa15
-// @implements s-txnavs@85a2c4c
-// @implements s-oncg4p@5c9d766
-// @implements s-98n0jr@6c9998c
-// @implements s-68w9rn@eaeba77
-// @implements s-mfht72@b541140
-// @implements s-8qoeyd@9f39652
-// @implements s-lqs3hw@4ca074c
-// @tested-by #t-c6ncdb
-// @tested-by #t-67yo0k
-// @tested-by #t-02tmo6
-// @tested-by #t-1ra4rx
-// @tested-by #t-uuiowa
-const faEdited = ( aPlan ) => {
-  const bCrlf = aPlan.sText.includes( "\r\n" );
-  const vsLine = aPlan.sText.split( "\n" );
-  const vaChange = [];
-  const vaRestampChange = [];
-  aPlan.vaRestamp.forEach(( aRestamp ) => {
-    const sOld = aRestamp.sId + "@" + aRestamp.sHashOld;
-    vsLine[ aRestamp.nLine - 1 ] = vsLine[ aRestamp.nLine - 1 ].replace(
-      sOld, aRestamp.sId + "@" + aRestamp.sHashNew
-    );
-    vaRestampChange.push({
-      nLineOriginal: aRestamp.nLine,
-      sKind: sKindImpl,
-      sOut: "~ @implements " + sOld + " -> " + aRestamp.sHashNew
-    });
-  });
-  const vaAdd = aPlan.vsTargetImpl.map(( sTarget ) => ({
-    sKind: sKindImpl, sTarget, nInsert: fnInsertAt( vsLine, aPlan.vaRef )
-  })).concat( aPlan.vaTestAdd || []);
-  const amAdd = new Map();
-  vaAdd.forEach(( aAdd ) => {
-    if( !amAdd.has( aAdd.nInsert )){ amAdd.set( aAdd.nInsert, []);}
-    amAdd.get( aAdd.nInsert ).push( aAdd );
-  });
-  const vaInsert = Array.from( amAdd, ([ nInsert, va ]) => ({ nInsert, va }))
-    .sort(( aA, aB ) => aB.nInsert - aA.nInsert);
-  vaInsert.forEach(( aInsert ) => vsLine.splice(
-    aInsert.nInsert, 0, ...aInsert.va.map(( aAdd ) => (
-      fsDirective( aPlan.sPath, aAdd.sKind, aAdd.sTarget )
-        + ( bCrlf ? "\r" : "" )
-    ))
-  ));
-  const fnLineAfterInsertions = ( nLine ) => nLine + vaInsert
-    .filter(( aInsert ) => aInsert.nInsert <= nLine - 1 )
-    .reduce(( c, aInsert ) => c + aInsert.va.length, 0);
-  vaRestampChange.forEach(( aChange ) => vaChange.push({
-    ...aChange, nLine: fnLineAfterInsertions( aChange.nLineOriginal )
-  }));
-  vaInsert.slice().reverse().forEach(( aInsert ) => aInsert.va.forEach((
-    aAdd, n
-  ) => vaChange.push({
-    nLine: aInsert.nInsert + n + 1 + vaInsert
-      .filter(( aOther ) => aOther.nInsert < aInsert.nInsert )
-      .reduce(( c, aOther ) => c + aOther.va.length, 0),
-    sKind: aAdd.sKind,
-    sTarget: aAdd.sTarget,
-    sOut: "+ @" + aAdd.sKind + " " + aAdd.sTarget
-  })));
-  const vaSkip = ( aPlan.vaTestSkip || []).map(( aSkip ) => ({
-    ...aSkip,
-    nLine: aSkip.nInsert + 1 + vaInsert
-      .filter(( aInsert ) => aInsert.nInsert <= aSkip.nInsert )
-      .reduce(( c, aInsert ) => c + aInsert.va.length, 0)
-  }));
-  return { sText: vsLine.join( "\n" ), vaChange, vaSkip };
-};
-
-// @implements s-0dezvq@81ba7b7
-// @implements s-wx8o4v@de91e1a
-// @tested-by #t-02tmo6
-const fbEditResolves = ( aModel, sPath, aEdited ) => {
-  const vaRef = fvaCodeReferenceResolved({
-    ...aModel, vaCode: [{ sPath, sText: aEdited.sText }]
-  });
-  return aEdited.vaChange.every(( aChange ) => vaRef.some(( aRef ) => (
-    aRef.nLine === aChange.nLine
-    && aRef.sKind === aChange.sKind
-    && ( aChange.sTarget === undefined
-      || ( aChange.sKind === sKindImpl
-        ? aRef.sId + "@" + aRef.sStamp === aChange.sTarget
-        : aRef.sTarget === aChange.sTarget ))
-    && aRef.sReason === null
-  )));
-};
-
-// @implements s-rzukyl@34d0689
-// @tested-by #t-porchg
-const fvaScopeGroups = ( vaRef ) => {
-  const amGroup = new Map();
-  vaRef.filter(( aRef ) => aRef.sKind === sKindImpl && aRef.sReason === null)
-    .forEach(( aImpl ) => {
-      const sKey = aImpl.nSourceStartLine + ":" + aImpl.nSourceEndLine;
-      if( !amGroup.has( sKey )){
-        const vaGroup = vaRef.filter(( aRef ) => (
-          aRef.nSourceStartLine === aImpl.nSourceStartLine
-          && aRef.nSourceEndLine === aImpl.nSourceEndLine
-        ));
-        amGroup.set( sKey, {
-          nStart: aImpl.nSourceStartLine,
-          nEnd: aImpl.nSourceEndLine,
-          nInsert: Math.max( ...vaGroup.map(( aRef ) => aRef.nLine )),
-          vaRef: vaGroup
-        });
-      }
-    });
-  return Array.from( amGroup.values());
-};
-
-// @implements s-6bjsoh@53a6081
-// @tested-by #t-hbm18v
-const fbUnitExactlyCoversGroup = (
-  aMeasurement, sPath, aGroup, asLineUnit
-) => {
-  const asMeasured = new Set();
-  const asUnit = asLineUnit;
-  aMeasurement.vaRegion.filter(( aRegion ) => aRegion.sPath === sPath)
-    .forEach(( aRegion ) => {
-      for( let nLine = Math.max( aGroup.nStart, aRegion.nFirst );
-        nLine < Math.min( aGroup.nEnd, aRegion.nLast + 1 ); nLine++
-      ){
-        asMeasured.add( nLine );
-      }
-    });
-  return asMeasured.size > 0
-    && Array.from( asMeasured ).every(( nLine ) => asUnit.has( nLine ));
-};
-
-// @implements s-pzjwup@6654181
-// @implements s-tq6by8@5f0be54
-// @tested-by #t-ysshej
-// @tested-by #t-1ra4rx
-const fsReasonForLine = ( aModel, asPathImpl, aLine ) => {
-  const vaMarker = aModel.avaMarkerForId.get( aLine.sId ) || [];
-  if( vaMarker.length === 0 ){ return "no such statement";}
-  if( vaMarker.length > 1 ){
-    return "marked at " + vaMarker.length + " places";
-  }
-  if( vaMarker[ 0 ].sType !== "s" ){ return "not a statement";}
-  if( vaMarker[ 0 ].sHash !== aLine.sHash ){ return "stale proposal";}
-  return asPathImpl.has( aLine.sPath ) ? null : "no implementation file";
-};
-
-// @implements s-5eou7w@05eaa15
-// @tested-by #t-67yo0k
 class LinkWriter {
   constructor({ sDirRoot, aModel, asTextForPath, asPathImpl, evidence }){
     this.sDirRoot = sDirRoot;
@@ -245,10 +46,16 @@ class LinkWriter {
       .map(( aRef ) => aRef.sId ));
   }
 
-// @implements s-i3n7xx@d0584be
-  // @implements s-6ch142@e8eeb9b
-  // @implements s-aok5ze@067d755
-  // @tested-by #t-oupsqc
+  // @implements s-6ch142
+  // @implements s-aok5ze
+  // @implements s-h9y7yd
+  // @implements s-ilzqd7
+  // @implements s-bt0p38
+  // @implements s-rzukyl
+  // #im-5399d67f
+  // @tested-by #it-oupsqc
+  // @tested-by #ut-qowa2k
+  // @tested-by #it-qsnfih
   fvaTestMissing( sPath, asIdNew ){
     const aTestExecution = this.evidence.aTestExecution;
     const aMeasurement = aTestExecution.aMeasurement;
@@ -312,7 +119,6 @@ class LinkWriter {
     };
   }
 
-  // @implements s-3smw7c@122e254
   fRefuse( sWhere, sReason ){
     this.vsOut.push( sWhere + "  refused: " + sReason );
     this.acCount.refused++;
@@ -324,9 +130,11 @@ class LinkWriter {
     ));
   }
 
-  // @implements s-b2wi6l@57c601c
-  // @tested-by #t-st232z
-  // @tested-by #t-tvnv7x
+  // @implements s-b2wi6l
+  // #im-67a79192
+  // @tested-by #it-st232z
+  // @tested-by #it-tvnv7x
+  // @tested-by #ut-to8qng
   fsTextOnDisk( sPath ){
     try{
       return fs.readFileSync( path.join( this.sDirRoot, sPath ), "utf8" );
@@ -334,18 +142,25 @@ class LinkWriter {
     catch( xErr ){ return null;}
   }
 
-  // @implements s-97oh4r@a333fff
-  // @implements s-0dezvq@81ba7b7
-  // @implements s-b2wi6l@57c601c
-  // @tested-by #t-uuiowa
-  // @tested-by #t-02tmo6
-  // @tested-by #t-st232z
-  // @tested-by #t-tvnv7x
-  fsReasonForPlan( aPlan, aEdited ){
+  // @implements s-97oh4r
+  // @implements s-0dezvq
+  // @implements s-b2wi6l
+  // #im-f3aa084e
+  // @tested-by #it-uuiowa
+  // @tested-by #it-02tmo6
+  // @tested-by #it-st232z
+  // @tested-by #it-tvnv7x
+  // @tested-by #it-y4qzph
+  // @tested-by #ut-4kpnew
+  // @tested-by #ut-bx5cbp
+  fsReasonForPlan(
+    aPlan, aEdited, fbEditedResolves = fbEditResolves,
+    fbCanPlaceHeader = fbHeaderPlace
+  ){
     if( aPlan.vsTargetImpl.length > 0
-      && !fbHeaderPlace( aPlan.sPath, aPlan.sText )
+      && !fbCanPlaceHeader( aPlan.sPath, aPlan.sText )
     ){ return "no header place";}
-    if( !fbEditResolves( this.aModel, aPlan.sPath, aEdited )){
+    if( !fbEditedResolves( this.aModel, aPlan.sPath, aEdited )){
       return "would not resolve";
     }
     return this.fsTextOnDisk( aPlan.sPath ) === aPlan.sText
@@ -353,20 +168,23 @@ class LinkWriter {
       : "changed during run";
   }
 
-  // @implements s-bswa11@b061415
-  // @tested-by #t-67yo0k
+  // @implements s-7rz4pu
+  // @tested-by #it-67yo0k
+  // @tested-by #ut-qu14fk
+  // #im-27410b93
   fsOutForChange( sPath, aChange ){
     return sPath + ":" + aChange.nLine + "  " + aChange.sOut;
   }
 
-  // @implements s-yua8vz@7373601
-  // @implements s-8qoeyd@9f39652
-  // @implements s-lqs3hw@4ca074c
-  // @tested-by #t-c6ncdb
-  // @tested-by #t-a2abt2
-  // @tested-by #t-1ra4rx
-  fbWritePlan( aPlan, fRefused ){
-    const aEdited = faEdited( aPlan );
+  // @implements s-lqs3hw
+  // @implements s-bt0p38
+  // #im-d0c3d271
+  // @tested-by #it-1ra4rx
+  // @tested-by #it-xvb95m
+  // @tested-by #ut-v1niv4
+  // @tested-by #it-24ue0i
+  fbWritePlan( aPlan, fRefused, faEditedForPlan = faEdited ){
+    const aEdited = faEditedForPlan( aPlan );
     if( aEdited.vaChange.length > 0 ){
       const sReason = this.fsReasonForPlan( aPlan, aEdited );
       if( sReason !== null ){
@@ -392,33 +210,29 @@ class LinkWriter {
     return true;
   }
 
-  // @implements s-yua8vz@7373601
-  // @implements s-txnavs@85a2c4c
+  // @implements s-yua8vz
+  // @implements s-b5n1yc
+  // @implements s-4qpv8c
+  // @tested-by #ut-wq7fnx
+  // #im-6832b453
   faPlanForLines( sPath, vaLine ){
     const vaRef = this.fvaRefForPath( sPath );
     const asIdResolving = this.fasIdResolving( sPath );
     const vaLineWrite = vaLine.filter(( aLine ) => (
       !asIdResolving.has( aLine.sId )
     ));
-    const vaRestamp = vaLineWrite.flatMap(( aLine ) => vaRef
-      .filter(( aRef ) => (
-        aRef.sKind === sKindImpl && aRef.sReason === sReasonStale
-        && aRef.sTarget === aLine.sId
-      ))
-      .map(( aRef ) => ({
-        nLine: aRef.nLine,
-        sId: aLine.sId,
-        sHashOld: aRef.sStamp,
-        sHashNew: aLine.sHash
-      })));
-    const vsTargetImpl = vaLineWrite
-      .filter(( aLine ) => !vaRestamp.some(( a ) => a.sId === aLine.sId ))
-      .map(( aLine ) => aLine.sId + "@" + aLine.sHash );
+    const asAlreadyNamed = new Set( vaRef
+      .filter(( aRef ) => aRef.sKind === sKindImpl
+        && aRef.sReason !== "misplaced")
+      .map(( aRef ) => aRef.sTarget ));
+    const vsTargetImpl = Array.from( new Set( vaLineWrite
+      .map(( aLine ) => aLine.sId )
+      .filter(( sId ) => !asAlreadyNamed.has( sId ))));
     return {
       sPath,
       sText: this.asTextForPath.get( sPath ),
       vaRef,
-      vaRestamp,
+      vaRestamp: [],
       vsTargetImpl,
       ...(() => {
         const aTest = vaLineWrite.length === 0
@@ -432,41 +246,25 @@ class LinkWriter {
     };
   }
 
-  // @implements s-ck7s5x@7b81fa6
-  // @implements s-gj3tfl@fb293e7
-  // @implements s-pzjwup@6654181
-  // @implements s-pyr21s@b5afae0
-  // @implements s-yua8vz@7373601
-  // @implements s-cgc0vb@ecec457
-  // @implements s-0m5r6m@7d5188e
-  // @tested-by #t-a2abt2
-  // @tested-by #t-ysshej
-  // @tested-by #t-wduoqq
-  fvaLineAccepted( sPathConfirm, vaLine ){
-    const asKey = new Set();
-    return vaLine
-      .filter(( aLine ) => aLine.sVerdict === "y" )
-      .map(( aLine ) => ({ ...aLine, sPath: this.fsPathRel( aLine.sPath ) }))
-      .filter(( aLine ) => {
-        const sKey = aLine.sId + "@" + aLine.sHash + " " + aLine.sPath;
-        if( asKey.has( sKey )){ return false;}
-        asKey.add( sKey );
-        const sReason = fsReasonForLine( this.aModel, this.asPathImpl, aLine );
-        if( sReason === null ){ return true;}
-        this.fRefuse( sPathConfirm + ":" + aLine.nLine, sReason );
-        return false;
-      });
-  }
-
-  // @implements s-ck7s5x@7b81fa6
-  // @implements s-gj3tfl@fb293e7
-  // @implements s-pyr21s@b5afae0
-  // @implements s-yua8vz@7373601
-  // @implements s-i3n7xx@d0584be
-  // @implements s-0m5r6m@7d5188e
+  // @implements s-pyr21s
+  // @implements s-i3n7xx
+  // @implements s-0m5r6m
+  // #im-0ebffb2b
+  // @tested-by #ut-uxf5ku
+  // @tested-by #it-67yo0k
   fApply( sPathConfirm, vaLine ){
     const avaLineForPath = new Map();
-    this.fvaLineAccepted( sPathConfirm, vaLine ).forEach(( aLine ) => {
+    const aValidated = faValidatedLines({
+      aModel: this.aModel,
+      asPathImpl: this.asPathImpl,
+      fsPathRel: this.fsPathRel.bind( this ),
+      sPathConfirm,
+      vaLine
+    });
+    aValidated.vaRefused.forEach(( aRefusal ) => this.fRefuse(
+      aRefusal.sWhere, aRefusal.sReason
+    ));
+    aValidated.vaAccepted.forEach(( aLine ) => {
       if( !avaLineForPath.has( aLine.sPath )){
         avaLineForPath.set( aLine.sPath, []);
       }
@@ -480,15 +278,14 @@ class LinkWriter {
     });
   }
 
-  // @implements s-i3n7xx@d0584be
-  // @implements s-6ch142@e8eeb9b
-  // @implements s-ysdk89@717c1d5
-  // @implements s-tq6by8@5f0be54
-  // @tested-by #t-porchg
-  // @tested-by #t-oou1ck
-  // @tested-by #t-2boz62
-  // @tested-by #t-mrmu4j
-  // @tested-by #t-1ra4rx
+  // @implements s-6ch142
+  // @tested-by #it-porchg
+  // @tested-by #it-oou1ck
+  // @tested-by #it-2boz62
+  // @tested-by #it-mrmu4j
+  // @tested-by #it-qsnfih
+  // @tested-by #ut-fr090d
+  // #im-cc4ee4d2
   fTestedBy( vsPath ){
     vsPath.forEach(( sPath ) => this.fbWritePlan({
       sPath,
@@ -503,8 +300,10 @@ class LinkWriter {
     }, ( sReason ) => this.fRefuse( sPath, sReason )));
   }
 
-  // @implements s-bswa11@b061415
-  // @implements s-ysdk89@717c1d5
+  // @implements s-7rz4pu
+  // @implements s-491kbz
+  // #im-3999005a
+  // @tested-by #ut-ouikix
   fsReport(){
     return this.vsOut.concat([
       "Applied: " + this.acCount.added + " added, "
@@ -516,4 +315,153 @@ class LinkWriter {
   }
 }
 
-module.exports = { faConfirmParsed, LinkWriter };
+const fsDirective = ( sPath, sKind, sTarget ) => {
+  const sBody = "@" + sKind + " " + sTarget;
+  if( /\.(?:sh|bash)$/.test( sPath )){ return "# " + sBody;}
+  if( reFileCss.test( sPath )){ return "/* " + sBody + " */";}
+  if( reFileHtml.test( sPath )){ return "<!-- " + sBody + " -->";}
+  return "// " + sBody;
+};
+
+// @implements s-97oh4r
+// #im-cef7731d
+// @tested-by #it-uuiowa
+// @tested-by #ut-gjm02w
+const fbHeaderPlace = ( sPath, sText ) => (
+  !( reFileCss.test( sPath ) && reCharset.test( sText ))
+);
+
+// @implements s-68w9rn
+// @implements s-mfht72
+// #im-13af9a95
+// @tested-by #it-oupsqc
+// @tested-by #it-uuiowa
+// @tested-by #ut-yhxthq
+const fnInsertAt = ( vsLine, vaRef ) => {
+  const vaHeader = vaRef.filter(( aRef ) => aRef.bFileWide );
+  if( vaHeader.length > 0 ){
+    return Math.max( ...vaHeader.map(( aRef ) => aRef.nLine ));
+  }
+  return vsLine[ 0 ].startsWith( "#!" ) ? 1 : 0;
+};
+
+// @implements s-98n0jr
+// @implements s-h9y7yd
+// @implements s-68w9rn
+// @implements s-mfht72
+// @implements s-lqs3hw
+// @implements s-mk2wj9
+// #im-44c69f13
+// @tested-by #it-c6ncdb
+// @tested-by #it-67yo0k
+// @tested-by #it-02tmo6
+// @tested-by #it-1ra4rx
+// @tested-by #it-uuiowa
+// @tested-by #it-24ue0i
+// @tested-by #ut-lf8s4j
+const faEdited = ( aPlan ) => {
+  const bCrlf = aPlan.sText.includes( "\r\n" );
+  const vsLine = aPlan.sText.split( "\n" );
+  const vaChange = [];
+  const vaAdd = aPlan.vsTargetImpl.map(( sTarget ) => ({
+    sKind: sKindImpl, sTarget, nInsert: fnInsertAt( vsLine, aPlan.vaRef )
+  })).concat( aPlan.vaTestAdd || []);
+  const amAdd = new Map();
+  vaAdd.forEach(( aAdd ) => {
+    if( !amAdd.has( aAdd.nInsert )){ amAdd.set( aAdd.nInsert, []);}
+    amAdd.get( aAdd.nInsert ).push( aAdd );
+  });
+  const vaInsert = Array.from( amAdd, ([ nInsert, va ]) => ({ nInsert, va }))
+    .sort(( aA, aB ) => aB.nInsert - aA.nInsert);
+  vaInsert.forEach(( aInsert ) => vsLine.splice(
+    aInsert.nInsert, 0, ...aInsert.va.map(( aAdd ) => (
+      fsDirective( aPlan.sPath, aAdd.sKind, aAdd.sTarget )
+        + ( bCrlf ? "\r" : "" )
+    ))
+  ));
+  vaInsert.slice().reverse().forEach(( aInsert ) => aInsert.va.forEach((
+    aAdd, n
+  ) => vaChange.push({
+    nLine: aInsert.nInsert + n + 1 + vaInsert
+      .filter(( aOther ) => aOther.nInsert < aInsert.nInsert )
+      .reduce(( c, aOther ) => c + aOther.va.length, 0),
+    sKind: aAdd.sKind,
+    sTarget: aAdd.sTarget,
+    sOut: "+ @" + aAdd.sKind + " " + aAdd.sTarget
+  })));
+  const vaSkip = ( aPlan.vaTestSkip || []).map(( aSkip ) => ({
+    ...aSkip,
+    nLine: aSkip.nInsert + 1 + vaInsert
+      .filter(( aInsert ) => aInsert.nInsert <= aSkip.nInsert )
+      .reduce(( c, aInsert ) => c + aInsert.va.length, 0)
+  }));
+  return { sText: vsLine.join( "\n" ), vaChange, vaSkip };
+};
+
+// @implements s-0dezvq
+// @implements s-wx8o4v
+// #im-edee0a3d
+// @tested-by #it-02tmo6
+// @tested-by #ut-9o8g9z
+const fbEditResolves = ( aModel, sPath, aEdited ) => {
+  const vaRef = fvaCodeReferenceResolved({
+    ...aModel, vaCode: [{ sPath, sText: aEdited.sText }]
+  });
+  return aEdited.vaChange.every(( aChange ) => vaRef.some(( aRef ) => (
+    aRef.nLine === aChange.nLine
+    && aRef.sKind === aChange.sKind
+    && ( aChange.sTarget === undefined
+      || ( aChange.sKind === sKindImpl
+        ? aRef.sId === aChange.sTarget
+        : aRef.sTarget === aChange.sTarget ))
+    && aRef.sReason === null
+  )));
+};
+
+const fvaScopeGroups = ( vaRef ) => {
+  const amGroup = new Map();
+  vaRef.filter(( aRef ) => aRef.sKind === sKindImpl && aRef.sReason === null)
+    .forEach(( aImpl ) => {
+      const sKey = aImpl.nSourceStartLine + ":" + aImpl.nSourceEndLine;
+      if( !amGroup.has( sKey )){
+        const vaGroup = vaRef.filter(( aRef ) => (
+          aRef.nSourceStartLine === aImpl.nSourceStartLine
+          && aRef.nSourceEndLine === aImpl.nSourceEndLine
+        ));
+        amGroup.set( sKey, {
+          nStart: aImpl.nSourceStartLine,
+          nEnd: aImpl.nSourceEndLine,
+          nInsert: Math.max( ...vaGroup.map(( aRef ) => aRef.nLine )),
+          vaRef: vaGroup
+        });
+      }
+    });
+  return Array.from( amGroup.values());
+};
+
+// @implements s-6bjsoh
+// @implements s-ilzqd7
+// #im-cd1b0e20
+// @tested-by #ut-hbm18v
+// @tested-by #ut-bw8hxh
+const fbUnitExactlyCoversGroup = (
+  aMeasurement, sPath, aGroup, asLineUnit
+) => {
+  const asMeasured = new Set();
+  const asUnit = asLineUnit;
+  aMeasurement.vaRegion.filter(( aRegion ) => aRegion.sPath === sPath)
+    .forEach(( aRegion ) => {
+      for( let nLine = Math.max( aGroup.nStart, aRegion.nFirst );
+        nLine < Math.min( aGroup.nEnd, aRegion.nLast + 1 ); nLine++
+      ){
+        asMeasured.add( nLine );
+      }
+    });
+  return asMeasured.size > 0
+    && Array.from( asMeasured ).every(( nLine ) => asUnit.has( nLine ));
+};
+
+module.exports = {
+  faConfirmParsed, faEdited, fbHeaderPlace, fnInsertAt, fbUnitExactlyCoversGroup,
+  fsReasonForLine, fbEditResolves, LinkWriter
+};

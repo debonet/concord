@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-14d95cb8baf2d015",
+  "evidence_fingerprint": "14d95cb8baf2d01596e43f44ee1b8368288bcd667ff355bb91780b1d32e54ffd",
+  "disposition": "will-not-act-upon",
+  "note": "Module-name reading and saving share the same versioned .concord/module-names.json schema and atomic persistence contract. Splitting the 54-line store into read-only and write-only modules would create two files for one state resource without reducing the behavior that must be understood or revalidated.",
+  "reviewed_at": "2026-12-11T15:00:26.950Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/modularization-name-state.js",
+      "test/modularization-save-name-unit.test.js",
+      "test/modularization.test.js"
+    ]
+  }
+}

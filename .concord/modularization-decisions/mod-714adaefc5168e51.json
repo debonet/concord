@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "mod-714adaefc5168e51",
+  "evidence_fingerprint": "714adaefc5168e51ccac5db8b7df47ee1c88bbd08214a24688032c600287d477",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the count, next, and mark CLI as one refinement lifecycle: shard selection, candidate filtering, context construction, ledger update, and continuation output depend on one another; persistence already has its own module.",
+  "reviewed_at": "2026-12-11T14:07:11.268Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-refine.js",
+      "test/link-refine-argument-unit.test.js",
+      "test/link-refine-context-unit.test.js",
+      "test/link-refine-count-unit.test.js",
+      "test/link-refine-instructions-unit.test.js",
+      "test/link-refine-mark-shard-guard-unit.test.js",
+      "test/link-refine-mark-shard-unit.test.js",
+      "test/link-refine-next-output-unit.test.js",
+      "test/link-refine-open-shard-unit.test.js",
+      "test/link-refine-shard-membership-unit.test.js",
+      "test/link-refine-shard-unit.test.js",
+      "test/link-refine-shard-validation.test.js",
+      "test/link-refine.test.js"
+    ]
+  }
+}

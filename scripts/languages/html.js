@@ -8,7 +8,7 @@ const asHtmlTagRaw = new Set([ "script", "style" ]);
 const sHtmlCommentOpen = "<!--";
 const sHtmlCommentClose = "-->";
 const freBodyStamped = ( sKind ) => new RegExp(
-  "^@" + sKind + " +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})$"
+  "^@" + sKind + " +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})$"
 );
 const areBodyForKind = {
   implements: freBodyStamped( "implements" ),
@@ -32,13 +32,43 @@ const fsBlankedForRanges = ( sText, vtRange ) => {
   });
   return vsChar.join( "" );
 };
+const faAttributesForHtmlTag = ( sTag ) => {
+  const maAttribute = new Map();
+  let nAt = /^<[A-Za-z][\w:.-]*/.exec( sTag )[ 0 ].length;
+  while( nAt < sTag.length ){
+    while( nAt < sTag.length && /[\s/>]/.test( sTag[ nAt ] )){ nAt++;}
+    if( nAt >= sTag.length ){ break;}
+    const nName = nAt;
+    while( nAt < sTag.length && !/[\s=/>]/.test( sTag[ nAt ] )){ nAt++;}
+    if( nAt === nName ){ nAt++; continue;}
+    const sName = sTag.slice( nName, nAt ).toLowerCase();
+    while( /\s/.test( sTag[ nAt ] || "" )){ nAt++;}
+    let sValue = "";
+    if( sTag[ nAt ] === "=" ){
+      nAt++;
+      while( /\s/.test( sTag[ nAt ] || "" )){ nAt++;}
+      const chQuote = sTag[ nAt ];
+      if( chQuote === "\"" || chQuote === "'" ){
+        const nValue = ++nAt;
+        while( nAt < sTag.length && sTag[ nAt ] !== chQuote ){ nAt++;}
+        sValue = sTag.slice( nValue, nAt );
+        if( nAt < sTag.length ){ nAt++;}
+      }
+      else {
+        const nValue = nAt;
+        while( nAt < sTag.length && !/[\s>]/.test( sTag[ nAt ] )){ nAt++;}
+        sValue = sTag.slice( nValue, nAt );
+      }
+    }
+    if( !maAttribute.has( sName )){ maAttribute.set( sName, sValue );}
+  }
+  return maAttribute;
+};
 
-// @implements s-tn4ty4@2ce57be
-// @tested-by #t-slw7gw
 class HtmlScanner {
   constructor( sText ){
     this.sText = sText; this.sLower = sText.toLowerCase();
-    this.vtComment = []; this.vtDoctype = [];
+    this.vtComment = []; this.vtDoctype = []; this.vtTagStart = [];
   }
   fnAfter( sClose, n ){
     const nClose = this.sText.indexOf( sClose, n );
@@ -55,7 +85,13 @@ class HtmlScanner {
     }
     return nEnd;
   }
-  // @implements s-1j5z4y@58afac8
+  // @implements s-1j5z4y
+  // #im-54cc678d
+  // @tested-by #it-lu8l5t
+  // @tested-by #it-xo6bsa
+  // @tested-by #it-ixeity
+  // @tested-by #it-cj4jhz
+  // @tested-by #ut-kdi3xm
   fnAfterRaw( sName, n ){
     let nClose = n;
     while(( nClose = this.sLower.indexOf( "</" + sName, nClose )) >= 0 ){
@@ -67,7 +103,6 @@ class HtmlScanner {
     }
     return this.sText.length;
   }
-  // @implements s-1j5z4y@58afac8
   fnTag( n ){
     reHtmlTagName.lastIndex = n + 1;
     const sName = reHtmlTagName.exec( this.sText )[ 0 ].toLowerCase();
@@ -76,8 +111,10 @@ class HtmlScanner {
       const ch = this.sText[ nAt ];
       nAt = ch === "\"" || ch === "'" ? this.fnAfter( ch, nAt + 1 ) : nAt + 1;
     }
-    const nEnd = Math.min( nAt + 1, this.sText.length );
-    return asHtmlTagRaw.has( sName ) ? this.fnAfterRaw( sName, nEnd ) : nEnd;
+    const nTagEnd = Math.min( nAt + 1, this.sText.length );
+    this.vtTagStart.push([ n, nTagEnd ]);
+    return asHtmlTagRaw.has( sName )
+      ? this.fnAfterRaw( sName, nTagEnd ) : nTagEnd;
   }
   fnAt( n ){
     if( this.sText.startsWith( sHtmlCommentOpen, n )){ return this.fnComment( n );}
@@ -87,6 +124,13 @@ class HtmlScanner {
     return reHtmlTagStart.test( this.sText[ n + 1 ] || "" )
       ? this.fnTag( n ) : n + 1;
   }
+  // @implements s-2moieq
+  // @implements s-37d7y5
+  // #im-6c455139
+  // @tested-by #it-slw7gw
+  // @tested-by #it-820pnm
+  // @tested-by #ut-twltqt
+  // @tested-by #ut-5fj8e9
   fScan(){
     let n = this.sText.indexOf( "<" );
     while( n >= 0 ){ n = this.sText.indexOf( "<", this.fnAt( n ));}
@@ -94,8 +138,26 @@ class HtmlScanner {
   }
 }
 const faHtmlForText = ( sText ) => new HtmlScanner( sText ).fScan();
-// @implements s-qb233y@6930374
-// @tested-by #t-8d97xl
+
+const faDependenciesForHtml = ( sText ) => {
+  const aHtml = faHtmlForText( sText );
+  const vaDependency = [];
+  for( const [ nStart, nEnd ] of aHtml.vtTagStart ){
+    const sTagText = sText.slice( nStart, nEnd );
+    const sTag = /^<([A-Za-z][\w:.-]*)/.exec( sTagText )[ 1 ].toLowerCase();
+    if( sTag !== "script" && sTag !== "link" ){ continue;}
+    const maAttribute = faAttributesForHtmlTag( sTagText );
+    const sSpecifier = sTag === "script" ? maAttribute.get( "src" )
+      : ( maAttribute.get( "rel" ) || "" ).toLowerCase().split( /\s+/ )
+        .includes( "stylesheet" ) ? maAttribute.get( "href" ) : null;
+    if( sSpecifier === undefined || sSpecifier === null ){ continue; }
+    vaDependency.push({ sSpecifier,
+      nLine: sText.slice( 0, nStart ).split( "\n" ).length,
+      sKind: sTag === "script" ? "HTML script src" : "HTML stylesheet href"
+    });
+  }
+  return { bParsed: true, vaDependency, vaUnexamined: [] };
+};
 const fnLineHeaderHtml = ( sText, aHtml ) => {
   const sMasked = fsBlankedForRanges(
     sText, aHtml.vtComment.concat( aHtml.vtDoctype )
@@ -107,8 +169,132 @@ const fbHtmlClosed = ( sText, nStart, nEnd ) => (
   nEnd - sHtmlCommentClose.length >= nStart + sHtmlCommentOpen.length
   && sText.startsWith( sHtmlCommentClose, nEnd - sHtmlCommentClose.length )
 );
-// @implements s-2jld9b@f37640f
-// @tested-by #t-fxm9f7
+const fCreate = ( f ) => ({
+  sName: "html",
+  // @implements s-nachij
+  // @tested-by #it-8d97xl
+  // @tested-by #it-7o6pof
+  // @tested-by #ut-5n6q9g
+  // #im-3d6ddcdb
+  vsExtension: [ ".html", ".htm" ],
+  // @implements s-uhmyhr
+  // @implements s-2t4tbs
+  // @tested-by #it-8d97xl
+  // @tested-by #ut-apxkkt
+  // #im-72f678fc
+  vsTestSuffix: [],
+  // @implements s-uhmyhr
+  // #im-87a61f81
+  // @tested-by #it-8d97xl
+  // @tested-by #it-wndy41
+  // @tested-by #ut-aabtof
+  fbHasTestFiles: () => false,
+  // @implements s-qb233y
+  // #im-d3ca059c
+  // @tested-by #it-8d97xl
+  // @tested-by #it-ybyfyx
+  // @tested-by #ut-eim20k
+  faHeader: ( aSource ) => ({
+    nLineCode: fnLineHeaderHtml( aSource.sText, faHtmlForText( aSource.sText )),
+    nLineDoc: 0
+  }),
+  // @implements s-qwlue5
+  // #im-f15a764e
+  // @tested-by #it-8d97xl
+  // @tested-by #ut-rkwkti
+  faSource: () => ({ sMasked: "", asnComment: new Set() }),
+  // @implements s-uhmyhr
+  // @implements s-cn3oqp
+  // @tested-by #it-8d97xl
+  // @tested-by #it-5f6c0b
+  // @tested-by #ut-izwplx
+  // #im-a3644fea
+  fvaTestUnit: () => [],
+  // @implements s-5sx69i
+  // #im-a1febec7
+  // @tested-by #it-zkm850
+  // @tested-by #it-nm1c9x
+  // @tested-by #ut-j0hqls
+  fvaNamedFunction: () => [],
+  // @implements s-zsxa7g
+  // @implements s-ytxfg0
+  // #im-55be2828
+  // @tested-by #it-mg9k2a
+  // @tested-by #it-i0oug3
+  // @tested-by #ut-0yp1ob
+  fsNormal: ( sPath, sText ) => f.fsNormal(
+    faHtmlForText( sText ).vtComment.reduceRight(
+      ( s, [ nStart, nEnd ]) => s.slice( 0, nStart ) + s.slice( nEnd ), sText
+    )
+  ),
+  // @implements s-jsskax
+  // #im-adb387f4
+  // @tested-by #it-slw7gw
+  // @tested-by #ut-u79xzy
+  fvsClass: ( sPath, sText ) => {
+    const vsClass = new Array( sText.length ).fill( "c" );
+    faHtmlForText( sText ).vtComment.forEach(([ nStart, nEnd ]) => {
+      for( let n = nStart; n < nEnd; n++ ){ vsClass[ n ] = "m";}
+    });
+    return vsClass;
+  },
+  // @implements s-zney60
+  // @tested-by #it-fxm9f7
+  // @tested-by #it-rq6hum
+  // @tested-by #it-vwhriu
+  // @tested-by #ut-yy1u8a
+  // #im-ce787c65
+  fvaCodeReference: ( aFile ) => fvaCommentForHtml( aFile.sText, f )
+    .flatMap(( aComment ) => vsKindCodeReference.map(( sKind ) => (
+      faDirectiveForHtml( aFile.sPath, aComment, sKind, f.fsPosix )
+    ))).filter( Boolean ),
+  // @implements s-g6sic0
+  // @tested-by #it-tf1cdy
+  // @tested-by #it-n0betx
+  // @tested-by #it-k3cla2
+  // @tested-by #it-v78b0q
+  // @tested-by #ut-3cucap
+  // #im-08e2f8c0
+  fvaDependencies: ( aFile ) => faDependenciesForHtml( aFile.sText ),
+  // @implements s-zney60
+  // #im-de23ef82
+  // @tested-by #it-fxm9f7
+  // @tested-by #ut-2bprj0
+  fvaFollows: ( aFile ) => fvaCommentForHtml( aFile.sText, f )
+    .map(( aComment ) => faDirectiveForHtml(
+      aFile.sPath, aComment, "follows", f.fsPosix
+    )).filter( Boolean ).map(( aRef ) => ({
+      sPath: aRef.sPath, nLine: aRef.nLine, sText: aRef.sText,
+      bWell: aRef.bWell, sId: aRef.sTarget, sHash: aRef.sStamp
+    })),
+  ftComments: () => [ [], [] ],
+  // @implements s-qwlue5
+  // #im-57861bc1
+  // @tested-by #it-8d97xl
+  // @tested-by #it-usk3j3
+  // @tested-by #ut-3gc1b5
+  freCallWrapper: () => null,
+  fbDirectiveGapLine: () => false
+});
+// @implements s-rh750h
+// @implements s-xp3ei7
+// @tested-by #it-tybit5
+// @tested-by #ut-rrnv42
+// #im-8c74e126
+fCreate.sLanguageName = "html";
+fCreate.vsExtension = [ ".html", ".htm" ];
+// @implements s-5sx69i
+// #im-55048453
+// @tested-by #it-zkm850
+// @tested-by #ut-md9bga
+fCreate.fvaNamedFunctionForPath = () => [];
+fCreate.faHtmlForText = faHtmlForText;
+fCreate.faDependenciesForPath = faDependenciesForHtml;
+
+// @implements s-2nnztd
+// @implements s-x6hqft
+// #im-1a74cf94
+// @tested-by #ut-uzy3ll
 const faCommentForHtml = ( sText, aPlace, tComment, f ) => {
   const [ nStart, nEnd ] = tComment;
   const nLine = f.fnLineAt( aPlace.vnLineStart, nStart );
@@ -137,9 +323,11 @@ const fvaCommentForHtml = ( sText, f ) => {
     sText, aPlace, tComment, f
   ));
 };
-// @implements s-2jld9b@f37640f
-// @implements s-zney60@13f1359
-// @tested-by #t-fxm9f7
+fCreate.fvaCommentForHtml = fvaCommentForHtml;
+
+// @implements s-zney60
+// #im-63b40fe4
+// @tested-by #ut-exphnw
 const faDirectiveForHtml = ( sPath, aComment, sKind, fsPosix ) => {
   if( !aComment.sBody.startsWith( "@" + sKind )){ return null;}
   const vsLoose = aComment.sBody.match( areLooseForKind[ sKind ]);
@@ -151,76 +339,5 @@ const faDirectiveForHtml = ( sPath, aComment, sKind, fsPosix ) => {
     sText: aComment.sText
   };
 };
-
-const fCreate = ( f ) => ({
-  sName: "html",
-  // @implements s-nachij@b9de24b
-  // @tested-by #t-8d97xl
-  vsExtension: [ ".html", ".htm" ],
-  // @implements s-uhmyhr@5d69172
-  // @tested-by #t-8d97xl
-  vsTestSuffix: [],
-  // @implements s-uhmyhr@5d69172
-  // @tested-by #t-8d97xl
-  fbHasTestFiles: () => false,
-  // @tested-by #t-8d97xl
-  faHeader: ( aSource ) => ({
-    nLineCode: fnLineHeaderHtml( aSource.sText, faHtmlForText( aSource.sText )),
-    nLineDoc: 0
-  }),
-  // @implements s-uhmyhr@5d69172
-  // @tested-by #t-8d97xl
-  faSource: () => ({ sMasked: "", asnComment: new Set() }),
-  // @implements s-uhmyhr@5d69172
-  // @tested-by #t-8d97xl
-  fvaTestUnit: () => [],
-  // @implements s-5sx69i@8713b08
-  // @tested-by #t-zkm850
-  fvaNamedFunction: () => [],
-  // @implements s-zsxa7g@af4b09e
-  // @tested-by #t-mg9k2a
-  fsNormal: ( sPath, sText ) => f.fsNormal(
-    faHtmlForText( sText ).vtComment.reduceRight(
-      ( s, [ nStart, nEnd ]) => s.slice( 0, nStart ) + s.slice( nEnd ), sText
-    )
-  ),
-  // @implements s-2jld9b@f37640f
-  // @tested-by #t-slw7gw
-  fvsClass: ( sPath, sText ) => {
-    const vsClass = new Array( sText.length ).fill( "c" );
-    faHtmlForText( sText ).vtComment.forEach(([ nStart, nEnd ]) => {
-      for( let n = nStart; n < nEnd; n++ ){ vsClass[ n ] = "m";}
-    });
-    return vsClass;
-  },
-  // @implements s-zney60@13f1359
-  // @tested-by #t-fxm9f7
-  fvaCodeReference: ( aFile ) => fvaCommentForHtml( aFile.sText, f )
-    .flatMap(( aComment ) => vsKindCodeReference.map(( sKind ) => (
-      faDirectiveForHtml( aFile.sPath, aComment, sKind, f.fsPosix )
-    ))).filter( Boolean ),
-  // @implements s-zney60@13f1359
-  // @tested-by #t-fxm9f7
-  fvaFollows: ( aFile ) => fvaCommentForHtml( aFile.sText, f )
-    .map(( aComment ) => faDirectiveForHtml(
-      aFile.sPath, aComment, "follows", f.fsPosix
-    )).filter( Boolean ).map(( aRef ) => ({
-      sPath: aRef.sPath, nLine: aRef.nLine, sText: aRef.sText,
-      bWell: aRef.bWell, sId: aRef.sTarget, sHash: aRef.sStamp
-    })),
-  ftComments: () => [ [], [] ],
-  // @implements s-uhmyhr@5d69172
-  // @tested-by #t-8d97xl
-  freCallWrapper: () => null,
-  // @tested-by #t-8d97xl
-  fbDirectiveGapLine: () => false
-});
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
-fCreate.sLanguageName = "html";
-fCreate.vsExtension = [ ".html", ".htm" ];
-// @implements s-5sx69i@8713b08
-// @tested-by #t-zkm850
-fCreate.fvaNamedFunctionForPath = () => [];
-fCreate.faHtmlForText = faHtmlForText;
+fCreate.faDirectiveForHtml = faDirectiveForHtml;
 module.exports = fCreate;

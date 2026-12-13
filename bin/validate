@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzMain } = require( "../scripts/spec-map.js" );
+const { fzMain } = require( "../scripts/validate.js" );
 
 process.exitCode = fzMain(
-  [ "--validate", ...process.argv.slice( 2 ) ],
+  process.argv.slice( 2 ),
   process.cwd(),
   ( s ) => process.stdout.write( s ),
   ( s ) => process.stderr.write( s )

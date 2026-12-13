@@ -4,6 +4,9 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
+const { fvsRefusal } = require( "../scripts/agents-sync.js" );
+const { fzMain } = require( "../scripts/agents-sync.js" );
+const { AgentDir } = require( "../scripts/agents-sync-target-directory.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sPathCommand = path.join( sDirRepo, "bin", "agents-sync" );
@@ -111,11 +114,11 @@ afterAll(() => {
   fs.rmSync( sDirScratch, { recursive: true, force: true });
 });
 
-// @proves s-n7q049@e6823a7
-// @proves s-xszaj3@4653a38
-// @proves s-048ffy@dc732cc
+// @proves s-n7q049
+// @proves s-xszaj3
 describe( "agents-sync — its form", () => {
-  /* {#t-06im1x} */ test.each([
+  // @proves s-048ffy
+  /* {#it-06im1x} */ test.each([
     [[ "extra" ]],
     [[ "--force", "--force" ]],
     [[ "--dir", "agents", "--dir", "agents" ]],
@@ -134,7 +137,9 @@ describe( "agents-sync — its form", () => {
     expect( fvsScratchFile()).toEqual( vsBefore );
   });
 
-  /* {#t-iza0gx} */ test( "PAIRED: each option once, in any order, runs", () => {
+  // @proves s-n7q049
+  // @proves s-xszaj3
+  /* {#it-iza0gx} */ test( "PAIRED: each option once, in any order, runs", () => {
     fSetup();
     const aRun = faRun([ "--force", "--dir", "agents", "--roles", "roles" ]);
     expect( aRun.cExit ).toBe( 0 );
@@ -142,9 +147,9 @@ describe( "agents-sync — its form", () => {
   });
 });
 
-// @proves s-dvkjf9@2c46b39
+// @proves s-dvkjf9
 describe( "agents-sync — no project", () => {
-  /* {#t-scczi1} */ test( "it reads no concord.json, a bad one beside it included, and "
+  /* {#it-scczi1} */ test( "it reads no concord.json, a bad one beside it included, and "
     + "resolves relative paths from its working directory", () => {
     fSetup();
     fs.writeFileSync( path.join( sDirScratch, "concord.json" ), "{ bad" );
@@ -154,7 +159,7 @@ describe( "agents-sync — no project", () => {
     expect( fyTarget( "alpha.md" )).toEqual( yAgentA );
   });
 
-  /* {#t-07wsa0} */ test( "PAIRED: run from another directory, relative paths resolve there",
+  /* {#it-07wsa0} */ test( "PAIRED: run from another directory, relative paths resolve there",
   () => {
     fSetup();
     const aRun = faRun(
@@ -165,12 +170,37 @@ describe( "agents-sync — no project", () => {
   });
 });
 
-// @proves s-z7h1uz@6f81274
-// @proves s-yf8wyo@0128e34
-// @proves s-jlo94e@7c8068c
-// @proves s-ab1xqm@af290be
+// @proves s-dvkjf9
+/* {#it-parkgc} */ test( "relative --roles paths resolve from the supplied working directory without reading concord.json", () => {
+  fSetup();
+  fs.writeFileSync( path.join( sDirScratch, "concord.json" ), "{ bad" );
+  const sExpectedRoles = path.resolve( sDirScratch, "missing-roles" );
+  const vsBefore = fvsScratchFile();
+  let sStdout = "", sStderr = "";
+
+  const cExit = fzMain(
+    [ "--roles", "missing-roles" ],
+    sDirScratch,
+    ( sText ) => { sStdout += sText; },
+    ( sText ) => { sStderr += sText; },
+    { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+  );
+
+  expect( cExit ).toBe( 2 );
+  expect( sStdout ).toBe( "" );
+  expect( sStderr ).toBe(
+    `agents-sync: roles directory ${sExpectedRoles} does not exist\n`
+  );
+  expect( fvsScratchFile()).toEqual( vsBefore );
+});
+
+// @proves s-z7h1uz
+// @proves s-jlo94e
+// @proves s-ab1xqm
+// @proves s-jlo94e
+// @proves s-ab1xqm
 describe( "agents-sync — Concord's own roles", () => {
-  /* {#t-n2ykcy} */ test( "with no --roles it reads the roles directory of the Concord "
+  /* {#it-n2ykcy} */ test( "with no --roles it reads the roles directory of the Concord "
     + "project it belongs to, whatever its working directory", () => {
     fSetup({ bRoles: false });
     const aRun = faRun([ "--dir", sDirTarget ], sDirHome );
@@ -202,11 +232,12 @@ describe( "agents-sync — Concord's own roles", () => {
   });
 });
 
-// @proves s-jlo94e@7c8068c
-// @proves s-ab1xqm@af290be
-// @proves s-gaewu5@b5462f6
+// @proves s-jlo94e
+// @proves s-ab1xqm
+// @proves s-jlo94e
+// @proves s-ab1xqm
 describe( "agents-sync — the agent file", () => {
-  /* {#t-tpv6r7} */ test( "for each name with both files it writes the frontmatter's bytes "
+  /* {#it-tpv6r7} */ test( "for each name with both files it writes the frontmatter's bytes "
     + "followed directly by the role text's, unconverted", () => {
     fSetup();
     fWriteRoles({ "notes.txt": "not a role\n" });
@@ -245,10 +276,10 @@ const vtRolesBad = [
   ), "delta" ]
 ];
 
-// @proves s-npmw3x@2ff75c0
-// @proves s-048ffy@dc732cc
+// @proves s-npmw3x
+// @proves s-048ffy
 describe( "agents-sync — incomplete roles", () => {
-  /* {#t-loonnd} */ test.each( vtRolesBad )( "%s: one stderr line naming the problem, "
+  /* {#it-loonnd} */ test.each( vtRolesBad )( "%s: one stderr line naming the problem, "
     + "nothing written, exit 2", ( sWhat, fBreak, sNeedle ) => {
     fSetup();
     fBreak();
@@ -260,11 +291,36 @@ describe( "agents-sync — incomplete roles", () => {
     expect( aRun.sStderr ).toContain( sNeedle );
     expect( fvsScratchFile()).toEqual( vsBefore );
   });
+
+  // @proves s-npmw3x
+  // @proves s-048ffy
+  /* {#it-u3w8b9} */ test.each( vtRolesBad )( "fzMain classifies %s as a pre-write error", (
+    sWhat, fBreak, sNeedle
+  ) => {
+    fSetup();
+    fBreak();
+    const vsBefore = fvsScratchFile();
+    let sStdout = "", sStderr = "";
+
+    const cExit = fzMain(
+      vsArgSync,
+      sDirScratch,
+      ( sText ) => { sStdout += sText; },
+      ( sText ) => { sStderr += sText; },
+      { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+    );
+
+    expect( cExit ).toBe( 2 );
+    expect( sStdout ).toBe( "" );
+    expect( fvsLineErr({ sStderr })).toHaveLength( 1 );
+    expect( sStderr ).toContain( sNeedle );
+    expect( fvsScratchFile()).toEqual( vsBefore );
+  });
 });
 
-// @proves s-pite2d@c490345
 describe( "agents-sync — the target directory", () => {
-  /* {#t-9e8n46} */ test( "with no --dir it writes into $HOME/.claude/agents and prints that "
+  // @proves s-pite2d
+  /* {#it-9e8n46} */ test( "with no --dir it writes into $HOME/.claude/agents and prints that "
     + "path with $HOME expanded", () => {
     fSetup();
     const sDirAgents = path.join( sDirHome, ".claude", "agents" );
@@ -285,14 +341,15 @@ describe( "agents-sync — the target directory", () => {
       .toEqual( yAgentCodexB );
   });
 
-  /* {#t-owqeja} */ test( "PAIRED: creates default and explicit target directories", () => {
+  // @proves s-pite2d
+  /* {#it-owqeja} */ test( "PAIRED: creates default and explicit target directories", () => {
     fSetup();
     fs.rmSync( sDirTarget, { recursive: true, force: true });
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
     expect( fyTarget( "alpha.toml" )).toEqual( yAgentCodexA );
   });
 
-  /* {#t-sjudax} */ test( "PAIRED: uses CODEX_HOME for the Codex target", () => {
+  /* {#it-sjudax} */ test( "PAIRED: uses CODEX_HOME for the Codex target", () => {
     fSetup();
     const sCodexHome = path.join( sDirScratch, "custom-codex-home" );
     const aRun = faRunEnv( [ "--roles", "roles" ], {
@@ -305,10 +362,12 @@ describe( "agents-sync — the target directory", () => {
   });
 });
 
-// @proves s-7ul58j@7eae97c
-// @proves s-jmhct4@e503ded
+// @proves s-7ul58j
+// @proves s-jmhct4
+// @proves s-77wdzb
+// @proves s-r9znne
 describe( "agents-sync — what it writes and prints", () => {
-  /* {#t-ogmzhj} */ test( "only the agent files and the record file, in the target directory; "
+  /* {#it-ogmzhj} */ test( "only the agent files and the record file, in the target directory; "
     + "every other file there is left as it was", () => {
     fSetup();
     fs.writeFileSync( path.join( sDirTarget, "other.md" ), "mine\n" );
@@ -331,7 +390,7 @@ describe( "agents-sync — what it writes and prints", () => {
     )))).toEqual( vsBefore );
   });
 
-  /* {#t-1nka1f} */ test( "PAIRED: run again with nothing changed, each line says unchanged, "
+  /* {#it-1nka1f} */ test( "PAIRED: run again with nothing changed, each line says unchanged, "
     + "in role-name order, with the directory as given", () => {
     fSetup();
     faRun([ "--roles", "roles", "--dir", "agents/" ]);
@@ -342,13 +401,68 @@ describe( "agents-sync — what it writes and prints", () => {
       sStderr: ""
     });
   });
+
+// @proves s-jmhct4
+// @proves s-i062i7
+// @proves s-4gru26
+  /* {#it-e8ifzd} */ test( "fzMain emits ordered wrote and unchanged lines", () => {
+    fSetup();
+    const fRunMain = () => {
+      let sStdout = "", sStderr = "";
+      const cExit = fzMain(
+        vsArgSync,
+        sDirScratch,
+        ( sText ) => { sStdout += sText; },
+        ( sText ) => { sStderr += sText; },
+        { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+      );
+      return { cExit, sStdout, sStderr };
+    };
+    expect( fRunMain()).toEqual({
+      cExit: 0,
+      sStdout: "wrote agents/alpha.md\nwrote agents/alpha.toml\n"
+        + "wrote agents/beta.md\nwrote agents/beta.toml\n",
+      sStderr: ""
+    });
+    fAgeTarget();
+    fLockTarget();
+    const vsBefore = fvsTargetState();
+    expect( fRunMain()).toEqual({
+      cExit: 0,
+      sStdout: "unchanged agents/alpha.md\nunchanged agents/alpha.toml\n"
+        + "unchanged agents/beta.md\nunchanged agents/beta.toml\n",
+      sStderr: ""
+    });
+    expect( fvsTargetState()).toEqual( vsBefore );
+  });
+
+  // @proves s-jmhct4
+  /* {#it-yuzquw} */ test( "fzMain prints one ordered line for each generated output", () => {
+    fSetup();
+    let sStdout = "", sStderr = "";
+    const cExit = fzMain(
+      vsArgSync,
+      sDirScratch,
+      ( sText ) => { sStdout += sText; },
+      ( sText ) => { sStderr += sText; },
+      { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+    );
+
+    expect( cExit ).toBe( 0 );
+    expect( sStdout ).toBe(
+      "wrote agents/alpha.md\nwrote agents/alpha.toml\n"
+        + "wrote agents/beta.md\nwrote agents/beta.toml\n"
+    );
+    expect( sStderr ).toBe( "" );
+  });
+
 });
 
-// @proves s-utqlgq@59ec117
-// @proves s-ct9wos@02f9aaf
-// @proves s-jmhct4@e503ded
+// @proves s-utqlgq
+// @proves s-ct9wos
+// @proves s-jmhct4
 describe( "agents-sync — the record file", () => {
-  /* {#t-roqona} */ test( "maps each agent file to the SHA-256 of the bytes written, keeping "
+  /* {#it-roqona} */ test( "maps each agent file to the SHA-256 of the bytes written, keeping "
     + "entries for names no role has", () => {
     fSetup();
     const sHashOther = "a".repeat( 64 );
@@ -364,12 +478,11 @@ describe( "agents-sync — the record file", () => {
   });
 });
 
-// @proves s-j4tine@a618915
-// @proves s-h1qxdb@0e70fa9
-// @proves s-gim8db@a62a57e
-// @proves s-048ffy@dc732cc
+// @proves s-j4tine
+// @proves s-h1qxdb
 describe( "agents-sync — a hand edit", () => {
-  /* {#t-qanf9y} */ test( "a file changed since it was written refuses the run: one line "
+  // @proves s-048ffy
+  /* {#it-qanf9y} */ test( "a file changed since it was written refuses the run: one line "
     + "naming it and --force, nothing written, exit 2", () => {
     fSetup();
     faRun( vsArgSync );
@@ -386,7 +499,10 @@ describe( "agents-sync — a hand edit", () => {
     expect( fvsScratchFile()).toEqual( vsBefore );
   });
 
-  /* {#t-ds1iuo} */ test( "PAIRED: with --force every agent file is written", () => {
+  // @proves s-j4tine
+  // @proves s-h1qxdb
+  // @proves s-s3gn1s
+  /* {#it-ds1iuo} */ test( "PAIRED: with --force every agent file is written", () => {
     fSetup();
     faRun( vsArgSync );
     fs.writeFileSync( path.join( sDirTarget, "beta.md" ), "edited\n" );
@@ -403,7 +519,7 @@ describe( "agents-sync — a hand edit", () => {
     expect( faRecord()[ "beta.toml" ]).toBe( fsSha( yAgentCodexB ));
   });
 
-  /* {#t-h6cy45} */ test( "PAIRED: a file it wrote that nobody changed is rewritten when its "
+  /* {#it-h6cy45} */ test( "PAIRED: a file it wrote that nobody changed is rewritten when its "
     + "role changes", () => {
     fSetup();
     faRun( vsArgSync );
@@ -418,8 +534,9 @@ describe( "agents-sync — a hand edit", () => {
       .toBe( yFrontA.toString( "utf8" ) + "# Alpha changed\n" );
   });
 
-  // @proves s-kn4es1@360bbdd
-  /* {#t-cajq6j} */ test( "PAIRED: a file the record does not name is hand-edited when its "
+  // @proves s-kn4es1
+  // @proves s-048ffy
+  /* {#it-cajq6j} */ test( "PAIRED: a file the record does not name is hand-edited when its "
     + "bytes differ, and unchanged when they match", () => {
     fSetup();
     fs.writeFileSync( path.join( sDirTarget, "alpha.md" ),
@@ -446,24 +563,9 @@ const vsRecordBad = [
   JSON.stringify({ "alpha.md": 7 })
 ];
 
-// @proves s-0woned@b3f5245
-// @proves s-lx979r@8ac38af
-// @proves s-048ffy@dc732cc
 describe( "agents-sync — a bad record file", () => {
-  /* {#t-2hptmd} */ test.each( vsRecordBad )( "%s: one line naming the file, nothing written, "
-    + "exit 2", ( sRecord ) => {
-    fSetup();
-    fs.writeFileSync( sPathRecord, sRecord );
-    const vsBefore = fvsScratchFile();
-    const aRun = faRun( vsArgSync );
-    expect( aRun.cExit ).toBe( 2 );
-    expect( aRun.sStdout ).toBe( "" );
-    expect( fvsLineErr( aRun )).toHaveLength( 1 );
-    expect( aRun.sStderr ).toContain( sFileRecord );
-    expect( fvsScratchFile()).toEqual( vsBefore );
-  });
-
-  /* {#t-rk8vjn} */ test.each( vsRecordBad )( "PAIRED: %s with --force is replaced by the "
+  // @proves s-lx979r
+  /* {#it-rk8vjn} */ test.each( vsRecordBad )( "PAIRED: %s with --force is replaced by the "
     + "roles' entries alone", ( sRecord ) => {
     fSetup();
     fs.writeFileSync( sPathRecord, sRecord );
@@ -473,6 +575,27 @@ describe( "agents-sync — a bad record file", () => {
       "beta.md": fsSha( yAgentB ),
       "alpha.toml": fsSha( yAgentCodexA ),
       "beta.toml": fsSha( yAgentCodexB )
+    });
+  });
+});
+
+describe( "agents-sync — AgentDir record classification", () => {
+  // @proves s-kn4es1
+  /* {#it-jeyl5x} */ test( "reads and validates record-file inputs", () => {
+    fSetup();
+    const aDir = new AgentDir( "agents", sDirScratch );
+    const aRecordValid = { "alpha.md": "a".repeat( 64 ) };
+    const vaInput = [
+      [ null, { aRecord: {}, bWell: true }],
+      [ JSON.stringify( aRecordValid ), { aRecord: aRecordValid, bWell: true }],
+      ...vsRecordBad.map(( sRecord ) => [
+        sRecord, { aRecord: {}, bWell: false }
+      ])
+    ];
+    vaInput.forEach(([ sRecord, aExpected ]) => {
+      fs.rmSync( sPathRecord, { force: true });
+      if( sRecord !== null ){ fs.writeFileSync( sPathRecord, sRecord );}
+      expect( aDir.faRecord()).toEqual( aExpected );
     });
   });
 });
@@ -523,11 +646,43 @@ const sOutUnchanged = "unchanged agents/alpha.md\n"
   + "unchanged agents/alpha.toml\nunchanged agents/beta.md\n"
   + "unchanged agents/beta.toml\n";
 
-// @proves s-sjq95s@3031d2d
-// @proves s-i062i7@696127c
-// @proves s-4gru26@be7ee15
+// @proves s-jmhct4
+// @proves s-i062i7
+// @proves s-4gru26
+/* {#it-huayzc} */ test( "fzMain reports written and unchanged outputs and leaves current files untouched", () => {
+  fSetup();
+  const fRunMain = () => {
+    let sStdout = "", sStderr = "";
+    const cExit = fzMain(
+      vsArgSync, sDirScratch,
+      ( s ) => { sStdout += s; }, ( s ) => { sStderr += s; },
+      { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+    );
+    return { cExit, sStdout, sStderr };
+  };
+  expect( fRunMain()).toEqual({
+    cExit: 0,
+    sStdout: "wrote agents/alpha.md\nwrote agents/alpha.toml\n"
+      + "wrote agents/beta.md\nwrote agents/beta.toml\n",
+    sStderr: ""
+  });
+  fAgeTarget();
+  fLockTarget();
+  const vsBefore = fvsTargetState();
+  expect( fRunMain()).toEqual({
+    cExit: 0,
+    sStdout: "unchanged agents/alpha.md\nunchanged agents/alpha.toml\n"
+      + "unchanged agents/beta.md\nunchanged agents/beta.toml\n",
+    sStderr: ""
+  });
+  expect( fvsTargetState()).toEqual( vsBefore );
+});
+
 describe( "agents-sync — an up-to-date run", () => {
-  /* {#t-8u3rxt} */ test( "with the target directory and every file in it denying writing, it "
+  // @proves s-sjq95s
+  // @proves s-i062i7
+  // @proves s-4gru26
+  /* {#it-8u3rxt} */ test( "with the target directory and every file in it denying writing, it "
     + "changes no file, its bytes or its time, and exits 0", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
@@ -539,8 +694,12 @@ describe( "agents-sync — an up-to-date run", () => {
     });
     expect( fvsTargetState()).toEqual( vsBefore );
   });
+});
 
-  /* {#t-4hbwox} */ test( "PAIRED: in a writable directory it changes nothing either", () => {
+// @proves s-sjq95s
+// @proves s-i062i7
+describe( "agents-sync — an up-to-date run in a writable directory", () => {
+  /* {#it-4hbwox} */ test( "PAIRED: in a writable directory it changes nothing either", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
     fAgeTarget();
@@ -550,8 +709,10 @@ describe( "agents-sync — an up-to-date run", () => {
     });
     expect( fvsTargetState()).toEqual( vsBefore );
   });
+});
 
-  /* {#t-4wh7vn} */ test( "PAIRED: with every agent file current but no record file, the run "
+describe( "agents-sync — an incomplete record", () => {
+  /* {#it-4wh7vn} */ test( "PAIRED: with every agent file current but no record file, the run "
     + "is not up to date and needs a write", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
@@ -561,9 +722,9 @@ describe( "agents-sync — an up-to-date run", () => {
   });
 });
 
-// @proves s-8e60a5@97bd2af
+// @proves s-8e60a5
 describe( "agents-sync — only what differs is written", () => {
-  /* {#t-alzfy5} */ test( "a changed role rewrites its agent file and the record; the other "
+  /* {#it-alzfy5} */ test( "a changed role rewrites its agent file and the record; the other "
     + "agent file keeps its bytes and time", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
@@ -582,7 +743,7 @@ describe( "agents-sync — only what differs is written", () => {
       .not.toBe( dtmOld.getTime());
   });
 
-  /* {#t-jrae36} */ test( "PAIRED: with every agent file current and the record file missing, "
+  /* {#it-jrae36} */ test( "PAIRED: with every agent file current and the record file missing, "
     + "only the record file is written", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
@@ -615,7 +776,7 @@ const fsRecordAfterRunFrom = ( vtEntry ) => {
   return fs.readFileSync( sPathRecord, "utf8" );
 };
 
-// @proves s-cmdkv2@24d9372
+// @proves s-cmdkv2
 describe( "agents-sync — the record's text", () => {
   const vtEntry = [
     [ "zeta.md", "b".repeat( 64 ) ],
@@ -624,14 +785,14 @@ describe( "agents-sync — the record's text", () => {
     [ "gone.md", "a".repeat( 64 ) ]
   ];
 
-  /* {#t-cqjif3} */ test( "records holding one set of entries in different orders are written "
+  /* {#it-cqjif3} */ test( "records holding one set of entries in different orders are written "
     + "as one text", () => {
     const sRecordFwd = fsRecordAfterRunFrom( vtEntry );
     const sRecordRev = fsRecordAfterRunFrom( vtEntry.slice().reverse());
     expect( sRecordRev ).toBe( sRecordFwd );
   });
 
-  /* {#t-qc3lm1} */ test( "PAIRED: a run after a run that exited 0, nothing changed between, "
+  /* {#it-qc3lm1} */ test( "PAIRED: a run after a run that exited 0, nothing changed between, "
     + "is up to date", () => {
     fsRecordAfterRunFrom( vtEntry );
     fAgeTarget();
@@ -658,12 +819,49 @@ const fChangeBothRoles = () => fWriteRoles({
   "beta.md": "# Beta changed\n"
 });
 
-// @proves s-i1uuvg@f52fbd1
-// @proves s-aqxbjg@5b401f4
-// @proves s-tgbh92@04130f6
-// @proves s-048ffy@dc732cc
 describe( "agents-sync — a failed write", () => {
-  /* {#t-fy3r2z} */ test( "a missing target directory whose parent is a file exits 3", () => {
+  // @proves s-i1uuvg
+  // @proves s-tgbh92
+  // @proves s-slivpi
+  /* {#it-7q8cej} */ test( "a failed preflight leaves every target unchanged", () => {
+    fSetup();
+    const sDirClaude = path.join( sDirHome, ".claude", "agents" );
+    const sDirCodex = path.join( sDirHome, ".codex", "agents" );
+    fs.mkdirSync( sDirClaude, { recursive: true });
+    fs.mkdirSync( sDirCodex, { recursive: true });
+    const vsArg = [ "--roles", "roles" ];
+    expect( faRun( vsArg ).cExit ).toBe( 0 );
+    fChangeBothRoles();
+    const fvsState = ( sDir ) => [ fsStateForPath( sDir )].concat(
+      fs.readdirSync( sDir ).sort().map(( sName ) => (
+        fsStateForPath( path.join( sDir, sName ))
+      ))
+    );
+    const vsClaudeBefore = fvsState( sDirClaude );
+    const vsCodexBefore = fvsState( sDirCodex );
+    fs.readdirSync( sDirCodex ).forEach(( sName ) => (
+      fLock( path.join( sDirCodex, sName ))
+    ));
+    fs.chmodSync( sDirCodex, 0o555 );
+
+    try{
+      const aRun = faRun( vsArg );
+      expect( aRun.cExit ).toBe( 3 );
+      expect( aRun.sStdout ).toBe( "" );
+      fvsLineFailed( aRun, ".codex/agents/alpha.toml" );
+      expect( fvsState( sDirClaude )).toEqual( vsClaudeBefore );
+      expect( fvsState( sDirCodex )).toEqual( vsCodexBefore );
+    }
+    finally{
+      fs.chmodSync( sDirCodex, 0o755 );
+      fs.readdirSync( sDirCodex ).forEach(( sName ) => (
+        fs.chmodSync( path.join( sDirCodex, sName ), 0o644 )
+      ));
+    }
+  });
+
+  // @proves s-i1uuvg
+  /* {#it-fy3r2z} */ test( "a missing target directory whose parent is a file exits 3", () => {
     fSetup({ bTarget: false });
     fs.writeFileSync( sDirTarget, "not a directory" );
     const aRun = faRun([ "--roles", "roles", "--dir", "agents/sub" ]);
@@ -673,7 +871,9 @@ describe( "agents-sync — a failed write", () => {
     fs.unlinkSync( sDirTarget );
   });
 
-  /* {#t-3of9as} */ test( "a target directory denying writing: one line naming the file and "
+  // @proves s-i1uuvg
+  // @proves s-slivpi
+  /* {#it-3of9as} */ test( "a target directory denying writing: one line naming the file and "
     + "saying where to run it, nothing written, exit 3", () => {
     fSetup();
     fAgeTarget();
@@ -686,7 +886,10 @@ describe( "agents-sync — a failed write", () => {
     expect( fvsTargetState()).toEqual( vsBefore );
   });
 
-  /* {#t-35e6o1} */ test( "PAIRED: the first needed write refused, every later file is as it "
+  // @proves s-i1uuvg
+  // @proves s-slivpi
+  // @proves s-tgbh92
+  /* {#it-35e6o1} */ test( "PAIRED: the first needed write refused, every later file is as it "
     + "was, the record included", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
@@ -700,7 +903,8 @@ describe( "agents-sync — a failed write", () => {
     expect( fvsTargetState()).toEqual( vsBefore );
   });
 
-  /* {#t-tqvft1} */ test.each([
+  // @proves s-048ffy
+  /* {#it-tqvft1} */ test.each([
     [ "a hand-edited agent file", () => (
       fs.writeFileSync( path.join( sDirTarget, "beta.md" ), "edited\n" )
     ), []],
@@ -719,10 +923,42 @@ describe( "agents-sync — a failed write", () => {
   });
 });
 
-// @proves s-d9mhcc@b3f38ff
 describe( "agents-sync — the record is written last", () => {
-  /* {#t-i94glm} */ test( "a write refused after another agent file was written leaves the "
-    + "record file as it was", () => {
+  // @proves s-slivpi
+  // @proves s-i1uuvg
+  /* {#it-fol0x3} */ test( "record-file preflight failure writes no agent or record files", () => {
+    fSetup();
+    expect( faRun( vsArgSync ).cExit ).toBe( 0 );
+    fChangeBothRoles();
+    const vsBefore = fvsTargetState();
+    const fOriginal = AgentDir.prototype.fsNameFailed;
+    AgentDir.prototype.fsNameFailed = function( vaWrite ){
+      if( vaWrite.some(( aWrite ) => aWrite.sName === sFileRecord )){
+        return sFileRecord;
+      }
+      return fOriginal.call( this, vaWrite );
+    };
+    let sStdout = "", sStderr = "", cExit;
+    try{
+      cExit = fzMain(
+        vsArgSync,
+        sDirScratch,
+        ( sText ) => { sStdout += sText; },
+        ( sText ) => { sStderr += sText; },
+        { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+      );
+    }
+    finally{ AgentDir.prototype.fsNameFailed = fOriginal;}
+
+    expect( cExit ).toBe( 3 );
+    expect( sStdout ).toBe( "" );
+    fvsLineFailed({ sStderr }, "agents/" + sFileRecord );
+    expect( sStderr ).toContain( "needed a write that could not be made" );
+    expect( fvsTargetState()).toEqual( vsBefore );
+  });
+
+  // @proves s-slivpi
+  /* {#it-i94glm} */ test( "a failed preflight leaves every output unchanged", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
     fChangeBothRoles();
@@ -733,15 +969,14 @@ describe( "agents-sync — the record is written last", () => {
     const aRun = faRun( vsArgSync );
     expect( aRun.cExit ).toBe( 3 );
     fvsLineFailed( aRun, "agents/beta.md" );
-    expect( fyTarget( "alpha.md" ).toString( "utf8" ))
-      .toBe( yFrontA.toString( "utf8" ) + "# Alpha changed\n" );
+    expect( fyTarget( "alpha.md" )).toEqual( yAgentA );
+    expect( fyTarget( "beta.md" )).toEqual( yAgentB );
     expect( fyTarget( "beta.toml" )).toEqual( yBetaTomlBefore );
     expect( fsStateTargetFile( sFileRecord )).toBe( sRecordBefore );
   });
 
-  // @proves s-aqxbjg@5b401f4
-  /* {#t-u2fgqj} */ test( "a refused record write exits 3 after agent files have been written "
-    + "and leaves the old record in place", () => {
+  // @proves s-slivpi
+  /* {#it-u2fgqj} */ test( "a record-file permission failure leaves agent files and the record unchanged", () => {
     fSetup();
     expect( faRun( vsArgSync ).cExit ).toBe( 0 );
     fChangeBothRoles();
@@ -753,27 +988,77 @@ describe( "agents-sync — the record is written last", () => {
     expect( aRun.sStdout ).toBe( "" );
     fvsLineFailed( aRun, "agents/" + sFileRecord );
     expect( fsStateTargetFile( sFileRecord )).toBe( sRecordBefore );
+    expect( fyTarget( "alpha.md" )).toEqual( yAgentA );
+    expect( fyTarget( "beta.md" )).toEqual( yAgentB );
+  });
+
+  // @proves s-d9mhcc
+  /* {#it-ubpo2f} */ test( "a failed record-file write is reported after agent files are written", () => {
+    fSetup();
+    expect( faRun( vsArgSync ).cExit ).toBe( 0 );
+    fChangeBothRoles();
+    const sRecordBefore = fs.readFileSync( sPathRecord, "utf8" );
+    const fsWriteFileSyncOriginal = fs.writeFileSync;
+    let sStdout = "", sStderr = "";
+    let cExit;
+
+    fs.writeFileSync = function( sPath, ...vaArg ){
+      if( path.resolve( sPath ) === path.resolve( sPathRecord )){
+        throw new Error( "simulated record write failure" );
+      }
+      return fsWriteFileSyncOriginal.call( this, sPath, ...vaArg );
+    };
+    try{
+      cExit = fzMain(
+        vsArgSync,
+        sDirScratch,
+        ( sText ) => { sStdout += sText; },
+        ( sText ) => { sStderr += sText; },
+        { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
+      );
+    }
+    finally{ fs.writeFileSync = fsWriteFileSyncOriginal;}
+
+    expect( cExit ).toBe( 3 );
+    expect( sStdout ).toBe( "" );
+    fvsLineFailed({ sStderr }, "agents/" + sFileRecord );
+    expect( fs.readFileSync( sPathRecord, "utf8" )).toBe( sRecordBefore );
     expect( fyTarget( "alpha.md" ).toString( "utf8" ))
       .toBe( yFrontA.toString( "utf8" ) + "# Alpha changed\n" );
     expect( fyTarget( "beta.md" ).toString( "utf8" ))
       .toBe( yFrontB.toString( "utf8" ) + "# Beta changed\n" );
   });
 
-  // @proves s-d9mhcc@b3f38ff
-  /* {#t-w4a9s7} */ test( "PAIRED: a run that writes both is never left with the record older "
-    + "than an agent file", () => {
-    fSetup();
-    expect( faRun( vsArgSync ).cExit ).toBe( 0 );
-    fChangeBothRoles();
-    fAgeTarget();
-    expect( faRun( vsArgSync ).cExit ).toBe( 0 );
-    const fmsMtime = ( sName ) => (
-      fs.statSync( path.join( sDirTarget, sName )).mtimeMs
+});
+
+// @proves s-d9mhcc
+/* {#it-nkuxld} */ test( "writes every changed agent file before the record file", () => {
+  fSetup();
+  expect( faRun( vsArgSync ).cExit ).toBe( 0 );
+  fChangeBothRoles();
+  const vsWrite = [];
+  const fsWriteFileSyncOriginal = fs.writeFileSync;
+  fs.writeFileSync = function( sPath, ...vaArg ){
+    vsWrite.push( path.relative( sDirScratch, sPath ));
+    return fsWriteFileSyncOriginal.call( this, sPath, ...vaArg );
+  };
+  let cExit;
+  try{
+    cExit = fzMain(
+      vsArgSync,
+      sDirScratch,
+      () => {},
+      () => {},
+      { HOME: sDirHome, CODEX_HOME: path.join( sDirHome, ".codex" ) }
     );
-    expect( fmsMtime( sFileRecord )).toBeGreaterThanOrEqual(
-      Math.max( fmsMtime( "alpha.md" ), fmsMtime( "beta.md" ))
-    );
-  });
+  }
+  finally{ fs.writeFileSync = fsWriteFileSyncOriginal;}
+
+  expect( cExit ).toBe( 0 );
+  const nRecord = vsWrite.indexOf( "agents/" + sFileRecord );
+  expect( nRecord ).toBeGreaterThan( -1 );
+  expect( vsWrite.indexOf( "agents/alpha.md" )).toBeLessThan( nRecord );
+  expect( vsWrite.indexOf( "agents/beta.md" )).toBeLessThan( nRecord );
 });
 
 const faRunEnv = ( vsArg, aEnv ) => {
@@ -820,11 +1105,11 @@ const faSyncForEnv = ( aEnvMore ) => {
   };
 };
 
-// @proves s-7ul58j@7eae97c
-// @proves s-jmhct4@e503ded
+// @proves s-7ul58j
+// @proves s-jmhct4
 describe( "agents-sync — every tool, one run", () => {
-  // @proves s-yf8wyo@0128e34
-  /* {#t-5b3khj} */ test( "what it writes and prints is the same under any agent tool's "
+  // @proves s-ylnri9
+  /* {#it-5b3khj} */ test( "what it writes and prints is the same under any agent tool's "
     + "environment, given the same HOME", () => {
     const aBare = faSyncForEnv({});
     expect( aBare.aRun.sStderr ).toBe( "" );
@@ -833,7 +1118,7 @@ describe( "agents-sync — every tool, one run", () => {
     expect( faSyncForEnv( aEnvTool )).toEqual( aBare );
   });
 
-  /* {#t-ul9fhg} */ test.each([
+  /* {#it-ul9fhg} */ test.each([
     [[ "--tool", "claude" ]],
     [[ "--claude" ]],
     [[ "--codex" ]]

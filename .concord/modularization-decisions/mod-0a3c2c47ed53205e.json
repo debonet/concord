@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-0a3c2c47ed53205e",
+  "evidence_fingerprint": "0a3c2c47ed53205e48cc6dd36dce6ef6d4f1c9f85ae99d01e7298c16588617d6",
+  "disposition": "acted-upon",
+  "note": "The file contains three module-assigned #ut units for the Bash language reader and three separately identified #it units for Bash test-source line behavior. The unit group belongs to the Bash reader module; the #it group is explicitly unassigned integration work, so I will move the three integration tests together into a separate integration test file while preserving each test identity, body, and proof group.",
+  "reviewed_at": "2026-12-13T13:18:55.247Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/bash-language.test.js"
+    ]
+  }
+}

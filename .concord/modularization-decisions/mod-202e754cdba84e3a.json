@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-202e754cdba84e3a",
+  "evidence_fingerprint": "202e754cdba84e3a2a244ba2d79511c809ea4c1fa4c764cbe5535710c31cfd6e",
+  "disposition": "will-not-act-upon",
+  "note": "Keep legacy/current ledger readers, merging, matching, validation, and per-id writes together because they share one decision-record lifecycle and shape.",
+  "reviewed_at": "2026-12-11T14:06:02.121Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-refine-ledger.js",
+      "test/link-refine-ledger-unit.test.js",
+      "test/link-refine.test.js"
+    ]
+  }
+}

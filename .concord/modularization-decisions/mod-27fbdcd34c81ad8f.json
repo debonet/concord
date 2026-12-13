@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "mod-27fbdcd34c81ad8f",
+  "evidence_fingerprint": "27fbdcd34c81ad8fde0add15bdb143d028679c3ace75ae2f23a05175ee4bdd78",
+  "disposition": "acted-upon",
+  "note": "I reviewed the linked module assignments and test bodies. Each file mixes module-assigned unit tests with unassigned integration tests. I will preserve every test body, identity, and proof link, and move only the integration tests into a separate integration file.",
+  "reviewed_at": "2026-12-13T13:43:20.515Z",
+  "intent_id": "m-itacmk",
+  "scope": {
+    "kind": "test-file-split",
+    "affected_paths": [
+      "test/spec-map-resolved-code-links-unit.test.js"
+    ]
+  }
+}

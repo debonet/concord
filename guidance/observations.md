@@ -17,7 +17,7 @@
   standing rule in a rules file holds only the rule, its check (a command
   to run) and the citations of the observations it rests on.
 
-* {#g-uxc2vo <arch,s-j8ahje@91cc810 for=main,architect,fixer via=prompt} **Citations read from
+* {#g-uxc2vo <arch,s-j8ahje for=main,architect,fixer via=prompt} **Citations read from
   other projects.** A rules file that agents working in other projects
   read, as Concord's `AGENTS.md`, its orchestration file and its role
   texts, from which every tool's agent files are generated, states in its

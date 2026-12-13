@@ -1,9 +1,11 @@
 "use strict";
 
-// @implements s-z6r8qu@bc64f8c
-// @implements s-p069rs@d53d867
-// @implements s-wut129@714b56a
-// @tested-by #t-fifuae
+// @implements s-z6r8qu
+// @implements s-p069rs
+// @implements s-wut129
+// #im-a58a7149
+// @tested-by #ut-ynnv84
+// @tested-by #it-fifuae
 const ftMaskRust = ( sText ) => {
   const vch = sText.split( "" );
   const vnComment = [];
@@ -88,8 +90,28 @@ const ftMaskRust = ( sText ) => {
   }];
 };
 
-// @implements s-5sx69i@8713b08
-// @tested-by #t-zkm850
+// @implements s-1rur3q
+// #im-ee375d32
+// @tested-by #ut-xb8dip
+// @tested-by #ut-cb1nq2
+const faDependenciesForRust = ( sText ) => {
+  const [ sMasked ] = ftMaskRust( sText );
+  const vaDependency = [];
+  const reModule = /\bmod\s+([A-Za-z_]\w*)\s*;/g;
+  for( const aMatch of sMasked.matchAll( reModule )){
+    vaDependency.push({
+      sSpecifier: `./${aMatch[ 1 ]}`,
+      nLine: sText.slice( 0, aMatch.index ).split( "\n" ).length,
+      sKind: "Rust mod declaration"
+    });
+  }
+  return { bParsed: true, vaDependency, vaUnexamined: [] };
+};
+
+// @implements s-5sx69i
+// #im-0d069c2b
+// @tested-by #it-zkm850
+// @tested-by #ut-hvo0mc
 const fvaNamedFunctionForRust = ( sText ) => {
   const [ sMasked ] = ftMaskRust( sText );
   const reFunction = /\bfn\s+([A-Za-z_]\w*)\s*(?:<[^;{}]*>)?\s*\(/g;
@@ -122,8 +144,6 @@ const fvaNamedFunctionForRust = ( sText ) => {
   return vaFunction;
 };
 
-// @implements s-k9xdwy@0bf1515
-// @tested-by #t-fifuae
 const fvsClassRust = ( sText ) => {
   const aRanges = ftMaskRust( sText )[ 3 ];
   const vsClass = new Array( sText.length ).fill( "c" );
@@ -136,8 +156,11 @@ const fvsClassRust = ( sText ) => {
   return vsClass;
 };
 
-// @implements s-n4r9dw@4bcc808
-// @tested-by #t-fifuae
+// @implements s-n4r9dw
+// @tested-by #it-fifuae
+// @tested-by #ut-b5fv0a
+// @tested-by #ut-gyuigs
+// #im-c83a18da
 const fnRustBlockEnd = ( sMasked, nOpen ) => {
   let cDepth = 0;
   for( let n = nOpen; n < sMasked.length; n++ ){
@@ -176,9 +199,11 @@ const fsMaskRustMacroTrees = ( sMasked ) => {
   return vch.join( "" );
 };
 
-// @implements s-wut129@714b56a
-// @implements s-zrjuk3@760428d
-// @tested-by #t-fifuae
+// @implements s-wut129
+// @implements s-zrjuk3
+// #im-149bed52
+// @tested-by #ut-5hxd9a
+// @tested-by #it-fifuae
 const fvaCodeReferenceForRust = ( aFile, f ) => {
   const [ sMasked, vnLineComment ] = ftMaskRust( aFile.sText );
   const vsLine = aFile.sText.split( "\n" );
@@ -188,11 +213,11 @@ const fvaCodeReferenceForRust = ( aFile, f ) => {
   const nLineCode = nLineCodeFound < 0 ? Infinity : nLineCodeFound;
   const vaDirective = [
     [ "implements", /^\s*@implements/, /@implements\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/,
-      /^\s*\/\/ @implements +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\s*$/ ],
+      /^\s*\/\/ @implements +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\s*$/ ],
     [ "tested-by", /^\s*@tested-by/, /@tested-by\s+(\S+)/,
       /^\s*\/\/ @tested-by +(\S+)\s*$/ ],
     [ "checks", /^\s*@checks/, /@checks\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/,
-      /^\s*\/\/ @checks +([a-z]-[a-z0-9]{6})@([0-9a-f]{7})\s*$/ ]
+      /^\s*\/\/ @checks +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\s*$/ ]
   ];
   return vnLineComment.flatMap(( nComment ) => {
     const nLine = f.fnLineAt( vnLineStart, nComment );
@@ -211,10 +236,13 @@ const fvaCodeReferenceForRust = ( aFile, f ) => {
   }).concat( f.fvaMisplacedForFile( aFile, nLineCode ));
 };
 
-// @implements s-rdpnaf@73910e3
-// @implements s-n4r9dw@4bcc808
-// @tested-by #t-fifuae
-// @tested-by #t-xjngq2
+// @implements s-n4r9dw
+// @implements s-3cyz1y
+// @implements s-qi99eu
+// @tested-by #it-fifuae
+// @tested-by #it-xjngq2
+// @tested-by #ut-44g54d
+// #im-9166cc7d
 const fvaCallForRust = ( aSource, fnLineAt ) => {
   const fCall = ( sKind, sName, nStart, nAt ) => {
     const nEnd = fnRustBlockEnd(
@@ -245,18 +273,29 @@ const fvaCallForRust = ( aSource, fnLineAt ) => {
   return vaCall.sort(( aA, aB ) => aA.nStart - aB.nStart );
 };
 
-// @implements s-k9xdwy@0bf1515
-// @tested-by #t-fifuae
-// @tested-by #t-xjngq2
 const fCreate = ( f ) => ({
+// @implements s-k9xdwy
+// @tested-by #ut-stwpfx
+// #im-954420ce
   sName: "rust",
-  // @implements s-jqqjjj@cfe7b54
+// @implements s-jqqjjj
+// @implements s-xp3ei7
+// @tested-by #ut-vropj4
+// #im-b5c4ed5f
   vsExtension: [ ".rs" ],
-  // @implements s-rdpnaf@73910e3
+// @implements s-rdpnaf
+// @implements s-2t4tbs
+// @tested-by #ut-jgdx42
+// #im-626363b6
   vsTestSuffix: [ "rs" ],
-  // @implements s-rdpnaf@73910e3
+// @implements s-rdpnaf
+// @implements s-2t4tbs
+// @tested-by #ut-rq3h7k
+// #im-fc83f33e
   fbHasTestFiles: () => true,
-  // @implements s-zrjuk3@760428d
+// @implements s-zrjuk3
+// #im-97eec357
+// @tested-by #ut-haump1
   faHeader: ( aSource ) => {
     const nFound = aSource.vsLineMasked.findIndex(( sLine ) => sLine.trim() !== "");
     return {
@@ -268,31 +307,47 @@ const fCreate = ( f ) => ({
     const [ sMasked, vnLine, vnBlock ] = ftMaskRust( sText );
     return { sMasked, asnComment: new Set( vnLine.concat( vnBlock )) };
   },
-  // @implements s-rdpnaf@73910e3
+// @implements s-846yjd
+// @implements s-cn3oqp
+// @implements s-24nin4
+// @implements s-ke7dcy
+// #im-7a234c10
+// @tested-by #ut-podf9s
   fvaTestUnit: ( aSource ) => fvaCallForRust( aSource, f.fnLineAt ),
   fvaNamedFunction: ( aFile ) => fvaNamedFunctionForRust( aFile.sText ),
   fInsertTestIdentity: ( sText, aCall, sId ) => sText.slice( 0, aCall.nStart )
     + `/* {#${sId}} */ ` + sText.slice( aCall.nStart ),
+// @implements s-ytxfg0
+// @tested-by #ut-clb413
+// #im-626b5829
   fsNormal: ( sPath, sText ) => f.fsCodeNormal( sText, fvsClassRust( sText )),
   fvsClass: ( sPath, sText ) => fvsClassRust( sText ),
   fvaCodeReference: ( aFile ) => fvaCodeReferenceForRust( aFile, f ),
+  fvaDependencies: ( aFile ) => faDependenciesForRust( aFile.sText ),
   fvaFollows: ( aFile ) => f.fvaFollowsForCommentReader( aFile ),
   ftComments: ( aFile ) => {
     const [ , vnLine, vnBlock ] = ftMaskRust( aFile.sText );
     return [ vnLine, vnBlock ];
   },
-  // @implements s-k6leed@80135a4
+// @implements s-k6leed
+// @implements s-8tx2ob
+// #im-44da9de6
+// @tested-by #it-jmjp0o
+// @tested-by #ut-8ul0zz
   freCallWrapper: () => null,
   fbDirectiveGapLine: ( sLine ) => /^\s*(?:#\[|\/\/\/|\/\/!)/.test( sLine )
 });
-// @implements s-rh750h@cc70238
-// @tested-by #t-tybit5
+// @implements s-rh750h
+// @tested-by #ut-k3qxte
+// #im-ddbf4e83
 fCreate.sLanguageName = "rust";
 fCreate.vsExtension = [ ".rs" ];
 fCreate.ftMaskRust = ftMaskRust;
 fCreate.fvsClassRust = fvsClassRust;
 fCreate.fnRustBlockEnd = fnRustBlockEnd;
+fCreate.fsMaskRustMacroTrees = fsMaskRustMacroTrees;
 fCreate.fvaCallForRust = fvaCallForRust;
 fCreate.fvaCodeReferenceForRust = fvaCodeReferenceForRust;
 fCreate.fvaNamedFunctionForPath = ( sText ) => fvaNamedFunctionForRust( sText );
+fCreate.faDependenciesForPath = faDependenciesForRust;
 module.exports = fCreate;

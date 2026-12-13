@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "mod-ebda2fd34fa83a7c",
+  "evidence_fingerprint": "ebda2fd34fa83a7c7c690d3027d7503a5270eec61c337d7498211a820afcc2cc",
+  "disposition": "will-not-act-upon",
+  "note": "Target validation, heading parsing, duplicate-ID checks, and file scanning are sequential stages of one observation-entry grammar. The small parser has one production path and its tests already isolate cases.",
+  "reviewed_at": "2026-12-11T14:38:37.343Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-observations-entries.js",
+      "test/observation-target-reasons-unit.test.js",
+      "test/observations-entry-file-unit.test.js",
+      "test/observations-entry-heading.test.js",
+      "test/observations-entry-identity-unit.test.js",
+      "test/observations-marker-unit.test.js",
+      "test/observations-target-parser.test.js",
+      "test/observations.test.js"
+    ]
+  }
+}

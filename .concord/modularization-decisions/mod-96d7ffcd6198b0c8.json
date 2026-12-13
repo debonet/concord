@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-96d7ffcd6198b0c8",
+  "evidence_fingerprint": "96d7ffcd6198b0c8dc65bf519a7ed77e3543f7639bfecf40247097a72c6c7eff",
+  "disposition": "will-not-act-upon",
+  "note": "The source file is one review-content state adapter. It keeps the command’s shared persistence concerns together: common Git-root claim location, guarded claim-state parsing/locking/writing, and project-local verdict-record parsing. The flagged spec groups are statements within that same state lifecycle; separating the small path helper or splitting read/validation helpers into standalone files would increase imports and expose storage mechanics without creating a capability that can be understood or validated more independently. The separate review-record and claim schemas are already kept distinct in behavior and tests.",
+  "reviewed_at": "2026-12-13T15:28:16.087Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/review-content-state.js",
+      "test/review-content-records-unit.test.js",
+      "test/review-content.integration.test.js",
+      "test/review-content.test.js"
+    ]
+  }
+}

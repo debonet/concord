@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 "use strict";
 
-// @implements s-jrxz5t@8256f8c
-// @tested-by #t-tn7umg
-const { fzDiagnostics } = require( "../scripts/spec-map.js" );
+// @implements s-jrxz5t
+// @tested-by #ut-881j2q
+// #im-35d44866
+const { fzMain } = require( "../scripts/diagnostics.js" );
 
-process.exitCode = fzDiagnostics(
+process.exitCode = fzMain(
   process.argv.slice( 2 ),
   process.cwd(),
   ( s ) => process.stdout.write( s ),

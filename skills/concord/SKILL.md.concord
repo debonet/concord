@@ -1,15 +1,26 @@
 --- a/skills/concord/SKILL.md
 +++ b/skills/concord/SKILL.md
-@@ -2,0 +3,2 @@
-+@implements s-la30r5@8ee525a
-+@tested-by #t-izv4ut
-@@ -7,0 +10,2 @@
-+@implements s-lqs85s@2afe750
-+@tested-by #t-izv4ut
-@@ -11,0 +16,2 @@
-+@implements s-8sc4e5@0a52785
-+@tested-by #t-izv4ut
-@@ -16,0 +23,3 @@
-+@implements s-hrjjx9@b729a10
-+@implements s-u066m4@094b2f0
-+@tested-by #t-izv4ut
+@@ -2,0 +3,6 @@
++@implements s-la30r5
++@implements s-wt0i3l
++@tested-by #it-izv4ut
++@tested-by #ut-85v8w3
++@tested-by #ut-vewsdi
++#im-fba45295
+@@ -7,0 +14,4 @@
++@implements s-lqs85s
++@tested-by #it-izv4ut
++@tested-by #ut-zwacpw
++#im-f7039872
+@@ -11,0 +22,5 @@
++@implements s-8sc4e5
++@implements s-0kz9pp
++@tested-by #it-izv4ut
++@tested-by #ut-f8z0n7
++#im-fbfb0649
+@@ -16,0 +32,5 @@
++@implements s-hrjjx9
++@implements s-u066m4
++@tested-by #it-izv4ut
++@tested-by #ut-emnafa
++#im-08118f4b

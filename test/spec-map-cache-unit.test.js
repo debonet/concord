@@ -1,0 +1,196 @@
+"use strict";
+
+const fs = require( "fs" );
+const crypto = require( "crypto" );
+const path = require( "path" );
+const v8 = require( "v8" );
+const { ParseCache, fClearCache } = require( "../scripts/spec-map-cache.js" );
+const { fWriteConcord } = require( "./concord-fixture.js" );
+
+const sDirRepo = path.join( __dirname, ".." );
+const sDirFixture = path.join(
+  sDirRepo, "tmp", "spec-map-cache-unit-" + process.pid
+);
+const sPathCacheDir = path.join( sDirFixture, "tmp", "spec-map", "cache" );
+
+const fWriteTree = () => {
+  fs.rmSync( sDirFixture, { recursive: true, force: true });
+  fWriteConcord( sDirFixture );
+};
+
+const faCacheInput = ( sPath, sText, nMtimeMs = 1 ) => ({
+  sPath,
+  sText,
+  nSize: String( Buffer.byteLength( sText )),
+  sMtimeNs: String( nMtimeMs )
+});
+
+afterAll(() => {
+  fs.rmSync( sDirFixture, { recursive: true, force: true });
+});
+
+// @proves s-y9wiwd
+/* {#ut-89p0t6} */ test( "stores the cache inside a directory-based Git metadata folder", () => {
+  fWriteTree();
+  fs.mkdirSync( path.join( sDirFixture, ".git" ), { recursive: true });
+  const aCache = new ParseCache( sDirFixture, "git-cache" );
+  aCache.fxParse(
+    "spec", faCacheInput( "specs/a.md", "alpha" ), ( aInput ) => aInput
+  );
+  expect( fs.existsSync( path.join(
+    sDirFixture, ".git", "spec-map", "cache"
+  ))).toBe( true );
+  expect( fs.existsSync( path.join(
+    sDirFixture, "tmp", "spec-map", "cache"
+  ))).toBe( false );
+});
+
+// @proves s-y9wiwd
+/* {#ut-c0wefa} */ test( "uses the temporary cache path when .git is a file", () => {
+  fWriteTree();
+  fs.writeFileSync( path.join( sDirFixture, ".git" ), "gitdir: ../.git/worktrees/x\n" );
+  new ParseCache( sDirFixture, "git-file-cache" ).fxParse(
+    "spec", faCacheInput( "specs/a.md", "alpha" ), ( aInput ) => aInput
+  );
+  expect( fs.existsSync( path.join(
+    sDirFixture, "tmp", "spec-map", "cache"
+  ))).toBe( true );
+});
+
+// @proves s-7wq05d
+/* {#ut-j5zioj} */ test( "recomputes malformed or incompatible cache entries", () => {
+  fWriteTree();
+  let cParse = 0;
+  const aFile = faCacheInput( "specs/a.md", "alpha" );
+  const fxParse = ( aInput ) => ( cParse++, aInput.sText );
+  new ParseCache( sDirFixture, "malformed-header" )
+    .fxParse( "spec", aFile, fxParse );
+  const asEntry = fs.readdirSync( sPathCacheDir, { recursive: true })
+    .filter(( sEntry ) => sEntry.endsWith( ".bin" ));
+  expect( asEntry ).toHaveLength( 1 );
+  const sPathEntry = path.join( sPathCacheDir, asEntry[ 0 ] );
+  [ "headerless cache data", "bad:header\npayload" ].forEach(( sBad ) => {
+    fs.writeFileSync( sPathEntry, sBad );
+    expect( new ParseCache( sDirFixture, "malformed-header" )
+      .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
+  });
+  const fWriteTamperedEntry = ( fHeader, fValue ) => {
+    const aCurrent = fs.readFileSync( sPathEntry );
+    const nCurrentHeader = aCurrent.indexOf( 10 );
+    const asCurrentHeader = aCurrent.toString(
+      "utf8", 0, nCurrentHeader
+    ).split( ":" );
+    let aValue = v8.deserialize( aCurrent.subarray( nCurrentHeader + 1 ));
+    if( fValue !== undefined ){ aValue = fValue( aValue );}
+    const yValue = v8.serialize( aValue );
+    if( fHeader !== undefined ){ fHeader( asCurrentHeader );}
+    asCurrentHeader[ 3 ] = crypto.createHash( "sha256" )
+      .update( yValue ).digest( "hex" );
+    fs.writeFileSync( sPathEntry, Buffer.concat([
+      Buffer.from( asCurrentHeader.join( ":" ) + "\n" ), yValue
+    ]));
+  };
+  const aaTampered = [
+    [ "header version", ( asHeader ) => { asHeader[ 0 ] = "4"; } ],
+    [ "header fingerprint", ( asHeader ) => { asHeader[ 1 ] = "other"; } ],
+    [ "header kind", ( asHeader ) => { asHeader[ 2 ] = "test"; } ],
+    [ "serialized version", undefined, ( aValue ) => ({
+      ...aValue, nVersion: 4
+    }) ],
+    [ "serialized fingerprint", undefined, ( aValue ) => ({
+      ...aValue, sFingerprint: "other"
+    }) ],
+    [ "serialized kind", undefined, ( aValue ) => ({
+      ...aValue, sKind: "test"
+    }) ],
+    [ "serialized key", undefined, ( aValue ) => ({
+      ...aValue, sKey: "specs/not-a.md"
+    }) ]
+  ];
+  aaTampered.forEach(( [ sName, fHeader, fValue ], n ) => {
+    fWriteTamperedEntry( fHeader, fValue );
+    expect( new ParseCache( sDirFixture, "malformed-header" )
+      .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
+    expect( cParse ).toBe( n + 4 );
+  });
+  expect( cParse ).toBe( aaTampered.length + 3 );
+});
+
+// @proves s-etnggy
+// @proves s-gb47zx
+/* {#ut-flztd1} */ test( "invalidates independently when input size or mtime changes", () => {
+  fWriteTree();
+  let cParse = 0;
+  const aFile = faCacheInput( "specs/a.md", "alpha", 1 );
+  const fxParse = ( aInput ) => ( cParse++, aInput.sText );
+  new ParseCache( sDirFixture, "metadata-fields" )
+    .fxParse( "spec", aFile, fxParse );
+  new ParseCache( sDirFixture, "metadata-fields" )
+    .fxParse( "spec", aFile, fxParse );
+  expect( cParse ).toBe( 1 );
+
+  expect( new ParseCache( sDirFixture, "metadata-fields" ).fxParse(
+    "spec", { ...aFile, sText: "alphas", nSize: "6" }, fxParse
+  )).toBe( "alphas" );
+  expect( cParse ).toBe( 2 );
+
+  expect( new ParseCache( sDirFixture, "metadata-fields" )
+    .fxParse( "spec", aFile, fxParse )).toBe( "alpha" );
+  expect( cParse ).toBe( 3 );
+
+  expect( new ParseCache( sDirFixture, "metadata-fields" ).fxParse(
+    "spec", { ...aFile, sMtimeNs: "2" }, fxParse
+  )).toBe( "alpha" );
+  expect( cParse ).toBe( 4 );
+});
+
+// @proves s-nl7dsj
+/* {#ut-m3rd2x} */ test( "clear removes an abandoned cache path after .git changes type", () => {
+  fWriteTree();
+  fs.writeFileSync( path.join( sDirFixture, ".git" ), "gitdir: elsewhere\n" );
+  fs.mkdirSync( sPathCacheDir, { recursive: true });
+  fs.writeFileSync( path.join( sPathCacheDir, "entry" ), "cache" );
+  fs.rmSync( path.join( sDirFixture, ".git" ));
+  fs.mkdirSync( path.join( sDirFixture, ".git" ));
+  const sPathGitCache = path.join( sDirFixture, ".git", "spec-map", "cache" );
+  fs.mkdirSync( sPathGitCache, { recursive: true });
+  fs.writeFileSync( path.join( sPathGitCache, "entry" ), "cache" );
+
+  fClearCache( sDirFixture );
+
+  expect( fs.existsSync( sPathGitCache )).toBe( false );
+  expect( fs.existsSync( sPathCacheDir )).toBe( false );
+});
+
+// @proves s-akhzjv
+// @proves s-9mxl0a
+/* {#ut-353fio} */ test( "invalidates only the rewritten file parse entries", () => {
+  fWriteTree();
+  const aCache = new ParseCache( sDirFixture, "remap-invalidation" );
+  const fsPathEntry = ( sKind, sKey ) => path.join(
+    aCache.sPath,
+    aCache.sFingerprint,
+    crypto.createHash( "sha256" )
+      .update( sKind + "\0" + sKey )
+      .digest( "hex" ) + ".bin"
+  );
+  const vsPathEntry = [
+    fsPathEntry( "spec", "src/a.js" ),
+    fsPathEntry( "test", "src/a.js" ),
+    fsPathEntry( "code", "src/a.js" ),
+    fsPathEntry( "code", "src/a.js.concord" ),
+    fsPathEntry( "code", "src/stable.js" )
+  ];
+  const fSeedEntries = () => vsPathEntry.forEach(( sPath ) => {
+    fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+    fs.writeFileSync( sPath, "cache entry" );
+  });
+  fSeedEntries();
+  aCache.fInvalidateFile( "src/a.js.concord" );
+  expect( vsPathEntry.map(( sPath ) => fs.existsSync( sPath )))
+    .toEqual([ false, false, false, false, true ]);
+  fSeedEntries();
+  aCache.fInvalidateFile( "src/a.js" );
+  expect( vsPathEntry.map(( sPath ) => fs.existsSync( sPath )))
+    .toEqual([ false, false, false, false, true ]);
+});

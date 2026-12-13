@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzMain } = require( "../scripts/modularize.js" );
+
+// @implements s-odupqk
+// @implements s-pahj81
+// @implements s-zu8917
+// @tested-by #ut-557bp2
+// #im-9b76ad85
+process.exitCode = fzMain(
+  process.argv.slice( 2 ), process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-fc8b1ae341977826",
+  "evidence_fingerprint": "fc8b1ae3419778264b3b1badd6468632716d9d3e8162c40a356fcfd5a722f925",
+  "disposition": "will-not-act-upon",
+  "note": "context.js is the command facade over the extracted graph and pack modules; its remaining guards and errors form one command flow and are covered by ordered end-to-end tests.",
+  "reviewed_at": "2026-12-11T14:39:07.848Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/context.js",
+      "test/context-sparse-intent.test.js",
+      "test/context.test.js"
+    ]
+  }
+}

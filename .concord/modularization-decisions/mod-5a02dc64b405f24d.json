@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "mod-5a02dc64b405f24d",
+  "evidence_fingerprint": "5a02dc64b405f24de0ab34311d63ff75176aedcab168b5dbdd3fc010c115ee2d",
+  "disposition": "will-not-act-upon",
+  "note": "tree-source-data owns the source-view pipeline used by the tree: map physical and virtual tags, identify source regions, extract snippets, and produce formatted file content. The candidate clusters are internal stages of that one representation and are tested through the same tree-source contract.",
+  "reviewed_at": "2026-12-11T15:00:26.934Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/tree-source-data.js",
+      "test/side-files.test.js",
+      "test/tree-data-snippet-unit.test.js",
+      "test/tree-implementation-source-marker-unit.test.js",
+      "test/tree-primitives-unit.test.js",
+      "test/tree-source-region-unit.test.js",
+      "test/tree-source-test-identities-unit.test.js",
+      "test/tree.test.js"
+    ]
+  }
+}

@@ -20,24 +20,13 @@ const fxStateCircus = () => {
   return xSymbol === undefined ? null : globalThis[ xSymbol ];
 };
 
-// @implements s-ztq1ar@d53bcb8
-// @tested-by #t-r75pvl
-// @tested-by #t-w5ux4k
-const fbHasUnattributedSourceDelta = ( avzDelta ) => (
-  Object.keys( avzDelta ).some(( sPath ) => {
-    const sPathPosix = sPath.replace( /\\/g, "/" );
-    const bCoverageRecorder = (
-      /(?:^|\/)scripts\/spec-coverage-(?:context|setup|window(?:-tracker)?)\.js$/
-        .test( sPathPosix )
-    );
-    const bTestTree = /(?:^|\/)(?:test|tests|__tests__)\//
-      .test( sPathPosix );
-    return !bCoverageRecorder && !bTestTree;
-  })
+const { fbHasUnattributedSourceDelta } = require(
+  "./spec-coverage-unattributed-source.js"
 );
 
-// @implements s-yzz1r5@8c1f740
-// @tested-by #t-0azpqq
+// @implements s-446dq0
+// @tested-by #ut-kt7ahk
+// #im-ac960ff0
 class TestWindows {
   sDirRun;
   avzBefore = {};
@@ -51,7 +40,6 @@ class TestWindows {
     this.avzBefore = favzSnapshot( globalThis.__coverage__ );
   }
 
-  // @tested-by #t-rf4z9k
   fClose( aTestEvent = null ){
     const aState = fxStateCircus();
     const aTest = aTestEvent
@@ -95,7 +83,6 @@ class TestWindows {
     return aTestRecord;
   }
 
-  // @tested-by #t-rf4z9k
   fEvent( aEvent ){
     this.bEventDriven = true;
     if( !aEvent.test ){ return;}
@@ -154,8 +141,6 @@ class TestWindows {
     }
   }
 
-  // @implements s-dokd3g@edd7c92
-  // @tested-by #t-rcis2u
   fWrite(){
     const sPathTest = this.sPathTest || expect.getState().testPath;
     fs.writeFileSync(
@@ -165,4 +150,4 @@ class TestWindows {
   }
 }
 
-module.exports = { TestWindows, fbHasUnattributedSourceDelta };
+module.exports = { TestWindows };

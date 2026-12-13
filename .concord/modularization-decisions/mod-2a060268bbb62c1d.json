@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "id": "mod-2a060268bbb62c1d",
+  "evidence_fingerprint": "2a060268bbb62c1d6fe1e27f5e0b95cd7045d25437e2330f9f0251248be2e000",
+  "disposition": "will-not-act-upon",
+  "note": "Keep record parsing, hashing, hand-edit detection, serialization, and target-specific write planning together because they share one generated-record lifecycle and protocol.",
+  "reviewed_at": "2026-12-11T14:06:02.127Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/agents-sync-records.js",
+      "test/agents-sync-hand-edited.test.js",
+      "test/agents-sync-hash.test.js",
+      "test/agents-sync-output.test.js",
+      "test/agents-sync-plan-groups.test.js",
+      "test/agents-sync-record-parse-unit.test.js",
+      "test/agents-sync-record-text.test.js",
+      "test/agents-sync-sort.test.js",
+      "test/agents-sync-target-dirs.test.js",
+      "test/agents-sync.test.js"
+    ]
+  }
+}

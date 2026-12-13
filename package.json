@@ -24,6 +24,7 @@
     "install:website-browser": "PLAYWRIGHT_BROWSERS_PATH=./tmp/playwright-browsers playwright install chromium",
     "concord": "bin/concord",
     "validate": "bin/concord validate",
+    "remap": "bin/concord remap",
     "reamp": "bin/concord reamp",
     "clean": "bin/concord clean",
     "find-conflicts": "bin/concord find-conflicts",

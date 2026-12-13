@@ -1,4 +1,3 @@
-// @spec specs/spec-coverage.md
 "use strict";
 
 const fs = require( "fs" );
@@ -61,8 +60,8 @@ beforeAll(() => {
   }, null, 2 ));
 });
 
-// @proves s-ddknwk@bad1045
-/* {#t-qxbc8x} */ test( "a Bash descendant that drops the trace settings is unmeasured", () => {
+// @proves s-ddknwk
+/* {#it-qxbc8x} */ test( "a Bash descendant that drops the trace settings is unmeasured", () => {
   const runner = new SuiteRunner( sDirFixture, () => {} );
   runner.faRunSuite({
     sSuite: "bash", sDirRel: "test", sRunner: "bash"
@@ -77,11 +76,11 @@ beforeAll(() => {
 
 afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 
-// @proves s-tn2pd8@020e25c
-// @proves s-1cabsl@c392ae5
-// @proves s-qqyciz@cfdb477
-// @proves s-k3nfhj@45aa33f
-/* {#t-l4pi5d} */ test( "Bash coverage attributes traced source lines and reports unexecuted commands", () => {
+// @proves s-tn2pd8
+// @proves s-1cabsl
+// @proves s-qqyciz
+// @proves s-k3nfhj
+/* {#it-l4pi5d} */ test( "Bash coverage attributes traced source lines and reports unexecuted commands", () => {
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
     sSuite: "bash", sDirRel: "test", sRunner: "bash"
@@ -108,8 +107,8 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
   )).toEqual([]);
 });
 
-// @proves s-1cabsl@c392ae5
-/* {#t-7ne5ex} */ test( "Bash coverage counts a failing script and continues with remaining scripts", () => {
+// @proves s-1cabsl
+/* {#it-7ne5ex} */ test( "Bash coverage counts a failing script and continues with remaining scripts", () => {
   fs.writeFileSync( path.join( sDirFixture, "test", "second.test.sh" ), "exit 4\n" );
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
@@ -118,28 +117,8 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
   expect( aRun.aSummary ).toMatchObject({ cPassed: 1, cFailed: 1, cSuiteRuntimeError: 0 });
 });
 
-// @proves s-1cabsl@c392ae5
-/* {#t-dyyqf7} */ test( "Bash coverage records a runner spawn failure as a suite runtime error", () => {
-  fs.rmSync( path.join( sDirFixture, "test", "second.test.sh" ), {
-    force: true
-  });
-  const runner = new SuiteRunner( sDirFixture, () => {}, () => ({
-    status: null,
-    error: new Error( "Bash runner could not start" ),
-    stdout: "",
-    stderr: ""
-  }));
-  const aRun = runner.faRunSuite({
-    sSuite: "bash", sDirRel: "test", sRunner: "bash"
-  }, sDirRun );
-  expect( aRun.aSummary ).toMatchObject({
-    cFailed: 1, cSuiteRuntimeError: 1,
-    vsPathSuiteError: [ sPathTest ]
-  });
-});
-
-// @proves s-ghfwp5@412ccc7
-/* {#t-t1q9sg} */ test( "a Bash coverage run with no scripts is incomplete", () => {
+// @proves s-ghfwp5
+/* {#it-t1q9sg} */ test( "a Bash coverage run with no scripts is incomplete", () => {
   fs.mkdirSync( path.join( sDirFixture, "empty" ), { recursive: true });
   const runner = new SuiteRunner( sDirFixture, () => {} );
   const aRun = runner.faRunSuite({
@@ -151,8 +130,8 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
   });
 });
 
-// @proves s-ghfwp5@412ccc7
-/* {#t-3tkhfx} */ test( "a missing Bash suite directory is named and preserves the previous measurement", () => {
+// @proves s-ghfwp5
+/* {#it-3tkhfx} */ test( "a missing Bash suite directory is named and preserves the previous measurement", () => {
   const sPathMeasurement = path.join(
     sDirFixture, "tmp", "spec-coverage", "measurement.json"
   );

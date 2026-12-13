@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "mod-64a684c3de31d1cd",
+  "evidence_fingerprint": "64a684c3de31d1cd5db94be953d7d50e9ff35dd3c35878db87163a3a6165f42e",
+  "disposition": "will-not-act-upon",
+  "note": "Keep this small helper with the window tracker because the two are tightly coupled.",
+  "reviewed_at": "2026-12-11T13:38:09.812Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-window-tracker.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

@@ -9,33 +9,20 @@ const sPathConcord = path.join( __dirname, "..", "bin", "concord" );
 const sDirHooks = ".githooks";
 const sPathHookRel = sDirHooks + "/pre-commit";
 const sKeyHooksPath = "core.hooksPath";
-// @implements s-w7hypm@8269cde
-// @tested-by #t-hkz2ga
-const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
-// @implements s-f15bz3@ccb7236
-// @implements s-rgqhyo@8b4c878
-// @tested-by #t-plp5ib
-// @tested-by #t-hkz2ga
-const sHookText = "#!/bin/sh\n" + sLineGate + "\n";
-const nModeHook = 0o755;
 const sUsage = "usage: concord concord-hook install|check\n";
 const asForm = new Set([ "install", "check" ]);
 
 const fbExecutable = ( nMode ) => ( nMode & 0o111 ) !== 0;
 
-// @implements s-w7hypm@8269cde
-// @tested-by #t-dg68e0
-const fbHoldsGateLine = ( sText ) => sText.split( "\n" ).includes( sLineGate );
-
-// @implements s-j6etdh@aba052d
-// @tested-by #t-q7wgpc
-// @tested-by #t-q6tyv2
 class Git {
   constructor( sDirRoot, sProgram ){
     this.sDirRoot = sDirRoot;
     this.sProgram = sProgram;
   }
 
+  // @implements s-kkuoob
+  // @tested-by #ut-yuvie8
+  // #im-8d4b7532
   faRun( vsArg ){
     const aResult = spawnSync( this.sProgram, vsArg, {
       cwd: this.sDirRoot, encoding: "utf8"
@@ -47,8 +34,10 @@ class Git {
     return { cExit: aResult.status, sOut: aResult.stdout.trim() };
   }
 
-  // @implements s-25zex1@ffec72f
-  // @tested-by #t-tn3ckf
+  // @implements s-25zex1
+  // #im-89325b67
+  // @tested-by #it-tn3ckf
+  // @tested-by #ut-9lsket
   fsHooksPath(){
     const aRun = this.faRun([ "config", "--get", sKeyHooksPath ]);
     if( aRun.cExit === 0 ){
@@ -62,9 +51,9 @@ class Git {
     throw xErr;
   }
 
-  // @implements s-xu5wfs@6233752
-  // @tested-by #t-hkz2ga
-  // @tested-by #t-ufjvp7
+  // @implements s-zv69x7
+  // #im-217e8a78
+  // @tested-by #ut-kzyr6z
   fSetHooksPath(){
     const aRun = this.faRun([ "config", sKeyHooksPath, sDirHooks ]);
     if( aRun.cExit !== 0 ){
@@ -72,8 +61,9 @@ class Git {
     }
   }
 
-  // @implements s-m50rhg@3816675
-  // @tested-by #t-mm5oaq
+  // @implements s-kkuoob
+  // #im-bfbbeee3
+  // @tested-by #ut-9cd428
   fsDirHooksDefault(){
     const aRun = this.faRun([ "rev-parse", "--git-common-dir" ]);
     if( aRun.cExit !== 0 ){
@@ -83,12 +73,10 @@ class Git {
   }
 }
 
-// @implements s-auxyb0@7cb2648
-// @tested-by #t-hkz2ga
-// @tested-by #t-ufjvp7
-// @tested-by #t-dg68e0
-// @tested-by #t-l5oje2
 class HookFile {
+  // @implements s-x1o2mo
+  // #im-6138cc3d
+  // @tested-by #ut-ailore
   constructor( sDirRoot ){
     this.sPath = path.join( sDirRoot, sDirHooks, "pre-commit" );
   }
@@ -105,12 +93,8 @@ class HookFile {
     return fbHoldsGateLine( fs.readFileSync( this.sPath, "utf8" ));
   }
 
-  // @implements s-f15bz3@ccb7236
-  // @implements s-gfxphd@17a5f25
   fWrite(){
-    fs.mkdirSync( path.dirname( this.sPath ), { recursive: true });
-    fs.writeFileSync( this.sPath, sHookText, { mode: nModeHook });
-    fs.chmodSync( this.sPath, nModeHook );
+    fWriteHookFile( this.sPath );
   }
 
   fMakeExecutable(){
@@ -118,10 +102,12 @@ class HookFile {
   }
 }
 
-// @implements s-64wie3@7be9bbd
-// @implements s-m50rhg@3816675
-// @implements s-wor0b2@f496608
-// @tested-by #t-mm5oaq
+// @implements s-wor0b2
+// @implements s-eo5i2p
+// @tested-by #it-mm5oaq
+// @tested-by #it-6rxddi
+// @tested-by #ut-o26h4t
+// #im-4f3c63e7
 const fsRefusalForInstall = ( git, hook ) => {
   const sHooksPath = git.fsHooksPath();
   if( sHooksPath !== null && sHooksPath !== sDirHooks ){
@@ -144,8 +130,9 @@ const fsRefusalForInstall = ( git, hook ) => {
   return { sHooksPath, sRefusal: null };
 };
 
-// @implements s-nqgv3l@ad921ee
-// @tested-by #t-sxdwl4
+// @implements s-nqgv3l
+// @tested-by #ut-ec48of
+// #im-5059ee49
 const faGate = ( sDirRoot ) => {
   const aResult = spawnSync(
     process.execPath, [ sPathConcord, "validate" ], {
@@ -155,12 +142,12 @@ const faGate = ( sDirRoot ) => {
   return { cExit: aResult.status, sOut: aResult.stdout || "" };
 };
 
-// @implements s-gfxphd@17a5f25
-// @implements s-xu5wfs@6233752
-// @tested-by #t-hkz2ga
-// @tested-by #t-ufjvp7
-// @tested-by #t-dg68e0
-// @tested-by #t-l5oje2
+// @implements s-mw4xb6
+// @implements s-bir5ui
+// @implements s-20ftne
+// @implements s-zv69x7
+// @tested-by #ut-78z9pt
+// #im-a0653e4a
 const fvsChangeForInstall = ( git, hook, sHooksPath ) => {
   const vsChange = [];
   if( !hook.fbExists()){
@@ -178,25 +165,38 @@ const fvsChangeForInstall = ( git, hook, sHooksPath ) => {
   return vsChange;
 };
 
-// @implements s-f79qxz@9d93d73
-// @implements s-nqgv3l@ad921ee
-// @implements s-gfxphd@17a5f25
-// @implements s-7fg356@bad1518
-// @implements s-64wie3@7be9bbd
-// @tested-by #t-mm5oaq
-// @tested-by #t-sxdwl4
-// @tested-by #t-hkz2ga
-// @tested-by #t-ufjvp7
-// @tested-by #t-dg68e0
-// @tested-by #t-l5oje2
-// @tested-by #t-q8kczd
-const fzInstall = ( git, hook, fWrite, fWriteErr ) => {
+// @implements s-z5huj1
+// #im-906cdc48
+// @tested-by #ut-qh0ew2
+function fbHoldsGateLine( sText ){
+  return sText.split( "\n" ).includes( sLineGate );
+}
+
+// @implements s-f79qxz
+// @implements s-nqgv3l
+// @implements s-o7pmn6
+// @implements s-7fg356
+// @implements s-64wie3
+// @implements s-rporjp
+// @implements s-34k0c2
+// @implements s-s3rnov
+// #im-befb8760
+// @tested-by #it-mm5oaq
+// @tested-by #it-sxdwl4
+// @tested-by #ut-q8kczd
+// @tested-by #ut-gnodv0
+// @tested-by #it-6rxddi
+// @tested-by #ut-3t3gq1
+// @tested-by #ut-6x9t5c
+// @tested-by #ut-wstmtz
+// @tested-by #ut-lhh6lm
+const fzInstall = ( git, hook, fWrite, fWriteErr, fRunGate = faGate ) => {
   const aInstall = fsRefusalForInstall( git, hook );
   if( aInstall.sRefusal !== null ){
     fWriteErr( "concord-hook: " + aInstall.sRefusal + "\n" );
     return 2;
   }
-  const aGate = faGate( git.sDirRoot );
+  const aGate = fRunGate( git.sDirRoot );
   if( aGate.cExit !== 0 ){
     fWrite( aGate.sOut
       + "concord-hook: the hook was not installed: the gate refuses\n" );
@@ -208,10 +208,12 @@ const fzInstall = ( git, hook, fWrite, fWriteErr ) => {
   return 0;
 };
 
-// @implements s-6665sv@2322dac
-// @implements s-wgkldv@ab7a9d7
-// @tested-by #t-5d5ogj
-// @tested-by #t-ei8wki
+// @implements s-6665sv
+// @implements s-wgkldv
+// #im-d8a7666a
+// @tested-by #it-5d5ogj
+// @tested-by #it-ei8wki
+// @tested-by #ut-dsjs5u
 const fvsFailureForCheck = ( git, hook ) => {
   const sHooksPath = git.fsHooksPath();
   const vsFailure = sHooksPath === sDirHooks
@@ -229,11 +231,13 @@ const fvsFailureForCheck = ( git, hook ) => {
       : [ sPathHookRel + " holds no gate line" ]);
 };
 
-// @implements s-wkkgpn@5fa3420
-// @implements s-6665sv@2322dac
-// @implements s-wgkldv@ab7a9d7
-// @tested-by #t-5d5ogj
-// @tested-by #t-ei8wki
+// @implements s-wkkgpn
+// @implements s-6665sv
+// @implements s-wgkldv
+// #im-7bda5e46
+// @tested-by #it-5d5ogj
+// @tested-by #it-ei8wki
+// @tested-by #ut-oc958k
 const fzCheck = ( git, hook, fWrite, fWriteErr ) => {
   const vsFailure = fvsFailureForCheck( git, hook );
   if( vsFailure.length === 0 ){
@@ -244,11 +248,10 @@ const fzCheck = ( git, hook, fWrite, fWriteErr ) => {
   return 1;
 };
 
-// @implements s-6d5erl@850ece1
-// @implements s-pa182t@8008053
-// @tested-by #t-0qn566
-// @tested-by #t-rur0c0
-// @tested-by #t-slmnee
+// @implements s-6d5erl
+// #im-7a4ce8f9
+// @tested-by #ut-0qn566
+// @tested-by #ut-rur0c0
 const fsProblemForRoot = ( sDirRoot ) => {
   if( !fs.existsSync( path.join( sDirRoot, ".git" ))){
     return "the working directory is not the root of a git work tree";
@@ -257,35 +260,47 @@ const fsProblemForRoot = ( sDirRoot ) => {
   return aRead.sProblem;
 };
 
-// @implements s-j6etdh@aba052d
-// @tested-by #t-q7wgpc
-// @tested-by #t-q6tyv2
+// @implements s-clll13
+// @tested-by #it-q7wgpc
+// @tested-by #it-q6tyv2
+// @tested-by #ut-k2y9ut
+// #im-1ab61478
 const fsProgramGit = ( aEnv ) => (
   typeof aEnv.CONCORD_GIT === "string" && aEnv.CONCORD_GIT !== ""
     ? aEnv.CONCORD_GIT
     : "git"
 );
 
-// @implements s-pa182t@8008053
-// @implements s-5r1y67@f5cc739
-// @implements s-khifjg@57096fc
-// @implements s-l366c3@ab4230b
-// @tested-by #t-93az7p
-// @tested-by #t-bnmlug
-// @tested-by #t-slmnee
-// @tested-by #t-mil504
-// @tested-by #t-tdbrnt
-// @tested-by #t-mt5fvg
+// @implements s-5r1y67
+// @implements s-l366c3
+// @implements s-92u5vq
+// @implements s-6xvojl
+// #im-ea2c734e
+// @tested-by #ut-93az7p
+// @tested-by #it-bnmlug
+// @tested-by #ut-mil504
+// @tested-by #ut-tdbrnt
+// @tested-by #ut-mt5fvg
+// @tested-by #it-q7wgpc
+// @tested-by #it-q6tyv2
+// @tested-by #it-9q53wo
+// @tested-by #ut-l70i09
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aEnv ) => {
   if( vsArg.length !== 1 || !asForm.has( vsArg[ 0 ])){
     fWriteErr( sUsage );
     return 2;
   }
   const sProblem = fsProblemForRoot( sDirRoot );
+  // @implements s-r6m4c2
+  // @tested-by #ut-bhkuqb
+  // #im-44817567
   if( sProblem !== null ){
     fWriteErr( "concord-hook: " + sProblem + "\n" );
     return 2;
   }
+  // @implements s-skhvb3
+  // #im-0cddcee1
+  // @tested-by #ut-xd34mi
   const git = new Git( sDirRoot, fsProgramGit( aEnv ));
   const hook = new HookFile( sDirRoot );
   try{
@@ -299,4 +314,30 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aEnv ) => {
   }
 };
 
-module.exports = { fzMain, sLineGate };
+// @implements s-hukhp1
+// @implements s-4ont40
+// #im-db52bb25
+// @tested-by #it-qm4zms
+// @tested-by #ut-nrcpra
+function fWriteHookFile( sPath ){
+  fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+  fs.writeFileSync( sPath, sHookText, { mode: nModeHook });
+  fs.chmodSync( sPath, nModeHook );
+}
+
+// @implements s-r09bcv
+// @implements s-1ev5ab
+// #im-c8dd1968
+// @tested-by #ut-laus3y
+// @tested-by #ut-nvzhx2
+// @tested-by #ut-401zz1
+const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
+const sHookText = "#!/usr/bin/env bash\n" + sLineGate + "\n";
+const nModeHook = 0o755;
+
+module.exports = {
+  fzMain, sLineGate, fsProgramGit, Git, HookFile, fvsChangeForInstall, fzInstall,
+  fsRefusalForInstall,
+  fvsFailureForCheck, fzCheck,
+  fWriteHookFile, fbHoldsGateLine
+};

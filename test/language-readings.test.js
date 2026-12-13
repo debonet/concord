@@ -4,7 +4,9 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { sPathSpecMap, fsConcordJson } = require( "./concord-fixture.js" );
+const {
+  sPathConcord, faCanonicalMapArgs, fzCleanMapCache, fsConcordJson
+} = require( "./concord-fixture.js" );
 const {
   asLanguageName, faReaders, faProgramForPath, ftMaskRust, fvsClassRust, fnRustBlockEnd,
   fvaCallForRust, fvaNamedFunctionForPath
@@ -23,13 +25,12 @@ const sTitleNoTestedBy = "implementation files with no test link";
 const sTitleNoCode = "interactive checks with no implementation link";
 const sTitleOwnerBad = "owner lines that do not resolve";
 
-// @proves s-rh750h@cc70238
-// @proves s-p54hx2@dfa5570
-// @proves s-k9xdwy@0bf1515
-// @proves s-3fzgrr@cc19c25
-// @proves s-nl54ky@df0ac52
-// @proves s-5sx69i@8713b08
-/* {#t-tybit5} */ test( "language readings — each language has one registered reader with the "
+// @proves s-rh750h
+// @proves s-p54hx2
+// @proves s-3fzgrr
+// @proves s-nl54ky
+// @proves s-5sx69i
+/* {#it-tybit5} */ test( "language readings — each language has one registered reader with the "
   + "common operations", () => {
   const fStub = new Proxy({}, { get: () => () => ({}) });
   const maReader = faReaders( fStub );
@@ -161,8 +162,8 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     .toBe( "l" );
 });
 
-// @proves s-5sx69i@8713b08
-/* {#t-zkm850} */ test( "language readers return named declarations in source order", () => {
+// @proves s-5sx69i
+/* {#it-zkm850} */ test( "language readers return named declarations in source order", () => {
   const maReader = faReaders( new Proxy({}, { get: () => () => ({}) }));
   const sJavaScript = "const outer = () => { function inner() {} };\n"
     + "class Worker { run() {} }\n";
@@ -209,19 +210,17 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     .toEqual([]);
 });
 
-// @proves s-ycwj4o@7836a5a
-// @proves s-vdv2uu@f887856
-// @proves s-3rt4nj@342991c
-// @proves s-55ezqi@e87348e
-// @proves s-9fk6j3@6bac58d
-// @proves s-g76ukd@a892552
-// @proves s-qqyciz@cfdb477
-// @proves s-3oxidy@1ccac2e
-// @proves s-k9xdwy@0bf1515
-// @proves s-mfkc16@10c3218
-// @proves s-yrnp5s@45c5adb
-// @proves s-6zwub7@97f2dd5
-/* {#t-k0wnno} */ test( "language-readings — Bash shebang files, comments, directives and suite units",
+// @proves s-vdv2uu
+// @proves s-3rt4nj
+// @proves s-55ezqi
+// @proves s-9fk6j3
+// @proves s-qqyciz
+// @proves s-3oxidy
+// @proves s-mfkc16
+// @proves s-yrnp5s
+// @proves s-wbx0sc
+// @proves s-00p5e4
+/* {#it-k0wnno} */ test( "language-readings — Bash shebang files, comments, directives and suite units",
 () => {
   const sHereDocument = "cat <<'EOF'\n# not a directive\nEOF\n"
     + "# @implements s-lng005@0000000\n";
@@ -233,7 +232,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     .ftMaskBash( sHereString );
   expect( vnCommentHereString ).toEqual([ sHereString.indexOf( "#" ) ]);
   const fMaskBash = require( "../scripts/languages/bash" ).ftMaskBash;
-  const aMap = require( "../scripts/spec-map" );
+  const aMap = require( "../scripts/spec-map-index.js" );
   const aBashReader = faReaders({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
     fsPosix: path.posix.normalize,
@@ -363,7 +362,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
       "# @spec specs/a.md",
       "# @proves " + fsRef( "s-lng001" ),
       "# @proves " + fsRef( "s-lng005" ),
-      "printf '%s\\n' 'run suite'",
+      "printf '%s\\n' 'run suite' # {#it-?}",
       ""
     ].join( "\n" ),
     "test/stubs/tool.sh": "#!/bin/sh\n# a helper, not a suite\n"
@@ -382,22 +381,21 @@ const sTitleOwnerBad = "owner lines that do not resolve";
   expect( fsUnlinked()).toBe( "Unlinked tests: 0 of 1" );
   const aAssign = faRun([ "--assign" ]);
   expect( aAssign.cExit ).toBe( 0 );
-  expect( aAssign.sStdout ).toMatch( /^test\/run_tests\.sh:5  t-[a-z0-9]{6}$/m );
+  expect( aAssign.sStdout ).toMatch( /^test\/run_tests\.sh:5  it-[a-z0-9]{6}$/m );
   expect( fs.readFileSync(
     path.join( sDirFixture, "test/run_tests.sh" ), "utf8"
   )).toContain( "printf '%s\\n' 'run suite' # {#" );
   expect( fsReport()).toContain( "test identity marker problems (0)" );
 });
 
-// @proves s-ycwj4o@7836a5a
-// @proves s-yrnp5s@45c5adb
-// @proves s-6zwub7@97f2dd5
-// @proves s-k3nfhj@45aa33f
-// @proves s-55ezqi@e87348e
-// @proves s-9fk6j3@6bac58d
-// @proves s-1cabsl@c392ae5
-// @proves s-g76ukd@a892552
-/* {#t-hua4fu} */ test( "Bash reader recognizes executable paths, identities, and coverage traces", () => {
+// @proves s-yrnp5s
+// @proves s-wbx0sc
+// @proves s-00p5e4
+// @proves s-k3nfhj
+// @proves s-wqmdfn
+// @proves s-55ezqi
+// @proves s-1cabsl
+/* {#it-hua4fu} */ test( "Bash reader recognizes executable paths, identities, and coverage traces", () => {
   const aBashModule = require( "../scripts/languages/bash" );
   const aBash = faReaders({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
@@ -457,15 +455,16 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     sPath: "test/run_tests.sh", aHeader: { nLineCode: 1 },
     vnLineStart: [ 0, 12 ], sText: "#!/bin/bash\necho ready\n"
   })).toEqual([{
-    sKind: "test", sName: "run_tests", sBody: "echo ready\n",
-    nStart: 12, nEnd: 23, nLine: 1, nIdentityLine: 2
+    sKind: "test", sName: "run_tests",
+    sBody: "#!/bin/bash\necho ready\n",
+    nStart: 0, nEnd: 23, nLine: 1, nIdentityLine: 2
   }]);
   const aNoLineStart = aBash.fvaTestUnit({
     sPath: "test/foo.test.bash", aHeader: { nLineCode: 5 },
     vnLineStart: [], sText: "#!/bin/bash\necho ready"
   });
-  expect( aNoLineStart[ 0 ].nStart ).toBe( "#!/bin/bash\necho ready".length );
-  expect( aNoLineStart[ 0 ].sBody ).toBe( "" );
+  expect( aNoLineStart[ 0 ].nStart ).toBe( 0 );
+  expect( aNoLineStart[ 0 ].sBody ).toBe( "#!/bin/bash\necho ready" );
   expect( aBash.fInsertTestIdentity(
     "echo ready\n", { nStart: 0 }, "t-abc123"
   )).toBe( "echo ready # {#t-abc123}\n" );
@@ -641,7 +640,8 @@ const fWriteTree = ( vsLanguage, asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
-  const aResult = spawnSync( sPathSpecMap, vsArg, {
+  fzCleanMapCache( sDirFixture );
+  const aResult = spawnSync( sPathConcord, faCanonicalMapArgs( vsArg ), {
     cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024
   });
   return {
@@ -694,12 +694,12 @@ const fsTestLinked = ( sName ) => [
   ""
 ].join( "\n" );
 
-// @proves s-wthfms@d2c5ecd
-// @proves s-dnog08@9cf98f5
+// @proves s-wthfms
+// @proves s-dnog08
 describe( "language-readings — the JavaScript reading's files", () => {
-  // @proves s-5un01z@b74caaa
-  // @proves s-3oxidy@1ccac2e
-  /* {#t-co7hbp} */ test( "test files end .test.js, .test.mjs, .test.cjs or .test.jsx and are "
+  // @proves s-5un01z
+  // @proves s-3oxidy
+  /* {#it-co7hbp} */ test( "test files end .test.js, .test.mjs, .test.cjs or .test.jsx and are "
     + "read as a .test.js file is, and a .jsx file is read for guidance, "
     + "PAIRED with a .ts test file and a .jsx helper, which are no test "
     + "files", () => {
@@ -732,11 +732,10 @@ describe( "language-readings — the JavaScript reading's files", () => {
   });
 });
 
-// @proves s-qap8tu@d02b68f
-// @proves s-3mnehj@681e132
-// @proves s-qkq11z@1273ca2
-// @proves s-3oxidy@1ccac2e
-/* {#t-gzmspd} */ test( "language-readings — TypeScript test files, directives, groups and "
+// @proves s-ghis6o
+// @proves s-qkq11z
+// @proves s-3oxidy
+/* {#it-gzmspd} */ test( "language-readings — TypeScript test files, directives, groups and "
   + "test modifiers use the JavaScript reading", () => {
   fWriteTree([ "typescript" ], {
     "test/a.test.ts": [
@@ -783,10 +782,10 @@ const vtJsxFile = [
   [ "test/x.test.tsx", [ "typescript" ]]
 ];
 
-// @proves s-lwbls1@62d3bb8
+// @proves s-lwbls1
 describe( "language-readings — JSX text and attribute strings are literals",
 () => {
-  /* {#t-23ulxx} */ test.each( vtJsxFile )( "in %s, a link line and a test call inside JSX "
+  /* {#it-23ulxx} */ test.each( vtJsxFile )( "in %s, a link line and a test call inside JSX "
     + "text or a JSX attribute string are not read", ( sPath, vsLanguage ) => {
     fWriteTree( vsLanguage, { [ sPath ]: fsJsxInside() });
     expect( fvsProver( "s-lng002" )).toEqual( [] );
@@ -803,7 +802,7 @@ describe( "language-readings — JSX text and attribute strings are literals",
     [ "a backslash ending an attribute string", "<p title=\"C:\\\">x</p>" ]
   ];
 
-  /* {#t-qwv03p} */ test.each( vtElement )( "PAIRED: %s opens no literal and no comment, and "
+  /* {#it-qwv03p} */ test.each( vtElement )( "PAIRED: %s opens no literal and no comment, and "
     + "a proof group with no replacement extends through end of file",
   ( sWhat, sElement ) => {
     fWriteTree([ "javascript" ], {
@@ -827,8 +826,8 @@ describe( "language-readings — JSX text and attribute strings are literals",
   });
 });
 
-// @proves s-z7g07z@6db8f99
-/* {#t-tlx6r6} */ test( "language-readings — a comment in a JSX expression container is a "
+// @proves s-z7g07z
+/* {#it-tlx6r6} */ test( "language-readings — a comment in a JSX expression container is a "
   + "block comment, so no directive in it is read, PAIRED with the link line "
   + "after it, which is", () => {
   fWriteTree([ "javascript" ], {
@@ -855,17 +854,6 @@ describe( "language-readings — JSX text and attribute strings are literals",
   expect( fsUnlinked()).toBe( "Unlinked tests: 0 of 1" );
 });
 
-// @proves s-9guyrl@067706f
-/* {#t-uevt7a} */ test( "language-readings — a .js file is read with no JSX, so what JSX "
-  + "would hide is read there", () => {
-  fWriteTree([ "javascript" ], { "test/x.test.js": fsJsxInside() });
-  expect( fvsProver( "s-lng002" )).toEqual([
-    "test/x.test.js:2  lines 3-5",
-    "test/x.test.js:6  lines 7-9"
-  ]);
-  expect( fsUnlinked()).toBe( "Unlinked tests: 0 of 3" );
-});
-
 const fsChecked = ( sBody ) => (
   "// @checks " + fsRef( "i-lng008" ) + "\n" + sBody + "\n"
 );
@@ -875,9 +863,10 @@ const vtJsxNormal = [
   [ "src/v.tsx", [ "typescript" ]]
 ];
 
-// @proves s-rolffo@1dccf9b
+// @proves s-yu9dcv
+// @proves s-y95kc0
 describe( "language-readings — JSX normalisation", () => {
-  /* {#t-4yes45} */ test.each( vtJsxNormal )( "in %s, a hand check passed stays passed when "
+  /* {#it-4yes45} */ test.each( vtJsxNormal )( "in %s, a hand check passed stays passed when "
     + "only a run of whitespace in JSX text changes, PAIRED with whitespace "
     + "removed from JSX text, a changed attribute string's whitespace and a "
     + "changed word, each of which makes it stale", ( sPath, vsLanguage ) => {
@@ -903,10 +892,10 @@ describe( "language-readings — JSX normalisation", () => {
 
 const vsLanguageHtml = [ "javascript", "html" ];
 
-// @proves s-nachij@b9de24b
-// @proves s-uhmyhr@5d69172
-// @proves s-z28ucn@585ecdf
-// @proves s-qb233y@6930374
+// @proves s-nachij
+// @proves s-uhmyhr
+// @proves s-z28ucn
+// @proves s-qb233y
 describe( "language-readings — the HTML reading's files", () => {
   const sFollows = "<!-- @follows " + fsRef( "g-lng007" ) + " -->";
   const sPage = [
@@ -928,8 +917,9 @@ describe( "language-readings — the HTML reading's files", () => {
     "test/page.test.html": sPage
   };
 
-  // @proves s-5un01z@b74caaa
-  /* {#t-8d97xl} */ test( ".html and .htm files are read for guidance, in a suite's directory "
+  // @proves s-5un01z
+  // @proves s-qwlue5
+  /* {#it-8d97xl} */ test( ".html and .htm files are read for guidance, in a suite's directory "
     + "too, and none is a test file", () => {
     fWriteTree( vsLanguageHtml, asTree );
     expect( fvsCiter()).toEqual([
@@ -962,17 +952,18 @@ describe( "language-readings — the HTML reading's files", () => {
     expect( aHtmlReader.fbDirectiveGapLine()).toBe( false );
   });
 
-  /* {#t-wje6u6} */ test( "PAIRED: with html undeclared, no HTML file is read", () => {
+  /* {#it-wje6u6} */ test( "PAIRED: with html undeclared, no HTML file is read", () => {
     fWriteTree([ "javascript" ], asTree );
     expect( fvsCiter()).toEqual( [] );
   });
 });
 
-// @proves s-tn4ty4@2ce57be
-// @proves s-1j5z4y@58afac8
-// @proves s-2jld9b@f37640f
-// @proves s-5un01z@b74caaa
-/* {#t-slw7gw} */ test( "language-readings — an HTML comment is read outside script and style "
+// @proves s-1j5z4y
+// @proves s-2moieq
+// @proves s-37d7y5
+// @proves s-5un01z
+// @proves s-jsskax
+/* {#it-slw7gw} */ test( "language-readings — an HTML comment is read outside script and style "
   + "content and attribute values, on any line, PAIRED with directives in "
   + "each of those, which are not", () => {
   const sBad = "@follows g-lng007@0000000";
@@ -1032,14 +1023,14 @@ describe( "language-readings — the HTML reading's files", () => {
   expect( vsClass[ sClassedHtml.indexOf( "literal" )]).toBe( "c" );
 });
 
-// @proves s-2jld9b@f37640f
-// @proves s-zney60@13f1359
-// @proves s-qb233y@6930374
-// @proves s-7tlfzo@6deec61
-// @proves s-dkjdl0@511a833
-// @proves s-gkhfa4@3deac5b
+// @proves s-2nnztd
+// @proves s-zney60
+// @proves s-qb233y
+// @proves s-7tlfzo
+// @proves s-dkjdl0
+// @proves s-gkhfa4
 describe( "language-readings — HTML code references", () => {
-  /* {#t-fxm9f7} */ test( "one-line comments above or below the doctype in the header are "
+  /* {#it-fxm9f7} */ test( "one-line comments above or below the doctype in the header are "
     + "directives for the whole file, PAIRED with one sharing its line and "
     + "one spanning lines, which are malformed, and later ones are valid "
     + "scoped links", () => {
@@ -1058,7 +1049,6 @@ describe( "language-readings — HTML code references", () => {
         "<html><!-- @implements " + fsRef( "s-lng006" ) + " -->",
         "<!-- @implements " + fsRef( "s-lng006" ) + " -->",
         "</html>",
-        "<!-- @tested-by test/a.test.js -->",
         "<!-- @checks " + fsRef( "i-lng008" ) + " -->",
         ""
       ].join( "\n" )
@@ -1147,24 +1137,23 @@ describe( "language-readings — HTML code references", () => {
   });
 });
 
-// @proves s-jqqjjj@cfe7b54
-// @proves s-z6r8qu@bc64f8c
-// @proves s-p069rs@d53d867
-// @proves s-m7xrlq@a850adb
-// @proves s-trdu1m@34986f1
-// @proves s-wut129@714b56a
-// @proves s-846yjd@fa50804
-// @proves s-n4r9dw@4bcc808
-// @proves s-op9bak@ecaff86
-// @proves s-8tx2ob@ba817e4
-// @proves s-5un01z@b74caaa
-// @proves s-rkbz86@59f60c9
-// @proves s-k6leed@80135a4
+// @proves s-jqqjjj
+// @proves s-z6r8qu
+// @proves s-p069rs
+// @proves s-m7xrlq
+// @proves s-trdu1m
+// @proves s-wut129
+// @proves s-846yjd
+// @proves s-n4r9dw
+// @proves s-op9bak
+// @proves s-8tx2ob
+// @proves s-5un01z
+// @proves s-rkbz86
+// @proves s-k6leed
 describe( "language-readings — the Rust reading", () => {
-  // @proves s-rdpnaf@73910e3
-  // @proves s-k9xdwy@0bf1515
-  // @proves s-3oxidy@1ccac2e
-  /* {#t-xjngq2} */ test( "Rust test attributes, nested modules and links are read, while "
+  // @proves s-rdpnaf
+  // @proves s-3oxidy
+  /* {#it-xjngq2} */ test( "Rust test attributes, nested modules and links are read, while "
     + "comments, literals and wrapper declarations follow Rust rules", () => {
     const sHash = fsHash( asTextForId[ "s-lng001" ]);
     fWriteTree([ "rust" ], {
@@ -1209,13 +1198,12 @@ describe( "language-readings — the Rust reading", () => {
     expect( fvsLineInSection( fsReport(), sTitleOwnerBad )).toEqual( [] );
   });
 
-  // @proves s-p069rs@d53d867
-  // @proves s-wut129@714b56a
-  // @proves s-trdu1m@34986f1
-  // @proves s-n4r9dw@4bcc808
-  // @proves s-zrjuk3@760428d
-  // @proves s-k9xdwy@0bf1515
-  /* {#t-fifuae} */ test( "Rust readers mask nested comments and literals and find only test items", () => {
+  // @proves s-p069rs
+  // @proves s-wut129
+  // @proves s-trdu1m
+  // @proves s-n4r9dw
+  // @proves s-zrjuk3
+  /* {#it-fifuae} */ test( "Rust readers mask nested comments and literals and find only test items", () => {
     const aRust = require( "../scripts/languages/rust.js" );
     const sText = [
       'let raw = r##"// raw"##;',
@@ -1367,12 +1355,12 @@ describe( "language-readings — the Rust reading", () => {
   });
 });
 
-// @proves s-rv4wbq@86ed5ff
-// @proves s-2l6ys1@d966d32
-// @proves s-01nsp8@5e482e6
-// @proves s-23wmhe@454713f
-// @proves s-3m6dwj@e7b4c8e
-/* {#t-u2xynh} */ test( "language-readings — implementation files of each reading use its "
+// @proves s-rv4wbq
+// @proves s-2l6ys1
+// @proves s-01nsp8
+// @proves s-23wmhe
+// @proves s-3m6dwj
+/* {#it-u2xynh} */ test( "language-readings — implementation files of each reading use its "
   + "comment syntax, PAIRED with a directive in a string and in an "
   + "attribute value, which are not read", () => {
   const fsImpl = ( sId ) => "@implements " + fsRef( sId );
@@ -1394,67 +1382,15 @@ describe( "language-readings — the Rust reading", () => {
   expect( fvsLineInSection( sOut, sTitleCodeRefBad )).toEqual( [] );
 });
 
-// @proves s-k9xdwy@0bf1515
-/* {#t-ap0yzl} */ test( "JavaScript source masking preserves literals and reports only comments", () => {
-  const fJavaScript = require( "../scripts/languages/javascript" );
-  const sSource = "const s = \"/* string */\"; // line comment\n"
-    + "const escaped = \"a\\\" b\";\n"
-    + "const template = `raw // text ${({ value: \"}\" /* nested */ }).value}`;\n"
-    + "const re = /[/][*]/g;\n"
-    + "function f(){ return /[/][*]/g; }\n"
-    + "const n = (x) / 2; // division comment\n"
-    + "/* block comment */\n";
-  const [ sMasked, asnComment, vnBlockComment ] =
-    fJavaScript.ftMaskForSource( sSource );
-  expect( sMasked ).toHaveLength( sSource.length );
-  expect( sMasked.slice( sSource.indexOf( "/* string */" ),
-    sSource.indexOf( "/* string */" ) + "/* string */".length )).toMatch( /^\s+$/ );
-  expect( sMasked.slice( sSource.indexOf( "// line comment" ),
-    sSource.indexOf( "\n" ) )).toMatch( /^\s+$/ );
-  expect( asnComment ).toEqual(new Set([
-    sSource.indexOf( "// line comment" ),
-    sSource.indexOf( "// division comment" )
-  ]));
-  expect( vnBlockComment ).toEqual([
-    sSource.indexOf( "/* nested */" ), sSource.indexOf( "/* block comment */" )
-  ]);
-  expect( sMasked.slice( sSource.indexOf( "/* nested */" ),
-    sSource.indexOf( "/* nested */" ) + "/* nested */".length )).toMatch( /^\s+$/ );
-  expect( sMasked.slice( sSource.indexOf( "/* block comment */" ),
-    sSource.indexOf( "/* block comment */" ) + "/* block comment */".length ))
-    .toMatch( /^\s+$/ );
-  const vsClass = fJavaScript.fvsClassForReading(
-    fJavaScript.faReadingForPath( sSource, "src/file.js" )
-  );
-  expect( vsClass[ sSource.indexOf( "/* string */" )]).toBe( "l" );
-  expect( vsClass[ sSource.indexOf( "// line comment" )]).toBe( "m" );
-  expect( vsClass[ sSource.indexOf( "/* nested */" )]).toBe( "m" );
-  expect( vsClass[ sSource.indexOf( "return" )]).toBe( "c" );
-  expect( vsClass[ sSource.indexOf( "a\\\" b" )]).toBe( "l" );
-  expect( fJavaScript.ftMaskForSource( "/^a$/.test( sValue );" )[ 0 ] )
-    .toBe( "/   /.test( sValue );" );
-  const sUnclosedQuote = "const s = \"open\n// this is now code comment\n";
-  expect( fJavaScript.ftMaskForSource( sUnclosedQuote )[ 1 ]).toEqual(new Set([
-    sUnclosedQuote.indexOf( "// this" )
-  ]));
-  expect( fJavaScript.ftMaskForSource( "const s = \"open\\" )[ 0 ] )
-    .toHaveLength( "const s = \"open\\".length );
-  const sRegexAfterControl = "if (ok) /[/*]/.test(x);\n"
-    + "// @implements s-abc123@1234567\nconst y = 1;\n";
-  expect( fJavaScript.ftMaskForSource( sRegexAfterControl )[ 1 ]).toEqual(
-    new Set([ sRegexAfterControl.indexOf( "// @implements" ) ])
-  );
-});
 
-// @proves s-lwbls1@62d3bb8
-// @proves s-z7g07z@6db8f99
-// @proves s-9guyrl@067706f
-// @proves s-nl54ky@df0ac52
-// @proves s-rolffo@1dccf9b
-// @proves s-wthfms@d2c5ecd
-// @proves s-tgl5ly@78940ef
-// @proves s-rh750h@cc70238
-/* {#t-nynzyr} */ test( "JavaScript JSX parsing returns source ranges and preserves non-JSX files", () => {
+// @proves s-lwbls1
+// @proves s-z7g07z
+// @proves s-9guyrl
+// @proves s-nl54ky
+// @proves s-wthfms
+// @proves s-tgl5ly
+// @proves s-rh750h
+/* {#it-nynzyr} */ test( "JavaScript JSX parsing returns source ranges and preserves non-JSX files", () => {
   const fJavaScript = require( "../scripts/languages/javascript" );
   for( const sExtension of [ ".js", ".mjs", ".cjs", ".jsx" ]){
     expect( fJavaScript.fbCanReadPath( "src/file" + sExtension )).toBe( true );
@@ -1510,9 +1446,8 @@ describe( "language-readings — the Rust reading", () => {
   )).toBe( "a\r\n c");
 });
 
-// @proves s-pjx54j@88fdbba
-// @proves s-k9xdwy@0bf1515
-/* {#t-ijy839} */ test( "JavaScript readers parse directives, test calls, wrappers, and headers", () => {
+// @proves s-pjx54j
+/* {#it-ijy839} */ test( "JavaScript readers parse directives, test calls, wrappers, and headers", () => {
   const aJavaScript = require( "../scripts/languages/javascript" );
   let nHeaderEnd = null;
   const fForReader = {
@@ -1607,7 +1542,7 @@ describe( "language-readings — the Rust reading", () => {
     aWrapperSource, { nLineCode: 5, nLineDoc: 1 }
   );
   expect( "my$wrapper()" ).toMatch( reWrapper );
-  expect( "describe()" ).not.toMatch( reWrapper );
+  expect( "describe()" ).toMatch( reWrapper );
   expect( "myXwrapper()" ).not.toMatch( reWrapper );
   expect( aReader.freCallWrapper(
     { asnComment: new Set(), asTextForComment: new Map() },
@@ -1632,12 +1567,12 @@ describe( "language-readings — the Rust reading", () => {
     .toEqual([ sSource.indexOf( "/* block */" ) ]);
 });
 
-// @proves s-rv4wbq@86ed5ff
-// @proves s-zrjuk3@760428d
-// @proves s-tghouh@f811aec
-// @proves s-bqioq5@e78161a
-// @proves s-dkjdl0@511a833
-/* {#t-1fmsk6} */ test( "language-readings — Rust implementation, tested-by and checks "
+// @proves s-rv4wbq
+// @proves s-zrjuk3
+// @proves s-tghouh
+// @proves s-bqioq5
+// @proves s-dkjdl0
+/* {#it-1fmsk6} */ test( "language-readings — Rust implementation, tested-by and checks "
   + "groups work in the body", () => {
   const sImpl = fsRef( "s-lng005" );
   const sCheck = fsRef( "i-lng008" );
@@ -1654,7 +1589,6 @@ describe( "language-readings — the Rust reading", () => {
       "  let s = r#\"// @implements s-lng006@0000000\"#;",
       "}",
       "// @implements s-lng006@0000000",
-      "// @tested-by test/rust.test.rs",
       "// @checks " + sCheck,
       ""
     ].join( "\n" ),
@@ -1678,8 +1612,8 @@ describe( "language-readings — the Rust reading", () => {
     .map(( s ) => s.split( "  " )[ 1 ])).toContain( "s-lng006" );
 });
 
-// @proves s-tghouh@f811aec
-/* {#t-jzl074} */ test( "language-readings — malformed Rust implementation references are "
+// @proves s-tghouh
+/* {#it-jzl074} */ test( "language-readings — malformed Rust implementation references are "
   + "reported in their source file", () => {
   fWriteTree([ "rust" ], {
     "src/bad.rs": "// @implements s-lng005@NOT-A-HASH\nfn bad() {}\n"
@@ -1689,8 +1623,8 @@ describe( "language-readings — the Rust reading", () => {
   ]);
 });
 
-// @proves s-tghouh@f811aec
-/* {#t-xcwnkh} */ test( "language-readings — inline code references are reported as misplaced", () => {
+// @proves s-tghouh
+/* {#it-xcwnkh} */ test( "language-readings — inline code references are reported as misplaced", () => {
   fWriteTree([ "javascript" ], {
     "src/inline.js": "const value = 1; // @implements "
       + fsRef( "s-lng005" ) + "\n"
@@ -1700,8 +1634,8 @@ describe( "language-readings — the Rust reading", () => {
   ]);
 });
 
-// @proves s-tghouh@f811aec
-/* {#t-9jwv28} */ test( "language-readings — an implementation reference to a non-statement is rejected", () => {
+// @proves s-tghouh
+/* {#it-9jwv28} */ test( "language-readings — an implementation reference to a non-statement is rejected", () => {
   fWriteTree([ "javascript" ], {
     "src/wrong.js": "// @implements " + fsRef( "g-lng007" ) + "\n"
       + "const value = 1;\n",
@@ -1716,8 +1650,8 @@ describe( "language-readings — the Rust reading", () => {
   );
 });
 
-// @proves s-4hsltb@ebe272b
-/* {#t-sbdyq2} */ test( "language-readings — an implementation with no tested-by line is listed", () => {
+// @proves s-4hsltb
+/* {#it-sbdyq2} */ test( "language-readings — an implementation with no tested-by line is listed", () => {
   fWriteTree([ "javascript" ], {
     "src/untested.js": "// @implements " + fsRef( "s-lng001" ) + "\n"
       + "const value = 1;\n",
@@ -1743,8 +1677,7 @@ describe( "language-readings — the Rust reading", () => {
   );
 });
 
-// @proves s-me9dys@227966a
-/* {#t-2g90a3} */ test( "language-readings — TypeScript type-only syntax is erased when "
+/* {#it-2g90a3} */ test( "language-readings — TypeScript type-only syntax is erased when "
   + "checking a hand-checked file", () => {
   const fsTypeSource = ( sSpace ) => fsChecked(
     "const amount" + sSpace + ": number = 1;\nexport { amount };"
@@ -1760,13 +1693,11 @@ describe( "language-readings — the Rust reading", () => {
   expect( fsStatus( "i-lng008" )).toBe( "stale" );
 });
 
-// @proves s-k9xdwy@0bf1515
-// @proves s-qap8tu@d02b68f
-// @proves s-3mnehj@681e132
-// @proves s-me9dys@227966a
-// @proves s-mnq4ul@c5692ee
-// @proves s-z7g07z@6db8f99
-/* {#t-5hln8r} */ test( "TypeScript reader erases type syntax and preserves runtime and TSX content", () => {
+// @proves s-k9xdwy
+// @proves s-6iteu3
+// @proves s-mnq4ul
+// @proves s-z7g07z
+/* {#it-5hln8r} */ test( "TypeScript reader erases type syntax and preserves runtime and TSX content", () => {
   const fTypeScript = require( "../scripts/languages/typescript" );
   const aReader = fTypeScript({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
@@ -1922,8 +1853,8 @@ describe( "language-readings — the Rust reading", () => {
   })]);
 });
 
-// @proves s-1a9ecj@2117295
-/* {#t-9fg8qv} */ test( "language-readings — Rust normalisation removes comments and "
+// @proves s-1a9ecj
+/* {#it-9fg8qv} */ test( "language-readings — Rust normalisation removes comments and "
   + "whitespace-only edits but preserves code changes", () => {
   const fsRust = ( sBody ) => fsChecked( sBody );
   fWriteTree([ "rust" ], {
@@ -1940,8 +1871,8 @@ describe( "language-readings — the Rust reading", () => {
   expect( fsStatus( "i-lng008" )).toBe( "stale" );
 });
 
-// @proves s-zsxa7g@af4b09e
-// @proves s-3bftr3@3529be7
+// @proves s-zsxa7g
+// @proves s-3bftr3
 describe( "language-readings — HTML normalisation", () => {
   const fsPage = ( sBody ) => (
     "<!-- @checks " + fsRef( "i-lng008" ) + " -->\n<!DOCTYPE html>\n" + sBody
@@ -1960,8 +1891,8 @@ describe( "language-readings — HTML normalisation", () => {
         + "<script>var s = \"<!-- j -->\";</script>\n" ]
   ];
 
-  // @proves s-1j5z4y@58afac8
-  /* {#t-lqm8i3} */ test( "HTML raw-text elements only end at a complete closing tag name", () => {
+  // @proves s-1j5z4y
+  /* {#it-lqm8i3} */ test( "HTML raw-text elements only end at a complete closing tag name", () => {
     const fHtml = require( "../scripts/languages/html" );
     expect( fHtml.faHtmlForText(
       "<script>const s = 1;</scripture><!-- still in raw text -->"
@@ -1971,7 +1902,7 @@ describe( "language-readings — HTML normalisation", () => {
     ).vtComment ).toHaveLength( 1 );
   });
 
-  /* {#t-mg9k2a} */ test.each( vtEdit )( "a hand check passed is, with %s, %s", (
+  /* {#it-mg9k2a} */ test.each( vtEdit )( "a hand check passed is, with %s, %s", (
     sWhat, sStatus, sBodyNew
   ) => {
     fWriteTree( vsLanguageHtml, { "src/p.html": fsPage( sBody ) });
@@ -1982,11 +1913,11 @@ describe( "language-readings — HTML normalisation", () => {
   });
 });
 
-// @proves s-9ho983@29e4110
-// @proves s-obz7rg@4fcc16d
-// @proves s-dkjdl0@511a833
-// @proves s-0n3sm5@d016ebd
-/* {#t-5jqrjz} */ test( "language-readings — a Rust test's @implements stands in the run "
+// @proves s-9ho983
+// @proves s-obz7rg
+// @proves s-dkjdl0
+// @proves s-0n3sm5
+/* {#it-5jqrjz} */ test( "language-readings — a Rust test's @implements stands in the run "
   + "above its test attribute and counts for its statement, PAIRED with one "
   + "after a blank line", () => {
   fWriteTree([ "rust" ], {

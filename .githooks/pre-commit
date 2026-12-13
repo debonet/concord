@@ -1,2 +1,13 @@
-#!/bin/sh
+#!/usr/bin/env bash
+
+# @implements s-8rml94
+# @implements s-v1vaew
+# @implements s-p6zait
+# @implements s-xe1n21
+# @tested-by #ut-4u2qfk
+# @tested-by #it-plp5ib
+# @tested-by #ut-hiufbu
+# @tested-by #ut-1k0kud
+# @tested-by #ut-hqvhif
+# #im-044e322c
 if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi

@@ -6,8 +6,8 @@
   "suites": [
     { "name": "root", "directories": [ "test" ] }
   ],
-  "languages": [ "javascript", "html" ],
-  "file_wide_relationship_exceptions": [ "site/CNAME" ],
+  "languages": [ "javascript", "html", "bash" ],
+  "file_wide_relationship_exceptions": [ "site/CNAME", ".githooks/pre-commit" ],
   "read_directories": [ ".", "bin", "scripts", "test" ],
   "ignored_directories": [ ".concord", ".git", "coverage", "node_modules", "tmp" ],
   "record_file": "test/interactive-passes.jsonl",
@@ -23,5 +23,6 @@
     "commands_before": [],
     "source_directories": [ "bin", "scripts" ],
     "review_file": "spec-coverage-review.md"
-  }
+  },
+  "implementation_identity_version": 1
 }

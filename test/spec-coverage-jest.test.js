@@ -393,16 +393,14 @@ afterAll(() => {
   fs.rmSync( sDir, { recursive: true, force: true });
 });
 
-// @proves s-l38b55@a9d4313
-// @proves s-yzz1r5@8c1f740
-// @proves s-bi8reu@bf16aef
-// @proves s-qpkoc3@3bd175b
-// @proves s-2bk6kc@1ecd41f
-// @proves s-mrpnyc@03b594d
-// @proves s-ifdflw@601453e
-// @proves s-bfp0se@62eefb2
+// @proves s-bi8reu
+// @proves s-qpkoc3
+// @proves s-2bk6kc
+// @proves s-mrpnyc
+// @proves s-ifdflw
+// @proves s-bfp0se
 describe( "a real jest run under the coverage setup", () => {
-  /* {#t-0azpqq} */ test( "the suite runs with its own setup file and reports its counts, "
+  /* {#it-0azpqq} */ test( "the suite runs with its own setup file and reports its counts, "
     + "every test passing as it does without coverage: one evaluating a "
     + "function's own source in a fresh scope, one listing the modules its "
     + "registry holds", () => {
@@ -434,8 +432,8 @@ describe( "a real jest run under the coverage setup", () => {
     });
   });
 
-  // @proves s-m3tqg6@8e17ef1
-  /* {#t-gmxew1} */ test( "every statement a transformed module runs is covered: one at "
+  // @proves s-m3tqg6
+  /* {#it-gmxew1} */ test( "every statement a transformed module runs is covered: one at "
     + "module level after its imports, and each line of a straight-line "
     + "body", () => {
     const nFile = aMeasurement.vaUnit.findIndex(( aUnit ) => (
@@ -448,7 +446,8 @@ describe( "a real jest run under the coverage setup", () => {
     ));
   });
 
-  /* {#t-xq4lle} */ test( "each line is attributed to the test that ran it", () => {
+  // @proves s-446dq0
+  /* {#it-xq4lle} */ test( "each line is attributed to the test that ran it", () => {
     expect( aMeasurement.vaUnit.filter(( aUnit ) => (
       aUnit.sPathTest === "test/calc.test.js" && aUnit.nSourceLine === 21
       && aUnit.nSourceColumn === 3
@@ -481,7 +480,8 @@ describe( "a real jest run under the coverage setup", () => {
     });
   });
 
-  /* {#t-i7meue} */ test( "a line run in a hook or while the file loads goes to the whole "
+  // @proves s-tinzvo
+  /* {#it-i7meue} */ test( "a line run in a hook or while the file loads goes to the whole "
     + "file", () => {
     const nFile = fnUnitFile( "test/calc.test.js" );
     expect( fvnUnitAt( "src/calc.js", 4 )).toEqual([ nFile ]);
@@ -490,7 +490,7 @@ describe( "a real jest run under the coverage setup", () => {
     expect( fvnUnitAt( "src/calc.js", 20 )).toEqual([ nFile ]);
   });
 
-  /* {#t-m3ixxy} */ test( "a transformed file's lines keep the source's own numbering", () => {
+  /* {#it-m3ixxy} */ test( "a transformed file's lines keep the source's own numbering", () => {
     const vaRegion = aMeasurement.vaRegion.filter(( aRegion ) => (
       aRegion.sPath === "src/view.jsx"
     ));
@@ -508,13 +508,13 @@ const faUnmeasured = ( sKind, sNeedle ) => aMeasurement.vaUnmeasured.find((
   aEntry
 ) => aEntry.sKind === sKind && aEntry.sText.includes( sNeedle ));
 
-// @proves s-exgipl@7205327
-// @proves s-mrpnyc@03b594d
-// @proves s-i5esri@cca5118
+// @proves s-exgipl
+// @proves s-mrpnyc
+// @proves s-i5esri
 describe( "spec-coverage-credits-child-process", () => {
-  // @proves s-l38b55@a9d4313
-  // @proves s-yzz1r5@8c1f740
-  /* {#t-tue43h} */ test( "a source function a spawned Node.js child calls is attributed to "
+  // @proves s-u7iaqo
+  // @proves s-wnf4e0
+  /* {#it-tue43h} */ test( "a source function a spawned Node.js child calls is attributed to "
     + "the test that spawned it; the one it never calls stays "
     + "uncovered", () => {
     const nKid = fnUnitNamed( "a child runs a source function" );
@@ -525,11 +525,11 @@ describe( "spec-coverage-credits-child-process", () => {
   });
 });
 
-// @proves s-ddknwk@bad1045
-// @proves s-i5esri@cca5118
-// @proves s-mrpnyc@03b594d
+// @proves s-ddknwk
+// @proves s-i5esri
+// @proves s-mrpnyc
 describe( "spec-coverage-lists-unmeasured-child", () => {
-  /* {#t-5pmxn9} */ test( "a child spawned with an environment dropping the measurement's "
+  /* {#it-5pmxn9} */ test( "a child spawned with an environment dropping the measurement's "
     + "settings is listed with its test and command", () => {
     expect( faUnmeasured( "env", "-e 0" )).toEqual({
       sKind: "env",
@@ -538,20 +538,20 @@ describe( "spec-coverage-lists-unmeasured-child", () => {
     });
   });
 
-  /* {#t-nr36gz} */ test( "a Node.js child that exits without its coverage being collected "
+  /* {#it-nr36gz} */ test( "a Node.js child that exits without its coverage being collected "
     + "is listed with its test and command", () => {
     expect( faUnmeasured( "node", "setInterval" )).toMatchObject({
       vnUnit: [ fnUnitNamed( "a child is killed before it exits" )]
     });
   });
 
-  /* {#t-7gfxt9} */ test( "a Node.js child started through a shell command is listed", () => {
+  /* {#it-7gfxt9} */ test( "a Node.js child started through a shell command is listed", () => {
     expect( faUnmeasured( "node", "'setInterval" )).toMatchObject({
       vnUnit: [ fnUnitNamed( "a child drops the measurement's settings" )]
     });
   });
 
-  /* {#t-atthtx} */ test( "a child whose coverage was collected is not listed", () => {
+  /* {#it-atthtx} */ test( "a child whose coverage was collected is not listed", () => {
     const aSpawnLog = JSON.parse( fs.readFileSync( fsPathSpawnLog(
       sDirRun, path.join( sDir, "test/child.test.js" )
     ), "utf8" ));
@@ -568,12 +568,12 @@ describe( "spec-coverage-lists-unmeasured-child", () => {
   });
 });
 
-// @proves s-igoasz@b481867
-// @proves s-2c5too@f5a4a7e
-// @proves s-mrpnyc@03b594d
+// @proves s-igoasz
+// @proves s-2c5too
+// @proves s-mrpnyc
 describe( "spec-coverage-maps-bundle-to-source", () => {
-  // @proves s-m3tqg6@8e17ef1
-  /* {#t-jhclox} */ test( "a bundle built with a source map credits its source's lines, run "
+  // @proves s-m3tqg6
+  /* {#it-jhclox} */ test( "a bundle built with a source map credits its source's lines, run "
     + "in the test's own process or in a child", () => {
     expect( fvnUnitAt( "src/bundled.js", 4 )).toEqual([
       fnUnitNamed( "the mapped bundle runs in the test's own process" )
@@ -583,7 +583,7 @@ describe( "spec-coverage-maps-bundle-to-source", () => {
     ]);
   });
 
-  /* {#t-kdowqi} */ test( "PAIRED: the same kind of bundle without its map credits nothing "
+  /* {#it-kdowqi} */ test( "PAIRED: the same kind of bundle without its map credits nothing "
     + "and is listed with the test that ran it", () => {
     expect( fvnUnitAt( "src/unmapped.js", 4 )).toEqual([]);
     expect( faUnmeasured( "bundle", "nomap" )).toEqual({
@@ -594,17 +594,4 @@ describe( "spec-coverage-maps-bundle-to-source", () => {
       ]
     });
   });
-});
-
-// @proves s-xoq4ak@39497ea
-// @proves s-mrpnyc@03b594d
-/* {#t-o8ppot} */ test( "spec-coverage-default-timeout-lengthened — a test with no limit of "
-  + "its own runs past the ordinary default and passes; one with its own "
-  + "limit still fails at it", () => {
-  expect( aRun.aSummary.vsTestFailed ).toEqual([
-    "a test with its own limit fails at it"
-  ]);
-  expect( fnUnitNamed(
-    "a test with no limit of its own waits past the ordinary limit"
-  )).toBeGreaterThanOrEqual( 0 );
 });

@@ -4,8 +4,36 @@ const path = require( "path" );
 
 const reTestName = /^(?:.+\.test\.(?:sh|bash)|test_.+\.sh|.+_test\.sh|run_tests\.sh)$/;
 const fsLineComment = ( sLine ) => sLine.replace( /^\s*#\s?/, "" );
-// @implements s-mfkc16@10c3218
-// @tested-by #t-k0wnno
+
+// @implements s-s58i23
+// @implements s-t28pi4
+// @tested-by #ut-jazs5j
+// @tested-by #ut-420pr2
+// #im-06abefc4
+const faDependenciesForBash = ( sText ) => {
+  const [ sMasked ] = ftMaskBash( sText );
+  const vaDependency = [], vaUnexamined = [];
+  const reSource = /(?:^|[;&|]\s*)(?:source|\.)\s+(?:(["'])(.*?)\1|([^\s;$|&]+))/gm;
+  for( const aMatch of sText.matchAll( reSource )){
+    const sCommand = aMatch[ 0 ].match( /(?:source|\.)\s+/ );
+    const nCommand = aMatch.index + ( sCommand?.index || 0 );
+    if( sMasked.slice( nCommand, nCommand + ( sCommand?.[ 0 ].length || 0 )).trim() === "" ){
+      continue;
+    }
+    const sSpecifier = aMatch[ 2 ] ?? aMatch[ 3 ];
+    const nLine = sText.slice( 0, aMatch.index ).split( "\n" ).length;
+    if( sSpecifier.includes( "$" ) || sSpecifier.includes( "`" )){
+      vaUnexamined.push({ nLine, sReason: "Bash source path is dynamic" });
+    } else{
+      vaDependency.push({ sSpecifier, nLine, sKind: "Bash source" });
+    }
+  }
+  return { bParsed: true, vaDependency, vaUnexamined };
+};
+// @implements s-mfkc16
+// @tested-by #it-k0wnno
+// @tested-by #ut-thfva6
+// #im-522ded97
 const faHereDelimiter = ( sText, nStart ) => {
   let n = nStart;
   while( /[ \t]/.test( sText[ n ] || "" )){ n++;}
@@ -39,14 +67,17 @@ const faHereDelimiter = ( sText, nStart ) => {
   return sDelimiter === "" ? null : { sDelimiter };
 };
 
-// @implements s-9fk6j3@6bac58d
-// @implements s-vdv2uu@f887856
-// @implements s-mfkc16@10c3218
-// @implements s-yrnp5s@45c5adb
-// @implements s-6zwub7@97f2dd5
-// @implements s-3rt4nj@342991c
-// @tested-by #t-k0wnno
-// @tested-by #t-hua4fu
+// @implements s-9fk6j3
+// @implements s-vdv2uu
+// @implements s-mfkc16
+// @implements s-yrnp5s
+// @implements s-wbx0sc
+// @implements s-3rt4nj
+// @implements s-fptplo
+// #im-f9823d53
+// @tested-by #it-k0wnno
+// @tested-by #it-hua4fu
+// @tested-by #ut-260rba
 const ftMaskBash = ( sText ) => {
   const vch = sText.split( "" );
   const vnComment = [];
@@ -205,11 +236,14 @@ const ftMaskBash = ( sText ) => {
   }];
 };
 
-// @implements s-5sx69i@8713b08
-// @tested-by #t-zkm850
+// @implements s-5sx69i
+// #im-01976824
+// @tested-by #it-zkm850
+// @tested-by #ut-ymxd2p
+// @tested-by #ut-3k1yig
 const fvaNamedFunctionForBash = ( sText ) => {
   const [ sMasked ] = ftMaskBash( sText );
-  const reFunction = /^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(\s*\))?\s*\{/gm;
+  const reFunction = /^[\t ]*(?:function[\t ]+)?([A-Za-z_][A-Za-z0-9_]*)[\t ]*(?:\([\t ]*\))?[\t ]*\{/gm;
   const vaFunction = [];
   let aMatch;
   while(( aMatch = reFunction.exec( sMasked )) !== null ){
@@ -242,8 +276,10 @@ const fvsClassBash = ( sText ) => {
   return vsClass;
 };
 
-// @implements s-qqyciz@cfdb477
-// @tested-by #t-k0wnno
+// @implements s-qqyciz
+// #im-898b3f46
+// @tested-by #it-k0wnno
+// @tested-by #ut-jmr6fo
 const fvnExecutableLineBash = ( sText ) => {
   const vsLine = ftMaskBash( sText )[ 0 ].split( "\n" );
   const vnExecutable = [];
@@ -263,9 +299,11 @@ const fvnExecutableLineBash = ( sText ) => {
   return vnExecutable;
 };
 
-// @implements s-yrnp5s@45c5adb
-// @implements s-6zwub7@97f2dd5
-// @tested-by #t-hua4fu
+// @implements s-yrnp5s
+// #im-70379ca5
+// @tested-by #it-hua4fu
+// @tested-by #it-ymmb12
+// @tested-by #ut-jak0si
 const fnFirstLogicalCommandEndBash = ( sText, nStart ) => {
   const vtLiteral = ftMaskBash( sText )[ 2 ].vtLiteral;
   const vsClass = fvsClassBash( sText );
@@ -275,7 +313,8 @@ const fnFirstLogicalCommandEndBash = ( sText, nStart ) => {
     const nLineEnd = nNewline > 0 && sText[ nNewline - 1 ] === "\r"
       ? nNewline - 1 : nNewline;
     const bInLiteral = vtLiteral.some(([ nLiteralStart, nLiteralEnd ]) => (
-      nNewline >= nLiteralStart && nNewline < nLiteralEnd
+      nNewline + 1 === nLiteralStart
+      || nNewline >= nLiteralStart && nNewline < nLiteralEnd
     ));
     const sLine = sText.slice( nLineStart, nLineEnd );
     const sCode = Array.from( sLine, ( ch, n ) => (
@@ -294,8 +333,10 @@ const fnFirstLogicalCommandEndBash = ( sText, nStart ) => {
 
 const freTraceBash = /__CONCORD_COV__(.*):([0-9]+)__ /;
 
-// @implements s-1cabsl@c392ae5
-// @tested-by #t-hua4fu
+// @implements s-1cabsl
+// #im-ae814623
+// @tested-by #it-hua4fu
+// @tested-by #ut-slkd1x
 const fvaTraceBash = ( sText, sDirCwd ) => {
   const aaLineForPath = new Map();
   sText.split( /\r?\n/ ).forEach(( sLine ) => {
@@ -309,8 +350,11 @@ const fvaTraceBash = ( sText, sDirCwd ) => {
   return aaLineForPath;
 };
 
-// @implements s-k3nfhj@45aa33f
-// @tested-by #t-hua4fu
+// @implements s-k3nfhj
+// #im-3e42d7c0
+// @tested-by #it-hua4fu
+// @tested-by #it-xrwyme
+// @tested-by #ut-2v7s91
 const fbBashShebang = ( sPath, sText ) => (
   path.extname( sPath ) === ""
   && typeof sText === "string"
@@ -319,8 +363,20 @@ const fbBashShebang = ( sPath, sText ) => (
   )
 );
 
-// @implements s-9fk6j3@6bac58d
-// @tested-by #t-hua4fu
+// @implements s-55ezqi
+// #im-4ac8ccfd
+// @tested-by #ut-0wddh4
+const fInsertTestIdentityBash = ( sText, aCall, sId ) => {
+  const nInsert = fnFirstLogicalCommandEndBash( sText, aCall.nStart );
+  return sText.slice( 0, nInsert ) + ` # {#${sId}}`
+    + sText.slice( nInsert );
+};
+
+// @implements s-9fk6j3
+// @implements s-sqyhjm
+// @implements s-eomkj8
+// #im-7cf0df4c
+// @tested-by #ut-1bl4le
 const fvaCodeReferenceForBash = ( aFile, f ) => {
   const vsLine = aFile.sText.split( "\n" );
   const vnComment = ftMaskBash( aFile.sText )[ 1 ];
@@ -361,18 +417,26 @@ const fvaCodeReferenceForBash = ( aFile, f ) => {
   return vaRef.concat( f.fvaMisplacedForFile( aFile, nLineCode ));
 };
 
-// @implements s-9fk6j3@6bac58d
-// @implements s-g76ukd@a892552
-// @implements s-k3nfhj@45aa33f
-// @implements s-ycwj4o@7836a5a
-// @tested-by #t-k0wnno
-// @tested-by #t-hua4fu
 const fCreate = ( f ) => ({
+  // @implements s-k9xdwy
+  // @implements s-xp3ei7
+  // #im-458b00a3
+  // @tested-by #ut-qp5eul
+  // @tested-by #it-k0wnno
+  // @tested-by #it-xrwyme
+  // @tested-by #it-jej41j
   sName: "bash",
   vsExtension: [ ".sh", ".bash" ],
   vsTestSuffix: [ "sh", "bash" ],
   fbHasTestFiles: () => true,
   fbRequiresExecutable: true,
+  // @implements s-k3nfhj
+  // @implements s-wqmdfn
+  // #im-99d10568
+  // @tested-by #ut-ph590x
+  // @tested-by #ut-sha7h2
+  // @tested-by #it-xrwyme
+  // @tested-by #it-jej41j
   fbCanReadPath: ( sPath, sText ) => /\.(?:sh|bash)$/.test( sPath )
     || fbBashShebang( sPath, sText ),
   fbIsTestPath: ( sPath ) => reTestName.test( path.basename( sPath )),
@@ -386,43 +450,55 @@ const fCreate = ( f ) => ({
     const [ sMasked, vnComment ] = ftMaskBash( sText );
     return { sMasked, asnComment: new Set( vnComment ) };
   },
-  // @implements s-6zwub7@97f2dd5
-  // @tested-by #t-k0wnno
-  // @tested-by #t-hua4fu
+  // @implements s-00p5e4
+  // @implements s-9mj5o1
+  // @implements s-iygaes
+  // @implements s-wt2uai
+  // #im-eac4870a
+  // @tested-by #it-k0wnno
+  // @tested-by #it-hua4fu
+  // @tested-by #it-zgxb2r
+  // @tested-by #it-ymmb12
+  // @tested-by #it-ei6u4b
+  // @tested-by #ut-il54o1
   fvaTestUnit: ( aSource ) => {
     if( !aSource.bExplicitTest
       && !reTestName.test( path.basename( aSource.sPath ))
     ){ return [];}
     const sName = path.basename( aSource.sPath ).replace( /\.(?:sh|bash)$/, "" );
     const nLine = aSource.aHeader.nLineCode;
-    const nStart = aSource.vnLineStart[ nLine ] ?? aSource.sText.length;
+    const nIdentityStart = aSource.vnLineStart[ nLine ]
+      ?? aSource.sText.length;
+    const nStart = 0;
     const nIdentityEnd = fnFirstLogicalCommandEndBash(
-      aSource.sText, nStart
+      aSource.sText, nIdentityStart
     );
     return [{
-      sKind: "test", sName, sBody: aSource.sText.slice( nStart ), nStart,
+      sKind: "test", sName, sBody: aSource.sText, nStart,
       nEnd: aSource.sText.length, nLine,
       nIdentityLine: aSource.sText.slice( 0, nIdentityEnd ).split( "\n" ).length
     }];
   },
-  // @implements s-5sx69i@8713b08
-  // @tested-by #t-zkm850
   fvaNamedFunction: ( aFile ) => fvaNamedFunctionForBash( aFile.sText ),
-  // @implements s-55ezqi@e87348e
-  // @tested-by #t-hua4fu
-  fInsertTestIdentity: ( sText, aCall, sId ) => {
-    const nInsert = fnFirstLogicalCommandEndBash( sText, aCall.nStart );
-    return sText.slice( 0, nInsert ) + ` # {#${sId}}`
-      + sText.slice( nInsert );
-  },
+  fInsertTestIdentity: fInsertTestIdentityBash,
+  // @implements s-g76ukd
+  // @implements s-ytxfg0
+  // #im-b9227fe2
+  // @tested-by #it-xrwyme
+  // @tested-by #it-jej41j
+  // @tested-by #ut-t4tkhf
   fsNormal: ( sPath, sText ) => f.fsCodeNormal( sText, fvsClassBash( sText )),
   fvsClass: ( sPath, sText ) => fvsClassBash( sText ),
   fvnExecutableLine: ( sText ) => fvnExecutableLineBash( sText ),
   fvaCodeReference: ( aFile ) => fvaCodeReferenceForBash( aFile, f ),
+  fvaDependencies: ( aFile ) => faDependenciesForBash( aFile.sText ),
   fvaFollows: ( aFile ) => f.fvaFollowsForCommentReader( aFile ),
   ftComments: ( aFile ) => [ ftMaskBash( aFile.sText )[ 1 ], [] ],
   fsDirectiveLine: ( sLine, nColumn ) => sLine.slice( 0, nColumn )
     + "//" + sLine.slice( nColumn + 1 ),
+  // @implements s-tty9h2
+  // @tested-by #ut-oyi82z
+  // #im-d7a3135f
   freCallWrapper: () => null,
   fbDirectiveGapLine: () => false
 });
@@ -435,4 +511,7 @@ fCreate.fvsClassBash = fvsClassBash;
 fCreate.fvnExecutableLineBash = fvnExecutableLineBash;
 fCreate.fvaTraceBash = fvaTraceBash;
 fCreate.fvaNamedFunctionForPath = ( sText ) => fvaNamedFunctionForBash( sText );
+fCreate.faDependenciesForPath = faDependenciesForBash;
+fCreate.faHereDelimiterForPath = faHereDelimiter;
+fCreate.fnFirstLogicalCommandEndBashForPath = fnFirstLogicalCommandEndBash;
 module.exports = fCreate;

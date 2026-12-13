@@ -1,11 +1,15 @@
 --- a/roles/conflict-reviewer.md
 +++ b/roles/conflict-reviewer.md
-@@ -8,0 +9,2 @@
-+@implements s-6yh3bx@b1b651b
-+@tested-by #t-6nhgop
-@@ -17,0 +20,2 @@
-+@implements s-nc4c5e@50edcb3
-+@tested-by #t-6nhgop
-@@ -20,0 +25,2 @@
-+@implements s-hr7p9x@ac3b457
-+@tested-by #t-6nhgop
+@@ -8,0 +9,3 @@
++@implements s-6yh3bx
++@tested-by #ut-sdkyje
++#im-d7cb78a9
+@@ -17,0 +21,3 @@
++@implements s-nc4c5e
++@tested-by #ut-44ptar
++#im-a9803e4d
+@@ -20,0 +27,4 @@
++@implements s-hr7p9x
++@tested-by #it-6nhgop
++@tested-by #ut-yce524
++#im-9e8b5466

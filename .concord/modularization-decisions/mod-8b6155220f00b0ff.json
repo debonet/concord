@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-8b6155220f00b0ff",
+  "evidence_fingerprint": "8b6155220f00b0ff5ba8e0ebef806f85c8fc35f48b0961bfd71e1dbfe76128e3",
+  "disposition": "will-not-act-upon",
+  "note": "fsReasonForLine defines whether one proposed link is admissible, and faValidatedLines normalizes, deduplicates and applies that result to the candidate batch. They are two parts of one proposal-validation contract, not independent module responsibilities; keep them together.",
+  "reviewed_at": "2026-12-13T15:18:29.028Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-apply-validation.js",
+      "test/link-propose-apply-unit.test.js",
+      "test/link-propose-apply.integration.test.js"
+    ]
+  }
+}

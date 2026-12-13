@@ -1,0 +1,10 @@
+--- a/docs/migration-20261203.md
++++ b/docs/migration-20261203.md
+@@ -10,0 +11,7 @@
++@implements s-65go90
++@implements s-pwk5mn
++@implements s-nnu108
++@implements s-1xokz9
++@implements s-6lhni1
++@tested-by #ut-eczd8e
++#im-aa774333

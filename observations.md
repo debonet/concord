@@ -146,3 +146,7 @@ A fixer repairing `@tested-by` lines decided 127 entries from the proved stateme
 ## {#o-965whm} The uncommitted parse cache made `--assign` write ids at another version's offsets
 
 In AIOS, with `scripts/spec-map-cache.js` (uncommitted) caching parses in `.git/spec-map/cache`, an architect rewrote `specs/answer-mistakes.md` and four pointer specs; `spec-map --assign` then printed the placeholders of the file's previous version (same line numbers, the earlier pass's text) and wrote new ids at those offsets into the new text, cutting words out of 20 statements and mangling a motive id (`{#{#m-27gh4y}xmkuh7`). The five files were restored from the checkpoint repo. With the cache directory moved aside, `--assign` was clean; the very next plain checker run, with the cache rebuilt by that assign, listed 28 unstamped roots naming `m-?qa` placeholders that were no longer in the file, and listed 0 with the cache moved aside again. The bad caches are kept at `~/@aios/tmp/w9/spec-map-cache-bad` and `spec-map-cache-bad2`; the mangled files at `~/@aios/tmp/w9/assign-bad/`.
+
+## {#o-oc950r} An agent read the conflict ledger outside the review command
+
+An agent ran a repository-wide search that included `spec-conflicts.json` instead of using Concord's review commands. It reported that it did not modify the ledger.

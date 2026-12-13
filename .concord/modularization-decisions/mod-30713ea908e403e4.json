@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-30713ea908e403e4",
+  "evidence_fingerprint": "30713ea908e403e444ae37147776838428877eb6d1176b4fbb830176a9854e8f",
+  "disposition": "will-not-act-upon",
+  "note": "LoadGraph path resolution, caches, direct loads, and transitive reachability form one graph abstraction. Separate tests isolate each behavior, but extracting methods would split the shared graph state without reducing revalidation scope.",
+  "reviewed_at": "2026-12-11T14:38:32.005Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-load-graph.js",
+      "test/link-propose-evidence-unit.test.js",
+      "test/link-propose.test.js"
+    ]
+  }
+}

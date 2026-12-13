@@ -17,7 +17,7 @@ are consistent.
 
 ## Migration steps
 
-1. Update Concord and run `concord spec-map` to confirm the project's links
+1. Update Concord and run `concord diagnostics` to confirm the project's links
    resolve.
 2. Run `concord spec-conflicts`. It prints only the eligible count and
    deliberately omits candidate

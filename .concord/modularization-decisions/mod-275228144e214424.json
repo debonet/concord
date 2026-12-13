@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-275228144e214424",
+  "evidence_fingerprint": "275228144e214424e56e3346a38eac6d5b4b49d0638a5d466369bf9e445e157d",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed the six groups and their specs/tests. They are one command-owned workflow: candidate identity/sharding, source/test candidate assembly, checklist and response formatting, and CLI orchestration all operate on the same transient candidate shape. The only production consumer is this command; external imports are its direct unit tests, which already exercise the internal contracts without exposing a reusable product boundary. Splitting the small helpers into private modules would create more cross-file candidate-schema and continuation-command dependencies and revalidation work, without making any portion independently useful or reducing the work needed to change the command. Keep this file as the test-refine command module; the candidate groups remain separately testable.",
+  "reviewed_at": "2026-12-13T15:27:13.703Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/test-refine.js",
+      "test/test-refine-checklist-unit.test.js",
+      "test/test-refine-next-command-unit.test.js",
+      "test/test-refine-public-candidate-unit.test.js",
+      "test/test-refine.integration.test.js",
+      "test/test-refine.test.js"
+    ]
+  }
+}

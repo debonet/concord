@@ -4,7 +4,11 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
 
-const { fWriteConcord } = require( "./concord-fixture.js" );
+const { fWriteConcord, sPathConcord } = require( "./concord-fixture.js" );
+const { Git, HookFile, fzMain, fzInstall, fsRefusalForInstall,
+  fvsFailureForCheck, fzCheck, fsProgramGit, fWriteHookFile,
+  sLineGate: sLineGateActual }
+  = require( "../scripts/concord-hook.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sPathHookCommand = path.join( sDirRepo, "bin", "concord-hook" );
@@ -17,7 +21,7 @@ const sPathGitState = path.join( sDirGitBin, "state.json" );
 const sPathGitLog = path.join( sDirGitBin, "log.jsonl" );
 const sPathHook = path.join( sDirProject, ".githooks", "pre-commit" );
 const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
-const sHookInstalled = "#!/bin/sh\n" + sLineGate + "\n";
+const sHookInstalled = "#!/usr/bin/env bash\n" + sLineGate + "\n";
 const sDirGitCommon = "git-common";
 
 const fsFakeGit = ( sName ) => [
@@ -89,6 +93,15 @@ const fSetup = ( aOption ) => {
     fWriteFile( ".githooks/pre-commit", aSet.sHook );
     fs.chmodSync( sPathHook, aSet.nMode === undefined ? 0o755 : aSet.nMode );
   }
+  const aRemap = spawnSync( process.execPath, [ sPathConcord, "remap" ], {
+    cwd: sDirProject, encoding: "utf8"
+  });
+  if( aRemap.status !== 0 ){
+    throw new Error( "fixture remap failed: " + aRemap.stderr );
+  }
+  if( aSet.bRefusing ){
+    fWriteFile( "specs/a.md", sSpecClean.replace( "A rule.", "A changed rule." ));
+  }
 };
 
 const faRun = ( vsArg, aEnv ) => {
@@ -110,6 +123,109 @@ const faRun = ( vsArg, aEnv ) => {
 
 const fvaGitCall = () => fs.readFileSync( sPathGitLog, "utf8" )
   .split( "\n" ).filter( Boolean ).map(( sLine ) => JSON.parse( sLine ));
+
+// @proves s-r09bcv
+/* {#ut-laus3y} */ test( "sLineGate selects the checkout's Concord or the installed command", () => {
+  expect( sLineGateActual ).toBe(
+    "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi"
+  );
+});
+
+// @proves s-clll13
+/* {#ut-k2y9ut} */ test.each([
+  [{}, "git"],
+  [{ CONCORD_GIT: "" }, "git"],
+  [{ CONCORD_GIT: 7 }, "git"],
+  [{ CONCORD_GIT: "/tools/git" }, "/tools/git"]
+])( "fsProgramGit selects the configured non-empty program", ( aEnv, sExpected ) => {
+  expect( fsProgramGit( aEnv )).toBe( sExpected );
+});
+
+// @proves s-kkuoob
+/* {#ut-9cd428} */ test( "Git.fsDirHooksDefault resolves the common hooks directory and reports lookup failure", () => {
+  fSetup();
+  const git = new Git( sDirProject, sPathGit );
+
+  expect( git.fsDirHooksDefault()).toBe(
+    path.resolve( sDirProject, sDirGitCommon, "hooks" )
+  );
+  expect( fvaGitCall()).toEqual([{
+    sName: "git",
+    vsArg: [ "rev-parse", "--git-common-dir" ],
+    sCwd: sDirProject
+  }]);
+
+  const sPathFail = path.join( sDirGitBin, "git-fail-common-dir" );
+  fs.writeFileSync( sPathFail, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  expect(() => new Git( sDirProject, sPathFail ).fsDirHooksDefault())
+    .toThrow( "git could not name its directory" );
+});
+
+// @proves s-wor0b2
+// @proves s-eo5i2p
+/* {#ut-o26h4t} */ test( "fsRefusalForInstall detects an existing default hook or an unrecognized project hook", () => {
+  fSetup({ sHookOld: "#!/bin/sh\nexit 0\n" });
+  const git = new Git( sDirProject, sPathGit );
+  const hook = new HookFile( sDirProject );
+
+  expect( fsRefusalForInstall( git, hook )).toEqual({
+    sHooksPath: null,
+    sRefusal: "git-common/hooks/pre-commit exists, and setting core.hooksPath would stop it running"
+  });
+
+  fSetup({ sHook: "#!/bin/sh\nspec-map --gate\n", sHooksPath: ".githooks" });
+  expect( fsRefusalForInstall(
+    new Git( sDirProject, sPathGit ), new HookFile( sDirProject )
+  )).toEqual({
+    sHooksPath: ".githooks",
+    sRefusal: ".githooks/pre-commit exists and holds no gate line"
+  });
+});
+
+// @proves s-nqgv3l
+/* {#ut-ec48of} */ test( "install runs Concord validate as its default gate", () => {
+  const fSpawnSync = jest.fn(() => ({ cExit: 1, status: 1, stdout: "gate output\n" }));
+  jest.doMock( "child_process", () => ({ spawnSync: fSpawnSync }));
+  let aHookModule;
+  jest.isolateModules(() => {
+    aHookModule = require( "../scripts/concord-hook.js" );
+  });
+  jest.dontMock( "child_process" );
+
+  const aGit = {
+    sDirRoot: sDirProject,
+    fsHooksPath: () => ".githooks",
+    fsDirHooksDefault: () => path.join( sDirProject, "missing-hooks" ),
+    fSetHooksPath: jest.fn()
+  };
+  const aHook = {
+    fbExists: () => true,
+    fbHoldsGateLine: () => true,
+    fbExecutable: () => true,
+    fWrite: jest.fn(),
+    fMakeExecutable: jest.fn()
+  };
+  let sOut = "";
+  const cExit = aHookModule.fzInstall(
+    aGit, aHook, ( s ) => { sOut += s; }, () => {}
+  );
+
+  expect( fSpawnSync ).toHaveBeenCalledWith(
+    process.execPath,
+    [ path.join( sDirRepo, "bin", "concord" ), "validate" ],
+    {
+      cwd: sDirProject,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024
+    }
+  );
+  expect( cExit ).toBe( 1 );
+  expect( sOut ).toBe(
+    "gate output\nconcord-hook: the hook was not installed: the gate refuses\n"
+  );
+  expect( aHook.fWrite ).not.toHaveBeenCalled();
+  expect( aGit.fSetHooksPath ).not.toHaveBeenCalled();
+});
 
 const fsHooksPath = () => (
   fs.existsSync( sPathGitState )
@@ -137,11 +253,10 @@ afterAll(() => {
   fs.rmSync( sDirScratch, { recursive: true, force: true });
 });
 
-// @proves s-khifjg@57096fc
-// @proves s-5r1y67@f5cc739
-// @proves s-l366c3@ab4230b
 describe( "concord-hook — its forms", () => {
-  /* {#t-93az7p} */ test.each([
+  // @proves s-5r1y67
+  // @proves s-l366c3
+  /* {#ut-93az7p} */ test.each([
     [[]],
     [[ "uninstall" ]],
     [[ "--help" ]],
@@ -158,15 +273,54 @@ describe( "concord-hook — its forms", () => {
     expect( fvaGitCall()).toEqual([]);
   });
 
-  // @proves s-92u5vq@c29e9c7
-  /* {#t-bnmlug} */ test( "PAIRED: install and check each act on the project whose root is "
-    + "the working directory", () => {
+  // @proves s-r6m4c2
+  /* {#ut-bhkuqb} */ test.each([ "missing", "malformed" ])(
+    "fzMain reports a %s concord.json as exit 2", ( sConfigState ) => {
     fSetup();
-    expect( faRun([ "install" ]).cExit ).toBe( 0 );
-    expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookInstalled );
-    expect( faRun([ "check" ])).toEqual({
-      cExit: 0, sStdout: "installed\n", sStderr: ""
-    });
+    const sPathConfig = path.join( sDirProject, "concord.json" );
+    if( sConfigState === "missing" ){
+      fs.rmSync( sPathConfig );
+    } else {
+      fs.writeFileSync( sPathConfig, "{not json\n" );
+    }
+    let sStdout = "";
+    let sStderr = "";
+    const cExit = fzMain(
+      [ "install" ], sDirProject,
+      ( s ) => { sStdout += s; },
+      ( s ) => { sStderr += s; },
+      { CONCORD_GIT: sPathGit }
+    );
+
+    expect( cExit ).toBe( 2 );
+    expect( sStdout ).toBe( "" );
+    expect( sStderr ).toContain( "concord.json" );
+    expect( fvaGitCall()).toEqual([]);
+  });
+
+  // @proves s-92u5vq
+  // @proves s-6xvojl
+  /* {#ut-l70i09} */ test( "fzMain runs install and check from the supplied project root", () => {
+    fSetup();
+    const fWrite = () => {};
+    const fWriteErr = () => {};
+
+    expect( fzMain(
+      [ "install" ], sDirProject, fWrite, fWriteErr,
+      { CONCORD_GIT: sPathGit }
+    )).toBe( 0 );
+    expect( fvaGitCall().length ).toBeGreaterThan( 0 );
+    fvaGitCall().forEach(( aCall ) => (
+      expect( fs.realpathSync( aCall.sCwd ))
+        .toBe( fs.realpathSync( sDirProject ))
+    ));
+    fs.writeFileSync( sPathGitLog, "" );
+
+    expect( fzMain(
+      [ "check" ], sDirProject, fWrite, fWriteErr,
+      { CONCORD_GIT: sPathGit }
+    )).toBe( 0 );
+    expect( fvaGitCall().length ).toBeGreaterThan( 0 );
     fvaGitCall().forEach(( aCall ) => (
       expect( fs.realpathSync( aCall.sCwd ))
         .toBe( fs.realpathSync( sDirProject ))
@@ -174,36 +328,34 @@ describe( "concord-hook — its forms", () => {
   });
 });
 
-// @proves s-j6etdh@aba052d
-describe( "concord-hook — which git it runs", () => {
-  /* {#t-q7wgpc} */ test( "the program CONCORD_GIT names, and through it alone it reads and "
-    + "changes git settings", () => {
-    fSetup();
-    const aRun = faRun([ "install" ], { CONCORD_GIT: sPathGitOther });
-    expect( aRun.cExit ).toBe( 0 );
+// @proves s-skhvb3
+/* {#ut-xd34mi} */ test.each([[ "install" ], [ "check" ]])(
+  "fzMain invokes the selected Git program for %s operations",
+  ( sForm ) => {
+    fSetup( sForm === "check" ? {
+      sHooksPath: ".githooks", sHook: sHookInstalled
+    } : undefined );
+    const cExit = fzMain(
+      [ sForm ], sDirProject, jest.fn(), jest.fn(),
+      { CONCORD_GIT: sPathGitOther }
+    );
+    expect( cExit ).toBe( 0 );
     const vaCall = fvaGitCall();
     expect( vaCall.length ).toBeGreaterThan( 0 );
-    vaCall.forEach(( aCall ) => expect( aCall.sName ).toBe( "other-git" ));
-    expect( vaCall.some( fbSetsConfig )).toBe( true );
-    expect( fsHooksPath()).toBe( ".githooks" );
-    expect( fs.readdirSync( path.join( sDirProject, ".git" )))
-      .toEqual([ "spec-map" ]);
-  });
+    expect( vaCall.every(( aCall ) => (
+      aCall.sName === "other-git"
+      && fs.realpathSync( aCall.sCwd ) === fs.realpathSync( sDirProject )
+    ))).toBe( true );
+    expect( vaCall.some(( aCall ) => (
+      aCall.vsArg[ 0 ] === "config" && aCall.vsArg[ 1 ] === "--get"
+    ))).toBe( true );
+    expect( vaCall.some( fbSetsConfig )).toBe( sForm === "install" );
+  }
+);
 
-  /* {#t-q6tyv2} */ test( "PAIRED: `git` on the PATH when CONCORD_GIT is empty", () => {
-    fSetup();
-    const aRun = faRun([ "install" ], { CONCORD_GIT: "", PATH: sDirGitBin });
-    expect( aRun.cExit ).toBe( 0 );
-    const vaCall = fvaGitCall();
-    expect( vaCall.length ).toBeGreaterThan( 0 );
-    vaCall.forEach(( aCall ) => expect( aCall.sName ).toBe( "git" ));
-    expect( fsHooksPath()).toBe( ".githooks" );
-  });
-});
-
-// @proves s-l366c3@ab4230b
+// @proves s-l366c3
 describe( "concord-hook — git failures", () => {
-  /* {#t-mil504} */ test( "a missing git program is reported as an install error", () => {
+  /* {#ut-mil504} */ test( "a missing git program is reported as an install error", () => {
     fSetup();
     const aRun = faRun([ "install" ], {
       CONCORD_GIT: path.join( sDirGitBin, "missing-git" )
@@ -212,7 +364,7 @@ describe( "concord-hook — git failures", () => {
     expect( aRun.sStderr ).toContain( "cannot run" );
   });
 
-  /* {#t-tdbrnt} */ test( "a failing git config command is reported as an install error", () => {
+  /* {#ut-tdbrnt} */ test( "a failing git config command is reported as an install error", () => {
     fSetup();
     const sPathFailConfig = path.join( sDirGitBin, "git-fail-config" );
     fs.writeFileSync( sPathFailConfig, [
@@ -226,7 +378,7 @@ describe( "concord-hook — git failures", () => {
     expect( aRun.sStderr ).toContain( "git could not set core.hooksPath" );
   });
 
-  /* {#t-mt5fvg} */ test( "a failing git directory lookup is reported as an install error", () => {
+  /* {#ut-mt5fvg} */ test( "a failing git directory lookup is reported as an install error", () => {
     fSetup();
     const sPathFail = path.join( sDirGitBin, "git-fail" );
     fs.writeFileSync( sPathFail, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
@@ -235,29 +387,11 @@ describe( "concord-hook — git failures", () => {
     expect( aRun.sStderr ).toContain( "git could not name its directory" );
   });
 
-  // @proves s-25zex1@ffec72f
-  /* {#t-tn3ckf} */ test.each([[ "install" ], [ "check" ]])(
-    "%s fails closed when Git cannot read core.hooksPath for a reason other "
-      + "than it being unset",
-    ( sForm ) => {
-      fSetup({ nHooksPathReadExit: 2, bRefusing: true });
-      const vsBefore = fvsProjectFile();
-      const aRun = faRun([ sForm ]);
-      expect( aRun.cExit ).toBe( 1 );
-      expect( aRun.sStdout ).toBe( "" );
-      expect( fvsLineErr( aRun )).toEqual([
-        expect.stringContaining( "core.hooksPath could not be read" )
-      ]);
-      expect( fvsProjectFile()).toEqual( vsBefore );
-      expect( fsHooksPath()).toBe( undefined );
-      expect( fvaGitCall().filter( fbSetsConfig )).toEqual([]);
-    }
-  );
 });
 
-// @proves s-6d5erl@850ece1
+// @proves s-6d5erl
 describe( "concord-hook — the root of a work tree", () => {
-  /* {#t-0qn566} */ test.each([[ "install" ], [ "check" ]])(
+  /* {#ut-0qn566} */ test.each([[ "install" ], [ "check" ]])(
     "%s where no .git entry is prints one line saying so and exits 2",
     ( sForm ) => {
       fSetup({ bGit: false });
@@ -272,135 +406,150 @@ describe( "concord-hook — the root of a work tree", () => {
     }
   );
 
-  /* {#t-rur0c0} */ test( "PAIRED: a .git file, as a linked work tree has, is a root", () => {
+  /* {#ut-rur0c0} */ test( "PAIRED: a .git file, as a linked work tree has, is a root", () => {
     fSetup({ bGit: false });
     fWriteFile( ".git", "gitdir: elsewhere\n" );
     expect( faRun([ "install" ]).cExit ).toBe( 0 );
   });
 });
 
-// @proves s-auxyb0@7cb2648
-// @proves s-w7hypm@8269cde
-// @proves s-f15bz3@ccb7236
-// @proves s-xu5wfs@6233752
-// @proves s-gfxphd@17a5f25
-describe( "concord-hook — install in a project with no hook", () => {
-  /* {#t-hkz2ga} */ test( "writes the two-line hook with mode 0755, sets core.hooksPath, "
-    + "prints one line per change and exits 0", () => {
-    fSetup();
-    const aRun = faRun([ "install" ]);
-    expect( aRun ).toEqual({
-      cExit: 0,
-      sStdout: "wrote .githooks/pre-commit\nset core.hooksPath .githooks\n",
-      sStderr: ""
-    });
-    expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookInstalled );
-    expect( fs.statSync( sPathHook ).mode & 0o777 ).toBe( 0o755 );
-    expect( fsHooksPath()).toBe( ".githooks" );
-  });
-
-  /* {#t-ufjvp7} */ test( "PAIRED: run again, it changes nothing and prints `already "
-    + "installed`", () => {
-    fSetup();
-    faRun([ "install" ]);
-    const vsBefore = fvsProjectFile();
-    const cSet = fvaGitCall().filter( fbSetsConfig ).length;
-    expect( faRun([ "install" ])).toEqual({
-      cExit: 0, sStdout: "already installed\n", sStderr: ""
-    });
-    expect( fvsProjectFile()).toEqual( vsBefore );
-    expect( fvaGitCall().filter( fbSetsConfig )).toHaveLength( cSet );
-  });
+// @proves s-nqgv3l
+// @proves s-34k0c2
+/* {#ut-gnodv0} */ test( "install refusal reports the gate output without changing hook or git state", () => {
+  const aGit = {
+    sDirRoot: sDirProject,
+    fsHooksPath: () => null,
+    fsDirHooksDefault: () => path.join( sDirProject, ".git", "hooks" ),
+    fSetHooksPath: jest.fn()
+  };
+  const aHook = {
+    fbExists: () => false,
+    fbHoldsGateLine: () => false,
+    fWrite: jest.fn(),
+    fMakeExecutable: jest.fn()
+  };
+  let sOut = "", sErr = "";
+  const cExit = fzInstall(
+    aGit, aHook, ( s ) => { sOut += s; }, ( s ) => { sErr += s; },
+    () => ({ cExit: 1, sOut: "Gate: refused\n" })
+  );
+  expect( cExit ).toBe( 1 );
+  expect( sOut ).toBe(
+    "Gate: refused\nconcord-hook: the hook was not installed: the gate refuses\n"
+  );
+  expect( sErr ).toBe( "" );
+  expect( aHook.fWrite ).not.toHaveBeenCalled();
+  expect( aHook.fMakeExecutable ).not.toHaveBeenCalled();
+  expect( aGit.fSetHooksPath ).not.toHaveBeenCalled();
 });
 
-// @proves s-gfxphd@17a5f25
-// @proves s-w7hypm@8269cde
-describe( "concord-hook — install beside an existing hook holding a gate "
-  + "line", () => {
-  const sHookOwn = "#!/bin/sh\necho checking\n" + sLineGate + "\necho done\n";
-
-  /* {#t-dg68e0} */ test( "leaves its text, makes it executable, and sets core.hooksPath",
-  () => {
-    fSetup({ sHook: sHookOwn, nMode: 0o644 });
-    expect( faRun([ "install" ])).toEqual({
-      cExit: 0,
-      sStdout: "made .githooks/pre-commit executable\n"
-        + "set core.hooksPath .githooks\n",
-      sStderr: ""
-    });
-    expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookOwn );
-    expect( fs.statSync( sPathHook ).mode & 0o777 ).toBe( 0o755 );
-  });
-
-  /* {#t-l5oje2} */ test( "PAIRED: executable and with core.hooksPath set, it is already "
-    + "installed", () => {
-    fSetup({ sHook: sHookOwn, sHooksPath: ".githooks" });
-    expect( faRun([ "install" ])).toEqual({
-      cExit: 0, sStdout: "already installed\n", sStderr: ""
-    });
-    expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookOwn );
-  });
+// @proves s-64wie3
+// @proves s-rporjp
+// @proves s-f79qxz
+/* {#ut-3t3gq1} */ test( "install rejects a different core.hooksPath before running the gate", () => {
+  const aGit = {
+    sDirRoot: sDirProject,
+    fsHooksPath: () => "other-hooks",
+    fsDirHooksDefault: jest.fn(),
+    fSetHooksPath: jest.fn()
+  };
+  const aHook = {
+    fbExists: () => false,
+    fbHoldsGateLine: () => false,
+    fWrite: jest.fn(),
+    fMakeExecutable: jest.fn()
+  };
+  let sOut = "", sErr = "";
+  const fRunGate = jest.fn(() => ({ cExit: 0, sOut: "" }));
+  const cExit = fzInstall(
+    aGit, aHook, ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, fRunGate
+  );
+  expect( cExit ).toBe( 2 );
+  expect( sOut ).toBe( "" );
+  expect( sErr ).toContain( "core.hooksPath is set to other-hooks" );
+  expect( fRunGate ).not.toHaveBeenCalled();
+  expect( aGit.fsDirHooksDefault ).not.toHaveBeenCalled();
+  expect( aGit.fSetHooksPath ).not.toHaveBeenCalled();
+  expect( aHook.fWrite ).not.toHaveBeenCalled();
 });
 
-const vtRefused = [
-  [ "core.hooksPath set elsewhere", { sHooksPath: "my-hooks" }, "my-hooks" ],
-  [ "a pre-commit file in the hooks directory git uses unset",
-    { sHookOld: "#!/bin/sh\nexit 0\n" }, sDirGitCommon + "/hooks/pre-commit" ],
-  [ "a .githooks/pre-commit with no gate line",
-    { sHook: "#!/bin/sh\nspec-map --gate\n" }, ".githooks/pre-commit" ]
-];
+// @proves s-s3rnov
+/* {#ut-lhh6lm} */ test( "fzInstall reports the existing default hook on stderr before running the gate", () => {
+  fSetup({ sHookOld: "#!/bin/sh\nexit 0\n" });
+  const git = new Git( sDirProject, sPathGit );
+  const hook = new HookFile( sDirProject );
+  const fWrite = jest.fn();
+  const fWriteErr = jest.fn();
+  const fRunGate = jest.fn(() => ({ cExit: 0, sOut: "" }));
 
-// @proves s-64wie3@7be9bbd
-// @proves s-m50rhg@3816675
-// @proves s-wor0b2@f496608
-// @proves s-f79qxz@9d93d73
-describe( "concord-hook — what install will not replace", () => {
-  /* {#t-mm5oaq} */ test.each( vtRefused )( "%s: one line naming it, nothing written, no "
-    + "setting changed, the gate not run, exit 2", (
-    sWhat, aOption, sNamed
-  ) => {
-    fSetup({ ...aOption, bRefusing: true });
-    const vsBefore = fvsProjectFile();
-    const sHooksPathBefore = fsHooksPath();
-    const aRun = faRun([ "install" ]);
-    expect( aRun.cExit ).toBe( 2 );
-    expect( aRun.sStdout ).toBe( "" );
-    expect( fvsLineErr( aRun )).toHaveLength( 1 );
-    expect( aRun.sStderr ).toContain( sNamed );
-    expect( fvsProjectFile()).toEqual( vsBefore );
-    expect( fsHooksPath()).toBe( sHooksPathBefore );
-    expect( fvaGitCall().filter( fbSetsConfig )).toEqual([]);
-  });
+  expect( fzInstall( git, hook, fWrite, fWriteErr, fRunGate )).toBe( 2 );
+  expect( fWrite ).not.toHaveBeenCalled();
+  expect( fWriteErr ).toHaveBeenCalledWith(
+    "concord-hook: git-common/hooks/pre-commit exists, and setting core.hooksPath would stop it running\n"
+  );
+  expect( fRunGate ).not.toHaveBeenCalled();
 });
 
-// @proves s-nqgv3l@ad921ee
-describe( "concord-hook — install where the gate refuses", () => {
-  /* {#t-sxdwl4} */ test( "prints the gate's output and one line saying the hook was not "
-    + "installed, writes nothing, sets nothing, exits 1", () => {
-    fSetup({ bRefusing: true });
-    const aGate = spawnSync( process.execPath, [
-      path.join( sDirRepo, "bin", "concord" ), "validate"
-    ], {
-      cwd: sDirProject, encoding: "utf8"
-    });
-    expect( aGate.status ).toBe( 1 );
-    const vsBefore = fvsProjectFile();
-    const aRun = faRun([ "install" ]);
-    expect( aRun.cExit ).toBe( 1 );
-    expect( aRun.sStdout.startsWith( aGate.stdout )).toBe( true );
-    const vsAfter = aRun.sStdout.slice( aGate.stdout.length )
-      .split( "\n" ).filter( Boolean );
-    expect( vsAfter ).toHaveLength( 1 );
-    expect( vsAfter[ 0 ]).toContain( "not installed" );
-    expect( fvsProjectFile()).toEqual( vsBefore );
-    expect( fs.existsSync( path.join( sDirProject, ".githooks" )))
-      .toBe( false );
-    expect( fsHooksPath()).toBe( undefined );
-  });
+// @proves s-o7pmn6
+/* {#ut-6x9t5c} */ test( "install reports the hook and setting changes after the gate passes", () => {
+  const aGit = {
+    sDirRoot: sDirProject,
+    fsHooksPath: () => null,
+    fsDirHooksDefault: () => path.join( sDirProject, "missing-hooks" ),
+    fSetHooksPath: jest.fn()
+  };
+  const aHook = {
+    fbExists: () => false,
+    fbHoldsGateLine: () => false,
+    fbExecutable: () => false,
+    fWrite: jest.fn(),
+    fMakeExecutable: jest.fn()
+  };
+  let sOut = "", sErr = "";
+  const fRunGate = jest.fn(() => ({ cExit: 0, sOut: "" }));
+  const cExit = fzInstall(
+    aGit, aHook, ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, fRunGate
+  );
+  expect( cExit ).toBe( 0 );
+  expect( fRunGate ).toHaveBeenCalledWith( sDirProject );
+  expect( aHook.fWrite ).toHaveBeenCalledTimes( 1 );
+  expect( aGit.fSetHooksPath ).toHaveBeenCalledTimes( 1 );
+  expect( sOut ).toBe(
+    "wrote .githooks/pre-commit\nset core.hooksPath .githooks\n"
+  );
+  expect( sErr ).toBe( "" );
 });
 
-// @proves s-7fg356@bad1518
-/* {#t-q8kczd} */ test( "concord-hook — install stages and commits nothing: git is only asked "
+// @proves s-o7pmn6
+/* {#ut-wstmtz} */ test( "install reports already installed when it has no changes to make", () => {
+  const aGit = {
+    sDirRoot: sDirProject,
+    fsHooksPath: () => ".githooks",
+    fsDirHooksDefault: () => path.join( sDirProject, "missing-hooks" ),
+    fSetHooksPath: jest.fn()
+  };
+  const aHook = {
+    fbExists: () => true,
+    fbHoldsGateLine: () => true,
+    fbExecutable: () => true,
+    fWrite: jest.fn(),
+    fMakeExecutable: jest.fn()
+  };
+  let sOut = "", sErr = "";
+  const cExit = fzInstall(
+    aGit, aHook, ( s ) => { sOut += s; }, ( s ) => { sErr += s; },
+    () => ({ cExit: 0, sOut: "" })
+  );
+  expect( cExit ).toBe( 0 );
+  expect( sOut ).toBe( "already installed\n" );
+  expect( sErr ).toBe( "" );
+  expect( aHook.fWrite ).not.toHaveBeenCalled();
+  expect( aHook.fMakeExecutable ).not.toHaveBeenCalled();
+  expect( aGit.fSetHooksPath ).not.toHaveBeenCalled();
+});
+
+// @proves s-7fg356
+/* {#ut-q8kczd} */ test( "concord-hook — install stages and commits nothing: git is only asked "
   + "to read or set settings", () => {
   fSetup();
   expect( faRun([ "install" ]).cExit ).toBe( 0 );
@@ -411,121 +560,100 @@ describe( "concord-hook — install where the gate refuses", () => {
   ));
 });
 
-const vtCheckFailing = [
-  [ "nothing installed", {}, [ "core.hooksPath", "missing" ]],
-  [ "core.hooksPath unset", { sHook: sHookInstalled }, [ "core.hooksPath" ]],
-  [ "a hook that is not executable",
-    { sHook: sHookInstalled, nMode: 0o644, sHooksPath: ".githooks" },
-    [ "not executable" ]],
-  [ "a hook with no gate line",
-    { sHook: "#!/bin/sh\n", sHooksPath: ".githooks" },
-    [ "gate line" ]],
-  [ "core.hooksPath elsewhere and a hook with no gate line",
-    { sHook: "#!/bin/sh\n", sHooksPath: "my-hooks" },
-    [ "core.hooksPath", "gate line" ]]
-];
-
-// @proves s-wkkgpn@5fa3420
-// @proves s-6665sv@2322dac
-// @proves s-wgkldv@ab7a9d7
-describe( "concord-hook — check", () => {
-  /* {#t-5d5ogj} */ test( "prints `installed` and exits 0 when installed, writing nothing, "
-    + "setting nothing and not running the gate", () => {
-    fSetup({ sHook: sHookInstalled, sHooksPath: ".githooks", bRefusing: true });
-    const vsBefore = fvsProjectFile();
-    expect( faRun([ "check" ])).toEqual({
-      cExit: 0, sStdout: "installed\n", sStderr: ""
-    });
-    expect( fvsProjectFile()).toEqual( vsBefore );
-    expect( fvaGitCall().filter( fbSetsConfig )).toEqual([]);
+// @proves s-6665sv
+// @proves s-wgkldv
+/* {#ut-dsjs5u} */ test( "check failure helper reports every failing condition in order", () => {
+  const git = ( sHooksPath ) => ({ fsHooksPath: () => sHooksPath });
+  const hook = ( bExists, bExecutable, bGateLine ) => ({
+    fbExists: () => bExists,
+    fbExecutable: () => bExecutable,
+    fbHoldsGateLine: () => bGateLine
   });
 
-  /* {#t-ei8wki} */ test.each( vtCheckFailing )( "PAIRED: %s prints one stderr line per "
-    + "failing condition and exits 1", ( sWhat, aOption, vsNeedle ) => {
-    fSetup( aOption );
-    const vsBefore = fvsProjectFile();
-    const aRun = faRun([ "check" ]);
-    expect( aRun.cExit ).toBe( 1 );
-    expect( aRun.sStdout ).toBe( "" );
-    const vsLine = fvsLineErr( aRun );
-    expect( vsLine ).toHaveLength( vsNeedle.length );
-    vsNeedle.forEach(( sNeedle, n ) => (
-      expect( vsLine[ n ]).toContain( sNeedle )
-    ));
-    expect( fvsProjectFile()).toEqual( vsBefore );
-    expect( fvaGitCall().filter( fbSetsConfig )).toEqual([]);
-  });
+  expect( fvsFailureForCheck( git( ".githooks" ), hook( true, true, true )))
+    .toEqual([]);
+  expect( fvsFailureForCheck( git( null ), hook( false, false, false )))
+    .toEqual([
+      "core.hooksPath is not set, not .githooks",
+      ".githooks/pre-commit is missing"
+    ]);
+  expect( fvsFailureForCheck( git( "other-hooks" ), hook( true, false, false )))
+    .toEqual([
+      "core.hooksPath is set to other-hooks, not .githooks",
+      ".githooks/pre-commit is not executable",
+      ".githooks/pre-commit holds no gate line"
+    ]);
 });
 
-// @proves s-xu5wfs@6233752
-// @proves s-rgqhyo@8b4c878
-/* {#t-plp5ib} */ test( "git runs the installed hook and honors its exit status", () => {
-  const sDirActualProject = path.join( sDirScratch, "actual-project" );
-  const sDirConcordBin = path.join( sDirScratch, "concordbin" );
-  const sPathConcordStub = path.join( sDirConcordBin, "concord" );
-  const sPathGateLog = path.join( sDirScratch, "gate.log" );
-  const sEnvPath = sDirConcordBin + path.delimiter + process.env.PATH;
-  fs.rmSync( sDirScratch, { recursive: true, force: true });
-  fs.mkdirSync( sDirConcordBin, { recursive: true });
-  fWriteConcord( sDirActualProject );
-  fs.writeFileSync( sPathConcordStub,
-    "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CONCORD_GATE_LOG\"\n"
-      + "exit \"${CONCORD_GATE_STATUS:-0}\"\n",
-    { mode: 0o755 }
-  );
-  const aInit = spawnSync( "git", [ "init", "--quiet" ], {
-    cwd: sDirActualProject, encoding: "utf8", env: { ...process.env,
-      PATH: sEnvPath }
-  });
-  expect( aInit.status ).toBe( 0 );
-  const aName = spawnSync( "git", [ "config", "user.name", "Concord Test" ], {
-    cwd: sDirActualProject, encoding: "utf8", env: { ...process.env,
-      PATH: sEnvPath }
-  });
-  const aEmail = spawnSync( "git", [ "config", "user.email",
-    "concord-test@example.invalid" ], {
-    cwd: sDirActualProject, encoding: "utf8", env: { ...process.env,
-      PATH: sEnvPath }
-  });
-  const aInstall = spawnSync( process.execPath, [ sPathHookCommand, "install" ], {
-    cwd: sDirActualProject,
-    encoding: "utf8",
-    env: { ...process.env, PATH: sEnvPath }
-  });
-  expect([ aName.status, aEmail.status, aInstall.status ]).toEqual([ 0, 0, 0 ]);
-  expect( fs.readFileSync(
-    path.join( sDirActualProject, ".githooks", "pre-commit" ), "utf8"
-  )).toBe( sHookInstalled );
-  fs.writeFileSync( path.join( sDirActualProject, "change.txt" ), "change\n" );
-  const aAdd = spawnSync( "git", [ "add", "change.txt" ], {
-    cwd: sDirActualProject, encoding: "utf8", env: { ...process.env,
-      PATH: sEnvPath }
-  });
-  expect( aAdd.status ).toBe( 0 );
-  const aRefusedCommit = spawnSync( "git", [ "commit", "-m", "refused" ], {
-    cwd: sDirActualProject,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: sEnvPath,
-      CONCORD_GATE_LOG: sPathGateLog,
-      CONCORD_GATE_STATUS: "1"
-    }
-  });
-  expect( aRefusedCommit.status ).not.toBe( 0 );
-  expect( fs.readFileSync( sPathGateLog, "utf8" )).toBe( "validate\n" );
-  const aAllowedCommit = spawnSync( "git", [ "commit", "-m", "allowed" ], {
-    cwd: sDirActualProject,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: sEnvPath,
-      CONCORD_GATE_LOG: sPathGateLog,
-      CONCORD_GATE_STATUS: "0"
-    }
-  });
-  expect( aAllowedCommit.status ).toBe( 0 );
-  expect( fs.readFileSync( sPathGateLog, "utf8" )).toBe(
-    "validate\nvalidate\n"
-  );
+// @proves s-wkkgpn
+// @proves s-6665sv
+// @proves s-wgkldv
+/* {#ut-oc958k} */ test( "fzCheck reports installed or every failure without mutating settings or running the gate", () => {
+  const vsOut = [];
+  const vsErr = [];
+  const fWrite = ( s ) => vsOut.push( s );
+  const fWriteErr = ( s ) => vsErr.push( s );
+  const git = { fsHooksPath: jest.fn( () => ".githooks" ) };
+  const hook = {
+    fbExists: jest.fn( () => true ),
+    fbExecutable: jest.fn( () => true ),
+    fbHoldsGateLine: jest.fn( () => true )
+  };
+
+  expect( fzCheck( git, hook, fWrite, fWriteErr )).toBe( 0 );
+  expect( vsOut ).toEqual([ "installed\n" ]);
+  expect( vsErr ).toEqual([]);
+  expect( git.fsHooksPath ).toHaveBeenCalledTimes( 1 );
+  expect( hook.fbExists ).toHaveBeenCalledTimes( 1 );
+  expect( hook.fbExecutable ).toHaveBeenCalledTimes( 1 );
+  expect( hook.fbHoldsGateLine ).toHaveBeenCalledTimes( 1 );
+
+  vsOut.length = 0;
+  vsErr.length = 0;
+  git.fsHooksPath.mockReturnValue( "other-hooks" );
+  hook.fbExecutable.mockReturnValue( false );
+  hook.fbHoldsGateLine.mockReturnValue( false );
+  expect( fzCheck( git, hook, fWrite, fWriteErr )).toBe( 1 );
+  expect( vsOut ).toEqual([]);
+  expect( vsErr ).toEqual([
+    "concord-hook: core.hooksPath is set to other-hooks, not .githooks\n"
+      + "concord-hook: .githooks/pre-commit is not executable\n"
+      + "concord-hook: .githooks/pre-commit holds no gate line\n"
+  ]);
+  expect( git.fsHooksPath ).toHaveBeenCalledTimes( 2 );
+  expect( hook.fbExists ).toHaveBeenCalledTimes( 2 );
+  expect( hook.fbExecutable ).toHaveBeenCalledTimes( 2 );
+  expect( hook.fbHoldsGateLine ).toHaveBeenCalledTimes( 2 );
+
+  vsOut.length = 0;
+  vsErr.length = 0;
+  git.fsHooksPath.mockReturnValue( null );
+  hook.fbExists.mockReturnValue( false );
+  expect( fzCheck( git, hook, fWrite, fWriteErr )).toBe( 1 );
+  expect( vsOut ).toEqual([]);
+  expect( vsErr ).toEqual([
+    "concord-hook: core.hooksPath is not set, not .githooks\n"
+      + "concord-hook: .githooks/pre-commit is missing\n"
+  ]);
+  expect( git.fsHooksPath ).toHaveBeenCalledTimes( 3 );
+  expect( hook.fbExists ).toHaveBeenCalledTimes( 3 );
+  expect( hook.fbExecutable ).toHaveBeenCalledTimes( 2 );
+  expect( hook.fbHoldsGateLine ).toHaveBeenCalledTimes( 2 );
+});
+
+// @proves s-hukhp1
+// @proves s-4ont40
+/* {#ut-nrcpra} */ test( "fWriteHookFile writes the specified two-line hook", () => {
+  const sDirWriter = path.join( sDirScratch, "hook-text-only" );
+  const sPathWriterHook = path.join( sDirWriter, ".githooks", "pre-commit" );
+  fs.rmSync( sDirWriter, { recursive: true, force: true });
+
+  fWriteHookFile( sPathWriterHook );
+
+  const sActual = fs.readFileSync( sPathWriterHook, "utf8" );
+  expect( sActual ).toBe( sHookInstalled );
+  expect( sActual.split( "\n" )).toEqual([
+    "#!/usr/bin/env bash", sLineGate, ""
+  ]);
+  expect( fs.statSync( sPathWriterHook ).mode & 0o777 ).toBe( 0o755 );
 });

@@ -23,7 +23,7 @@ Existing sidecars that contain one directive per line remain valid. Concord norm
 1. Keep legacy directive-list sidecars as they are, or convert them to the top-of-file diff shown above.
 2. To identify specific code regions, add insertion hunks at their boundaries. `@implements`, `@tested-by`, and `@checks` use the same indentation grouping rules as inline comments; only an initial contiguous group inserted at the top is file-wide.
 3. Keep `@follows` references as supported guidance links; they are not region-scope markers.
-4. Run `concord spec-map --assign`, then `concord spec-map` and `concord spec-map --gate`. Review the reported target and sidecar line locations.
+4. Run `concord remap`, then `concord diagnostics` and `concord validate`. Review the reported target and sidecar line locations.
 5. Commit the sidecar with its artifact using the project's ordinary gated commit.
 
 An eligible sidecar targets an existing regular non-test file under `read_directories` that no configured language reader recognizes as an implementation file. Sidecar directives remain limited to implementation artifacts; test proof links stay in test files.

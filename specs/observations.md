@@ -35,38 +35,50 @@ shows it fixed.
   in no other file.
 * {#s-89dowx <arch} **Absent is empty.** When no file exists at that path, the
   project holds no observations, and no Concord command fails for it.
-* {#s-jpfy1o <arch} **Not a spec.** The observations file is never read as a
-  spec: no list of `specs/spec-map.md` or its siblings names a line of it,
-  and a `concord.json` whose `observations_file`, or its legacy alias,
-  lies under a directory its spec directories setting matches is a bad
-  settings file.
-* {#s-414i8o <m-h8iu7n@c6f6e79} **Entries.** An observation is an entry: a level-2
-  heading line whose text opens with an observation marker followed by the
-  entry's title, then every line after it up to the next level-2 heading
-  or the end of the file. {#s-7rzud7 <arch} Text before the file's first level-2
+* {#s-7pgdkm <arch} **Not a spec.** The observations file is never read as a
+  spec: no list of `specs/spec-map.md` or its siblings names a line of it.
+* {#s-bglnq0 <arch} A `concord.json` whose `observations_file`, or its legacy
+  alias, lies under a directory its spec directories setting matches is a
+  bad settings file.
+* {#s-awl70k <m-h8iu7n@c6f6e79} **Entry heading.** An observation entry begins at a
+  level-2 heading whose text opens with an observation marker followed by
+  the entry's title.
+* {#s-fm48u9 <m-h8iu7n@c6f6e79} **Entry extent.** An observation entry includes its
+  heading and every following line up to but excluding the next level-2
+  heading or the end of the file. {#s-7rzud7 <arch} Text before the file's first level-2
   heading is its preamble and holds no observation.
 * {#s-s94pmp <m-h8iu7n@c6f6e79} **The marker.** An observation marker is `{#`, an id
   part, an optional target list, and `}`. {#s-xz2yo9 <m-h8iu7n@c6f6e79} The id part is
   `o-` followed by six characters, each a lowercase letter or a digit, as
   in `{#o-k3p9qa}`, or the placeholder `o-?` with nothing after the `?`.
-* {#s-tauo8d <m-h8iu7n@c6f6e79,m-oe3cd1@17502fb} **Target lists.** A marker may carry a target
+* {#s-k9m4v2 <m-h8iu7n@c6f6e79,m-oe3cd1@17502fb} **Target lists.** A marker may carry a target
   list after its id part: one space, `>`, then one or more targets
   separated by commas with no spaces, before the closing `}`, as in
-  `{#o-k3p9qa >s-aaaaaa@hhhhhhh,i-bbbbbb@hhhhhhh}`. {#s-kb9hwp <arch} A target is
-  the id of an `s` or `i` line in the project's specs, optionally stamped
-  with `@` and seven lowercase hexadecimal characters, the line's hash as
-  recorded when the target was set. {#s-iuf0wy <arch} A target resolves when its
-  id is held by exactly one marker in the project's specs; a resolving
-  stamped target is stale when its stamp differs from its line's current
-  hash (`specs/spec-map.md`, The text hash).
-* {#s-5kiaml <arch} **Malformed entries.** An entry is malformed when its
-  heading's text does not open with a marker of the form above, a level-2
-  heading in the file is no entry, its title is empty, its target list is
-  not of the form above, a target names a line of a type other than `s` or
-  `i`, a target does not resolve, or a target is named twice. {#s-biyilv <arch}
-  Two entries holding the same id are both malformed, and so is an entry
-  whose id's body (its six characters after `o-`) a marker in a spec holds
-  under any type letter.
+  `{#o-k3p9qa >s-aaaaaa,i-bbbbbb@hhhhhhh}`. Through 2027-03-11, a stamped
+  `s` target is also accepted as legacy syntax for the same statement id;
+  beginning with releases dated 2027-03-12, a stamped `s` target is malformed.
+* {#s-q8d2nm <arch} An `s` target uses the bare stable statement id; an `i` target
+  may carry `@` and seven lowercase hexadecimal characters recording the
+  interactive check's hash when the target was set.
+* {#s-v4j8pk <arch} A target resolves when its id is held by exactly one marker
+  in the project's specs.
+* {#s-m3x7q2 <arch} A resolving stamped `i` target is stale when its stamp differs
+  from the interactive check's current hash (`specs/spec-map.md`, The text hash).
+* {#s-733el5 <arch} A level-2 heading is malformed when its text does not open with
+  an observation marker of the form above.
+* {#s-oe1217 <arch} An observation entry is malformed when its title is empty.
+* {#s-5ydvru <arch} An observation entry is malformed when its target list is not
+  of the form above.
+* {#s-2bgqv8 <arch} An observation entry is malformed when a target names a line
+  whose type is neither `s` nor `i`.
+* {#s-pq2erf <arch} An observation entry is malformed when one of its targets
+  does not resolve.
+* {#s-cdycib <arch} An observation entry is malformed when one of its targets is
+  named more than once.
+* {#s-79nr8u <arch} Two observation entries holding the same id are both
+  malformed.
+* {#s-dirf89 <arch} An observation entry is malformed when its id body (the six
+  characters after `o-`) is held by a marker in a spec under any type letter.
 
 ## Citations
 
@@ -87,13 +99,15 @@ shows it fixed.
 
 ## Status and retirement
 
-* {#s-i72t7h <m-h8iu7n@c6f6e79,m-oe3cd1@17502fb} **Status.** Every entry that is not malformed has
+* {#s-h8n2vf <m-h8iu7n@c6f6e79,m-oe3cd1@17502fb} **Status.** Every entry that is not malformed has
   one status: `placeholder` while its id part is `o-?`; `open` while it
-  carries no target list; `retirable` when every target in its list is
-  stamped, not stale and satisfied; and `pending` otherwise.
-  {#s-yrpduj <m-h8iu7n@c6f6e79} An `s` target is satisfied as Roots and conclusions gives
-  (`specs/spec-map.md`), so by a test that proves it; an `i` target when
-  its status is `passed` (`specs/spec-map-interactive.md`).
+  carries no target list; `retirable` when every target resolves and is
+  satisfied and every `i` target is stamped and current; and `pending`
+  otherwise.
+  {#s-i21z0t <m-h8iu7n@c6f6e79} An `s` target is satisfied as Roots and conclusions
+  gives (`specs/spec-map.md`), so by a test that proves it.
+  {#s-a1ownx <m-h8iu7n@c6f6e79} An `i` target is satisfied when its status is
+  `passed` (`specs/spec-map-interactive.md`).
 * {#s-comu8t <m-oe3cd1@17502fb} **A rule's evidence needs a mechanical guard.** An entry
   cited from a declared rules file is `retirable` only when every target in
   its list is an `s` line; while any target is an `i` line it is
@@ -132,7 +146,7 @@ shows it fixed.
 * {#s-l0wfl7 <arch} **When they are reported.** A run with no argument reports
   (34), (35), (36) and (37) and exits 0; a run with a spec path reports
   none of them, and none changes its exit code.
-* {#p-rg86d6 >s-d5pkxu} Which of these entries refuse a commit is given by The
+* {#p-rg86d6 >s-t5e8r6} Which of these entries refuse a commit is given by The
   refusing entries (`specs/concord-process.md`).
 
 ## Assigning and querying
@@ -142,19 +156,24 @@ shows it fixed.
   as Assigning ids gives (`specs/spec-map.md`). {#s-a40yzg <arch} Every body the
   run mints, for a spec line or an observation, is held before the run by
   no marker in a spec and no entry in the observations file.
-* {#s-nt6vob <arch} **Stamping targets.** `--assign` stamps each unstamped
-  resolving target in an entry that is not malformed with its line's
-  current hash; it never changes a recorded stamp, stale or current,
-  never removes a target, and changes nothing in a malformed entry.
-  {#s-q1vbs8 <arch} It changes no other character of the observations file.
-* {#s-q0hqdv <arch} **What assign prints.** It prints one line per minted
-  observation id, `<file path>:<line>  <new id>  <title opening words>`,
-  and one per stamp, `<file path>:<line>  <observation id>  <target id>@<hash>`.
-* {#s-p79bim <arch} **The observation query.** `--sid <id>` given an observation
+* {#s-xc3m7q <arch} **Stamping interactive targets.** `--assign` stamps each unstamped
+  resolving `i` target in an entry that is not malformed with its line's
+  current hash.
+* {#s-pu8x3m <arch} `--assign` does not change a target's recorded stamp, whether
+  that stamp is current or stale.
+* {#s-f10zxs <arch} `--assign` does not remove any target from an observation entry.
+* {#s-hxmtfy <arch} `--assign` changes no target in a malformed observation entry.
+* {#s-q1vbs8 <arch} `--assign` changes no other character of the observations
+  file.
+* {#s-xx6i82 <arch} For each minted observation id, `--assign` prints one line in
+  the form `<file path>:<line>  <new id>  <title opening words>`.
+* {#s-r6t2k9 <arch} For each stamped `i` target, `--assign` prints one line in the form
+  `<file path>:<line>  <observation id>  <target id>@<hash>`.
+* {#s-hj6k2p <m-h8iu7n@c6f6e79} **The observation query.** `--sid <id>` given an observation
   id prints the observations file and the entry's line, its title, its
-  status, one line per target saying whether it resolves, is stamped, is
-  stale and is satisfied, and one line per citation giving the file and
-  the line; it exits 0. {#s-l4dvnu <arch} For an observation id no entry holds,
+  status, one line per target reporting resolution and satisfaction, plus
+  stamp and staleness for an `i` target, and one line per citation giving
+  the file and the line; it exits 0. {#s-l4dvnu <arch} For an observation id no entry holds,
   or one two entries hold, it names the problem on stderr, prints nothing
   on stdout and exits non-zero.
 

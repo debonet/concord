@@ -1,0 +1,6 @@
+--- a/roles/test-refiner.md
++++ b/roles/test-refiner.md
+@@ -16,0 +17,3 @@
++@implements s-7p1sk3
++@tested-by #ut-zf48o5
++#im-b417caa7

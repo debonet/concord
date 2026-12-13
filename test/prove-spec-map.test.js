@@ -5,7 +5,8 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
-const { sPathSpecMap: sPathScript, fWriteConcord } = require(
+const { sPathConcord: sPathScript, faCanonicalMapArgs, fzCleanMapCache,
+  fsCanonicalMapOutput, fWriteConcord, fzCanonicalMapInProcess } = require(
   "./concord-fixture.js"
 );
 
@@ -25,15 +26,16 @@ const fWriteTree = ( asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
+  fzCleanMapCache( sDirFixture );
   const aResult = spawnSync(
     process.execPath,
-    [ sPathScript ].concat( vsArg ),
+    [ sPathScript ].concat( faCanonicalMapArgs( vsArg )),
     { cwd : sDirFixture, encoding : "utf8", maxBuffer : 64 * 1024 * 1024 }
   );
   return {
     cExit : aResult.status,
-    sOut : aResult.stdout + aResult.stderr,
-    sStdout : aResult.stdout
+    sOut : fsCanonicalMapOutput( vsArg, aResult.stdout + aResult.stderr ),
+    sStdout : fsCanonicalMapOutput( vsArg, aResult.stdout )
   };
 };
 
@@ -61,8 +63,8 @@ afterAll(() => {
 const sTestPlain = "test( \"plain words\", () => {} );\n";
 
 describe( "spec-map — which files are test files", () => {
-  // @proves s-te9wza@d51bfa2
-  /* {#t-ck5b46} */ test( "a file named *.test.js at any depth under test/, "
+  // @proves s-te9wza
+  /* {#it-ck5b46} */ test( "a file named *.test.js at any depth under test/, "
     + "packages/web-client/test/ or packages/remote-pacts/test/ is a test "
     + "file; PAIRED with a .test.js outside those directories, which is "
     + "not, and a .js in them without .test, which is not", () => {
@@ -80,6 +82,9 @@ describe( "spec-map — which files are test files", () => {
       [ path.join( "elsewhere", "e.test.js" ) ]: sTestPlain,
       [ path.join( "test", "helper.js" ) ]: sTestPlain
     });
+    expect( fzCanonicalMapInProcess(
+      [ "remap" ], sDirFixture, () => {}, () => {}
+    )).toBe( 0 );
     const aRun = faRun( [] );
     expect( aRun.cExit ).toBe( 0 );
     const vsNoOwner = fvsLineInSection( aRun.sOut,
@@ -95,7 +100,8 @@ describe( "spec-map — which files are test files", () => {
 });
 
 describe( "spec-map — --assign leaves every existing id alone", () => {
-  /* {#t-uf2iye} */ test( "--assign never changes or removes an existing id, a malformed one "
+  // @proves s-i63o6a
+  /* {#it-uf2iye} */ test( "--assign never changes or removes an existing id, a malformed one "
     + "included, and never hands out one already marked in the tree",
   () => {
     const sSpec = [
@@ -121,13 +127,16 @@ describe( "spec-map — --assign leaves every existing id alone", () => {
     const sIdNew = vsLineAfter[ 4 ].match( /\{#(s-[a-z0-9]{6})\}/ )[ 1 ];
     expect([ "s-cccc01", "s-ccc" ]).not.toContain( sIdNew );
     expect( aRun.sStdout ).toContain( sIdNew );
-    expect( aRun.sStdout.trim().split( "\n" )).toHaveLength( 1 );
+    expect( aRun.sStdout.trim().split( "\n" )).toEqual([
+      `specs/c.md:5  ${sIdNew}  A placeholder.`,
+      ".concord/specification-hashes.json  recorded 2 statement hashes"
+    ]);
   });
 });
 
 describe( "spec-map — the statement a marker covers", () => {
-  // @proves s-ilmml1@de70889
-  /* {#t-ugczvo} */ test( "a marker covers the text of its block from just after the marker "
+  // @proves s-ilmml1
+  /* {#it-ugczvo} */ test( "a marker covers the text of its block from just after the marker "
     + "to the block's next marker or its end: a bullet through its "
     + "continuation lines up to the next blank line, bullet or heading, a "
     + "paragraph, a table row, a numbered item and a blockquote line by "
@@ -182,8 +191,8 @@ describe( "spec-map — the statement a marker covers", () => {
 });
 
 describe( "spec-map — --hashes", () => {
-  // @proves s-kyro7r@3064fa5
-  /* {#t-pjudtx} */ test(
+  // @proves s-kyro7r
+  /* {#it-pjudtx} */ test(
     "prints every uniquely marked line type in path and line order", () => {
     fWriteTree({
       [ path.join( "specs", "a.md" ) ]: [

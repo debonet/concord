@@ -1,4 +1,3 @@
-// @spec specs/concord-process.md
 "use strict";
 
 const assert = require( "assert" );
@@ -9,7 +8,7 @@ const { fzMain: fzConcord } = require( "../scripts/concord.js" );
 const {
   fzMain: fzInit, faBashCoverageForProject
 } = require( "../scripts/concord-init.js" );
-const { fzDiagnostics } = require( "../scripts/spec-map.js" );
+const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const sDirRepo = path.join( __dirname, ".." );
 
 const fRunBinary = ( sName, vsArg, sDirCwd = sDirRepo ) => spawnSync(
@@ -49,48 +48,29 @@ const fInit = (
   return { cExit, sOut, sErr };
 };
 
-// @proves s-39o0xv@51b819a
-// @proves s-7xbrt6@71f8545
-// @proves s-yk5sse@1012c23
-// @proves s-47x7b3@d26f053
-/* {#t-bfkqcp} */ test( "concord prints help and rejects unknown utilities", () => {
-  let sOut = "";
-  let sErr = "";
-  assert.strictEqual(
-    fzConcord( [], "/project", ( s ) => { sOut += s; }, ( s ) => { sErr += s; }),
-    0
-  );
-  assert.match( sOut, /usage: concord <utility>/ );
-  assert.match( sOut, /validate/ );
-  assert.match( sOut, /find-conflicts/ );
-  assert.match( sOut, /query/ );
-  assert.match( sOut, /diagnostics/ );
-  assert.doesNotMatch( sOut, /spec-map/ );
-  assert.match( sOut, /migrate/ );
-  assert.doesNotMatch( sOut, /spec-conflicts/ );
-  assert.match( sOut, /reamp/ );
-  assert.match( sOut, /clean/ );
-  assert.strictEqual( sErr, "" );
-
-  sOut = "";
-  assert.strictEqual(
-    fzConcord( [ "missing" ], "/project", ( s ) => { sOut += s; }, ( s ) => { sErr += s; }),
-    2
-  );
-  assert.strictEqual( sOut, "" );
-  assert.match( sErr, /usage: concord <utility>/ );
-
-  sErr = "";
-  assert.strictEqual(
-    fzConcord( [ "spec-conflicts" ], "/project", () => {},
-      ( s ) => { sErr += s; }),
-    2
-  );
-  assert.match( sErr, /usage: concord <utility>/ );
+// @proves s-c3vnno
+// @proves s-z1scq2
+/* {#it-vcztu9} */ test( "concord dispatches get and find through the master command", () => {
+  for( const sCommand of [ "get", "find" ] ){
+    let aSpawn = null;
+    const nExit = fzConcord(
+      [ sCommand, "#s-abc123", "#m-def456" ], "/project",
+      () => {}, () => {}, {
+        sDirBin: "/package/bin", sNode: "/node",
+        spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 0 }; }
+      }
+    );
+    assert.strictEqual( nExit, 0 );
+    assert.deepStrictEqual( aSpawn, [
+      "/node", [ "/package/scripts/tag-retrieval.js", sCommand,
+        "#s-abc123", "#m-def456" ],
+      { cwd: "/project", stdio: "inherit" }
+    ]);
+  }
 });
 
-// @proves s-4ebxr3@86c3944
-/* {#t-s468ob} */ test( "concord dispatches test-refine through the master command", () => {
+// @proves s-4ebxr3
+/* {#it-s468ob} */ test( "concord dispatches test-refine through the master command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "test-refine", "--next", "--shard", "1/2" ], "/project",
@@ -108,14 +88,12 @@ const fInit = (
   ]);
 });
 
-// @proves s-ssquhw@f0e821c
-// @proves s-4pyvbb@ca117f6
-// @proves s-n5ue8s@4e42f09
-// @proves s-oj0v73@7cd2bb5
-// @proves s-47x7b3@d26f053
-// @proves s-34nedm@2605ed2
-// @proves s-konb0m@551a705
-/* {#t-y8gg1e} */ test( "concord forwards utility arguments, working directory and status", () => {
+// @proves s-ssquhw
+// @proves s-4pyvbb
+// @proves s-n5ue8s
+// @proves s-47x7b3
+// @proves s-konb0m
+/* {#it-y8gg1e} */ test( "concord forwards utility arguments, working directory and status", () => {
   let aSpawn = null;
   let sErr = "";
   const nExit = fzConcord(
@@ -132,7 +110,7 @@ const fInit = (
     "/node", [ "/package/bin/spec-map", "--gate" ],
     { cwd: "/project", stdio: "inherit" }
   ]);
-  assert.match( sErr, /spec-map is deprecated/ );
+  assert.strictEqual( sErr, "" );
 
   aSpawn = null;
   sErr = "";
@@ -149,7 +127,7 @@ const fInit = (
     "/node", [ "/package/bin/spec-map", "--hash", "s-123456" ],
     { cwd: "/project", stdio: "inherit" }
   ]);
-  assert.match( sErr, /spec-map is deprecated/ );
+  assert.strictEqual( sErr, "" );
 
   aSpawn = null;
   sErr = "";
@@ -163,15 +141,17 @@ const fInit = (
       }),
     0
   );
-  assert.strictEqual( aSpawn, null );
-  assert.strictEqual( sOut, "usage: concord diagnostics [<spec path>]\n" );
-  assert.match( sErr, /spec-map is deprecated/ );
+  assert.deepStrictEqual( aSpawn, [
+    "/node", [ "/package/bin/spec-map", "--help" ],
+    { cwd: "/project", stdio: "inherit" }
+  ]);
+  assert.strictEqual( sOut, "" );
+  assert.strictEqual( sErr, "" );
 });
 
-// @proves s-vl53fd@dc0574b
-// @proves s-oj0v73@7cd2bb5
-// @proves s-dsbbn8@d66db7b
-/* {#t-4hdnm5} */ test( "concord dispatches diagnostics to its canonical report command", () => {
+// @proves s-vl53fd
+// @proves s-dsbbn8
+/* {#it-4hdnm5} */ test( "concord dispatches diagnostics to its canonical report command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "diagnostics", "specs/example.md" ], "/project",
@@ -189,9 +169,9 @@ const fInit = (
   ]);
 });
 
-// @proves s-vl53fd@dc0574b
-// @proves s-jrxz5t@8256f8c
-/* {#t-tn7umg} */ test( "diagnostics accepts reports and rejects query options", () => {
+// @proves s-vl53fd
+// @proves s-jrxz5t
+/* {#it-tn7umg} */ test( "diagnostics accepts reports and rejects query options", () => {
   let sOut = "";
   let sErr = "";
   assert.strictEqual(
@@ -207,13 +187,23 @@ const fInit = (
   assert.ok( cSpec === 0 || cSpec === 1 );
   assert.strictEqual( sErr, "" );
   assert.match( sOut, /specs\/concord-process\.md/ );
-  sOut = "";
-  assert.strictEqual(
-    fzDiagnostics( [], sDirRepo, ( s ) => { sOut += s; },
-      ( s ) => { sErr += s; }),
-    0
-  );
-  assert.notStrictEqual( sOut, "" );
+  const sRoot = fInitFixture();
+  try{
+    assert.strictEqual( fInit( sRoot ).cExit, 0 );
+    const aRemap = fRunBinary( "remap", [], sRoot );
+    assert.strictEqual( aRemap.status, 0, aRemap.stderr );
+    sOut = "";
+    sErr = "";
+    assert.strictEqual(
+      fzDiagnostics( [], sRoot, ( s ) => { sOut += s; },
+        ( s ) => { sErr += s; }),
+      0
+    );
+    assert.notStrictEqual( sOut, "" );
+    assert.strictEqual( sErr, "" );
+  } finally{
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
   sOut = "";
   const aCli = spawnSync(
     process.execPath,
@@ -244,8 +234,9 @@ const fInit = (
   }
 });
 
-// @proves s-mo4ncx@f438242
-/* {#t-6ei6rl} */ test( "concord dispatches find-conflicts through the master command", () => {
+// @proves s-mo4ncx
+// @proves s-7xbrt6
+/* {#it-6ei6rl} */ test( "concord dispatches find-conflicts through the master command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "find-conflicts", "--limit", "5" ], "/project",
@@ -263,17 +254,33 @@ const fInit = (
   ]);
 });
 
-// @proves s-p0iqya@b90052d
-// @proves s-6171kw@4032999
-// @proves s-n5ue8s@4e42f09
-// @proves s-qwhv92@052d621
-// @proves s-4ebxr3@86c3944
-// @proves s-ol3soy@8dfead6
-/* {#t-4v41ds} */ test( "concord dispatches query and migration subcommands", () => {
+// @proves s-7qhptx
+/* {#it-7e3ohv} */ test( "missing config exits before command work", () => {
+  const sRoot = fs.mkdtempSync(
+    path.join( sDirRepo, "tmp/concord-missing-settings-" )
+  );
+  try{
+    const aResult = fRunBinary( "concord", [ "diagnostics" ], sRoot );
+    assert.strictEqual( aResult.status, 2 );
+    assert.strictEqual( aResult.stdout, "" );
+    assert.match( aResult.stderr, /concord\.json/ );
+    assert.strictEqual( fs.readdirSync( sRoot ).length, 0 );
+  } finally{
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-p0iqya
+// @proves s-6171kw
+// @proves s-n5ue8s
+// @proves s-qwhv92
+// @proves s-4ebxr3
+// @proves s-wcdjwh
+/* {#it-4v41ds} */ test( "concord dispatches query and migration subcommands", () => {
   [
     [ "query", [ "--guidance", "--for", "fixer" ], "query",
       [ "--guidance", "--for", "fixer" ] ],
-    [ "migrate", [ "--split-parts" ], "spec-map", [ "--split-parts" ] ],
+    [ "migrate", [ "--split-parts" ], "concord-migrate", [ "--split-parts" ] ],
     [ "migrate", [ "link-refine", "--next", "--shard", "1/2" ],
       "link-refine", [ "--next", "--shard", "1/2" ] ],
     [ "migrate", [ "test-refine", "--count" ], "test-refine", [ "--count" ] ],
@@ -298,8 +305,77 @@ const fInit = (
   });
 });
 
-// @proves s-ct2say@fb64eb1
-/* {#t-w51fx7} */ test( "concord migrate help prints usage without spawning a utility", () => {
+// @proves s-6171kw
+// @proves s-c3vnno
+// @proves s-dsbbn8
+// @proves s-p0iqya
+// @proves s-4pyvbb
+// @proves s-ssquhw
+// @proves s-39o0xv
+// @proves s-0scrxa
+// @proves s-n5ue8s
+// @proves s-wq42my
+// @proves s-qwhv92
+// @proves s-4pq89a
+// @proves s-konb0m
+// @proves s-uisfob
+// @proves s-d7r8mf
+/* {#it-nkjidj} */ test( "concord dispatches canonical commands and compatibility aliases", () => {
+  const vaDispatch = [
+    [ "agents-sync", [ "--help" ], "agents-sync", [ "--help" ] ],
+    [ "clean", [], "clean", [] ],
+    [ "concord-hook", [ "install" ], "concord-hook", [ "install" ] ],
+    [ "context", [ "--intent", "new feature" ], "context", [ "--intent", "new feature" ] ],
+    [ "find-conflicts", [ "--count" ], "find-conflicts", [ "--count" ] ],
+    [ "review-content", [ "--count" ], "review-content", [ "--count" ] ],
+    [ "modularize", [ "--next" ], "modularize", [ "--next" ] ],
+    [ "query", [ "--guidance", "--for", "fixer" ], "query",
+      [ "--guidance", "--for", "fixer" ] ],
+    [ "query", [ "--pass", "i-123456" ], "query", [ "--pass", "i-123456" ] ],
+    [ "get", [ "#s-123456", "#m-234567" ], "tag-retrieval",
+      [ "get", "#s-123456", "#m-234567" ], "/package/scripts/tag-retrieval.js" ],
+    [ "find", [ "#s-123456" ], "tag-retrieval",
+      [ "find", "#s-123456" ], "/package/scripts/tag-retrieval.js" ],
+    [ "diagnostics", [], "diagnostics", [] ],
+    [ "diagnostics", [ "specs/build.md" ], "diagnostics", [ "specs/build.md" ] ],
+    [ "validate", [], "validate", [] ],
+    [ "remap", [ "--check" ], "remap", [ "--check" ] ],
+    [ "reamp", [ "--check" ], "remap", [ "--check" ] ],
+    [ "spec-coverage", [ "--report" ], "spec-coverage", [ "--report" ] ],
+    [ "tree", [ "--output", "tmp/tree.html" ], "tree", [ "--output", "tmp/tree.html" ] ],
+    [ "init", [ "--help" ], "concord-init", [ "--help" ] ],
+    [ "migrate", [], "concord-migrate", [] ],
+    [ "migrate", [ "--split-parts" ], "concord-migrate", [ "--split-parts" ] ],
+    [ "migrate", [ "link-refine", "--next", "--shard", "1/2" ],
+      "link-refine", [ "--next", "--shard", "1/2" ] ],
+    [ "migrate", [ "test-refine", "--count" ], "test-refine", [ "--count" ] ],
+    [ "migrate", [ "link-propose", "--tested-by" ],
+      "link-propose", [ "--tested-by" ] ],
+    [ "link-refine", [ "--count" ], "link-refine", [ "--count" ] ],
+    [ "test-refine", [ "--count" ], "test-refine", [ "--count" ] ],
+    [ "link-propose", [ "--tested-by" ], "link-propose", [ "--tested-by" ] ],
+    [ "spec-map", [ "--split-parts" ], "spec-map", [ "--split-parts" ] ],
+    [ "spec-map", [ "--hash" ], "spec-map", [ "--hash" ] ]
+  ];
+
+  vaDispatch.forEach(([ sCommand, vsArg, sBinary, vsForward, sPath ]) => {
+    let aSpawn = null;
+    const nExit = fzConcord(
+      [ sCommand, ...vsArg ], "/project", () => {}, () => {}, {
+        sDirBin: "/package/bin", sNode: "/node",
+        spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 7 }; }
+      }
+    );
+    assert.strictEqual( nExit, 7 );
+    assert.deepStrictEqual( aSpawn, [
+      "/node", [ sPath || `/package/bin/${sBinary}`, ...vsForward ],
+      { cwd: "/project", stdio: "inherit" }
+    ]);
+  });
+});
+
+// @proves s-ct2say
+/* {#it-w51fx7} */ test( "concord migrate help prints usage without spawning a utility", () => {
   let sOut = "";
   let sErr = "";
   const nExit = fzConcord(
@@ -314,8 +390,7 @@ const fInit = (
   assert.strictEqual( sErr, "" );
 });
 
-// @proves s-pa182t@8008053
-/* {#t-wdarc8} */ test( "concord reports a spawn error and exits 1", () => {
+/* {#it-wdarc8} */ test( "concord reports a spawn error and exits 1", () => {
   let sOut = "";
   let sErr = "";
   const nExit = fzConcord(
@@ -328,8 +403,8 @@ const fInit = (
   assert.strictEqual( sErr, "concord: unable to run diagnostics: executable missing\n" );
 });
 
-// @proves s-4pyvbb@ca117f6
-/* {#t-5jj3r9} */ test( "concord dispatches init and treats a spawn without a status as failure", () => {
+// @proves s-4pyvbb
+/* {#it-5jj3r9} */ test( "concord dispatches init and treats a spawn without a status as failure", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "init" ], "/project", () => {}, () => {},
@@ -347,15 +422,14 @@ const fInit = (
   ]);
 });
 
-// @proves s-uisfob@b8dbb51
-// @proves s-dsbbn8@d66db7b
-// @proves s-rgqhyo@8b4c878
-// @proves s-2srfew@814c560
-// @proves s-ws11ii@a5eec16
-/* {#t-4o3hxj} */ test( "concord dispatches the canonical validation and maintenance commands", () => {
+// @proves s-uisfob
+// @proves s-dsbbn8
+// @proves s-we8aly
+// @proves s-ws11ii
+/* {#it-4o3hxj} */ test( "concord dispatches the canonical validation and maintenance commands", () => {
   [
     [ "validate", [ "--allow-file-wide" ] ],
-    [ "reamp", [] ],
+    [ "remap", [] ],
     [ "clean", [] ],
     [ "find-conflicts", [ "--count" ] ]
   ].forEach(([ sCommand, vsArg ]) => {
@@ -376,10 +450,11 @@ const fInit = (
   });
 });
 
-// @proves s-4pq89a@7127ba0
-// @proves s-uisfob@b8dbb51
-// @proves s-y7klju@6f2431a
-/* {#t-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {
+// @proves s-4pq89a
+// @proves s-uisfob
+// @proves s-y7klju
+// @proves s-zu8917
+/* {#it-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {
   [
     [ "agents-sync", "agents-sync" ],
     [ "clean", "clean" ],
@@ -388,8 +463,9 @@ const fInit = (
     [ "find-conflicts", "find-conflicts" ],
     [ "diagnostics", "diagnostics" ],
     [ "migrate", "concord-migrate" ],
+    [ "modularize", "modularize" ],
     [ "query", "query" ],
-    [ "reamp", "reamp" ],
+    [ "remap", "remap" ],
     [ "spec-coverage", "spec-coverage" ],
     [ "spec-map", "spec-map" ],
     [ "test-refine", "test-refine" ],
@@ -411,10 +487,27 @@ const fInit = (
       { cwd: "/project", stdio: "inherit" }
     ]);
   });
+
+  let aAliasSpawn = null;
+  let sAliasError = "";
+  const nAliasExit = fzConcord(
+    [ "reamp" ], "/project", () => {}, ( s ) => { sAliasError += s; },
+    {
+      sDirBin: "/package/bin",
+      sNode: "/node",
+      spawnSync: ( ...aArgs ) => { aAliasSpawn = aArgs; return { status: 0 }; }
+    }
+  );
+  assert.strictEqual( nAliasExit, 0 );
+  assert.match( sAliasError, /deprecated; use remap/ );
+  assert.deepStrictEqual( aAliasSpawn, [
+    "/node", [ "/package/bin/remap" ],
+    { cwd: "/project", stdio: "inherit" }
+  ]);
 });
 
-// @proves s-ssquhw@f0e821c
-/* {#t-k2wjsi} */ test( "concord init dispatches to the init utility", () => {
+// @proves s-ssquhw
+/* {#it-k2wjsi} */ test( "concord init dispatches to the init utility", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "init" ], "/project", () => {}, () => {},
@@ -431,9 +524,9 @@ const fInit = (
   ]);
 });
 
-// @proves s-wq42my@339610a
-// @proves s-hp433f@86be765
-/* {#t-zwywxf} */ test( "concord dispatches context through the master command", () => {
+// @proves s-wq42my
+// @proves s-hp433f
+/* {#it-zwywxf} */ test( "concord dispatches context through the master command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "context", "--for", "architect", "--intent", "Improve Bash coverage", "--budget", "500" ],
@@ -454,8 +547,8 @@ const fInit = (
   ]);
 });
 
-// @proves s-48tk0i@7bc9472
-/* {#t-jext5y} */ test( "concord dispatches tree through the master command", () => {
+// @proves s-39o0xv
+/* {#it-jext5y} */ test( "concord dispatches tree through the master command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "tree", "--output", "tmp/tree.html" ], "/project",
@@ -473,9 +566,8 @@ const fInit = (
   ]);
 });
 
-// @spec specs/build.md
-// @proves s-0scrxa@422bf40
-/* {#t-q9zv4x} */ test( "concord dispatches migrate through the master command", () => {
+// @proves s-0scrxa
+/* {#it-q9zv4x} */ test( "concord dispatches migrate through the master command", () => {
   let aSpawn = null;
   const nExit = fzConcord(
     [ "migrate" ], "/project", () => {}, () => {},
@@ -492,19 +584,19 @@ const fInit = (
   ]);
 });
 
-// @proves s-t99cvq@daf5b13
-// @proves s-nur3h4@3793438
-// @proves s-s6e3j6@ffd07d5
-// @proves s-m0o9n9@9898c0a
-// @proves s-veo7z2@7081f86
-// @proves s-la30r5@8ee525a
-// @proves s-lqs85s@2afe750
-// @proves s-8sc4e5@0a52785
-// @proves s-hrjjx9@b729a10
-// @proves s-u066m4@094b2f0
-// @proves s-qwhv92@052d621
-// @proves s-4ebxr3@86c3944
-/* {#t-izv4ut} */ test( "the npm package exposes concord and routes helper scripts through it", () => {
+// @proves s-t99cvq
+// @proves s-nur3h4
+// @proves s-s6e3j6
+// @proves s-m0o9n9
+// @proves s-veo7z2
+// @proves s-la30r5
+// @proves s-lqs85s
+// @proves s-8sc4e5
+// @proves s-hrjjx9
+// @proves s-u066m4
+// @proves s-qwhv92
+// @proves s-4ebxr3
+/* {#it-izv4ut} */ test( "the npm package exposes concord and routes helper scripts through it", () => {
   const aPackage = JSON.parse( fs.readFileSync(
     path.join( __dirname, "..", "package.json" ), "utf8"
   ));
@@ -556,18 +648,19 @@ const fInit = (
   assert.match( sSkill, /agents do not support skills continue to use `AGENTS\.md`/ );
 });
 
-// @proves s-veo7z2@7081f86
-// @proves s-ualukl@413cc4f
-// @proves s-qfk1yl@6c53fa0
-// @proves s-jkgs4z@7642d8a
-// @proves s-dqyukb@c092efb
-// @proves s-s3xpz5@4e9de01
-// @proves s-tyykqo@a902908
-// @proves s-6uzdfj@49a9212
-// @proves s-1hu0gu@8e8e717
-// @proves s-k92rq5@7f90f12
-// @proves s-pczzx1@8b2b161
-/* {#t-do4s5n} */ test( "concord init creates project settings, npm targets and adoption line, then installs the gate",
+// @proves s-veo7z2
+// @proves s-ualukl
+// @proves s-zu8917
+// @proves s-qfk1yl
+// @proves s-jkgs4z
+// @proves s-9bq50s
+// @proves s-s3xpz5
+// @proves s-tyykqo
+// @proves s-6uzdfj
+// @proves s-1hu0gu
+// @proves s-k92rq5
+// @proves s-pczzx1
+/* {#it-do4s5n} */ test( "concord init creates project settings, npm targets and adoption line, then installs the gate",
 () => {
   const sRoot = fInitFixture();
   try{
@@ -625,12 +718,12 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-// @proves s-s3xpz5@4e9de01
-// @proves s-3kekog@8a4ca2e
-// @proves s-1rrzwx@2cfa4a7
-// @proves s-pczzx1@8b2b161
-/* {#t-5pi631} */ test( "concord init handles existing manifests, unavailable files and repeated setup",
+// @proves s-ualukl
+// @proves s-s3xpz5
+// @proves s-3kekog
+// @proves s-hbihgz
+// @proves s-pczzx1
+/* {#it-5pi631} */ test( "concord init handles existing manifests, unavailable files and repeated setup",
 () => {
   const sRoot = fInitFixture();
   try{
@@ -886,8 +979,8 @@ const fInit = (
   );
 });
 
-// @proves s-rrvq5v@7fc8f6e
-/* {#t-ofpd7p} */ test( "concord init adds the default intent directory without replacing configured directories", () => {
+// @proves s-rrvq5v
+/* {#it-ofpd7p} */ test( "concord init adds the default intent directory without replacing configured directories", () => {
   const sRoot = fInitFixture();
   try{
     fs.writeFileSync( path.join( sRoot, "concord.json" ), JSON.stringify({
@@ -913,8 +1006,12 @@ const fInit = (
   }
 });
 
-// @proves s-cvu1f1@e98180f
-/* {#t-4w0tci} */ test( "concord init preserves and reports a conflicting packaged default motive", () => {
+// @proves s-etl4ia
+// @proves s-8q5icb
+// @proves s-90qfgf
+// @proves s-5ejslv
+// @proves s-o368e8
+/* {#it-4w0tci} */ test( "concord init preserves and reports a conflicting packaged default motive", () => {
   const sRoot = fInitFixture();
   const sTarget = path.join( sRoot, "intent", "concord-defaults", "modularity.md" );
   const sExisting = "A project-specific file that must not be overwritten.\n";
@@ -937,11 +1034,12 @@ const fInit = (
   }
 });
 
-// @proves s-1rrzwx@2cfa4a7
-/* {#t-hfubba} */ test( "concord init adds inferred Bash coverage to existing project settings", () => {
+// @proves s-hbihgz
+// @proves s-fm77yc
+/* {#it-hfubba} */ test( "concord init adds inferred Bash coverage to existing project settings", () => {
   const sRoot = fInitFixture();
   try{
-    fs.writeFileSync( path.join( sRoot, "concord.json" ), JSON.stringify({
+    const aExisting = {
       name: "existing-bash-project",
       suites: [
         { name: "shell", directories: [ "test" ] },
@@ -949,9 +1047,13 @@ const fInit = (
       ],
       languages: [ "bash" ],
       read_directories: [ "." ],
+      intent_directories: [ "intent" ],
       ignored_directories: [ ".git", "node_modules" ],
       record_file: "test/passes.jsonl"
-    }, null, 2 ));
+    };
+    fs.writeFileSync( path.join( sRoot, "concord.json" ), JSON.stringify(
+      aExisting, null, 2
+    ));
     fs.mkdirSync( path.join( sRoot, "src" ), { recursive: true });
     fs.mkdirSync( path.join( sRoot, "packages", "utility", "src" ), {
       recursive: true
@@ -972,7 +1074,9 @@ const fInit = (
     const aConfig = JSON.parse( fs.readFileSync(
       path.join( sRoot, "concord.json" ), "utf8"
     ));
-    expect( aConfig.name ).toBe( "existing-bash-project" );
+    expect({ ...aConfig, coverage: undefined }).toEqual({
+      ...aExisting, coverage: undefined
+    });
     expect( aConfig.coverage ).toMatchObject({
       runs: [
         { name: "bash-1", directory: "test", runner: "bash" },
@@ -985,10 +1089,10 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-// @proves s-tyykqo@a902908
-// @proves s-ppyrc4@814bce2
-/* {#t-6yughp} */ test( "concord init upgrades one legacy adoption or opt-out line", () => {
+// @proves s-ualukl
+// @proves s-tyykqo
+// @proves s-ppyrc4
+/* {#it-6yughp} */ test( "concord init upgrades one legacy adoption or opt-out line", () => {
   [
     "Read @~/@concord/AGENTS.md before any other work; this project uses ConcordSTC.\n",
     "This project does not use ConcordSTC.\n"
@@ -1030,10 +1134,9 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-// @proves s-s3xpz5@4e9de01
-// @proves s-tyykqo@a902908
-/* {#t-4pcee1} */ test( "concord init leaves conflicting markers and build commands unchanged", () => {
+// @proves s-s3xpz5
+// @proves s-j1atba
+/* {#it-4pcee1} */ test( "concord init leaves conflicting markers and build commands unchanged", () => {
   const sRoot = fInitFixture();
   try{
     const sAgentsBefore = [
@@ -1054,13 +1157,15 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-/* {#t-wm5zvq} */ test( "concord init reports when the spec gate blocks hook installation", () => {
+// @proves s-ualukl
+/* {#it-wm5zvq} */ test( "concord init reports when the spec gate blocks hook installation", () => {
   const sRoot = fInitFixture();
   try{
     fs.writeFileSync( path.join( sRoot, "package.json" ), "{}\n" );
-    const { cExit, sOut } = fInit( sRoot, {
-      status: 1, stdout: "statements no test proves (1)\n", stderr: ""
+    const { cExit, sOut } = fInit( sRoot, undefined, {
+      spawnSync: ( sNode, vsArg ) => vsArg[ 1 ] === "remap"
+        ? { status: 0, stdout: "", stderr: "" }
+        : { status: 1, stdout: "statements no test proves (1)\n", stderr: "" }
     });
     assert.strictEqual( cExit, 1 );
     assert.match( sOut, /setup files are ready/ );
@@ -1071,9 +1176,8 @@ const fInit = (
   }
 });
 
-// @proves s-s3xpz5@4e9de01
-// @proves s-f8wslg@bbe3f2c
-/* {#t-kksd4y} */ test( "concord init creates a Makefile and missing test directory when needed", () => {
+// @proves s-s3xpz5
+/* {#it-kksd4y} */ test( "concord init creates a Makefile and missing test directory when needed", () => {
   const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "concord-init-make-" ));
   try{
     const { cExit, sOut } = fInit( sRoot );
@@ -1152,8 +1256,8 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-/* {#t-0vfnlv} */ test( "concord init rejects arguments", () => {
+// @proves s-oezcv3
+/* {#it-0vfnlv} */ test( "concord init rejects arguments", () => {
   let sErr = "";
   assert.strictEqual(
     fzInit( [ "--help" ], "/fixture", () => {}, ( s ) => { sErr += s; }),
@@ -1162,8 +1266,8 @@ const fInit = (
   assert.strictEqual( sErr, "usage: concord init\n" );
 });
 
-// @proves s-ualukl@413cc4f
-/* {#t-ydscje} */ test( "concord init reports a working directory that is not a project directory", () => {
+// @proves s-d4se09
+/* {#it-ydscje} */ test( "concord init reports a working directory that is not a project directory", () => {
   let sErr = "";
   assert.strictEqual(
     fzInit( [], path.join( sDirRepo, "tmp", "missing-concord-project" ),
@@ -1174,24 +1278,25 @@ const fInit = (
   assert.match( sErr, /not a project directory/ );
 });
 
-// @proves s-39o0xv@51b819a
-// @proves s-ualukl@413cc4f
-// @proves s-5rpo9u@633cf2e
-// @proves s-vl53fd@dc0574b
-// @proves s-58lkl7@2396dc8
-// @proves s-bj7aw1@111f761
-// @proves s-2srfew@814c560
-// @proves s-nl7dsj@587681f
-// @proves s-rgqhyo@8b4c878
-/* {#t-87dvjh} */ test( "published bin wrappers execute their command entry points", () => {
+// @proves s-39o0xv
+// @proves s-ualukl
+// @proves s-5rpo9u
+// @proves s-vl53fd
+// @proves s-58lkl7
+// @proves s-bj7aw1
+// @proves s-ep4f5k
+// @proves s-nl7dsj
+/* {#it-87dvjh} */ test( "published bin wrappers execute their command entry points", () => {
   const aCases = [
     [ "concord", [ "--help" ], 0, /usage: concord <utility>/, /^$/ ],
     [ "concord-init", [ "--help" ], 2, /^$/, /usage: concord init/ ],
     [ "context", [ "--help" ], 0, /usage: concord context/, /^$/ ],
     [ "diagnostics", [ "--help" ], 0, /usage: concord diagnostics/, /^$/ ],
     [ "link-propose", [ "--bogus" ], 2, /^$/, /usage: concord link-propose/ ],
+    [ "modularize", [ "--bogus" ], 2, /^$/, /usage: concord modularize/ ],
     [ "query", [ "--help" ], 0, /usage: concord query/, /^$/ ],
-    [ "reamp", [ "--bogus" ], 2, /^$/, /usage: concord reamp/ ],
+    [ "remap", [ "--bogus" ], 2, /^$/, /usage: concord remap/ ],
+    [ "reamp", [ "--bogus" ], 2, /^$/, /deprecated; use remap[\s\S]*usage: concord remap/ ],
     [ "validate", [ "--bogus" ], 2, /^$/, /usage: concord validate/ ]
   ];
 
@@ -1228,14 +1333,14 @@ const fInit = (
   }
 });
 
-// @proves s-ualukl@413cc4f
-// @proves s-tyykqo@a902908
-/* {#t-ale9ry} */ test( "the concord-init bin wrapper reports successful setup on stdout", () => {
+// @proves s-ualukl
+// @proves s-tyykqo
+/* {#it-ale9ry} */ test( "the concord-init bin wrapper reports successful setup on stdout", () => {
   const sRoot = fInitFixture();
   fs.mkdirSync( path.join( sRoot, ".git" ), { recursive: true });
   try{
     const aResult = fRunBinary( "concord-init", [], sRoot );
-    assert.strictEqual( aResult.status, 0, aResult.stderr );
+    assert.strictEqual( aResult.status, 0, aResult.stderr + aResult.stdout );
     assert.match( aResult.stdout, /created concord\.json/ );
     assert.match( aResult.stdout, /created AGENTS\.md adoption line/ );
     assert.strictEqual( aResult.stderr, "" );
@@ -1244,10 +1349,10 @@ const fInit = (
   }
 });
 
-// @proves s-5rpo9u@633cf2e
-// @proves s-vl53fd@dc0574b
-// @proves s-bj7aw1@111f761
-/* {#t-foptne} */ test( "context, diagnostics and query bin wrappers report invalid arguments", () => {
+// @proves s-5rpo9u
+// @proves s-vl53fd
+// @proves s-bj7aw1
+/* {#it-foptne} */ test( "context, diagnostics and query bin wrappers report invalid arguments", () => {
   [
     [ "context", [ "--unknown" ], /usage: concord context/ ],
     [ "diagnostics", [ "--unknown" ], /usage: concord diagnostics/ ],
@@ -1260,12 +1365,11 @@ const fInit = (
   });
 });
 
-// @proves s-2srfew@814c560
-/* {#t-r0zshg} */ test( "reamp forwards a config error through its stderr writer", () => {
-  const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp/bin-reamp-" ));
+/* {#it-r0zshg} */ test( "remap forwards a config error through its stderr writer", () => {
+  const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp/bin-remap-" ));
   try{
     fs.writeFileSync( path.join( sRoot, "concord.json" ), "not JSON\n" );
-    const aResult = fRunBinary( "reamp", [], sRoot );
+    const aResult = fRunBinary( "remap", [], sRoot );
     assert.strictEqual( aResult.status, 2 );
     assert.strictEqual( aResult.stdout, "" );
     assert.match( aResult.stderr, /concord\.json/ );
@@ -1274,12 +1378,10 @@ const fInit = (
   }
 });
 
-// @proves s-ol3soy@8dfead6
-// @proves s-5fldjm@514a40a
-// @proves s-m69cme@f4c0170
-// @proves s-y5buk6@917c800
-/* {#t-x5l54z} */ test( "reamp --split-parts runs the specified split migration", () => {
-  const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp/bin-reamp-split-" ));
+// @proves s-5fldjm
+// @proves s-m69cme
+/* {#it-x5l54z} */ test( "remap --split-parts runs the specified split migration", () => {
+  const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp/bin-remap-split-" ));
   try{
     fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });
     fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });
@@ -1297,7 +1399,7 @@ const fInit = (
       "# Split behavior\n\n* {#s-sp1000 <arch parts=alpha,beta} The rule splits.\n"
     );
 
-    const aResult = fRunBinary( "reamp", [ "--split-parts" ], sRoot );
+    const aResult = fRunBinary( "concord-migrate", [ "--split-parts" ], sRoot );
     assert.strictEqual( aResult.status, 0, aResult.stderr );
     assert.strictEqual( aResult.stderr, "" );
     assert.match( aResult.stdout, /specs\/split\.md:\d+  s-[a-z0-9]{6}  s-sp1000  alpha/ );

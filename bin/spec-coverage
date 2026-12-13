@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// @implements s-c744tt@f8b2070
-// @implements s-4pq89a@d19cad5
-// @implements s-4jegoj@05acd9f
-// @implements s-pa182t@8008053
-// @implements s-zrgt7e@a066ef0
+
+// @implements s-c744tt
+// @implements s-4pq89a
+// @implements s-92u5vq
+// @tested-by #ut-z4r8mc
+// #im-56a73a45
 "use strict";
 
 const { fzMain } = require( "../scripts/spec-coverage.js" );

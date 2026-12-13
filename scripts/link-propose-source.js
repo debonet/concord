@@ -1,7 +1,7 @@
 "use strict";
 
 const babelParser = require( "@babel/parser" );
-const { ftMaskForPath, ftMaskRust } = require( "./spec-map.js" );
+const { ftMaskForPath, ftMaskRust } = require( "./spec-map-index.js" );
 
 const reFileScript = /\.(?:js|mjs|cjs|jsx|ts|tsx)$/;
 const reFileTypeScript = /\.(?:ts|tsx)$/;
@@ -73,9 +73,10 @@ const fbLiteral = ( x ) => (
   x !== null && typeof x === "object" && x.type === "StringLiteral"
 );
 
-// @implements s-kb99wj@dde0990
-// @tested-by #t-31ege5
-// @tested-by #t-mdgm6o
+// @implements s-kb99wj
+// #im-420cf2d1
+// @tested-by #it-31ege5
+// @tested-by #ut-mdgm6o
 const fxSpecifierForCall = ( x ) => {
   const bRequire = x.callee.type === "Identifier"
     && x.callee.name === "require";
@@ -103,8 +104,10 @@ const fsModeForNode = ( x ) => (
     && x.callee.name === "require" ? "require" : "import"
 );
 
-// @implements s-50fqg8@d697296
-// @tested-by #t-31ege5
+// @implements s-50fqg8
+// #im-a8cae293
+// @tested-by #it-31ege5
+// @tested-by #ut-6x2gor
 const fvsNameForPattern = ( x ) => {
   if( x === null || typeof x !== "object" ){ return [];}
   if( x.type === "Identifier" ){ return [ x.name ];}
@@ -195,8 +198,10 @@ const faFactsNone = ( sCode ) => ({
   vsSpecifier: [], vaLoad: [], vsLiteral: [], asDefine: new Set(), sCode
 });
 
-// @implements s-x28dlo@eaa2cb6
-// @tested-by #t-31ege5
+// @implements s-x28dlo
+// @tested-by #it-31ege5
+// @tested-by #ut-1aq94v
+// #im-8f09fb75
 const faFactsForScript = ( sPath, sText ) => {
   const aFile = faFileParsed( sText, sPath );
   if( aFile === null ){
@@ -225,17 +230,20 @@ const fsCodeForText = ( sPath, sText ) => {
   return sText;
 };
 
-// @implements s-ebmvdj@1e3219b
-// @tested-by #t-31ege5
+// @implements s-ebmvdj
+// @tested-by #it-31ege5
+// @tested-by #ut-x26e4x
+// #im-19a28616
 const faFactsForFile = ( sPath, sText ) => (
   fbScript( sPath )
     ? faFactsForScript( sPath, sText )
     : faFactsNone( fsCodeForText( sPath, sText ))
 );
 
-// @implements s-x28dlo@eaa2cb6
-// @tested-by #t-4da09a
-// @tested-by #t-lc7a4p
+// @implements s-x28dlo
+// #im-e4be9d54
+// @tested-by #it-4da09a
+// @tested-by #ut-lc7a4p
 class TermIndex {
   constructor( vsTerm ){
     this.vaNode = [{ aChild: new Map(), nFail: 0, vsOut: [] }];

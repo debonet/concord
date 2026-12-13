@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-a1a8221fc63d55a6",
+  "evidence_fingerprint": "a1a8221fc63d55a690057a4cf8645b35ac8415459a42c1bcd32c57d330627387",
+  "disposition": "will-not-act-upon",
+  "note": "Source-map parsing, executable-position indexing, cached source data, and original-line mapping form one source-mapping contract.",
+  "reviewed_at": "2026-12-11T14:18:35.252Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-coverage-source-map.js",
+      "test/spec-coverage-place-mapped-unit.test.js",
+      "test/spec-coverage-place-stmt-unit.test.js",
+      "test/spec-coverage.test.js"
+    ]
+  }
+}

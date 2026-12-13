@@ -24,7 +24,7 @@ Concord now keeps human intent (`m-…` markers) in `intent/`, specification sta
 
 4. If a file mixes motives, guidance and specification statements, move only the complete motive and guidance entries. Do not change specification text, references or IDs as part of these file moves.
 
-4. From the project root, run `concord spec-map --assign`, then `concord spec-map`. Resolve any errors before proceeding. Run the project's full test suite and its commit gate.
+4. From the project root, run `concord remap`, then `concord diagnostics`. Resolve any errors before proceeding. Run the project's full test suite and its commit gate.
 
 Projects may keep legacy motives and guidance in `spec_directories` while migration is in progress. All three directory sets share one project-wide marker namespace; do not copy a marker while leaving its old instance in place, because duplicate IDs are invalid. The backward-compatible `dirs_intents` and `dirs_guidance` keys are accepted with deprecation warnings; declaring either alongside its canonical key is an error.
 

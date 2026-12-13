@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-94ff923982b87a5f",
+  "evidence_fingerprint": "94ff923982b87a5fbace6d4a204d090499b85b0603907b54359baba432410d6b",
+  "disposition": "will-not-act-upon",
+  "note": "The refusal classifier and accepted/refused line builder are one validation pipeline with one production caller; extracting another layer would add wiring without reducing the apply flow's revalidation scope.",
+  "reviewed_at": "2026-12-11T14:38:50.257Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/link-propose-apply-validation.js",
+      "test/link-propose-apply-unit.test.js",
+      "test/link-propose-apply.test.js"
+    ]
+  }
+}

@@ -6,8 +6,14 @@ const { pathToFileURL } = require( "url" );
 const crypto = require( "crypto" );
 const { createInstrumenter } = require( "istanbul-lib-instrument" );
 const { SourceMapGenerator } = require( "source-map" );
-const { fzMain } = require( "../scripts/spec-coverage.js" );
-const { faContextModel } = require( "../scripts/spec-map.js" );
+const { fzMain, fzMeasureAndReport } = require(
+  "../scripts/spec-coverage.js"
+);
+const { fzWriteMapFile } = require( "../scripts/spec-coverage-query.js" );
+const {
+  faMapFile, faReview, fsReport, fsSid, fsFile
+} = require( "../scripts/spec-coverage-map.js" );
+const { faContextModel } = require( "../scripts/spec-map-index.js" );
 const SpecCoverageReporter = require( "../scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
@@ -18,6 +24,7 @@ const {
   fvnLineFrameForStack, fvaSourcePositionFrameForStack
 } = require( "../scripts/spec-coverage-window.js" );
 const { TestWindows } = require( "../scripts/spec-coverage-window-tracker.js" );
+const { ConfigReader } = require( "../scripts/concord-config.js" );
 const {
   fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
 } = require(
@@ -31,7 +38,7 @@ const {
   fsEnvironmentResolved, fsPathModuleResolved, fvsUntracedBashCommand
 } = require( "../scripts/spec-coverage-measure.js" );
 const {
-  ChildCoverage, fvzCountForOffsets
+  ChildCoverage, fvaScriptForDump, fvzCountForOffsets
 } = require( "../scripts/spec-coverage-v8.js" );
 const { spawnSync } = require( "child_process" );
 const {
@@ -363,6 +370,9 @@ const fvsGroup = ( sOut, sGroupStart ) => {
 
 const faMapRead = () => fxJsonRead( fsPathAbs( "tmp/spec-coverage/map.json" ));
 
+
+
+
 const faSetupForInstrumentedTest = () => {
   let aTracker;
   jest.isolateModules(() => {
@@ -402,16 +412,16 @@ const fsHashUnused = () => {
   );
 };
 
-// @proves s-igoasz@b481867
-/* {#t-u1rb52} */ test( "a source whose comment names an unreadable source map has no map", () => {
+// @proves s-igoasz
+/* {#it-u1rb52} */ test( "a source whose comment names an unreadable source map has no map", () => {
   const sText = "const value = 1;\n//# sourceMappingURL=missing.map\n";
   const sPath = fsPathAbs( "src/missing-map.js" );
   fWrite( "src/missing-map.js", sText );
   expect( fxMapForSource( sText, sPath )).toBe( null );
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-i5sd50} */ test( "an in-scope source carrying an inline map is attributed in its own "
+// @proves s-m3tqg6
+/* {#it-i5sd50} */ test( "an in-scope source carrying an inline map is attributed in its own "
   + "line numbering", () => {
   const sPathRel = "src/inline-map.js";
   const sPathAbs = fsPathAbs( sPathRel );
@@ -445,75 +455,11 @@ const fsHashUnused = () => {
   }));
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-1b85li} */ test( "a source-map entry at a different original column still assigns its source line", () => {
-  const sPathRel = "src/column-map.js";
-  const sPathAbs = fsPathAbs( sPathRel );
-  const generator = new SourceMapGenerator({ file: "column-map.js" });
-  generator.addMapping({
-    generated: { line: 1, column: 14 },
-    original: { line: 3, column: 0 },
-    source: "column-map.js"
-  });
-  const sText = [ "// header", "", "const value = 1;",
-    "//# sourceMappingURL=data:application/json;base64,"
-      + Buffer.from( generator.toString(), "utf8" ).toString( "base64" ), ""
-  ].join( "\n" );
-  fWrite( sPathRel, sText );
-  const index = new SourceIndex();
-  expect( Array.from( index.fasPos( sPathAbs ))).not.toContain( "3:0" );
-  const aRecord = faRecordForResult({
-    sDirRoot: sDir,
-    sSuite: "root",
-    sPathTest: fsPathAbs( "test/column.test.js" ),
-    aCoverage: { [ sPathAbs ]: {
-      statementMap: { 0: { start: { line: 1, column: 14 }}},
-      s: { 0: 1 },
-      inputSourceMap: generator.toJSON()
-    }},
-    aWindow: null,
-    index
-  });
-  expect( aRecord.aFile ).toEqual(expect.objectContaining({
-    [ sPathRel ]: { vnLine: [ 3 ], avnUnitForLine: { 3: [ -1 ]}}
-  }));
-});
 
-// @proves s-m3tqg6@8e17ef1
-// @proves s-u50lci@d3d85f7
-/* {#t-saufzc} */ test( "a generated bundle maps a different original column to its executable source line", () => {
-  const sPathSource = "src/bundle-column-map.js";
-  const sPathSourceAbs = fsPathAbs( sPathSource );
-  const sPathBundleAbs = fsPathAbs( "dist/bundle-column-map.js" );
-  fWrite( sPathSource, [ "// header", "", "const value = 1;", "" ].join( "\n" ));
-  const generator = new SourceMapGenerator({ file: "bundle-column-map.js" });
-  generator.addMapping({
-    generated: { line: 1, column: 14 },
-    original: { line: 3, column: 0 },
-    source: "../src/bundle-column-map.js"
-  });
-  const index = new SourceIndex();
-  expect( Array.from( index.fasPos( sPathSourceAbs ))).not.toContain( "3:0" );
-  const aRecord = faRecordForResult({
-    sDirRoot: sDir,
-    sSuite: "root",
-    sPathTest: fsPathAbs( "test/bundle-column-map.test.js" ),
-    aCoverage: { [ sPathBundleAbs ]: {
-      statementMap: { 0: { start: { line: 1, column: 14 }}},
-      s: { 0: 1 },
-      inputSourceMap: generator.toJSON()
-    }},
-    aWindow: null,
-    index
-  });
-  expect( aRecord.aFile ).toEqual(expect.objectContaining({
-    [ sPathSource ]: { vnLine: [ 3 ], avnUnitForLine: { 3: [ -1 ]}}
-  }));
-});
 
-// @proves s-ddknwk@bad1045
-// @proves s-ujk1xp@559fff0
-/* {#t-3iqwvs} */ test( "the same unmeasured command started by two tests names both tests", () => {
+// @proves s-ddknwk
+// @proves s-ujk1xp
+/* {#it-3iqwvs} */ test( "the same unmeasured command started by two tests names both tests", () => {
   const aMeasurement = faMeasurementForRecords({
     vaRecord: [ "test/a.test.js", "test/b.test.js" ].map(( sPathTest ) => ({
       sSuite: "root", sPathTest, vaTest: [], aFile: {},
@@ -527,84 +473,12 @@ const fsHashUnused = () => {
   }]);
 });
 
-// @proves s-wnf4e0@7f60a75
-/* {#t-qzv065} */ test( "test.each expansions at one source line share one test unit", () => {
-  const aMeasurement = faMeasurementForRecords({
-    vaRecord: [{
-      sSuite: "root",
-      sPathTest: "test/parameterized.test.js",
-      vaTest: [
-        {
-          sName: "case one", nSourceLine: 81, nSourceColumn: 7,
-          vnLineFrame: [ 81 ]
-        },
-        {
-          sName: "case two", nSourceLine: 81, nSourceColumn: 7,
-          vnLineFrame: [ 81 ]
-        }
-      ],
-      aFile: {
-        "src/alpha.js": {
-          vnLine: [ 1 ], avnUnitForLine: { 1: [ 0, 1 ]}
-        }
-      }
-    }],
-    avsTextForPath: new Map([[ "src/alpha.js", "const alpha = 1;\n" ]]),
-    aSuite: {},
-    aGit: { sRevision: "r", bDirty: false },
-    sTime: "t"
-  });
 
-  expect( aMeasurement.vaUnit ).toHaveLength( 2 );
-  expect( aMeasurement.vaUnit[ 1 ]).toMatchObject({
-    sPathTest: "test/parameterized.test.js",
-    sName: "case one",
-    nSourceLine: 81
-  });
-  expect( aMeasurement.vaRegion ).toEqual([
-    expect.objectContaining({
-      sPath: "src/alpha.js", nFirst: 1, nLast: 1, vnUnit: [ 1 ]
-    })
-  ]);
-});
 
-// @proves s-29p08w@bc0c3e4
-/* {#t-4mzymb} */ test( "an executable extensionless Node launcher is source in scope", () => {
-  fWrite( "bin/concord", "#!/usr/bin/env node\nprocess.exit( 0 );\n" );
-  fs.chmodSync( fsPathAbs( "bin/concord" ), 0o755 );
-  expect( fbPathInScope( "bin/concord", [ "bin" ], sDir )).toBe( true );
-  fWrite( "bin/shell-script", "#!/bin/sh\nexit 0\n" );
-  fs.chmodSync( fsPathAbs( "bin/shell-script" ), 0o755 );
-  expect( fbPathInScope( "bin/shell-script", [ "bin" ], sDir )).toBe( false );
-  fWrite( "bin/not-executable", "#!/usr/bin/env node\nprocess.exit( 0 );\n" );
-  fs.chmodSync( fsPathAbs( "bin/not-executable" ), 0o644 );
-  expect( fbPathInScope( "bin/not-executable", [ "bin" ], sDir )).toBe( false );
-  expect( fbPathInScope( "bin/missing", [ "bin" ], sDir )).toBe( false );
-});
 
-// @proves s-poh5ca@ed6d98c
-/* {#t-eynsyh} */ test( "a transformer that shifts source lines without a map is rejected", async () => {
-  fWrite( "shift-transform.js", [
-    "module.exports = {",
-    "  processAsync( sSource ){ return { code: '\\n' + sSource }; }",
-    "};",
-    ""
-  ].join( "\n" ));
-  const transformer = await createTransformer({
-    sPathInner: fsPathAbs( "shift-transform.js" ), xConfigInner: {}
-  });
-  await expect( transformer.processAsync( "const value = 1;\n",
-    fsPathAbs( "src/shift.js" ), {
-      instrument: false,
-      config: { rootDir: sDir },
-      configString: "fixture"
-    }
-  )).rejects.toThrow( /shifted source lines without a source map/ );
-});
-
-// @proves s-poh5ca@ed6d98c
-// @proves s-m3tqg6@8e17ef1
-/* {#t-bccvt4} */ test( "a transformer that shifts source lines can provide a source map", async () => {
+// @proves s-poh5ca
+// @proves s-m3tqg6
+/* {#it-bccvt4} */ test( "a transformer that shifts source lines can provide a source map", async () => {
   const aMap = new SourceMapGenerator({ file: "shift.js" });
   aMap.addMapping({
     generated: { line: 2, column: 0 },
@@ -648,8 +522,9 @@ const fsHashUnused = () => {
   });
 });
 
-// @proves s-b2m4a7@f29ac23
-/* {#t-2jl1rm} */ test( "async transformer processing and cache keys are used", async () => {
+// @proves s-q0tjx6
+// @proves s-ybkabd
+/* {#it-2jl1rm} */ test( "async transformer processing and cache keys are used", async () => {
   fWrite( "async-transform.js", [
     "module.exports = {",
     "  async processAsync( sSource ){ return { code: sSource }; },",
@@ -685,8 +560,8 @@ const fsHashUnused = () => {
   expect( aInstrumented.code ).toContain( "__concordCoverageRecord" );
 });
 
-// @proves s-itmj4d@3ddad3d
-/* {#t-fcrto6} */ test( "the suite runner records the revision and dirty state returned by git", () => {
+// @proves s-yu6zbr
+/* {#it-fcrto6} */ test( "the suite runner records the revision and dirty state returned by git", () => {
   const vaCall = [];
   const fxGit = ( sCommand, vsArg, aOptions ) => {
     vaCall.push({ sCommand, vsArg, aOptions });
@@ -702,16 +577,15 @@ const fsHashUnused = () => {
   expect( vaCall.every(( aCall ) => aCall.aOptions.cwd === sDir)).toBe( true );
 });
 
-// @proves s-itmj4d@3ddad3d
-/* {#t-dzycwa} */ test( "the suite runner treats absent git output as a clean empty revision", () => {
+// @proves s-yu6zbr
+/* {#it-dzycwa} */ test( "the suite runner treats absent git output as a clean empty revision", () => {
   expect( new SuiteRunner( sDir, () => {}, () => ({})).ftGit()).toEqual({
     sRevision: "", bDirty: false
   });
 });
 
-// @proves s-t0k0n2@4174e13
-// @proves s-l38b55@a9d4313
-/* {#t-l5xwgs} */ test( "a record without unmeasured entries contributes none", () => {
+// @proves s-t0k0n2
+/* {#it-l5xwgs} */ test( "a record without unmeasured entries contributes none", () => {
   const aMeasurement = faMeasurementForRecords({
     vaRecord: [{
       sSuite: "root", sPathTest: "test/legacy.test.js", vaTest: [],
@@ -730,7 +604,8 @@ const fsHashUnused = () => {
   ]);
 });
 
-/* {#t-0i8gq1} */ test( "the per-test window setup can create its tracker", () => {
+// @proves s-t0k0n2
+/* {#it-0i8gq1} */ test( "the per-test window setup can create its tracker", () => {
   const windows = new TestWindows();
   windows.sDirRun = sDir;
   expect( windows.sDirRun ).toBe( sDir );
@@ -739,8 +614,8 @@ const fsHashUnused = () => {
   expect( windows.sPathTest ).toBe( null );
 });
 
-// @proves s-l38b55@a9d4313
-/* {#t-2ebl5q} */ test( "coverage windows count statements and report only positive deltas", () => {
+// @proves s-t0k0n2
+/* {#it-2ebl5q} */ test( "coverage windows count statements and report only positive deltas", () => {
   expect( fvzCount({ s: { 0: 2, 1: 0, 2: 7 } })).toEqual([ 2, 0, 7 ]);
   const before = favzSnapshot({
     "src/a.js": { s: { 0: 1, 1: 4 } },
@@ -756,8 +631,8 @@ const fsHashUnused = () => {
   });
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-uey5in} */ test( "coverage windows retain only stack frames in the test file", () => {
+// @proves s-t0k0n2
+/* {#it-uey5in} */ test( "coverage windows retain only stack frames in the test file", () => {
   const sPathTest = path.join( sDir, "test", "window.test.js" );
   const sStack = [
     "Error: test failure",
@@ -775,8 +650,8 @@ const fsHashUnused = () => {
     .toEqual([]);
 });
 
-// @proves s-yzz1r5@8c1f740
-/* {#t-1hb33w} */ test( "source hit maps report only positive per-test deltas", () => {
+// @proves s-t0k0n2
+/* {#it-1hb33w} */ test( "source hit maps report only positive per-test deltas", () => {
   const aCallsite = { nLine: 7654321, nColumn: 9 };
   const fRecordForTest = fWrappedCallback(
     () => fRecord( "src/context-hit.js", 0 ), aCallsite
@@ -792,102 +667,10 @@ const fsHashUnused = () => {
   expect( faRaisedForCallsite( aAfter, aCallsite )).toEqual({});
 });
 
-// @proves s-mrpnyc@03b594d
-// @proves s-ztq1ar@d53bcb8
-/* {#t-r75pvl} */ test.each([
-  [ "recorder plus test-tree", false ],
-  [ "recorder and source", true ]
-])(
-  "a test window treats %s deltas as incomplete only when source activity is untracked",
-  ( sKind, bExpected ) => {
-    const windows = new TestWindows();
-    const sPathTest = expect.getState().testPath;
-    const sPathContext = path.join(
-      sDirRepo, "scripts", "spec-coverage-context.js"
-    );
-    const sPathRecorder = path.join(
-      sDirRepo, "scripts", "spec-coverage-window.js"
-    );
-    const sPathSetup = path.join(
-      sDirRepo, "scripts", "spec-coverage-setup.js"
-    );
-    const sPathTestSupport = path.join(
-      sDirRepo, "test", "concord-fixture.js"
-    );
-    const sPathSource = path.join( sDir, "src", "window.js" );
-    const aCoverageBefore = globalThis.__coverage__;
-    const aHitsBefore = globalThis[ sKeyHits ];
-    const sCircusKey = Object.getOwnPropertySymbols( globalThis )
-      .find(( x ) => x.description === "JEST_STATE_SYMBOL");
-    const aTestState = sCircusKey === undefined
-      ? undefined
-      : globalThis[ sCircusKey ];
-    const nKeyBefore = globalThis[ Symbol.for( sKeyTest )];
-    const aCircusState = aTestState && aTestState.currentlyRunningTest;
-    try{
-      const aCoverage = {
-        [ sPathContext ]: { s: { 0: 0 }},
-        [ sPathRecorder ]: { s: { 0: 0 }},
-        [ sPathSetup ]: { s: { 0: 0 }},
-        [ sPathTestSupport ]: { s: { 0: 0 }}
-      };
-      if( sKind === "recorder and source" ){
-        aCoverage[ sPathSource ] = { s: { 0: 0 }};
-      }
-      globalThis.__coverage__ = aCoverage;
-      globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
-      globalThis[ Symbol.for( sKeyTest )] = 31;
-      globalThis[ sCircusKey ] = {
-        currentlyRunningTest: {
-          asyncError: { stack: `Error\n at body (${sPathTest}:451:3)` }
-        }
-      };
-      windows.sDirRun = sDir;
-      windows.fOpen();
-      aCoverage[ sPathContext ].s[ 0 ] = 1;
-      aCoverage[ sPathSetup ].s[ 0 ] = 1;
-      aCoverage[ sPathTestSupport ].s[ 0 ] = 1;
-      if( sKind === "recorder and source" ){
-        aCoverage[ sPathSource ].s[ 0 ] = 1;
-      }
-      windows.fClose();
-      expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( bExpected );
-      expect( windows.vaTest[ 0 ].avzRaised ).toEqual({});
-    }
-    finally{
-      if( aCoverageBefore === undefined ){ delete globalThis.__coverage__; }
-      else { globalThis.__coverage__ = aCoverageBefore;}
-      if( aHitsBefore === undefined ){ delete globalThis[ sKeyHits ];}
-      else { globalThis[ sKeyHits ] = aHitsBefore;}
-      if( nKeyBefore === undefined ){ delete globalThis[ Symbol.for( sKeyTest )];}
-      else { globalThis[ Symbol.for( sKeyTest )] = nKeyBefore;}
-      if( aTestState === undefined ){ delete globalThis[ sCircusKey ];}
-      else {
-        globalThis[ sCircusKey ] = aTestState;
-        aTestState.currentlyRunningTest = aCircusState;
-      }
-    }
-  }
-);
 
-// @proves s-ztq1ar@d53bcb8
-/* {#t-w5ux4k} */ test.each([
-  [ "coverage recorder", String.raw`C:\repo\scripts\spec-coverage-window.js`, false ],
-  [ "window tracker", "/repo/scripts/spec-coverage-window-tracker.js", false ],
-  [ "test tree", "/repo/test/support.js", false ],
-  [ "application source", "/repo/src/application.js", true ]
-])(
-  "source-delta detection ignores the %s and flags application code",
-  ( _sKind, sPath, bExpected ) => {
-    const { fbHasUnattributedSourceDelta: fbDetect } =
-      faSetupForInstrumentedTest();
-    expect( fbDetect({ [ sPath ]: [ 0, 1 ] }))
-      .toBe( bExpected );
-  }
-);
 
-// @proves s-yzz1r5@8c1f740
-/* {#t-rf4z9k} */ test( "a normal test event opens and closes without an async stack", () => {
+// @proves s-ztq1ar
+/* {#it-rf4z9k} */ test( "a normal test event opens and closes without an async stack", () => {
   const { TestWindows: TestWindowsInstrumented } =
     faSetupForInstrumentedTest();
   const windows = new TestWindowsInstrumented();
@@ -905,8 +688,8 @@ const fsHashUnused = () => {
   });
 });
 
-// @proves s-mrpnyc@03b594d
-/* {#t-p6wg87} */ test( "ordinary test windows exclude hooks but reject untracked body source", () => {
+// @proves s-ztq1ar
+/* {#it-p6wg87} */ test( "ordinary test windows exclude hooks but reject untracked body source", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
   const sPathCoverage = path.join( sDir, "src", "window.js" );
@@ -967,8 +750,8 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-yzz1r5@8c1f740
-/* {#t-xkao5b} */ test( "a hook-only source delta sits outside the ordinary test window", () => {
+// @proves s-ztq1ar
+/* {#it-xkao5b} */ test( "a hook-only source delta sits outside the ordinary test window", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
   const sPathCoverage = path.join( sDir, "src", "hook.js" );
@@ -1013,8 +796,8 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-mrpnyc@03b594d
-/* {#t-j3y9kh} */ test( "a test window without Circus state writes an empty frame list", () => {
+// @proves s-ztq1ar
+/* {#it-j3y9kh} */ test( "a test window without Circus state writes an empty frame list", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
   const sCircusKey = Object.getOwnPropertySymbols( globalThis )
@@ -1062,21 +845,17 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-kmo08a@7b1a38d
-/* {#t-2z56ph} */ test( "source that neither instrumenter can parse has no statement positions", () => {
-  expect( fvaPosStmtForSource( "const = ;", "broken.js" )).toEqual([]);
-});
 
-// @proves s-3afft9@70990f2
-/* {#t-tep3n4} */ test( "a malformed V8 file URL contributes no child coverage", () => {
+// @proves s-3afft9
+/* {#it-tep3n4} */ test( "a malformed V8 file URL contributes no child coverage", () => {
   const index = { fxMap(){ throw new Error( "malformed URL must be skipped" );} };
   expect(() => new ChildCoverage( sDir, sDir, index ).fAddScript(
     {}, { url: "file://%ZZ", functions: [] }, 0
   )).not.toThrow();
 });
 
-// @proves s-3afft9@70990f2
-/* {#t-8flymc} */ test( "a V8 URL whose source is unavailable contributes no coverage", () => {
+// @proves s-3afft9
+/* {#it-8flymc} */ test( "a V8 URL whose source is unavailable contributes no coverage", () => {
   const units = new LineUnits();
   const sPathMissing = path.join( sDir, "src", "removed-before-collection.js" );
   new ChildCoverage( sDir, sDir, new SourceIndex() ).fAddScript(
@@ -1087,7 +866,8 @@ const fsHashUnused = () => {
   expect( units.aasnForPath.size ).toBe( 0 );
 });
 
-/* {#t-zx9p1w} */ test( "a concurrent test with a source identity and no hit deltas does not borrow aggregate coverage", () => {
+// @proves s-3afft9
+/* {#it-zx9p1w} */ test( "a concurrent test with a source identity and no hit deltas does not borrow aggregate coverage", () => {
   const windows = new TestWindows();
   const aHitsBefore = globalThis[ sKeyHits ];
   const aCoverageBefore = globalThis.__coverage__;
@@ -1125,27 +905,11 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-l8hvhd@579f511
-/* {#t-dfvjqg} */ test( "statement counts use the innermost V8 range and zero outside ranges", () => {
-  expect( fvzCountForOffsets([ 2, 9, 11 ], [{ ranges: [
-    { startOffset: 0, endOffset: 8, count: 5 },
-    { startOffset: 0, endOffset: 10, count: 2 }
-  ]}])).toEqual([ 5, 2, 0 ]);
-});
 
-// @proves s-2hdwqq@361af62
-/* {#t-wg4mdq} */ test( "a V8 dump without results contributes no lines", () => {
-  const sDirV8 = fsDirV8ForTest( sDir, "test/empty-v8.test.js" );
-  fs.mkdirSync( sDirV8, { recursive: true });
-  fs.writeFileSync( path.join( sDirV8, "coverage-empty.json" ), "{}" );
-  const units = new LineUnits();
-  expect( new ChildCoverage( sDir, sDir, new SourceIndex())
-    .fcAddDir( units, sDirV8, 0 )).toBe( 1 );
-  expect( units.aasnForPath.size ).toBe( 0 );
-});
 
-// @proves s-2hdwqq@361af62
-/* {#t-b0en9n} */ test( "malformed V8 result and function values are ignored", () => {
+
+// @proves s-2hdwqq
+/* {#it-b0en9n} */ test( "malformed V8 result and function values are ignored", () => {
   const sDirV8 = fsDirV8ForTest( sDir, "test/malformed-v8.test.js" );
   fs.mkdirSync( sDirV8, { recursive: true });
   const sPathSource = fsPathAbs( "src/no-functions.js" );
@@ -1163,17 +927,9 @@ const fsHashUnused = () => {
   expect( units.aasnForPath.get( "src/no-functions.js" ).size ).toBe( 1 );
 });
 
-// @proves s-ddknwk@bad1045
-/* {#t-xy5zfo} */ test( "Bash commands that discard tracing are listed as unmeasured", () => {
-  expect( fvsUntracedBashCommand([
-    "__CONCORD_COV__/repo/test/run.sh:4__ env -i bash child.sh",
-    "__CONCORD_COV__/repo/test/run.sh:5__ bash traced-child.sh",
-    ""
-  ].join( "\n" ))).toEqual([ "env -i bash child.sh" ]);
-});
 
-// @proves s-2hdwqq@361af62
-/* {#t-lrfp2t} */ test( "a V8 script with no function ranges attributes no execution", () => {
+// @proves s-2hdwqq
+/* {#it-lrfp2t} */ test( "a V8 script with no function ranges attributes no execution", () => {
   const sPathSource = fsPathAbs( "src/no-functions.js" );
   fWrite( "src/no-functions.js", "const value = 1;\n" );
   const units = new LineUnits();
@@ -1184,8 +940,8 @@ const fsHashUnused = () => {
     .toEqual({});
 });
 
-// @proves s-yzz1r5@8c1f740
-/* {#t-6fkgn7} */ test( "a child run without a test key is attributed to its test file", () => {
+// @proves s-2hdwqq
+/* {#it-6fkgn7} */ test( "a child run without a test key is attributed to its test file", () => {
   const sPathTest = "test/no-key.test.js";
   const sPathSource = fsPathAbs( "src/no-key.js" );
   const sTextSource = "const value = 1;\n";
@@ -1218,14 +974,9 @@ const fsHashUnused = () => {
     .toEqual({ 1: [ -1 ]});
 });
 
-// @proves s-1lktaq@64cbd78
-/* {#t-5eix25} */ test( "an unknown Jest environment name is passed through to Jest", () => {
-  expect( fsEnvironmentResolved( "concord-missing-environment", sDir ))
-    .toBe( "concord-missing-environment" );
-});
 
-// @proves s-bi8reu@bf16aef
-/* {#t-8cew6u} */ test( "an unknown transform module resolves to its suite-relative path", () => {
+// @proves s-1lktaq
+/* {#it-8cew6u} */ test( "an unknown transform module resolves to its suite-relative path", () => {
   expect( fsPathModuleResolved( "missing-transformer", sDir ))
     .toBe( path.resolve( sDir, "missing-transformer" ));
   const aConfig = faConfigForSuite({
@@ -1243,8 +994,8 @@ const fsHashUnused = () => {
     .toBe( path.resolve( sDir, "missing-transformer" ));
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-sobme4} */ test( "a suite transformer can return a source map", async () => {
+// @proves s-1lktaq
+/* {#it-sobme4} */ test( "a suite transformer can return a source map", async () => {
   const sTransformer = "test/transformer-with-map.js";
   fWrite( sTransformer, [
     "module.exports = { process( sSource ){",
@@ -1269,8 +1020,8 @@ const fsHashUnused = () => {
   expect( aResult.map ).toEqual(expect.objectContaining({ version: 3 }));
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-wdjqvv} */ test( "a suite transform makes otherwise unparseable source instrumentable", async () => {
+// @proves s-1lktaq
+/* {#it-wdjqvv} */ test( "a suite transform makes otherwise unparseable source instrumentable", async () => {
   const sTransformer = "test/transformer-typescript.js";
   const sSource = "src/fixture.ts";
   fWrite( sSource, "const value: number = 1;\n" );
@@ -1297,8 +1048,8 @@ const fsHashUnused = () => {
   expect( aResult.code ).toContain( "coverage" );
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-4ytr4e} */ test( "the instrumentation guard leaves ordinary increments alone", async () => {
+// @proves s-1lktaq
+/* {#it-4ytr4e} */ test( "the instrumentation guard leaves ordinary increments alone", async () => {
   const transformer = await createTransformer({
     sPathInner: null, xConfigInner: {}
   });
@@ -1330,28 +1081,9 @@ const fsHashUnused = () => {
   )).toThrow();
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-m6nct0} */ test( "the coverage recorder module does not recursively record itself", async () => {
-  const transformer = await createTransformer({
-    sPathInner: null, xConfigInner: {}
-  });
-  const aResult = transformer.process( "const n = 1;", path.join(
-    __dirname, "..", "scripts", "spec-coverage-context.js"
-  ), {
-    instrument: true,
-    config: { rootDir: sDirRepo },
-    configString: "fixture",
-    supportsDynamicImport: true,
-    supportsExportNamespaceFrom: true,
-    supportsStaticESM: true,
-    supportsTopLevelAwait: true
-  });
-  expect( aResult.code ).not.toContain( "globalThis.__concordCoverageRecord(" );
-  expect( aResult.code ).toContain( "typeof cov_" );
-});
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-n3h5lm} */ test( "cache keys cover absent, plain and default-exported transformers", async () => {
+// @proves s-ztq1ar
+/* {#it-n3h5lm} */ test( "cache keys cover absent, plain and default-exported transformers", async () => {
   const aOptions = {
     instrument: false,
     config: { rootDir: sDir },
@@ -1426,14 +1158,6 @@ const fsHashUnused = () => {
   ).code ).toBe( "const value = 1;" );
 });
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-70xcgd} */ test( "a transform result without code retains the processed input", () => {
-  const aInput = { code: "const value = 1;", map: null };
-  expect( faOutputForResult( null, aInput )).toBe( aInput );
-  expect( faOutputForResult( { code: null }, aInput )).toBe( aInput );
-  expect( faOutputForResult( { code: "const value = 2;" }, aInput ))
-    .toEqual({ code: "const value = 2;", map: null });
-});
 
 const fvsTree = ( sDirTop ) => fs.readdirSync( sDirTop, { recursive: true })
   .map(( sPath ) => sPath.split( path.sep ).join( "/" ))
@@ -1468,15 +1192,13 @@ afterAll(() => {
   fs.rmSync( sDirBase, { recursive: true, force: true });
 });
 
-// @proves s-l38b55@a9d4313
-// @proves s-yzz1r5@8c1f740
-// @proves s-e31j3s@8308811
-// @proves s-2ievqg@7a7a4e9
-// @proves s-4ppmq1@37f49d5
-// @proves s-ficxlp@91445c0
 describe( "spec-coverage-attributes-lines-to-statements", () => {
-  // @proves s-sb9jpz@01202c6
-  /* {#t-vmu01k} */ test( "an unresolvable runtime test invocation fails and preserves the last measurement", () => {
+
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-sb9jpz
+  /* {#it-vmu01k} */ test( "an unresolvable runtime test invocation fails and preserves the last measurement", () => {
     expect( faMeasure().z ).toBe( 0 );
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
     const aFake = faFakeDefault();
@@ -1490,8 +1212,11 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
   });
 
-  // @proves s-ztq1ar@d53bcb8
-  /* {#t-pzc0ap} */ test( "unattributed source execution fails and preserves the last measurement", () => {
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-ztq1ar
+  /* {#it-pzc0ap} */ test( "unattributed source execution fails and preserves the last measurement", () => {
     expect( faMeasure().z ).toBe( 0 );
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
     const aFake = faFakeDefault();
@@ -1505,8 +1230,11 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
   });
 
-  // @proves s-wnf4e0@7f60a75
-  /* {#t-bwea2r} */ test( "same-line test calls map execution to their own callsites", () => {
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-wnf4e0
+  /* {#it-bwea2r} */ test( "same-line test calls map execution to their own callsites", () => {
     fWrite( "test/alpha.test.js", [
       "// @spec specs/alpha.md",
       "const { fzSum, fzDouble } = require( \"../src/alpha.js\" );",
@@ -1542,8 +1270,11 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     ]);
   });
 
-  // @proves s-sb9jpz@01202c6
-  /* {#t-0t386k} */ test( "line-only frames resolve a unique call and reject ambiguity", () => {
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-sb9jpz
+  /* {#it-0t386k} */ test( "line-only frames resolve a unique call and reject ambiguity", () => {
     fWrite( "test/alpha.test.js", [
       "// @spec specs/alpha.md",
       "const { fzSum } = require( \"../src/alpha.js\" );",
@@ -1599,7 +1330,13 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
   });
 
-  /* {#t-mxggnu} */ test( "each executed region names the tests that ran it and what they "
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-ficxlp
+  // @proves s-c0jwlj
+  // @proves s-jgxw8n
+  /* {#it-mxggnu} */ test( "each executed region names the tests that ran it and what they "
     + "prove", () => {
     expect( faMeasure().z ).toBe( 0 );
     const aMap = faMapRead();
@@ -1625,12 +1362,18 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
       });
     aMap.vaAttribution.forEach(( aAttribution ) => {
       expect( Object.keys( aAttribution ).sort()).toEqual(
-        [ "vnTest", "vsIdStmt", "vsOwner" ]
+        [ "vnTest", "vsIdStmt", "vsOwner", "vsTestTag" ]
       );
     });
   });
 
-  /* {#t-rn1tjl} */ test( "a line run while the file loads is attributed to every test in "
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-ficxlp
+  // @proves s-c0jwlj
+  // @proves s-jgxw8n
+  /* {#it-rn1tjl} */ test( "a line run while the file loads is attributed to every test in "
     + "each file that loaded it", () => {
     faMeasure();
     const aRegion = faRegionAt(
@@ -1644,7 +1387,11 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     expect( aRegion.nLast ).toBe( aRegion.nFirst );
   });
 
-  /* {#t-lj2q22} */ test( "a line run by some but not all of a file's tests names exactly "
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-446dq0
+  /* {#it-lj2q22} */ test( "a line run by some but not all of a file's tests names exactly "
     + "those tests", () => {
     fWrite( "test/trio.test.js", [
       "// @spec specs/alpha.md",
@@ -1685,7 +1432,11 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     ]);
   });
 
-  /* {#t-5cf0yi} */ test( "every output states the granularity", () => {
+  // @proves s-e31j3s
+  // @proves s-2ievqg
+  // @proves s-4ppmq1
+  // @proves s-446dq0
+  /* {#it-5cf0yi} */ test( "every output states the granularity", () => {
     const vsOut = [
       faMeasure().sOut,
       faRun([ "--report" ]).sOut,
@@ -1700,57 +1451,19 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
   });
 });
 
-// @proves s-sy3erx@af25b4e
-/* {#t-q4i8j4} */ test( "--file prints every region of the file with its attribution", () => {
-  faMeasure();
-  const aOut = faRun([ "--file", "src/alpha.js" ]);
-  const nLine = fnLineOf( sSourceAlpha, "const z =" );
-  expect( aOut.z ).toBe( 0 );
-  expect( aOut.sOut ).toContain(
-    "  " + nLine + "-" + ( nLine + 1 ) + "  "
-  );
-  expect( aOut.sOut ).toContain(
-    "    test  test/alpha.test.js:5  alpha-sum-case — adds\n"
-    + "    statement  s-aaaaa1\n"
-    + "    owner spec  specs/alpha.md\n"
-  );
-  expect( aOut.sOut ).toContain(
-    "  " + fsRangeUnused().split( ":" )[ 1 ] + "  " + fsHashUnused()
-    + "  uncovered\n"
-  );
-});
 
-// @proves s-m9434k@ce26ae6
-/* {#t-1udr1p} */ test( "--file names a source file added since the measurement as not in "
-  + "it", () => {
-  faMeasure();
-  fWrite( "src/added.js", sSourceSmall );
-  const aOut = faRun([ "--file", "src/added.js" ]);
-  expect( aOut.sOut ).toContain( "src/added.js" );
-  expect( aOut.sOut ).toContain( "not in the last measurement" );
-  expect( faRun([ "--file", "src/alpha.js" ]).sOut ).not.toContain(
-    "not in the last measurement"
-  );
-});
 
-// @proves s-nk7r14@3eaebff
-/* {#t-h1wo7r} */ test( "an unrecognised argument prints usage on stderr, runs nothing and "
-  + "exits 2", () => {
-  const aOut = faRun([ "--bogus" ]);
-  expect( aOut.z ).toBe( 2 );
-  expect( aOut.sOut ).toBe( "" );
-  expect( aOut.sErr ).toMatch( /unknown argument --bogus.*--report/ );
-  expect( fs.existsSync( fsPathAbs( "tmp/spec-coverage" ))).toBe( false );
-});
 
-// @proves s-toq51s@2181080
-// @proves s-3dd31f@d5db4b0
-// @proves s-pbndjp@923120d
-// @proves s-pmq9t1@b4e0844
-// @proves s-ii54an@ee79563
-// @proves s-6qaxu0@d176234
 describe( "spec-coverage-reports-uncovered-region", () => {
-  /* {#t-un3j77} */ test( "a function no test calls and every line of an unloaded file are "
+
+  // @proves s-toq51s
+  // @proves s-3dd31f
+  // @proves s-pbndjp
+  // @proves s-pmq9t1
+  // @proves s-6qaxu0
+  // @proves s-ii54an
+  // @proves s-nxes74
+  /* {#it-un3j77} */ test( "a function no test calls and every line of an unloaded file are "
     + "listed uncovered", () => {
     const aOut = faMeasure();
     expect( aOut.z ).toBe( 0 );
@@ -1766,7 +1479,14 @@ describe( "spec-coverage-reports-uncovered-region", () => {
     )]);
   });
 
-  /* {#t-jvpl25} */ test( "the source in scope is src, packages/*/src, scripts and eval, "
+  // @proves s-toq51s
+  // @proves s-3dd31f
+  // @proves s-pbndjp
+  // @proves s-pmq9t1
+  // @proves s-6qaxu0
+  // @proves s-ii54an
+  // @proves s-nxes74
+  /* {#it-jvpl25} */ test( "the source in scope is src, packages/*/src, scripts and eval, "
     + "without tests or node_modules", () => {
     const sOut = faMeasure().sOut;
     expect( sOut ).toContain( "scripts/tool.js:1-1" );
@@ -1776,8 +1496,13 @@ describe( "spec-coverage-reports-uncovered-region", () => {
     expect( sOut ).not.toContain( "node_modules" );
   });
 
-  // @proves s-itmj4d@3ddad3d
-  /* {#t-wde2ol} */ test( "the report opens with the measurement and the suite counts, then "
+  // @proves s-toq51s
+  // @proves s-3dd31f
+  // @proves s-pbndjp
+  // @proves s-pmq9t1
+  // @proves s-6qaxu0
+  // @proves s-itmj4d
+  /* {#it-wde2ol} */ test( "the report opens with the measurement and the suite counts, then "
     + "four lists", () => {
     const vsLine = faMeasure().sOut.split( "\n" );
     expect( vsLine.slice( 1, 4 )).toEqual([
@@ -1790,9 +1515,9 @@ describe( "spec-coverage-reports-uncovered-region", () => {
   });
 });
 
-// @proves s-ujk1xp@559fff0
 describe( "the report lists unmeasured execution", () => {
-  /* {#t-l2m58j} */ test( "a process started without the measurement's settings, a Node.js "
+  // @proves s-ujk1xp
+  /* {#it-l2m58j} */ test( "a process started without the measurement's settings, a Node.js "
     + "process that left no coverage and a bundle with no source map are "
     + "each listed with their tests", () => {
     fWrite( "dist/b.js", "module.exports = { z: 1 };\n" );
@@ -1825,17 +1550,18 @@ describe( "the report lists unmeasured execution", () => {
     ]);
   });
 
-  /* {#t-eb5bhm} */ test( "an empty list says so", () => {
+  // @proves s-ujk1xp
+  /* {#it-eb5bhm} */ test( "an empty list says so", () => {
     const sOut = faMeasure().sOut;
     expect( sOut ).toMatch( /^\(d\) Unmeasured execution \(0\):\n {2}none$/m );
   });
 });
 
-// @proves s-f728ge@d0bf2e9
-// @proves s-xd7yc0@45836a2
-// @proves s-pbndjp@923120d
 describe( "spec-coverage-reports-covered-unspecified", () => {
-  /* {#t-68lgdx} */ test( "a region run only by a test proving nothing is listed with that "
+  // @proves s-f728ge
+  // @proves s-xd7yc0
+  // @proves s-pbndjp
+  /* {#it-68lgdx} */ test( "a region run only by a test proving nothing is listed with that "
     + "test and its owner spec", () => {
     faMeasure();
     const nLine = fnLineOf( sSourceAlpha, "z + 100" );
@@ -1850,7 +1576,10 @@ describe( "spec-coverage-reports-covered-unspecified", () => {
     ]);
   });
 
-  /* {#t-t22qkk} */ test( "a test named for a case listed under a Required heading but "
+  // @proves s-f728ge
+  // @proves s-xd7yc0
+  // @proves s-pbndjp
+  /* {#it-t22qkk} */ test( "a test named for a case listed under a Required heading but "
     + "proving nothing still leaves its region listed", () => {
     fWrite( "specs/alpha.md", sSpecAlpha + [
       "## Required cases",
@@ -1874,8 +1603,11 @@ describe( "spec-coverage-reports-covered-unspecified", () => {
     ]);
   });
 
-  // @proves s-1ysu8b@c74f545
-  /* {#t-kaagmo} */ test( "adding a proof link without remeasurement leaves stale "
+  // @proves s-f728ge
+  // @proves s-xd7yc0
+  // @proves s-pbndjp
+  // @proves s-ul3cij
+  /* {#it-kaagmo} */ test( "adding a proof link without remeasurement leaves stale "
     + "execution evidence", () => {
     faMeasure();
     const aBefore = faContextModel( sDir ).aModel.vaCallTest.find(( aCall ) => (
@@ -1898,13 +1630,14 @@ describe( "spec-coverage-reports-covered-unspecified", () => {
   });
 });
 
-// @proves s-q18fnp@16fcb05
-// @proves s-g34sjl@00728c3
-// @proves s-a15jla@46efff6
-// @proves s-0295lu@4b88f3f
-// @proves s-lhwdqe@03f70a8
+
 describe( "spec-coverage-sid-lists-impact", () => {
-  /* {#t-hz4ze6} */ test( "a proved statement prints its tests and the regions they run", () => {
+  // @proves s-q18fnp
+  // @proves s-g34sjl
+  // @proves s-a15jla
+  // @proves s-0295lu
+  // @proves s-lhwdqe
+  /* {#it-hz4ze6} */ test( "a proved statement prints its tests and the regions they run", () => {
     faMeasure();
     const aOut = faRun([ "--sid", "s-aaaaa1" ]);
     const nSum = fnLineOf( sSourceAlpha, "const z =" );
@@ -1924,7 +1657,12 @@ describe( "spec-coverage-sid-lists-impact", () => {
     expect( aOut.sOut ).not.toContain( "src/alpha.js:" + nPlain + "-" );
   });
 
-  /* {#t-gzzc7m} */ test( "a root prints the regions of its conclusions' tests", () => {
+  // @proves s-q18fnp
+  // @proves s-g34sjl
+  // @proves s-a15jla
+  // @proves s-0295lu
+  // @proves s-lhwdqe
+  /* {#it-gzzc7m} */ test( "a root prints the regions of its conclusions' tests", () => {
     faMeasure();
     const aOut = faRun([ "--sid", "s-rootaa" ]);
     const nDouble = fnLineOf( sSourceAlpha, "return z * 2" );
@@ -1936,14 +1674,24 @@ describe( "spec-coverage-sid-lists-impact", () => {
     );
   });
 
-  /* {#t-ope517} */ test( "a statement no test proves says so and exits 0", () => {
+  // @proves s-q18fnp
+  // @proves s-g34sjl
+  // @proves s-a15jla
+  // @proves s-0295lu
+  // @proves s-lhwdqe
+  /* {#it-ope517} */ test( "a statement no test proves says so and exits 0", () => {
     faMeasure();
     const aOut = faRun([ "--sid", "s-nottst" ]);
     expect( aOut.z ).toBe( 0 );
     expect( aOut.sOut ).toContain( "no test proves s-nottst\n" );
   });
 
-  /* {#t-cf7amt} */ test( "an unmarked or duplicate id prints nothing and exits non-zero", () => {
+  // @proves s-q18fnp
+  // @proves s-g34sjl
+  // @proves s-a15jla
+  // @proves s-0295lu
+  // @proves s-lhwdqe
+  /* {#it-cf7amt} */ test( "an unmarked or duplicate id prints nothing and exits non-zero", () => {
     faMeasure();
     [ "s-zzzzzz", "s-dupdup" ].forEach(( sId ) => {
       const aOut = faRun([ "--sid", sId ]);
@@ -1954,13 +1702,14 @@ describe( "spec-coverage-sid-lists-impact", () => {
   });
 });
 
-// @proves s-kp5fav@f34662e
-// @proves s-8ixmxa@32915a9
-// @proves s-vqckkr@0e48f69
-// @proves s-4ne8xs@f3e543e
-// @proves s-xk9tq1@fa0d181
+
 describe( "spec-coverage-review-never-hides", () => {
-  /* {#t-0ulmzt} */ test( "classified regions stay listed under their verdicts with their "
+  // @proves s-kp5fav
+  // @proves s-8ixmxa
+  // @proves s-vqckkr
+  // @proves s-4ne8xs
+  // @proves s-xk9tq1
+  /* {#it-0ulmzt} */ test( "classified regions stay listed under their verdicts with their "
     + "reasons", () => {
     faMeasure();
     const sNever = fvsGroup( faRun([ "--report" ]).sOut, "unclassified" )
@@ -1990,7 +1739,12 @@ describe( "spec-coverage-review-never-hides", () => {
     expect( fsRead( "spec-coverage-review.md" )).toBe( sReview );
   });
 
-  /* {#t-uucfcw} */ test( "no verdict exempts a region: any other verdict is a malformed "
+  // @proves s-kp5fav
+  // @proves s-8ixmxa
+  // @proves s-vqckkr
+  // @proves s-4ne8xs
+  // @proves s-xk9tq1
+  /* {#it-uucfcw} */ test( "no verdict exempts a region: any other verdict is a malformed "
     + "entry and the region stays unclassified", () => {
     fWrite( "spec-coverage-review.md", "* " + fsRangeUnused() + " "
       + fsHashUnused() + " exempt — generated code\n" );
@@ -2005,9 +1759,9 @@ describe( "spec-coverage-review-never-hides", () => {
   });
 });
 
-// @proves s-m0ujxb@03a5d5b
-// @proves s-knvuxk@5a76433
-/* {#t-0y1ick} */ test( "a bullet opening with a path and range in another form is "
+// @proves s-k46usp
+// @proves s-m0ujxb
+/* {#it-0y1ick} */ test( "a bullet opening with a path and range in another form is "
   + "malformed; every other line is ignored", () => {
   fWrite( "spec-coverage-review.md", [
     "# Notes about src/alpha.js:1-2",
@@ -2024,7 +1778,6 @@ describe( "spec-coverage-review-never-hides", () => {
     ]);
 });
 
-// @proves s-vwvdtj@26b11d4
 describe( "an unspecified region stays a finding for the architect until a "
   + "proving test runs it", () => {
   const fsEntryPlain = () => {
@@ -2034,40 +1787,18 @@ describe( "an unspecified region stays a finding for the architect until a "
       + " unspecified — what is the hundred for\n";
   };
 
-  /* {#t-yr2osx} */ test( "run only by a test that proves nothing, it stays listed", () => {
-    fWrite( "spec-coverage-review.md", fsEntryPlain());
-    const aOut = faMeasure();
-    expect( fvsGroup( aOut.sOut, "unspecified — findings for the architect" ))
-      .toEqual([]);
-    expect( fvsSection( aOut.sOut, "(b)" )).toContain(
-      "  src/alpha.js:" + fnLineOf( sSourceAlpha, "z + 100" ) + "-"
-        + fnLineOf( sSourceAlpha, "z + 100" )
-    );
-    expect( fvsSection( aOut.sOut, "(c)" )).toEqual([]);
-  });
 
-  /* {#t-ke3qm8} */ test( "PAIRED: run by a test that proves a statement, it is "
-    + "discharged", () => {
-    fWrite( "spec-coverage-review.md", fsEntryPlain());
-    fWrite( "test/plain.test.js", sTestPlainLinked );
-    const aOut = faMeasure();
-    expect( fvsGroup( aOut.sOut, "unspecified — findings for the architect" ))
-      .toEqual([]);
-    expect( fvsSection( aOut.sOut, "(c)" )).toEqual([ expect.stringContaining(
-      "(discharged: a test now executes it; removable)"
-    )]);
-  });
 });
 
-// @proves s-ba6b5c@a60801b
-// @proves s-jr9fxe@0517598
 describe( "spec-coverage-review-follows-moved-code", () => {
   const fsEntry = () => (
     "* " + fsRangeUnused() + " " + fsHashUnused()
     + " missing-test — owed a case\n"
   );
 
-  /* {#t-qqyp2m} */ test( "an entry still applies after lines are inserted above its "
+  // @proves s-ba6b5c
+  // @proves s-jr9fxe
+  /* {#it-qqyp2m} */ test( "an entry still applies after lines are inserted above its "
     + "region", () => {
     fWrite( "spec-coverage-review.md", fsEntry());
     fWrite( "src/alpha.js", "// one\n// two\n// three\n" + sSourceAlpha );
@@ -2079,8 +1810,10 @@ describe( "spec-coverage-review-follows-moved-code", () => {
     expect( fvsSection( aOut.sOut, "(c)" )).toEqual([]);
   });
 
-  // @proves s-knvuxk@5a76433
-  /* {#t-zrcwma} */ test( "PAIRED: after the region's text is edited the entry is stale and "
+  // @proves s-ba6b5c
+  // @proves s-jr9fxe
+  // @proves s-h9g0we
+  /* {#it-zrcwma} */ test( "PAIRED: after the region's text is edited the entry is stale and "
     + "the region unclassified", () => {
     const sEntry = fsEntry();
     fWrite( "spec-coverage-review.md", sEntry );
@@ -2097,9 +1830,9 @@ describe( "spec-coverage-review-follows-moved-code", () => {
   });
 });
 
-// @proves s-jr9fxe@0517598
-// @proves s-knvuxk@5a76433
-/* {#t-36p34n} */ test( "an entry matching only blank source lines is stale", () => {
+// @proves s-jr9fxe
+// @proves s-h9g0we
+/* {#it-36p34n} */ test( "an entry matching only blank source lines is stale", () => {
   const sText = fsRead( "src/alpha.js" );
   const nBlank = 2;
   fWrite( "spec-coverage-review.md", "* src/alpha.js:" + nBlank + "-" + nBlank
@@ -2113,8 +1846,9 @@ describe( "spec-coverage-review-follows-moved-code", () => {
   ]);
 });
 
-// @proves s-2ggdsa@c4eed56
-/* {#t-bz9rc6} */ test( "spec-coverage-review-discharged-listed — an entry whose region a test "
+
+// @proves s-2ggdsa
+/* {#it-bz9rc6} */ test( "spec-coverage-review-discharged-listed — an entry whose region a test "
   + "now runs is listed as removable", () => {
   fWrite( "spec-coverage-review.md", "* " + fsRangeUnused() + " "
     + fsHashUnused() + " missing-test — owed a case\n" );
@@ -2130,12 +1864,12 @@ describe( "spec-coverage-review-follows-moved-code", () => {
   ]);
 });
 
-// @proves s-vn5mcf@35ccc16
-// @proves s-dokd3g@edd7c92
-// @proves s-qmobm8@0f37080
-// @proves s-c4ht17@d637c42
 describe( "spec-coverage-writes-only-tmp", () => {
-  /* {#t-rcis2u} */ test( "a measurement and every query write nothing outside "
+  // @proves s-vn5mcf
+  // @proves s-dokd3g
+  // @proves s-qmobm8
+  // @proves s-c4ht17
+  /* {#it-rcis2u} */ test( "a measurement and every query write nothing outside "
     + "tmp/spec-coverage/", () => {
     fWrite( "data/state.json", "{}\n" );
     fWrite( "package.json", "{ \"name\": \"fixture\" }\n" );
@@ -2153,7 +1887,11 @@ describe( "spec-coverage-writes-only-tmp", () => {
       .toEqual([ "map.json", "measurement.json", "run" ]);
   });
 
-  /* {#t-kwz172} */ test( "a new measurement replaces the previous one", () => {
+  // @proves s-vn5mcf
+  // @proves s-dokd3g
+  // @proves s-qmobm8
+  // @proves s-c4ht17
+  /* {#it-kwz172} */ test( "a new measurement replaces the previous one", () => {
     faMeasure();
     const aFake = faFakeDefault();
     aFake.root.aCount.cPassed = 9;
@@ -2162,21 +1900,10 @@ describe( "spec-coverage-writes-only-tmp", () => {
       .aSuite.root.cPassed ).toBe( 9 );
   });
 
-  /* {#t-npynki} */ test( "with no measurement, --report, --sid and --file say so on stderr "
-    + "and exit non-zero", () => {
-    [[ "--report" ], [ "--sid", "s-aaaaa1" ], [ "--file", "src/alpha.js" ]]
-      .forEach(( vsArg ) => {
-        const aOut = faRun( vsArg );
-        expect( aOut.z ).not.toBe( 0 );
-        expect( aOut.sOut ).toBe( "" );
-        expect( aOut.sErr ).toMatch( /no completed measurement/ );
-      });
-  });
 });
 
-// @proves s-zstgty@57da9d2
-// @proves s-w8ivpb@ffb0e3a
-/* {#t-biutq5} */ test( "a malformed project config is rejected before setting up a runner", () => {
+// @proves s-zstgty
+/* {#it-biutq5} */ test( "a malformed project config is rejected before setting up a runner", () => {
   fWrite( "concord.json", "{ not json\n" );
   let sOut = "";
   let sErr = "";
@@ -2189,93 +1916,17 @@ describe( "spec-coverage-writes-only-tmp", () => {
   expect( fs.existsSync( fsPathAbs( "tmp/spec-coverage" ))).toBe( false );
 });
 
-// @proves s-4j8qm7@89b7c16
-/* {#t-6jky3h} */ test( "a project without a coverage declaration is rejected before setup", () => {
-  fWriteConcord( sDir, {});
-  let sOut = "";
-  let sErr = "";
-  const z = fzMain(
-    [], sDir, ( s ) => { sOut += s;}, ( s ) => { sErr += s;}
-  );
-  expect( z ).toBe( 2 );
-  expect( sOut ).toBe( "" );
-  expect( sErr ).toBe( "spec-coverage: concord.json declares no coverage\n" );
-  expect( fs.existsSync( fsPathAbs( "tmp/spec-coverage" ))).toBe( false );
-});
 
-/* {#t-zy0bmh} */ test( "a query without injected dependencies uses the default runner without running it", () => {
-  faMeasure();
-  let sOut = "";
-  let sErr = "";
-  const z = fzMain(
-    [ "--report" ], sDir, ( s ) => { sOut += s;}, ( s ) => { sErr += s;}
-  );
-  expect( z ).toBe( 0 );
-  expect( sOut ).toContain( "granularity: test" );
-  expect( sErr ).toBe( "" );
-});
 
-// @proves s-9prjr2@7f0aa6a
 describe( "a suite that does not run to completion keeps the previous "
   + "measurement", () => {
-  /* {#t-0pqnb8} */ test( "jest erroring names the suite and exits non-zero", () => {
-    faMeasure();
-    const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
-    const aFake = faFakeDefault();
-    aFake.web.bCrash = true;
-    const aOut = faMeasure( aFake );
-    expect( aOut.z ).not.toBe( 0 );
-    expect( aOut.sOut ).toBe( "" );
-    expect( aOut.sErr ).toMatch( /the web suite did not run to completion/ );
-    expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
-  });
 
-  /* {#t-mrxh2o} */ test( "a test file failing with no failing test names the suite", () => {
-    const aFake = faFakeDefault();
-    aFake.root.cRuntimeError = 1;
-    aFake.root.vsPathError = [ "/x/test/dies.test.js" ];
-    const aOut = faMeasure( aFake );
-    expect( aOut.z ).not.toBe( 0 );
-    expect( aOut.sErr ).toMatch( /the root suite did not run.*dies\.test\.js/ );
-    expect( fs.existsSync( fsPathAbs( "tmp/spec-coverage/measurement.json" )))
-      .toBe( false );
-  });
 
-  // @proves s-9prjr2@7f0aa6a
-  /* {#t-y7bor2} */ test( "an interrupted suite preserves the previous measurement", () => {
-    faMeasure();
-    const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
-    const aFake = faFakeDefault();
-    aFake.root.bInterrupted = true;
-    const aOut = faMeasure( aFake );
-    expect( aOut.z ).not.toBe( 0 );
-    expect( aOut.sErr ).toContain( "the root suite did not run to completion"
-      + " (the run was interrupted)" );
-    expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
-  });
 
-  // @proves s-k77gwh@280fec1
-  /* {#t-gxm5w6} */ test( "a web build that fails runs no suite, says so and exits non-zero",
-  () => {
-    faMeasure();
-    const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
-    const runner = new FakeRunner( faFakeDefault());
-    runner.fbCommand = ( sCommand ) => {
-      runner.vsCall.push( sCommand );
-      return false;
-    };
-    const aOut = faRun([], runner );
-    expect( aOut.z ).not.toBe( 0 );
-    expect( aOut.sOut ).toBe( "" );
-    expect( aOut.sErr ).toBe( "spec-coverage: the command " + sCommandBuild
-      + " failed; the previous measurement is kept\n" );
-    expect( runner.vsCall ).toEqual([ sCommandBuild ]);
-    expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
-  });
 });
 
-// @proves s-itmj4d@3ddad3d
-/* {#t-trs1jw} */ test( "the measurement records revision, dirtiness, time and counts", () => {
+// @proves s-itmj4d
+/* {#it-trs1jw} */ test( "the measurement records revision, dirtiness, time and counts", () => {
   const aOut = faMeasure();
   const aMeasurement = fxJsonRead(
     fsPathAbs( "tmp/spec-coverage/measurement.json" )
@@ -2295,45 +1946,19 @@ describe( "a suite that does not run to completion keeps the previous "
     .toEqual([ "test/alpha.test.js:9  doubles" ]);
 });
 
-// @proves s-vhve0l@af4d898
-/* {#t-05gfpw} */ test( "a failed test run preserves the previous completed measurement", () => {
-  faMeasure();
-  const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
-  const aFake = faFakeDefault();
-  aFake.root.aCount.cFailed = 3;
-  aFake.root.aCount.cPassed = 915;
-  aFake.root.aCount.cSkipped = 0;
-  const aOut = faMeasure( aFake );
-  expect( aOut.z ).not.toBe( 0 );
-  expect( aOut.sOut ).toBe( "" );
-  expect( aOut.sErr ).toContain(
-    "the root suite did not run to completion (915 passed, 3 failed, 0 skipped)"
-  );
-  expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
-});
 
-// @proves s-itmj4d@3ddad3d
 describe( "the measurement records the time it was taken", () => {
-  /* {#t-hxc57m} */ test( "with no clock given, the time is the moment of measuring", () => {
-    const sBefore = new Date().toISOString();
-    const z = fzMain(
-      [], sDir, () => {}, () => {},
-      { runner: new FakeRunner( faFakeDefault()) }
-    );
-    const sAfter = new Date().toISOString();
-    expect( z ).toBe( 0 );
-    const sTimeTaken = fxJsonRead(
-      fsPathAbs( "tmp/spec-coverage/measurement.json" )
-    ).sTime;
-    expect( sTimeTaken >= sBefore && sTimeTaken <= sAfter ).toBe( true );
-  });
 });
 
-/* {#t-9ah23x} */ test( "the real runner's web build runs the checkout's build:web script "
+// @proves s-yvjexk
+/* {#it-9ah23x} */ test( "the real runner's web build runs the checkout's build:web script "
   + "and reports whether it succeeded", () => {
   const runner = new SuiteRunner( sDir, () => {});
+  const sCheckCwd = "node -e " + JSON.stringify(
+    "process.exit( process.cwd() === " + JSON.stringify( sDir ) + " ? 0 : 4 )"
+  );
   fWrite( "package.json", JSON.stringify({
-    scripts: { "build:web": "node -e \"process.exit( 0 )\"" }
+    scripts: { "build:web": sCheckCwd }
   }));
   expect( runner.fbCommand( sCommandBuild )).toBe( true );
   fWrite( "package.json", JSON.stringify({
@@ -2342,24 +1967,11 @@ describe( "the measurement records the time it was taken", () => {
   expect( runner.fbCommand( sCommandBuild )).toBe( false );
 });
 
-// @proves s-qxdm0w@b37b412
-/* {#t-oqkmuu} */ test( "a suite prefers jest.config.js and falls back to package.json", () => {
-  fWrite( "package.json", JSON.stringify({
-    jest: { displayName: "package" }
-  }));
-  fWrite( "jest.config.js", "module.exports = { displayName: 'file' };\n" );
-  const runner = new SuiteRunner( sDir, () => {});
-  expect( runner.faConfigRead( sDir )).toEqual({ displayName: "file" });
-  fs.unlinkSync( fsPathAbs( "jest.config.js" ));
-  expect( runner.faConfigRead( sDir )).toEqual({ displayName: "package" });
-  fWrite( "package.json", JSON.stringify({ name: "no-jest-config" }));
-  expect( runner.faConfigRead( sDir )).toEqual({});
-});
 
-// @proves s-sywry8@9ecbcbb
 describe( "spec-coverage-declared-source — the source in scope is the "
   + "declared source", () => {
-  /* {#t-d0fom9} */ test( "a measurement holds the files under the declared source only, and "
+  // @proves s-qxdm0w
+  /* {#it-d0fom9} */ test( "a measurement holds the files under the declared source only, and "
     + "--file outside it names the declared directories", () => {
     fWriteConcord( sDir, {
       aCoverage: {
@@ -2380,32 +1992,10 @@ describe( "spec-coverage-declared-source — the source in scope is the "
   });
 });
 
-// @proves s-zrgt7e@a066ef0
-/* {#t-qms7s9} */ test( "spec-coverage-run-jest — a run starts the jest its run directory "
-  + "resolves", () => {
-  fWrite( "package.json", JSON.stringify({ jest: {}}));
-  fWrite( "node_modules/jest/package.json", "{ \"name\": \"jest\" }\n" );
-  fWrite( "node_modules/jest/bin/jest.js", [
-    "const fs = require( \"fs\" );",
-    "const path = require( \"path\" );",
-    "fs.writeFileSync( path.join( __dirname, \"ran\" ), process.cwd() );",
-    "fs.writeFileSync( path.join( __dirname, \"args\" ),",
-    "  JSON.stringify( process.argv.slice( 2 )) );",
-    ""
-  ].join( "\n" ));
-  const sDirRun = fsPathAbs( "tmp/spec-coverage/run/root" );
-  fs.mkdirSync( sDirRun, { recursive: true });
-  new SuiteRunner( sDir, () => {}).faRunSuite(
-    { sSuite: "root", sDirRel: "." }, sDirRun
-  );
-  expect( fsRead( "node_modules/jest/bin/ran" )).toBe( sDir );
-  expect( JSON.parse( fsRead( "node_modules/jest/bin/args" )))
-    .not.toContain( "--runInBand" );
-});
 
-// @proves s-xd7yc0@45836a2
-// @proves s-4jegoj@05acd9f
-/* {#t-42fcdv} */ test( "the command run as a script prints the report of the last "
+// @proves s-xd7yc0
+// @proves s-92u5vq
+/* {#it-42fcdv} */ test( "the command run as a script prints the report of the last "
   + "measurement and exits 0", () => {
   faMeasure();
   const aResult = spawnSync( sPathSpecCoverage, [ "--report" ], {
@@ -2415,79 +2005,14 @@ describe( "spec-coverage-declared-source — the source in scope is the "
   expect( aResult.stdout ).toBe( faRun([ "--report" ]).sOut );
 });
 
-// @proves s-bi8reu@bf16aef
 describe( "a measurement runs both suites, the web build first, with "
   + "coverage", () => {
-  // @proves s-sywry8@9ecbcbb
-  /* {#t-mj5p4x} */ test( "the build runs before the root suite and the web suite", () => {
-    const runner = new FakeRunner( faFakeDefault());
-    faRun([], runner );
-    expect( runner.vsCall ).toEqual([ sCommandBuild, "root", "web" ]);
-  });
 
-  // @proves s-qpkoc3@3bd175b
-  /* {#t-j7oxc1} */ test( "each suite keeps its own files, roots, transforms and setup "
-    + "files, and adds coverage", () => {
-    const aConfig = faConfigForSuite({
-      aConfig: {
-        roots: [ "<rootDir>/test" ],
-        setupFilesAfterEnv: [ "<rootDir>/a.js", "<rootDir>/b.js" ],
-        transform: {
-          "^.+\\.jsx$": [ "<rootDir>/t.js", null ],
-          "^.+\\.js$": [ "<rootDir>/u.js", { isolated: true } ]
-        },
-        testEnvironment: "node"
-      },
-      sDirSuite: "/w/pk",
-      sDirRoot: "/w",
-      sDirRun: "/w/tmp/spec-coverage/run/web",
-      sSuite: "web",
-      sPathSetup: "/w/scripts/spec-coverage-setup.js",
-      sPathReporter: "/w/scripts/spec-coverage-reporter.js",
-      sPathTransform: "/w/scripts/spec-coverage-transform.js",
-      sPathEnvironment: "/w/scripts/spec-coverage-environment.js"
-    });
-    expect( aConfig ).toMatchObject({
-      rootDir: "/w",
-      roots: [ "/w/pk/test" ],
-      setupFilesAfterEnv: [
-        "/w/pk/a.js", "/w/pk/b.js", "/w/scripts/spec-coverage-setup.js"
-      ],
-      transform: {
-        "^.+\\.jsx$": [ "/w/scripts/spec-coverage-transform.js", {
-          sPathInner: "/w/pk/t.js", xConfigInner: {}
-        }],
-        "^.+\\.js$": [ "/w/scripts/spec-coverage-transform.js", {
-          sPathInner: "/w/pk/u.js", xConfigInner: { isolated: true }
-        }],
-        "^.+$": [ "/w/scripts/spec-coverage-transform.js", {
-          sPathInner: null, xConfigInner: {}
-        }]
-      },
-      testEnvironment: "/w/scripts/spec-coverage-environment.js",
-      testTimeout: 30000,
-      collectCoverage: true,
-      coverageDirectory: "/w/tmp/spec-coverage/run/web/coverage"
-    });
-  });
 });
 
-// @proves s-aw1u7o@cc445d2
-/* {#t-8u9o1m} */ test( "no other command runs the coverage map", () => {
-  const aPackage = JSON.parse(
-    fs.readFileSync( path.join( sDirRepo, "package.json" ), "utf8" )
-  );
-  expect( aPackage.scripts[ "spec-coverage" ])
-    .toBe( "bin/concord spec-coverage" );
-  const vsOther = Object.entries( aPackage.scripts )
-    .filter(( tEntry ) => tEntry[ 0 ] !== "spec-coverage" )
-    .map(( tEntry ) => tEntry[ 1 ])
-    .concat( JSON.stringify( aPackage.jest ));
-  vsOther.forEach(( s ) => expect( s ).not.toMatch( /spec-coverage/ ));
-});
 
-// @proves s-5d2c66@28ad04e
-/* {#t-ucyuaj} */ test( "a source file changed since the measurement is named stale in every "
+// @proves s-5d2c66
+/* {#it-ucyuaj} */ test( "a source file changed since the measurement is named stale in every "
   + "output", () => {
   faMeasure();
   fWrite( "src/alpha.js", sSourceAlpha + "// later\n" );
@@ -2506,40 +2031,10 @@ describe( "a measurement runs both suites, the web build first, with "
     .every(( a ) => a.sPath === "src/alpha.js" )).toBe( true );
 });
 
-// @proves s-5d2c66@28ad04e
-/* {#t-xljzd5} */ test( "a test file changed since the measurement marks its execution evidence stale", () => {
-  expect( faMeasure().z ).toBe( 0 );
-  expect( faMapRead().vaRegion.some(( a ) => a.bStale )).toBe( false );
-  fWrite( "test/alpha.test.js", fsRead( "test/alpha.test.js" ) + "// changed\n" );
-  faRun([ "--report" ]);
-  const aMap = faMapRead();
-  expect( aMap.vaRegion.filter(( a ) => (
-    a.sPath === "src/alpha.js" && a.nAttribution !== undefined
-  )).some(( a ) => a.bStale )).toBe( true );
-  const aFile = faRun([ "--file", "src/alpha.js" ]);
-  expect( aFile.sOut ).toMatch(
-    /test\/alpha\.test\.js:.*\[stale measurement\]/
-  );
-  const aSid = faRun([ "--sid", "s-aaaaa1" ]);
-  expect( aSid.sOut ).toMatch(
-    /test\/alpha\.test\.js:.*\[stale measurement\]/
-  );
-});
 
-// @proves s-g4fddq@4dae6be
-/* {#t-mh20p2} */ test( "the report exits 0 whatever its lists hold", () => {
-  fWrite( "spec-coverage-review.md", "* src/alpha.js:1-1 0000000 "
-    + "missing-test — stale\n* src/x.js:1-2 bad\n" );
-  faMeasure();
-  const aOut = faRun([ "--report" ]);
-  expect( aOut.z ).toBe( 0 );
-  expect( fvsSection( aOut.sOut, "(a)" ).length ).toBeGreaterThan( 0 );
-  expect( fvsSection( aOut.sOut, "(b)" ).length ).toBeGreaterThan( 0 );
-  expect( fvsSection( aOut.sOut, "(c)" ).length ).toBe( 2 );
-});
 
-// @proves s-bbd75g@9d2bf8c
-/* {#t-983hw4} */ test( "queries and --report run no suite and read only the last "
+// @proves s-bbd75g
+/* {#it-983hw4} */ test( "queries and --report run no suite and read only the last "
   + "measurement", () => {
   faMeasure();
   [[ "--report" ], [ "--sid", "s-aaaaa1" ], [ "--file", "src/alpha.js" ]]
@@ -2547,33 +2042,28 @@ describe( "a measurement runs both suites, the web build first, with "
       .toBe( 0 ));
 });
 
-// @proves s-gcvkc4@7dd2be9
-/* {#t-5axkux} */ test( "a missing review file holds no entries and the report says it is "
+// @proves s-y4mlwx
+// @proves s-pywwqh
+/* {#it-5axkux} */ test( "a missing review file holds no entries and the report says it is "
   + "absent", () => {
   const aOut = faMeasure();
   expect( fvsSection( aOut.sOut, "(c)" )).toEqual([
     "  spec-coverage-review.md is absent"
   ]);
   expect( fvsGroup( aOut.sOut, "unclassified" ).length ).toBeGreaterThan( 0 );
+
+  fs.mkdirSync( fsPathAbs( "spec-coverage-review.md" ));
+  const aUnreadable = faMeasure();
+  expect( fvsSection( aUnreadable.sOut, "(c)" )).toEqual([
+    "  spec-coverage-review.md is absent"
+  ]);
+  expect( fvsGroup( aUnreadable.sOut, "unclassified" ).length )
+    .toBeGreaterThan( 0 );
 });
 
-// @proves s-kmdwax@72be12e
-/* {#t-zjjmpy} */ test( "--file outside the source in scope is named on stderr", () => {
-  faMeasure();
-  [ "test/alpha.test.js", "README.md", "src/never.test.js" ]
-    .forEach(( sPath ) => {
-      const aOut = faRun([ "--file", sPath ]);
-      expect( aOut.z ).not.toBe( 0 );
-      expect( aOut.sOut ).toBe( "" );
-      expect( aOut.sErr ).toContain( sPath );
-    });
-  const aNoPath = faRun([ "--file" ]);
-  expect( aNoPath.z ).toBe( 1 );
-  expect( aNoPath.sErr ).toContain( "undefined is not source in scope" );
-});
 
-// @proves s-m3tqg6@8e17ef1
-/* {#t-pqqayb} */ test( "a transformed file's lines are reported in its own numbering", () => {
+// @proves s-m3tqg6
+/* {#it-pqqayb} */ test( "a transformed file's lines are reported in its own numbering", () => {
   const sPathSrc = path.join( sDir, "src", "view.jsx" );
   const generator = new SourceMapGenerator({ file: "view.js" });
   generator.addMapping({

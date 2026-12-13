@@ -27,16 +27,20 @@ afterAll( async() => {
   await aBrowser?.close();
 }, 15000 );
 
-// @proves s-9zr7xw@fd976d3
-// @proves s-r2252i@42ddfc7
-// @proves s-wnqo2u@5a37fd0
-// @proves s-9e9fmg@0d84b0a
-// @proves s-5jn7va@a83a12b
-// @proves s-jncvuz@3cb454e
-// @proves s-cwpa40@c299460
-// @proves s-ktgp7c@4d6ca93
-// @proves s-05czz9@bc839ec
-/* {#t-lct5tl} */ test( "the rendered landing page presents the design and content in order", async() => {
+// @proves s-9zr7xw
+// @proves s-r2252i
+// @proves s-wnqo2u
+// @proves s-5jn7va
+// @proves s-jncvuz
+// @proves s-ihhmbi
+// @proves s-ip8hlm
+// @proves s-tqu2kz
+// @proves s-0mj7lm
+// @proves s-psszeb
+// @proves s-ktgp7c
+// @proves s-n3b9z5
+// @proves s-l6ql8m
+/* {#it-lct5tl} */ test( "the rendered landing page presents the design and content in order", async() => {
   const aDesktop = await aPage.evaluate(() => {
     const fRect = ( sSelector ) => {
       const { x, y, width, height, right } = document.querySelector( sSelector )
@@ -70,7 +74,7 @@ afterAll( async() => {
       sDescription: document.querySelector( ".hero-lede" ).innerText,
       aAgentSteps: Array.from( document.querySelectorAll( ".agent-steps > li" ) )
         .map(( aStep ) => aStep.innerText.trim() ),
-      sReadmeHref: document.querySelector( ".agent-steps a" ).href,
+      sAgentsHref: document.querySelector( ".agent-steps a" ).href,
       sCopyButton: document.querySelector( ".copy-prompt" ).innerText,
       aHeroLinks: Array.from( document.querySelectorAll( ".hero-links a" ) )
         .map(( aLink ) => aLink.innerText ),
@@ -106,10 +110,11 @@ afterAll( async() => {
     /agentic engineering discipline that eliminates context breakdown by continuously aligning motives, specs, tests, and code/ );
   assert.deepStrictEqual( aDesktop.aAgentSteps, [
     "Install Concord globally with npm install -g @debonet/concord.",
-    "Follow the setup instructions in README.md."
+    "Run concord init from the project root.",
+    "Follow Concord's instructions in AGENTS.md."
   ]);
-  assert.strictEqual( aDesktop.sReadmeHref,
-    "https://github.com/debonet/concord#start-using-concord" );
+  assert.strictEqual( aDesktop.sAgentsHref,
+    "https://github.com/debonet/concord/blob/main/AGENTS.md" );
   assert.strictEqual( aDesktop.sCopyButton, "Copy prompt" );
   await aPage.evaluate(() => {
     Object.defineProperty( navigator, "clipboard", {
@@ -120,7 +125,8 @@ afterAll( async() => {
   await aPage.locator( ".copy-prompt" ).click();
   assert.strictEqual( await aPage.evaluate(() => window.__copiedPrompt ), [
     "1. Install Concord globally with npm install -g @debonet/concord.",
-    "2. Follow the setup instructions in README.md. (https://github.com/debonet/concord#start-using-concord)"
+    "2. Run concord init from the project root.",
+    "3. Follow Concord's instructions in AGENTS.md. (https://github.com/debonet/concord/blob/main/AGENTS.md)"
   ].join( "\n" ));
   assert.strictEqual( await aPage.locator( ".copy-status" ).innerText(),
     "Copied. Paste it into your coding agent." );
@@ -142,10 +148,10 @@ afterAll( async() => {
   assert.ok( aMobile.aMark.right <= aMobile.aTitle.right );
 });
 
-// @proves s-9e9fmg@0d84b0a
-// @proves s-kscpcg@983879d
-// @proves s-ld8r6k@dfdc2eb
-/* {#t-wmkuyx} */ test( "the website is an independent static artifact with a site-only Pages deployment", () => {
+// @proves s-8iibco
+// @proves s-kscpcg
+// @proves s-ld8r6k
+/* {#it-wmkuyx} */ test( "the website is an independent static artifact with a site-only Pages deployment", () => {
   assert.ok( fs.existsSync( path.join( sSite, "index.html" ) ) );
   assert.strictEqual( fs.readFileSync( path.join( sSite, "CNAME" ), "utf8" ).trim(),
     "inconcord.dev" );
@@ -164,15 +170,15 @@ afterAll( async() => {
   assert.doesNotMatch( sWorkflow, /npm (?:install|publish|pack)|npm publish/ );
 });
 
-// @proves s-4h3884@71b72e1
-// @proves s-wt0i3l@8853fc7
-// @proves s-hlhd1s@b9aaa2f
-// @proves s-la30r5@8ee525a
-// @proves s-lqs85s@2afe750
-// @proves s-8sc4e5@0a52785
-// @proves s-hrjjx9@b729a10
-// @proves s-u066m4@094b2f0
-/* {#t-qqt0v8} */ test( "the website is excluded from the npm package tarball", () => {
+// @proves s-4h3884
+// @proves s-wt0i3l
+// @proves s-hlhd1s
+// @proves s-la30r5
+// @proves s-lqs85s
+// @proves s-8sc4e5
+// @proves s-hrjjx9
+// @proves s-u066m4
+/* {#it-qqt0v8} */ test( "the website is excluded from the npm package tarball", () => {
   const sSkillPath = path.join( sRoot, "skills/concord/SKILL.md" );
   const sSkill = fs.readFileSync( sSkillPath, "utf8" );
   const sSkillSidecar = fs.readFileSync( sSkillPath + ".concord", "utf8" );
@@ -188,7 +194,7 @@ afterAll( async() => {
   assert.match( sSkill, /concord migrate/ );
   assert.match( sSkill, /does not replace or duplicate their rules/ );
   assert.match( sSkill, /continue to use .AGENTS\.md. directly/ );
-  assert.match( sSkillSidecar, /@implements s-la30r5@8ee525a/ );
+  assert.match( sSkillSidecar, /^\+@implements s-la30r5$/m );
   const aPackage = JSON.parse( fs.readFileSync( path.join( sRoot, "package.json" ), "utf8" ) );
   assert.ok( Array.isArray( aPackage.files ) );
   assert.ok( !aPackage.files.some(( sEntry ) => (

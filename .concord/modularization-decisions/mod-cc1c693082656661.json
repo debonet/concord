@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "id": "mod-cc1c693082656661",
+  "evidence_fingerprint": "cc1c6930826566612faffbd36eb8343a9de6256592367d62eb464f4cb1ac400c",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the JavaScript reader helpers because they are shared with TypeScript and CSS readers.",
+  "reviewed_at": "2026-12-11T13:38:09.701Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/javascript.js",
+      "test/javascript-code-references.test.js",
+      "test/javascript-comments.test.js",
+      "test/javascript-dependencies-unit.test.js",
+      "test/javascript-jsx-collector-unit.test.js",
+      "test/javascript-jsx-collector.test.js",
+      "test/javascript-jsx-normalization-unit.test.js",
+      "test/javascript-jsx-normalization.test.js",
+      "test/javascript-jsx-program.test.js",
+      "test/javascript-jsx-range.test.js",
+      "test/javascript-jsx-reading-unit.test.js",
+      "test/javascript-language-name-unit.test.js",
+      "test/javascript-malformed-directives-unit.test.js",
+      "test/javascript-module-contract.test.js",
+      "test/javascript-named-functions.test.js",
+      "test/javascript-path-reader.test.js",
+      "test/javascript-test-identity-insertion.test.js",
+      "test/javascript-test-reader-contract.test.js",
+      "test/javascript-wrapper-declarations-unit.test.js",
+      "test/javascript-wrapper-header-unit.test.js",
+      "test/javascript-wrapper-header.test.js",
+      "test/javascript-wrapper-marker.test.js",
+      "test/javascript-wrapper-test-unit.test.js",
+      "test/language-readings.test.js",
+      "test/prove-spec-map-line-types.test.js",
+      "test/spec-map.test.js"
+    ]
+  }
+}

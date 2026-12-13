@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "id": "mod-34f5704225f444f2",
+  "evidence_fingerprint": "34f5704225f444f227e587f28fa738cc135b4c409d67c7ca033d415401097bb8",
+  "disposition": "will-not-act-upon",
+  "note": "Reviewed both groups in scripts/spec-map-worklist-page.js. They are one page-rendering unit: fsWhyForCheck supplies fsCardHtml, the card renderer supplies fsPageForChecks, and the remaining helpers share escaping and template/data rendering. Extracting one helper would add a module boundary around an internal rendering detail without allowing the worklist page to be understood or verified more independently.",
+  "reviewed_at": "2026-12-13T15:26:43.882Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/spec-map-worklist-page.js",
+      "test/concord-settings.integration.test.js",
+      "test/concord.test.js",
+      "test/spec-map-check-card-unit.test.js",
+      "test/spec-map-html-escape-unit.test.js",
+      "test/spec-map-plain-for-spec-unit.test.js",
+      "test/spec-map-source-unit.test.js",
+      "test/spec-map-worklist-page-unit.test.js",
+      "test/spec-map-worklist-reset-message-unit.test.js"
+    ]
+  }
+}

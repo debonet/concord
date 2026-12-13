@@ -1,0 +1,11 @@
+"use strict";
+
+const { faConfigForText } = require( "../scripts/concord-config.js" );
+const { fsConcordJson } = require( "./concord-fixture.js" );
+
+// @proves s-tc24wl
+/* {#it-abmao0} */ test( "spec_directories is optional", () => {
+  const aConfig = faConfigForText( fsConcordJson({}));
+  expect( aConfig.sProblem ).toBeNull();
+  expect( aConfig.aConfig ).not.toBeNull();
+});

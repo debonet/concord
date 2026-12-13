@@ -3,6 +3,9 @@
 
 const { fzMain } = require( "../scripts/concord.js" );
 
+// @implements s-c744tt
+// @tested-by #ut-9x8zjd
+// #im-9f56a91b
 process.exitCode = fzMain(
   process.argv.slice( 2 ), process.cwd(),
   ( s ) => process.stdout.write( s ),
