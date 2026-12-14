@@ -143,7 +143,7 @@ migrate.
 ## Use `remap` as the command name
 
 At the time this guide became relevant, `concord reamp` was a deprecated
-compatibility alias for `concord remap`. Concord 0.0.13 removed the alias.
+compatibility alias for `concord remap`. Concord 1.0.0 removed the alias.
 Projects must use `concord remap` in scripts, instructions, and automation;
 invoking `concord reamp` now fails. This rename does not change identity data
 or require rerunning prior migrations. See the

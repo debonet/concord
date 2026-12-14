@@ -31,8 +31,8 @@ Define the public command surface and the module interfaces that connect command
 
 ## Removed command transition
 
-* {#s-9f3pi6 <m-x6ducn} Concord release `0.0.13` removes the legacy `spec-map` binary, dispatcher entry, compatibility option adapter and warning shim. After that release, invoking `concord spec-map` is rejected as an unknown command and no compatibility behavior runs.
-* {#s-k8m2qv <m-xaxdow} Concord release `0.0.13` removes the deprecated `reamp` alias and its npm script; `remap` is the only public command for id remapping.
+* {#s-6v1maj <m-x6ducn} Concord release `1.0.0` removes the legacy `spec-map` binary, dispatcher entry, compatibility option adapter and warning shim. After that release, invoking `concord spec-map` is rejected as an unknown command and no compatibility behavior runs.
+* {#s-9r4b2q <m-xaxdow} Concord release `1.0.0` removes the deprecated `reamp` alias and its npm script; `remap` is the only public command for id remapping.
 
 ## Library interfaces
 

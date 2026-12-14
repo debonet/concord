@@ -4,7 +4,7 @@ Effective date: 2026-12-13
 
 ## Release boundary
 
-* {#s-78186e <s-9f3pi6} Concord `0.0.13` removes the old `spec-map` binary and compatibility adapter. Replace project invocations with canonical command names before updating; after the release, `concord spec-map` is rejected as an unknown command and no compatibility behavior runs.
+* {#s-78186e <s-6v1maj} Concord `1.0.0` removes the old `spec-map` binary and compatibility adapter. Replace project invocations with canonical command names before updating; after the release, `concord spec-map` is rejected as an unknown command and no compatibility behavior runs.
 
 ## Replace command invocations
 
@@ -63,13 +63,13 @@ Older dated migration guides keep their original command names and file paths wh
 > contract. In particular, any statement below that calls `spec-map` a
 > compatibility command, gives it a future removal date, names a former
 > `scripts/spec-map-*.js` module, or points to a retired `specs/spec-map*.md`
-> file is historical only. Concord 0.0.13 removed the command and adapter;
+> file is historical only. Concord 1.0.0 removed the command and adapter;
 > use the current responsibility-named specifications and this guide's
 > migration steps above. The current command contract is in
 > [command architecture](../specs/command-architecture.md) and
 > [command migration](../specs/command-migration.md).
 
-The following statements preserve the former `0.0.12` compatibility behavior for historical reference; they do not describe the command set in `0.0.13` or later.
+The following statements preserve the former `0.0.12` compatibility behavior for historical reference; they do not describe the command set in `1.0.0` or later.
 
 The statements retain their original text, roots and ids after their former specification files were retired. Statements that describe a superseded compatibility behavior are historical records; their current migration outcome is specified above.
 

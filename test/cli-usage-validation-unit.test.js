@@ -7,7 +7,7 @@ const { fWriteConcord } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-xczqqj} */ test( "rejects retired command options with usage and no output", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( sDirRepo, "tmp", "concord-cli-usage-validation-unit-" )

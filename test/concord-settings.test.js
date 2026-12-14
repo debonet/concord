@@ -298,7 +298,7 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 });
 
 // @proves s-e2k4p9
-// @proves s-k8m2qv
+// @proves s-9r4b2q
 /* {#ut-gcnx5o} */ test( "concord-settings — Concord's npm helper scripts call the master command", () => {
   const aPackage = JSON.parse( fsRepoText( "package.json" ));
   expect( aPackage.scripts ).toMatchObject({

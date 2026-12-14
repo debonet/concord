@@ -18,7 +18,7 @@ const { fzMain: fzConcord } = require( "../scripts/concord.js" );
   expect( fzAssign ).toHaveBeenCalledWith( aReader, expect.any( Function ), true );
 });
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 // @proves s-39o0xv
 /* {#ut-8lvasx} */ test( "the old executable and option forms are unknown utilities", () => {
   [ "spec-map", "--hash", "--sid", "--gate", "--validate",

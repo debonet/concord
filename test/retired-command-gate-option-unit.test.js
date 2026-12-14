@@ -4,7 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/concord.js" );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-thd8bd} */ test( "the retired command and adapter are absent", () => {
   let sErr = "";
   expect( fzMain(

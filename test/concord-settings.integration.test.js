@@ -1804,7 +1804,7 @@ const sDirBin = path.join( sDirRepo, "bin" );
 // @proves s-4pq89a
 // @proves s-y7klju
 // @proves s-4ebxr3
-// @proves s-k8m2qv
+// @proves s-9r4b2q
 /* {#it-n1b1lu} */ test( "concord-settings — each command under bin is an executable file "
   + "with no extension opening with the node shebang", () => {
   const vsName = fs.readdirSync( sDirBin )

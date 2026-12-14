@@ -64,7 +64,7 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
   expect( aPackage.files ).not.toContain( "skills/concord/SKILL.md.concord" );
 });
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-p8j7w3} */ test( "the removed spec-map command is absent from the package", () => {
   expect( fs.existsSync( path.join( sRoot, "bin", "spec-map" ))).toBe( false );
   const aRun = spawnSync( process.execPath, [ sPathConcord, "spec-map", "--help" ], {

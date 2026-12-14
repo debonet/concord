@@ -7,7 +7,7 @@ const { fzMain } = require( "../scripts/concord.js" );
 
 const sEntry = path.join( __dirname, "..", "bin", "spec-map" );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-06lrdx} */ test( "the legacy spec-map binary is removed", () => {
   assert.strictEqual( fs.existsSync( sEntry ), false );
   let sErr = "";

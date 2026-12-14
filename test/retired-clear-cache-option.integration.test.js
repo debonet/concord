@@ -4,7 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/concord.js" );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#it-q8w6x2} */ test( "the retired command is rejected without clearing project data", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( __dirname, "..", "tmp", "concord-command-retirement-" )

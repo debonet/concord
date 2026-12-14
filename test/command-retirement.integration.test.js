@@ -5,7 +5,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/concord.js" );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#it-risbtf} */ test( "the master command rejects the retired spec-map alias", () => {
   let sErr = "";
   const cExit = fzMain(
@@ -16,14 +16,14 @@ const { fzMain } = require( "../scripts/concord.js" );
   assert.match( sErr, /usage: concord <utility>/ );
 });
 
-// @proves s-25pysf
+// @proves s-1z7c8n
 // @proves s-ug1vm8
 // @proves s-0s28zu
-/* {#it-rj4vdi} */ test( "the migration guide maps old invocations before release 0.0.13", () => {
+/* {#it-rj4vdi} */ test( "the migration guide maps old invocations before release 1.0.0", () => {
   const sGuide = fs.readFileSync(
     path.join( __dirname, "..", "docs", "migration-20261213.md" ), "utf8"
   );
-  expect( sGuide ).toContain( "0.0.13" );
+  expect( sGuide ).toContain( "1.0.0" );
   expect( sGuide ).toContain( "concord diagnostics" );
   expect( sGuide ).toContain( "concord validate" );
   expect( sGuide ).toContain( "concord remap" );

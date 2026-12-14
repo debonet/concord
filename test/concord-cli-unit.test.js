@@ -10,7 +10,7 @@ const sDirRepo = path.join( __dirname, ".." );
 // @proves s-39o0xv
 // @proves s-7xbrt6
 // @proves s-yk5sse
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-bfkqcp} */ test( "concord prints help and rejects unknown utilities", () => {
   let sOut = "";
   let sErr = "";

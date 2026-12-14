@@ -3,7 +3,7 @@
 const { fzMain } = require( "../scripts/concord.js" );
 const { faDispatchPlan } = require( "../scripts/concord.js" );
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#ut-ojptst} */ test( "former cache-checksum invocations require the canonical commands", () => {
   expect( faDispatchPlan(
     [ "concord", "--cache-checksum", "--hash", "s-example" ], "/package/bin"

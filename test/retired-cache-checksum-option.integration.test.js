@@ -13,7 +13,7 @@ const path = require( "path" );
   expect( sGuide ).toContain( "concord clean" );
 });
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#it-mnlub5} */ test( "Concord rejects retired checksum-mode command syntax", () => {
   const { faDispatchPlan } = require( "../scripts/concord.js" );
   expect( faDispatchPlan(

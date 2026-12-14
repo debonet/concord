@@ -7,7 +7,7 @@ const sGuide = fs.readFileSync(
   path.join( __dirname, "..", "docs", "migration-20261213.md" ), "utf8"
 );
 
-// @proves s-25pysf
+// @proves s-1z7c8n
 /* {#ut-5pzxcp} */ test( "the migration guide puts command replacement before the release", () => {
   expect( sGuide ).toContain(
     "Replace project invocations with canonical command names before updating"
@@ -36,12 +36,12 @@ const sGuide = fs.readFileSync(
   );
 });
 
-// @proves s-p6v4nx
+// @proves s-v8t3kd
 /* {#ut-2e6w7p} */ test( "the migration guide replaces reamp invocations with remap", () => {
   expect( sGuide ).toContain( "| `reamp [<arguments>]` | `remap [<arguments>]` |" );
 });
 
-// @proves s-r7n3kc
+// @proves s-p6x2qm
 /* {#ut-vb1s8n} */ test( "the migration guide removes the disposable legacy cache", () => {
   expect( sGuide ).toContain(
     "Remove the disposable old cache directory (`.git/spec-map/cache` when `.git` is a directory, otherwise `tmp/spec-map/cache`)."

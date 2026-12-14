@@ -290,7 +290,7 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     expect( fsRead( "specs/a.md" )).toBe( sAfterAssignment );
   });
 
-  // @proves s-9f3pi6
+  // @proves s-6v1maj
   /* {#it-jsvwln} */ test( "the retired spec-map command is rejected", () => {
     expect( faRun([ "spec-map", "--sid", "s-gatq01" ]).cExit ).toBe( 2 );
   });

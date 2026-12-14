@@ -6,3 +6,4 @@ tmp/
 .tuicolors.lock
 /tmp/head-before-refactor/.tuicolors
 /tmp/head-before-refactor/.tuicolors.lock
+.tuicolors.daemon.lock

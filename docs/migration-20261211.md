@@ -35,7 +35,7 @@ reference and are never reassigned automatically.
 At the time this guide became relevant, Concord had separate commands for
 reports, lookups, validation, id assignment, cache removal, and migrations.
 `concord spec-map` was then a deprecated shim with a planned removal date.
-Concord 0.0.13 removed it; current projects must use the canonical commands.
+Concord 1.0.0 removed it; current projects must use the canonical commands.
 
 | Former form | Current form |
 | --- | --- |

@@ -88,7 +88,7 @@ const fInit = (
   ]);
 });
 
-// @proves s-9f3pi6
+// @proves s-6v1maj
 /* {#it-y8gg1e} */ test( "concord rejects the removed compatibility command", () => {
   let sErr = "";
   const nExit = fzConcord(
@@ -394,7 +394,7 @@ const fInit = (
 // @proves s-4pq89a
 // @proves s-y7klju
 // @proves s-zu8917
-// @proves s-k8m2qv
+// @proves s-9r4b2q
 /* {#it-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {
   [
     [ "agents-sync", "agents-sync" ],
@@ -1223,7 +1223,7 @@ const fInit = (
 // @proves s-bj7aw1
 // @proves s-ep4f5k
 // @proves s-nl7dsj
-// @proves s-k8m2qv
+// @proves s-9r4b2q
 /* {#it-87dvjh} */ test( "published bin wrappers execute their command entry points", () => {
   const aCases = [
     [ "concord", [ "--help" ], 0, /usage: concord <utility>/, /^$/ ],
