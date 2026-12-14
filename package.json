@@ -1,6 +1,6 @@
 {
   "name": "@debonet/concord",
-  "version": "0.0.12",
+  "version": "1.0.0",
   "bin": {
     "concord": "bin/concord"
   },
