@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-8dd551c5ce0d7bef",
+  "evidence_fingerprint": "8dd551c5ce0d7befd528eb07711110bd814c7b205d0990be51ab6b05784abeba",
+  "disposition": "will-not-act-upon",
+  "note": "This file implements one observation-like text report: it matches declared rules and applies them to the configured content. The matcher and wrapper are two steps of the same responsibility and share the contract, so extracting either would not reduce the module’s correctness context.",
+  "reviewed_at": "2026-12-13T22:20:44.107Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/observation-rules.js",
+      "test/observations-like-line-unit.test.js",
+      "test/observations-like-matches-unit.test.js",
+      "test/observations-missing-rules-unit.test.js",
+      "test/observations.test.js"
+    ]
+  }
+}

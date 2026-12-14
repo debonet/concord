@@ -5,6 +5,7 @@ const path = require( "path" );
 const { fnPrefixMatched, configStore } = require( "./concord-config.js" );
 const fCreateBash = require( "./languages/bash.js" );
 const { fbNodeSourcePath } = require( "./spec-coverage-node-source-scope.js" );
+const { fsPosix } = require( "./project-path-utilities.js" );
 
 const reSourceExt = /\.(?:c|m)?jsx?$|\.(?:sh|bash)$/;
 const reTestFile = /\.test\.(?:c|m)?jsx?$/;
@@ -12,8 +13,6 @@ const reDirBuilt = /^(?:dist|build|build-[\w.-]+|out)$/;
 const asDirSkip = new Set([
   "node_modules", "test", "__tests__", "dist", "build"
 ]);
-
-const fsPosix = ( sPath ) => sPath.split( path.sep ).join( "/" );
 
 const fsPathRel = ( sDirRoot, sPathAbs ) => fsPosix(
   path.relative( sDirRoot, sPathAbs )
@@ -25,10 +24,10 @@ const fnPrefixInScope = ( vsPart, vsDirSource ) => vsDirSource
   .reduce(( nBest, nPrefix ) => Math.max( nBest, nPrefix ), -1 );
 
 // @implements s-k3nfhj
-// #im-648d5573
 // @tested-by #it-hua4fu
 // @tested-by #it-l4pi5d
 // @tested-by #ut-ms56dc
+// #im-648d5573
 const fbBashSourcePath = ( sPathRel, sDirRoot ) => {
   if( /\.(?:sh|bash)$/.test( sPathRel )){ return true;}
   if( path.extname( sPathRel ) !== "" ){ return false;}
@@ -44,11 +43,11 @@ const fbBashSourcePath = ( sPathRel, sDirRoot ) => {
 // @implements s-k3nfhj
 // @implements s-pmq9t1
 // @implements s-q7pnuf
-// #im-e3c66dcb
 // @tested-by #it-un3j77
 // @tested-by #it-jvpl25
 // @tested-by #it-l4pi5d
 // @tested-by #ut-24ux4s
+// #im-e3c66dcb
 const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot ) => {
   const vsPart = sPathRel.split( "/" );
   const nPrefix = fnPrefixInScope( vsPart, vsDirSource );
@@ -63,6 +62,7 @@ const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot ) => {
   );
 };
 
+// @implements s-d8q2m5
 // @implements s-pmq9t1
 // @tested-by #ut-cako49
 // #im-4bb26779

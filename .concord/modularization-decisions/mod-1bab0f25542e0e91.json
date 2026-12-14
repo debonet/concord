@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "mod-1bab0f25542e0e91",
+  "evidence_fingerprint": "1bab0f25542e0e91a5b66e2ce1c513a76dc03f47fe689cee3eae26d188102733",
+  "disposition": "will-not-act-upon",
+  "note": "Both functions in query-id-problems.js format errors for ID lookup: missing/duplicate matches and type mismatch. They are small, related message helpers in the query-ID responsibility, and their unit tests are already separate. Splitting them into separate modules would create tiny files without reducing behavior that must be understood or revalidated.",
+  "reviewed_at": "2026-12-14T09:59:26.746Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/query-id-problems.js",
+      "test/query-id-problem-unit.test.js"
+    ]
+  }
+}

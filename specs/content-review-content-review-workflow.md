@@ -6,7 +6,7 @@ Statement ids: complete
 # Concord: content review
 ## Command and queue
 
-* {#s-7hxhcm <m-fs0ztp@06ec497} The calling model starts with `concord review-content`
+* {#s-7hxhcm <m-fs0ztp} The calling model starts with `concord review-content`
   and launches as many generated `content-reviewer` agents concurrently as
   its harness allows while the eligible count is positive. Each reviewer runs
   `concord review-content --nextreview` at startup, examines exactly the

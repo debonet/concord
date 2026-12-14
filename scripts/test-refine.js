@@ -11,7 +11,7 @@
 
 const crypto = require( "crypto" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map-index.js" );
+const { faContextModel } = require( "./project-relationship-context.js" );
 
 // @implements s-9s9ypf
 // #im-15698f8b

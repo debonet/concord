@@ -10,12 +10,11 @@ Statement ids: complete
   clone carries it.
 
 
-  {#s-8rml94 <arch} When evaluated, the gate line runs `bin/concord validate` when
-  `bin/concord` is executable and `scripts/spec-map.js` exists; otherwise it
-  runs `concord validate`.
+  {#s-1231a5 <m-x6ducn} When evaluated, the gate line runs `bin/concord validate` when
+  `bin/concord` is executable; otherwise it runs `concord validate`.
 
 
-  {#s-v1vaew <m-b2shvm@ff5b09c} When the selected validation command exits nonzero, the hook
+  {#s-v1vaew <m-b2shvm} When the selected validation command exits nonzero, the hook
   exits 1.
 
 

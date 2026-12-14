@@ -1,0 +1,1 @@
+> {#m-moti11} USER: “I still see hashes on the motives. They should immutable as well. Add immutablility to the spec and instructions. WRITE A PROGRAM TO JUST STRIP THE HASH FROM THE CODE BASE. DO NOT DO IT AGENTICALLY. Add hash snapshotting to motives, the same way we do it for specs.”

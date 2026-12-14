@@ -64,13 +64,13 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
   expect( aPackage.files ).not.toContain( "skills/concord/SKILL.md.concord" );
 });
 
-// @proves s-j4s48g
-/* {#ut-p8j7w3} */ test( "the deprecated spec-map shim remains available through its stated transition", () => {
+// @proves s-9f3pi6
+/* {#ut-p8j7w3} */ test( "the removed spec-map command is absent from the package", () => {
+  expect( fs.existsSync( path.join( sRoot, "bin", "spec-map" ))).toBe( false );
   const aRun = spawnSync( process.execPath, [ sPathConcord, "spec-map", "--help" ], {
     cwd: sRoot, encoding: "utf8"
   });
-
-  expect( aRun.status ).toBe( 0 );
-  expect( aRun.stdout ).toMatch( /^usage: concord spec-map / );
-  expect( aRun.stderr ).toContain( "removed from releases dated 2027-01-12 or later" );
+  expect( aRun.status ).toBe( 2 );
+  expect( aRun.stdout ).toBe( "" );
+  expect( aRun.stderr ).toContain( "usage: concord <utility>" );
 });

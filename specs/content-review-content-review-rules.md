@@ -6,7 +6,7 @@ Statement ids: complete
 # Concord: content review
 ## Review judgments
 
-* {#s-u0vjti <m-fs0ztp@06ec497} A reviewer does not rewrite or split specifications.
+* {#s-u0vjti <m-fs0ztp} A reviewer does not rewrite or split specifications.
   Specification statements are immutable: a needs-splitting finding proposes
   replacement obligations, and the project architect creates new statements
   and removes the obsolete broad statement under the normal specs-before-code
@@ -20,7 +20,7 @@ Statement ids: complete
 # Concord: content review
 ## Safety and scope
 
-* {#s-ps31xh <m-fs0ztp@06ec497} A content reviewer may not edit project files,
+* {#s-ps31xh <m-fs0ztp} A content reviewer may not edit project files,
   record verdicts, infer a missing human referent, or mark a finding adequate
   merely because existing tests pass. The coordinator records only the verdict
   returned for the matching review id, using the command.

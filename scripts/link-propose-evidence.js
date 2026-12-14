@@ -1,8 +1,10 @@
 "use strict";
 
-const {
-  fnLineAt, fvnLineStart, faRoots, fasIdProved, fvsTermForText
-} = require( "./spec-map-index.js" );
+const { fnLineAt, fvnLineStart } = require(
+  "./source-text-utilities.js"
+);
+const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { fvsTermForText } = require( "./query-term-analysis.js" );
 const {
   fsSha1, fxJsonRead
 } = require( "./spec-coverage-collect.js" );
@@ -135,6 +137,14 @@ const fAddTo = ( aas, xKey, sValue ) => {
   aas.get( xKey ).add( sValue );
 };
 
+const fsCallKey = ( aCall, sPath = aCall.sPath ) => (
+  typeof sPath === "string"
+  && Number.isSafeInteger( aCall.nStart )
+  && Number.isSafeInteger( aCall.nEnd )
+    ? `${sPath}\0${aCall.nStart}\0${aCall.nEnd}`
+    : null
+);
+
 const faExecution = ( aMeasurement, aModel, fsText, asPathImpl ) => {
   // @implements s-b1ftta
   // @implements s-i4ogyf
@@ -162,9 +172,10 @@ const faExecution = ( aMeasurement, aModel, fsText, asPathImpl ) => {
       const aUnit = vaUnit[ nUnit ];
       if( aUnit === undefined ){ return;}
       fAddTo( aExecution.aasPathForTest, aUnit.sPathTest, sPath );
-      vvaCall[ nUnit ].forEach(( aCall ) => (
-        fAddTo( aExecution.aasPathForCall, aCall, sPath )
-      ));
+      vvaCall[ nUnit ].forEach(( aCall ) => {
+        const xKey = fsCallKey( aCall, aUnit.sPathTest ) || aCall;
+        fAddTo( aExecution.aasPathForCall, xKey, sPath );
+      });
     });
   });
   return aExecution;
@@ -306,7 +317,10 @@ class EvidenceReader {
   // @tested-by #ut-r0e1do
   // #im-78441dd0
   fasExecCall( aCall ){
-    return this.aExecution.aasPathForCall.get( aCall ) || new Set();
+    const sKey = fsCallKey( aCall );
+    return this.aExecution.aasPathForCall.get( sKey )
+      || this.aExecution.aasPathForCall.get( aCall )
+      || new Set();
   }
 }
 

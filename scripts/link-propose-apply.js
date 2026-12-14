@@ -2,7 +2,6 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fvaCodeReferenceResolved } = require( "./spec-map-index.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 const { faConfirmParsed } = require( "./link-propose-confirm.js" );
 const { fsReasonForLine, faValidatedLines } = require(
@@ -16,12 +15,19 @@ const sKindImpl = "implements";
 const sKindTest = "tested-by";
 
 class LinkWriter {
-  constructor({ sDirRoot, aModel, asTextForPath, asPathImpl, evidence }){
+  // @implements s-6cz8na
+  // @tested-by #ut-zvaax3
+  // #im-a4e85c81
+  constructor({
+    sDirRoot, aModel, asTextForPath, asPathImpl, evidence,
+    fvaCodeReferenceResolved
+  }){
     this.sDirRoot = sDirRoot;
     this.aModel = aModel;
     this.asTextForPath = asTextForPath;
     this.asPathImpl = asPathImpl;
     this.evidence = evidence;
+    this.fvaCodeReferenceResolved = fvaCodeReferenceResolved;
     this.vsOut = [];
     this.acCount = {
       added: 0, restamped: 0, tested: 0, skipped: 0, refused: 0
@@ -48,7 +54,7 @@ class LinkWriter {
 
   // @implements s-6ch142
   // @implements s-aok5ze
-  // @implements s-h9y7yd
+  // @implements s-e77a44
   // @implements s-ilzqd7
   // @implements s-bt0p38
   // @implements s-rzukyl
@@ -143,7 +149,7 @@ class LinkWriter {
   }
 
   // @implements s-97oh4r
-  // @implements s-0dezvq
+  // @implements s-d8a5fe
   // @implements s-b2wi6l
   // #im-f3aa084e
   // @tested-by #it-uuiowa
@@ -160,7 +166,9 @@ class LinkWriter {
     if( aPlan.vsTargetImpl.length > 0
       && !fbCanPlaceHeader( aPlan.sPath, aPlan.sText )
     ){ return "no header place";}
-    if( !fbEditedResolves( this.aModel, aPlan.sPath, aEdited )){
+    if( !fbEditedResolves(
+      this.aModel, aPlan.sPath, aEdited, this.fvaCodeReferenceResolved
+    )){
       return "would not resolve";
     }
     return this.fsTextOnDisk( aPlan.sPath ) === aPlan.sText
@@ -345,8 +353,9 @@ const fnInsertAt = ( vsLine, vaRef ) => {
   return vsLine[ 0 ].startsWith( "#!" ) ? 1 : 0;
 };
 
-// @implements s-98n0jr
-// @implements s-h9y7yd
+// @implements s-cba223
+// @implements s-68w9rn
+// @implements s-e77a44
 // @implements s-68w9rn
 // @implements s-mfht72
 // @implements s-lqs3hw
@@ -398,13 +407,14 @@ const faEdited = ( aPlan ) => {
   return { sText: vsLine.join( "\n" ), vaChange, vaSkip };
 };
 
-// @implements s-0dezvq
-// @implements s-wx8o4v
+// @implements s-d8a5fe
+// @implements s-6901e1
 // #im-edee0a3d
 // @tested-by #it-02tmo6
 // @tested-by #ut-9o8g9z
-const fbEditResolves = ( aModel, sPath, aEdited ) => {
-  const vaRef = fvaCodeReferenceResolved({
+const fbEditResolves = ( aModel, sPath, aEdited, fvaResolvedReference ) => {
+  if( typeof fvaResolvedReference !== "function" ){ return false;}
+  const vaRef = fvaResolvedReference({
     ...aModel, vaCode: [{ sPath, sText: aEdited.sText }]
   });
   return aEdited.vaChange.every(( aChange ) => vaRef.some(( aRef ) => (

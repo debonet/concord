@@ -17,7 +17,9 @@ const sDirRepo = path.join( __dirname, ".." );
   const sStalePath = "src/changed.js";
   const sMeasuredStale = "module.exports = 2;\n";
   const sCurrentStale = "module.exports = 3;\n";
-  const aCall = { sKind: "test", nLine: 0, nEnd: 2 };
+  const aCall = {
+    sKind: "test", sPath: sPathTest, nStart: 0, nLine: 0, nEnd: 2
+  };
   const aModel = {
     vaTestParsed: [{ sPath: sPathTest, vaCall: [ aCall ] }]
   };
@@ -45,9 +47,11 @@ const sDirRepo = path.join( __dirname, ".." );
   expect( Array.from( aExecution.aasPathForTest.get( sPathTest ))).toEqual([
     sPathImpl
   ]);
-  expect( Array.from( aExecution.aasPathForCall.get( aCall ))).toEqual([
-    sPathImpl
-  ]);
+  const aReader = new EvidenceReader({
+    aModel, graph: {}, aExecution, vsPathImpl: [ sPathImpl ]
+  });
+  expect( Array.from( aReader.fasExecCall({ ...aCall }))).toEqual([ sPathImpl ]);
+  expect( aReader.fasExecCall({ ...aCall, nStart: 1 })).toEqual( new Set());
   expect( aExecution.aasPathForTest.get( sPathTest )).not.toContain( sStalePath );
 });
 

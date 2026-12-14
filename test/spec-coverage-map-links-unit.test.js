@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { ConfigReader } = require( "../scripts/concord-config.js" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 const { LinkReader } = require( "../scripts/spec-coverage-map.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

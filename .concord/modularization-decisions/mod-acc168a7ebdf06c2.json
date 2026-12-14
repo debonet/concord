@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-acc168a7ebdf06c2",
+  "evidence_fingerprint": "acc168a7ebdf06c23f969dc36b9546396dbab160cae56b9b851938732956b3ed",
+  "disposition": "will-not-act-upon",
+  "note": "reLinkText, reLinkLine, reLinkLoose, and aFormLink are the fields of the shared test-directive syntax record consumed together by test-source parsing and relationship indexing. The tests separately exercise bare stable IDs and directive patterns, but both behaviors feed this same parsing responsibility. Extracting a few pattern constants would add a boundary without reducing the behavior that must be understood or validated.",
+  "reviewed_at": "2026-12-14T10:00:14.621Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/test-directive-syntax.js",
+      "test/bare-proof-link-unit.test.js",
+      "test/link-pattern-unit.test.js"
+    ]
+  }
+}

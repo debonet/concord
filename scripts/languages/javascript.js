@@ -566,8 +566,10 @@ const fCreate = ( f ) => ({
   // @implements s-8xr9d5
   // @implements s-cn3oqp
   // @implements s-24nin4
+  // @implements s-0nmcwv
   // @tested-by #it-80opte
   // @tested-by #ut-0x2hvm
+  // @tested-by #ut-t112kl
   // #im-c21395db
   fvaTestUnit: ( aSource ) => f.fvaCallForRe(
     aSource, reCallTest, false
@@ -595,6 +597,7 @@ const fCreate = ( f ) => ({
     + `/* {#${sId}} */ ` + sText.slice( aCall.nStart ),
   // @implements s-pjx54j
   // @implements s-b01rqk
+  // @implements s-0nmcwv
   // @tested-by #it-4jjeby
   // @tested-by #it-jrff5w
   // @tested-by #it-ydgeyx
@@ -604,6 +607,7 @@ const fCreate = ( f ) => ({
   // @tested-by #it-fz4l61
   // @tested-by #it-6mpza7
   // @tested-by #ut-z5oppv
+  // @tested-by #ut-0raup4
   // #im-95bb17be
   freCallWrapper: ( aSource, aHeader ) => freCallWrapper( aSource, aHeader, f ),
   // @implements s-yu9dcv

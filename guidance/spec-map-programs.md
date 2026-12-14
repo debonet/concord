@@ -1,3 +1,0 @@
-* {#g-8kp5rs <m-b4h874@e33f978 for=fixer via=prompt} Command tests invoke the relevant canonical command. Parsing, indexing, analysis, and transformation tests import the focused module that owns the behavior. Only compatibility tests import or execute the deprecated `spec-map` adapter.
-* {#g-2vv3na <m-b4h874@e33f978 for=architect,fixer via=prompt} Keep the dated migration index in the README and package `AGENTS.md`; older migration instructions that mention `spec-map` use canonical command names and describe the compatibility shim only where the transition applies.
-* {#g-8h5k2q <m-b4h874@e33f978 for=fixer via=prompt} To force a complete fresh read, run `concord clean` and then rerun the relevant canonical command.

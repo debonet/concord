@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "id": "mod-b60bef2657f4a2dc",
+  "evidence_fingerprint": "b60bef2657f4a2dc2737d1bc3376c3e46d9e802f66a9dc08d8ccc070e560c576",
+  "disposition": "will-not-act-upon",
+  "note": "The ParseCache API, entry IO, parsing reuse, invalidation, and clearing form one cache lifecycle. The grouped helpers share the same cache contract; extracting them would expose internal serialization and file handling without creating independently correct behavior.",
+  "reviewed_at": "2026-12-13T22:22:34.993Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/parse-cache.js",
+      "test/cache-clean-unit.test.js",
+      "test/cache-hash-unit.test.js",
+      "test/cache-io-failure-unit.test.js",
+      "test/cache-parse-unit.test.js",
+      "test/cache-public-api-unit.test.js",
+      "test/cache-reuse-integration.test.js",
+      "test/cache-unit.test.js",
+      "test/cache-write-unit.test.js",
+      "test/cache.test.js",
+      "test/modularization.integration.test.js"
+    ]
+  }
+}

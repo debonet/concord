@@ -244,10 +244,17 @@ const fCreate = ( f ) => ({
   // @tested-by #it-vwhriu
   // @tested-by #ut-yy1u8a
   // #im-ce787c65
-  fvaCodeReference: ( aFile ) => fvaCommentForHtml( aFile.sText, f )
-    .flatMap(( aComment ) => vsKindCodeReference.map(( sKind ) => (
-      faDirectiveForHtml( aFile.sPath, aComment, sKind, f.fsPosix )
-    ))).filter( Boolean ),
+  fvaCodeReference: ( aFile ) => {
+    const vaReference = fvaCommentForHtml( aFile.sText, f )
+      .flatMap(( aComment ) => vsKindCodeReference.map(( sKind ) => (
+        faDirectiveForHtml( aFile.sPath, aComment, sKind, f.fsPosix )
+      ))).filter( Boolean );
+    return typeof f.fvaMisplacedForFile === "function"
+      ? vaReference.concat( f.fvaMisplacedForFile(
+        aFile, fnLineHeaderHtml( aFile.sText, faHtmlForText( aFile.sText ))
+      ))
+      : vaReference;
+  },
   // @implements s-g6sic0
   // @tested-by #it-tf1cdy
   // @tested-by #it-n0betx

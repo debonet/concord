@@ -2,7 +2,7 @@
 
 const { faFactsForFile } = require( "../scripts/link-propose-source.js" );
 
-// @proves s-50fqg8
+// @proves s-055024
 /* {#ut-6x2gor} */ test( "JavaScript and TypeScript declaration patterns are defined terms", () => {
   const aJavaScript = faFactsForFile( "src/names.js", [
     "function fFunction( fParameter ){}",

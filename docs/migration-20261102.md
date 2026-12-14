@@ -169,6 +169,9 @@ Review report differences and confirm that deprecation warnings for renamed
 settings are gone. Run the same reports and gate from each affected package
 project's own root.
 
-The authoritative rules are in [`concord-process.md`](../specs/concord-process.md),
-[`spec-map.md`](../specs/spec-map.md), and
-[`spec-map-line-types.md`](../specs/spec-map-line-types.md).
+The authoritative rules are now split across [Concord process](../specs/concord-process.md),
+[artifact markers](../specs/artifact-markers.md), [artifact model](../specs/artifact-model.md),
+and [project source reading](../specs/project-source-reading.md). The former
+`spec-map.md` and `spec-map-line-types.md` contracts were consolidated into
+these responsibility-named specifications; their removal is recorded in the
+[2026-12-13 migration guide](migration-20261213.md#historical-material).

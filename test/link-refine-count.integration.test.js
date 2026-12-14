@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/link-refine.js" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 
 const sDirTmp = path.join( __dirname, "..", "tmp" );
 const fWrite = ( sRoot, sRel, sText ) => {

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "id": "mod-becd2a0ce1a47fbb",
+  "evidence_fingerprint": "becd2a0ce1a47fbb72569b9dd5a96f2e9f531c953ed82d0aee262ad37c934819",
+  "disposition": "will-not-act-upon",
+  "note": "The second group is only the public export tail of faParser and has no independent behavior or consumer. The parser factory and its helpers form one focused parser responsibility; the separately specified Markdown-structure and reference-syntax providers already contain the reusable parsing work. Extracting the export seam would add a wrapper without reducing revalidation.",
+  "reviewed_at": "2026-12-14T11:48:05.778Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/artifact-parser.js",
+      "test/artifact-index.test.js",
+      "test/attribute-reasons-unit.test.js",
+      "test/audience-labels-unit.test.js",
+      "test/completeness-marker-unit.test.js",
+      "test/completeness-parser-unit.test.js",
+      "test/concord-guidance-unit.test.js",
+      "test/concord.test.js",
+      "test/core-unit.test.js",
+      "test/gate.test.js",
+      "test/inclusion-at-unit.test.js",
+      "test/inclusion-offset-unit.test.js",
+      "test/inclusion-text-unit.test.js",
+      "test/marker-at-unit.test.js",
+      "test/marker-at.integration.test.js",
+      "test/marker-block-unit.test.js",
+      "test/marker-validation-unit.test.js",
+      "test/parser-boundary-unit.test.js",
+      "test/prove-artifact-model.test.js",
+      "test/reason-for-audience-unit.test.js",
+      "test/shaped-block-unit.test.js",
+      "test/source-unit.test.js",
+      "test/source.test.js",
+      "test/supersession-validation-unit.test.js",
+      "test/surface-reason-unit.test.js",
+      "test/target-form-unit.test.js",
+      "test/target-validation-unit.test.js",
+      "test/unmarked-blocks-unit.test.js",
+      "test/via-prompt-unit.test.js"
+    ]
+  }
+}

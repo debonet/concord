@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvsLineForCheck } = require( "./spec-map-report-api.js" );
+const { fvsLineForCheck } = require( "./diagnostic-test-api.js" );
 
 // @proves s-w0n91e
 /* {#ut-0se9p8} */ test( "interactive check lines expose the action and expected result", () => {

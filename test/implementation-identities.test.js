@@ -6,6 +6,10 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
+const {
+  fvsPreflightImplementationIdentity,
+  fvsLineImplementationIdentity
+} = require( "../scripts/implementation-identity-remapping.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirRoot = path.join( sDirRepo, "tmp", "implementation-identities-" + process.pid );
@@ -155,4 +159,78 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
   const aRun = fRunDiagnostics();
   assert.match( aRun.stdout, /implementation group has no persistent #im- identity marker/ );
+});
+
+// @proves s-3a2w97
+/* {#ut-wgmxka} */ test( "implementation identity preflight accepts valid markers and rejects bad ones", () => {
+  const aValidModel = {
+    aFiles: { aConfig: { nImplementationIdentityVersion: 1 } },
+    aLines: { vaImplementationIdentityBad: [] }
+  };
+  expect( fvsPreflightImplementationIdentity( aValidModel, false ) )
+    .toBeUndefined();
+
+  const aInvalidModel = {
+    aFiles: { aConfig: { nImplementationIdentityVersion: 1 } },
+    aLines: { vaImplementationIdentityBad: [
+      { sPath: "src/one.js", nLine: 4,
+        sProblem: "duplicate implementation-group identity" },
+      { sPath: "src/two.js", nLine: 9,
+        sProblem: "implementation-group identity marker is misplaced" }
+    ] }
+  };
+  expect(() => fvsPreflightImplementationIdentity( aInvalidModel, false ))
+    .toThrow(/src\/one\.js:4 duplicate implementation-group identity/);
+
+  const aMigrationModel = {
+    aFiles: { aConfig: { nImplementationIdentityVersion: undefined } },
+    aLines: { vaImplementationIdentityBad: [{
+      sPath: "src/legacy.js", nLine: 1,
+      sProblem: "implementation group has no persistent #im- identity marker"
+    }] }
+  };
+  expect( fvsPreflightImplementationIdentity( aMigrationModel, true ) )
+    .toBeUndefined();
+});
+
+// @proves s-03zimm
+/* {#ut-z1e989} */ test( "implementation identity materialization writes the generated marker", () => {
+  const aFile = {
+    sPath: "src/new-implementation.js",
+    sText: "// @implements s-im0001\nfunction work() {}\n",
+    bSide: false
+  };
+  const aGroup = {
+    sPath: aFile.sPath,
+    bFileWide: false,
+    bSide: false,
+    nLastLine: 1,
+    aMarker: { bPlaceholder: true, nLine: 2 },
+    vaRef: [{ nSourceStartLine: 2, nSourceEndLine: 3 }],
+    sId: null,
+    aFile
+  };
+  const aWrites = new Map();
+  const aReader = {
+    aConfig: { nImplementationIdentityVersion: 1 },
+    fWriteText: ( sPath, sText ) => aWrites.set( sPath, sText )
+  };
+  const aModel = {
+    aFiles: { aConfig: { nImplementationIdentityVersion: 1 } },
+    aLines: {
+      vaImplementationIdentityBad: [{
+        sPath: aFile.sPath, nLine: 2,
+        sProblem: "implementation-group identity is a placeholder; run concord remap"
+      }],
+      vaImplementationGroup: [aGroup]
+    }
+  };
+
+  const vaResult = fvsLineImplementationIdentity( aReader, aModel );
+  expect( vaResult ).toHaveLength( 1 );
+  expect( vaResult[ 0 ] ).toMatch(
+    /^src\/new-implementation\.js:2  #im-[a-f0-9]{8}\n$/
+  );
+  const sWritten = aWrites.get( aFile.sPath );
+  expect( sWritten ).toMatch(/^\/\/ @implements s-im0001\n\/\/ #im-[a-f0-9]{8}\n/);
 });

@@ -1,7 +1,9 @@
 "use strict";
 
 const fCreateTypeScript = require( "../scripts/languages/typescript" );
-const { fsCodeNormal } = require( "../scripts/spec-map-index.js" );
+const { fsCodeNormal } = require(
+  "../scripts/code-text-normalization.js"
+);
 
 // @proves s-me9dys
 // @proves s-ytxfg0

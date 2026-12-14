@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
 const { ConfigReader } = require( "../scripts/concord-config.js" );
 const { fzSid } = require( "../scripts/spec-coverage-query.js" );

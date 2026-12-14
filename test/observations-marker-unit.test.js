@@ -1,6 +1,6 @@
 "use strict";
 
-const { reMarker } = require( "../scripts/spec-map-observations.js" );
+const { reMarker } = require( "../scripts/observations.js" );
 
 // @proves s-s94pmp
 // @proves s-xz2yo9

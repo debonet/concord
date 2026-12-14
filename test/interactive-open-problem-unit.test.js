@@ -1,6 +1,6 @@
 "use strict";
 
-const { faProblemForCheck } = require( "../scripts/spec-map-index.js" );
+const { faProblemForCheck } = require( "../scripts/human-check-analysis.js" );
 
 // @proves s-ddsepn
 /* {#ut-zhv4yt} */ test( "the last non-reset verdict determines whether a check has an open problem", () => {

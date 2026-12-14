@@ -65,7 +65,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     fWriteErr( sUsage );
     return 2;
   }
-  const { faContextModel } = require( "./spec-map-index.js" );
+  const { faContextModel } = require( "./project-relationship-context.js" );
   const aContext = ( aDeps.faContextModel || faContextModel )( sDirRoot );
   if( aContext.sProblem !== null ){
     fWriteErr( `modularize: ${aContext.sProblem}\n` );

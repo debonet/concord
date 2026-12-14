@@ -25,7 +25,7 @@ const sFunctions = [
   fExtract( "const fColorDot = ( sColor, sLabel ) => {" ),
   sModuleName,
   fExtract( "const faModuleFileGroups = ( aModule, sKind ) => {" ),
-  fExtract( "const fAppendModuleCategory = ( eParent, sName, sKind, fAppend ) => {" ),
+  fExtract( "const fAppendModuleCategory = ( eParent, sName, sKind, fAppend,\n  bInitiallyOpen = true ) => {" ),
   fExtract( "const fAppendModuleTagNodes = ( eParent, vaNode, bGrid, bFromTree ) => {" ),
   fExtract( "const fAppendModuleFileGroups = ( eParent, aModule, sKind, bFromTree ) => {" ),
   fExtract( "const fAppendArtifactLinks = ( eParent, vsId, sType ) => {" ),
@@ -133,7 +133,6 @@ const faHarness = () => {
 
 // @spec specs/concord-tree-modules.md
 // @proves s-gq2i9j
-// @proves s-q509ol
 // @proves s-k7v3n9
 // @proves s-qwagh7
 // @proves s-lejmom

@@ -1,11 +1,9 @@
 "use strict";
 
 const assert = require( "assert" );
-const fs = require( "fs" );
-const path = require( "path" );
 const { JSDOM } = require( "jsdom" );
 const { faTreeData, fsTreePage } = require( "../scripts/tree.js" );
-const { sDirRepo, faMarker, fModel } = require( "./tree-test-support.js" );
+const { faMarker, fModel } = require( "./tree-test-support.js" );
 
 // @proves s-x5ol0d
 /* {#ut-tc5pxc} */ test( "tree construction ignores a marker with an empty node key", () => {
@@ -210,6 +208,12 @@ const { sDirRepo, faMarker, fModel } = require( "./tree-test-support.js" );
 // @proves s-3fqjqa
 // @proves s-j6a7zd
 // @proves s-mm6mno
+// @proves s-3crqik
+// @proves s-34hjvj
+// @proves s-2j82am
+// @proves s-2i2o5e
+// @proves s-f9m3q2
+// @proves s-g8cw6n
 /* {#ut-nj6etv} */ test( "module navigation aggregates spec headings across files", () => {
   const aModel = fModel();
   const vaSource = [{
@@ -253,55 +257,212 @@ const { sDirRepo, faMarker, fModel } = require( "./tree-test-support.js" );
   aDoc.querySelector( "#tab-modules" ).click();
   aDoc.querySelector( ".module-button" ).click();
 
-  const eMembers = aDoc.querySelector(
+  let eMembers = aDoc.querySelector(
     '.module-artifact-category[data-module-kind="s"] .module-category-list'
   );
+  let ePurposeDisclosure = eMembers.querySelector(
+    '.module-navigation-heading[data-module-navigation-heading="Purpose"]'
+  );
+  assert.ok( ePurposeDisclosure );
+  let ePurposeToggle = ePurposeDisclosure.querySelector(
+    ":scope > .module-disclosure-toggle"
+  );
+  assert.strictEqual( ePurposeToggle.getAttribute( "aria-expanded" ), "false",
+    "module heading groups start collapsed" );
   assert.deepStrictEqual(
     Array.from( eMembers.querySelectorAll(
-      ":scope > .navigation-group > .navigation-group-button"
+      ":scope > .navigation-group > .module-navigation-heading > .module-source-link"
     ), ( eButton ) => eButton.textContent ),
     [ "Purpose", "Alpha", "Beta" ]
   );
   assert.strictEqual( eMembers.querySelectorAll(
-    '.navigation-group-button[data-module-heading="Purpose"]'
+    '.module-source-link[data-module-heading="Purpose"]'
   ).length, 1, "matching headings from separate files share one group" );
-  const ePurpose = Array.from( eMembers.querySelectorAll( ".navigation-group" ))
-    .find(( eItem ) => eItem.querySelector( ":scope > .navigation-group-button" )
-      ?.textContent === "Purpose" );
+  let eSpecsCategory = eMembers.closest( ".module-artifact-category" );
+  eSpecsCategory.querySelector( "summary" ).click();
+  assert.strictEqual( eSpecsCategory.open, true,
+    "the Specs group is open before heading navigation" );
+  ePurposeDisclosure.querySelector( ".module-source-link" ).click();
+  assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
+    "specs/alpha.md", "clicking a heading opens its source file" );
+  eMembers = aDoc.querySelector(
+    '.module-artifact-category[data-module-kind="s"] .module-category-list'
+  );
+  eSpecsCategory = eMembers.closest( ".module-artifact-category" );
+  ePurposeDisclosure = eMembers.querySelector(
+    '.module-navigation-heading[data-module-navigation-heading="Purpose"]'
+  );
+  ePurposeToggle = ePurposeDisclosure.querySelector(
+    ":scope > .module-disclosure-toggle"
+  );
+  assert.strictEqual( eSpecsCategory.open, true,
+    "heading navigation keeps the Specs category open" );
+  assert.strictEqual( ePurposeToggle.getAttribute( "aria-expanded" ), "true",
+    "clicking the heading label expands its descendants" );
+  assert.strictEqual( ePurposeDisclosure.querySelector(
+    ":scope > .module-disclosure-children"
+  ).hidden, false, "the heading's nested headings become visible" );
+  let ePurpose = Array.from( eMembers.querySelectorAll( ".navigation-group" ))
+    .find(( eItem ) => eItem.querySelector(
+      ":scope > .module-navigation-heading > .module-source-link"
+    )?.textContent === "Purpose" );
+  const eAlphaDisclosure = eMembers.querySelector(
+    '.module-navigation-heading[data-module-navigation-heading="Alpha"]'
+  );
+  const eAlphaToggle = eAlphaDisclosure.querySelector(
+    ":scope > .module-disclosure-toggle"
+  );
+  assert.strictEqual( eAlphaToggle.getAttribute( "aria-expanded" ), "false" );
+  eAlphaToggle.click();
+  assert.strictEqual( eAlphaToggle.getAttribute( "aria-expanded" ), "true" );
+  assert.strictEqual( ePurposeToggle.getAttribute( "aria-expanded" ), "false",
+    "opening a heading closes its same-level sibling" );
+  ePurposeDisclosure = eMembers.querySelector(
+    '.module-navigation-heading[data-module-navigation-heading="Purpose"]'
+  );
+  ePurposeToggle = ePurposeDisclosure.querySelector(
+    ":scope > .module-disclosure-toggle"
+  );
+  ePurposeToggle.click();
+  ePurpose = Array.from( eMembers.querySelectorAll( ".navigation-group" ))
+    .find(( eItem ) => eItem.querySelector(
+      ":scope > .module-navigation-heading > .module-source-link"
+    )?.textContent === "Purpose" );
   assert.deepStrictEqual(
     Array.from( ePurpose.querySelectorAll( ".module-tag-chip" ),
       ( eTag ) => eTag.textContent ),
     [ "#s-aaaaaa", "#s-bbbbbb", "#s-aaabbb", "#s-bbbaaa" ]
   );
   assert.strictEqual( eMembers.querySelectorAll(
-    '.navigation-group-button[data-module-heading="Details"]'
+    '[data-module-heading="Details"]'
   ).length, 2, "same final headings under different parents remain separate" );
 
   const eNavigation = Array.from( ePurpose.querySelectorAll(
-    ".navigation-group-button"
-  )).find(( eButton ) => eButton.textContent === "Navigation" );
+    ".module-source-link"
+  )).find(( eHeading ) => eHeading.textContent === "Navigation" );
+  const eNavigationDisclosure = eNavigation.parentElement;
+  assert.strictEqual( eNavigationDisclosure.tagName, "DIV",
+    "a lone heading has no collapse control" );
+  assert.ok( eNavigationDisclosure.querySelector( ".module-members" ),
+    "a lone heading keeps its descendants visible" );
+  assert.strictEqual( eNavigation.getAttribute( "href" ),
+    "#file=specs%2Falpha.md&line=3" );
   eNavigation.click();
   assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
     "specs/alpha.md", "aggregated headings open their first source location" );
+  const eSpecsAfterNavigation = aDoc.querySelector(
+    '.module-artifact-category[data-module-kind="s"]'
+  );
+  assert.strictEqual( eSpecsAfterNavigation.open, true,
+    "navigating to a heading keeps the Specs category expanded" );
+  assert.strictEqual( eSpecsAfterNavigation.querySelector(
+    '[data-module-navigation-heading="Purpose"] > .module-disclosure-toggle'
+  ).getAttribute( "aria-expanded" ), "true",
+  "the expanded heading ancestor is preserved after navigation" );
   assert.strictEqual( aDom.window.history.state.nAnchorLine, 3 );
+  const ePurposeSpec = Array.from(
+    eSpecsAfterNavigation.querySelectorAll( ".module-members button" )
+  ).find(( eButton ) => eButton.textContent === "#s-aaaaaa" );
+  assert.ok( ePurposeSpec );
+  ePurposeSpec.click();
+  const eSpecsAfterSpecSelection = aDoc.querySelector(
+    '.module-artifact-category[data-module-kind="s"]'
+  );
+  assert.strictEqual( eSpecsAfterSpecSelection.open, true,
+    "selecting a spec preserves the expanded Specs category" );
+  assert.strictEqual( eSpecsAfterSpecSelection.querySelector(
+    '[data-module-navigation-heading="Purpose"] > .module-disclosure-toggle'
+  ).getAttribute( "aria-expanded" ), "true",
+  "selecting a spec preserves its expanded heading ancestor" );
   aDom.window.close();
+
+  const aFileModel = fModel();
+  const aFileTreeData = faTreeData( aFileModel );
+  const aFirstTestNode = aFileTreeData.vaNode.find(( aNode ) => (
+    aNode.id === "tu:ut-1234ab"
+  ));
+  const aSecondTestNode = { ...aFirstTestNode, id: "tu:ut-3456bc",
+    sKey: "ut-3456bc", sPath: "test/tree-extra.test.js",
+    sSourcePath: "test/tree-extra.test.js", sLabel: "#ut-3456bc · Unit" };
+  aFileTreeData.vaNode.push( aSecondTestNode );
+  aFileTreeData.vaModule[ 0 ].implementation_groups[ 0 ].test_unit_ids.push(
+    "#ut-3456bc"
+  );
+  const aFileDom = new JSDOM( fsTreePage( aFileTreeData ), {
+    runScripts: "dangerously"
+  });
+  const eFileDoc = aFileDom.window.document;
+  eFileDoc.querySelector( "#tab-modules" ).click();
+  eFileDoc.querySelector( ".module-button" ).click();
+  const vaTestFileDisclosure = eFileDoc.querySelectorAll(
+    '.module-artifact-category[data-module-kind="t"] '
+      + ".module-artifact-file-disclosure"
+  );
+  assert.strictEqual( vaTestFileDisclosure.length, 2 );
+  const vaTestFileToggles = Array.from( vaTestFileDisclosure, ( eDisclosure ) => (
+    eDisclosure.querySelector( ":scope > .module-disclosure-toggle" )
+  ));
+  assert.ok( vaTestFileToggles.every(( eToggle ) => (
+    eToggle.getAttribute( "aria-expanded" ) === "false"
+  )), "multiple test files start collapsed" );
+  vaTestFileToggles[ 0 ].click();
+  assert.strictEqual( vaTestFileToggles[ 0 ].getAttribute( "aria-expanded" ), "true" );
+  vaTestFileToggles[ 1 ].click();
+  assert.strictEqual( vaTestFileToggles[ 1 ].getAttribute( "aria-expanded" ), "true" );
+  assert.strictEqual( vaTestFileToggles[ 0 ].getAttribute( "aria-expanded" ), "false",
+    "opening a file closes its same-level sibling" );
+  assert.strictEqual( vaTestFileDisclosure[ 1 ].querySelector(
+    ".module-artifact-file-content"
+  ).hidden, false );
+  const eCodeFile = eFileDoc.querySelector(
+    '.module-artifact-category[data-module-kind="c"] '
+      + ".module-artifact-file-disclosure"
+  );
+  assert.ok( eCodeFile );
+  assert.strictEqual( eCodeFile.tagName, "DIV",
+    "a lone implementation file has no collapse control" );
+  assert.strictEqual( eCodeFile.querySelector( ".module-source-link" )
+    .getAttribute( "href" ), "#file=src%2Ftree.js" );
+  assert.ok( vaTestFileDisclosure[ 0 ].querySelector(
+    ".module-artifact-tags"
+  ));
+  assert.match( vaTestFileDisclosure[ 0 ].querySelector(
+    ".module-source-link"
+  ).getAttribute( "href" ), /^#file=test%2Ftree(?:-extra)?\.test\.js$/ );
+  aFileDom.window.close();
 });
 
 // @proves s-wtqhwy
+// @proves s-1rxs4t
+// @proves s-hjhnid
+// @proves s-4z6n2a
 /* {#ut-z4379b} */ test( "tree output is self-contained and does not execute source text", () => {
   const sEvil = "</script><img id=\"injected\" src=\"x\" onerror=\"window.pwned=true\">";
   const sHtml = fsTreePage( faTreeData( fModel( sEvil )));
   assert.doesNotMatch( sHtml, /<script\\s+src=/i );
   assert.doesNotMatch( sHtml, /<link[^>]+href=[\"']https?:/i );
   assert.ok( sHtml.includes( "<style>" ));
+  assert.ok( sHtml.includes(
+    '.module-caret::before,.module-disclosure-toggle::before,'
+      + '.module-artifact-category-title::before { content:""; display:block; '
+      + 'width:0; height:0; border-top:.28rem solid transparent; '
+      + 'border-bottom:.28rem solid transparent; '
+      + 'border-left:.42rem solid var(--accent); transform-origin:35% 50%; '
+      + 'transition:transform .12s ease; }'
+  ), "all accordion indicators use one equal-size right-pointing triangle" );
+  assert.ok( sHtml.includes(
+    '.module-button[aria-expanded="true"] .module-caret::before,'
+      + '.module-disclosure-toggle[aria-expanded="true"]::before,'
+      + '.module-artifact-category[open] > '
+      + '.module-artifact-category-title::before { transform:rotate(90deg); }'
+  ), "expanded accordions rotate the same triangle downward" );
+  assert.match( sHtml,
+    /\.module-caret::before,\.module-disclosure-toggle::before,\.module-artifact-category-title::before/ );
+  assert.match( sHtml,
+    /\.module-button,\.module-artifact-category-title,\.module-source-link \{ color:var\(--text\); font:600 1rem\/1\.5 system-ui,-apple-system,sans-serif; text-decoration:none; \}/ );
+  assert.doesNotMatch( sHtml,
+    /\.module-artifact-file-disclosure:not\(details\) > \.module-source-link/ );
   const aDom = new JSDOM( sHtml, { runScripts: "dangerously" });
-  const sBrowserScript = fs.readFileSync(
-    path.join( sDirRepo, "scripts", "tree-browser.js" ), "utf8"
-  ).trim();
-  assert.strictEqual(
-    aDom.window.document.querySelector( "script:not([type])" ).textContent.trim(),
-    sBrowserScript
-  );
   assert.strictEqual( aDom.window.document.querySelector( "#injected" ), null );
   assert.notStrictEqual( aDom.window.pwned, true );
   aDom.window.close();

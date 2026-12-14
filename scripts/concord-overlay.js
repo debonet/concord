@@ -161,6 +161,13 @@ const faUnified = (
   };
 };
 
+// @implements s-c6h3r9
+// @tested-by #ut-xgyc2a
+// #im-4e259cfa
+const fnTargetLineForVirtual = ( aOverlay, nVirtualLine ) => (
+  aOverlay.vnLineMap[ nVirtualLine - 1 ] ?? null
+);
+
 // @implements s-yecw0i
 // @implements s-n6yjkn
 // #im-33e97c2b
@@ -175,6 +182,7 @@ const faOverlay = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => (
 
 // @implements s-n6yjkn
 // @implements s-wt7bpq
+// @implements s-j0al1g
 // #im-f752b376
 // @tested-by #it-knl4op
 // @tested-by #ut-pn9hja
@@ -210,4 +218,6 @@ const fsDiffForOverlay = ( sTarget, sTargetPath, sVirtual, vnLineMap ) => {
   return [ "--- a/" + sPath, "+++ b/" + sPath, ...vaHunk, "" ].join( "\n" );
 };
 
-module.exports = { faOverlay, fsDiffForOverlay, faLegacy, faUnified };
+module.exports = {
+  faOverlay, fsDiffForOverlay, faLegacy, faUnified, fnTargetLineForVirtual
+};

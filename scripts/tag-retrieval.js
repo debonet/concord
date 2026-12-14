@@ -17,6 +17,7 @@ const sUsage = "usage: concord get|find <tag> [<tag> ...]\n";
 // @implements s-cggnr4
 // @implements s-eqmhoh
 // @implements s-z1scq2
+// @implements s-o0s1t6
 // #im-8c8cf751
 // @tested-by #ut-lewqdo
 // @tested-by #ut-w43yt4

@@ -2,9 +2,9 @@
 
 **Relevant since: 2026-11-14.**
 
-> This guide predates the full command split. For the complete former
-> `spec-map` option inventory and current command replacements, follow
-> [the 2026-12-11 migration](migration-20261211.md).
+> This guide predates the full command split. For the former command options
+> and their final replacements after the compatibility command was removed,
+> follow [the 2026-12-13 migration](migration-20261213.md).
 
 Use this guide when replacing direct calls to Concord's checkout binaries with
 the public npm package and its `concord` command.

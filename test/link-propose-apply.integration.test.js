@@ -3,11 +3,14 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const {
-  fsDirTree, fsHashOf, faRun, fsSpecMap, fvsSection, fsText, faSnapshot,
+  fsDirTree, fsHashOf, faRun, fsDiagnostics, fvsSection, fsText, faSnapshot,
   fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
-const { faModel } = require( "../scripts/spec-map-index.js" );
+const { faModel } = require( "../scripts/relationship-index.js" );
 const { LinkWriter } = require( "../scripts/link-propose-apply.js" );
+const { fvaResolvedCodeReference } = require(
+  "./implementation-reference-test-api.js"
+);
 const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
 
 const sSpecAlpha = [
@@ -89,11 +92,11 @@ const faApply = ( vsLine, aasExtra ) => {
 const fvsOut = ( aRun ) => aRun.sOut.replace( /\n$/, "" ).split( "\n" );
 
 const fvsBad = ( sDir ) => fvsSection(
-  fsSpecMap( sDir, []), "malformed, unresolved or stale code references"
+  fsDiagnostics( sDir, []), "malformed, unresolved or stale code references"
 );
 
 const fvsUnlinked = ( sDir ) => fvsSection(
-  fsSpecMap( sDir, []), "statements with no implementation link"
+  fsDiagnostics( sDir, []), "statements with no implementation link"
 ).map(( sLine ) => sLine.split( /\s+/ )[ 1 ]);
 
 afterAll( fRemoveFixtures );
@@ -118,7 +121,8 @@ afterAll( fRemoveFixtures );
     aModel: null,
     asTextForPath: new Map(),
     asPathImpl: new Set(),
-    evidence: {}
+    evidence: {},
+    fvaCodeReferenceResolved: fvaResolvedCodeReference
   });
   jest.spyOn( writer, "fsReasonForPlan" ).mockReturnValue( null );
   expect( writer.fbWritePlan({
@@ -285,7 +289,8 @@ afterAll( fRemoveFixtures );
     aModel,
     asTextForPath: new Map([[ "src/regions.js", sSource ]]),
     asPathImpl: new Set([ "src/regions.js" ]),
-    evidence: { aTestExecution }
+    evidence: { aTestExecution },
+    fvaCodeReferenceResolved: fvaResolvedCodeReference
   });
   const sChanged = sSource + "// another writer\n";
   fs.writeFileSync( path.join( sDir, "src", "regions.js" ), sChanged );
@@ -381,7 +386,7 @@ afterAll( fRemoveFixtures );
     "Applied: 0 added, 0 re-stamped, 0 tested-by, 2 skipped, 0 refused"
   ]);
   expect( sAfter ).not.toContain( "@tested-by" );
-  const sMap = fsSpecMap( sDir, []);
+  const sMap = fsDiagnostics( sDir, []);
   expect( fvsBad( sDir ).filter(( sLine ) => sLine.includes( "src/regions.js" )))
     .toEqual([]);
   expect( fvsSection(
@@ -502,9 +507,9 @@ afterAll( fRemoveFixtures );
     .toHaveLength( 2 );
 });
 
-// @proves s-98n0jr
-// @proves s-wx8o4v
-// @proves s-0dezvq
+// @proves s-cba223
+// @proves s-6901e1
+// @proves s-d8a5fe
 /* {#it-02tmo6} */ test( "link-propose — each added line is a directive comment of the file's "
   + "language that the local checker reads as a resolving reference", () => {
   const aRun = faApply([
@@ -539,7 +544,7 @@ afterAll( fRemoveFixtures );
   expect( fvsBad( aRun.sDir )).toHaveLength( 1 );
   expect( fvsUnlinked( aRun.sDir )).not.toContain( "s-aaaaa1" );
   const vsNoTest = fvsSection(
-    fsSpecMap( aRun.sDir, []), "implementation files with no test link"
+    fsDiagnostics( aRun.sDir, []), "implementation files with no test link"
   );
   [ "src/page.css", "src/page.html", "src/sum.js", "src/run.sh", "src/app.rs" ]
     .forEach(( sPath ) => (
@@ -708,7 +713,7 @@ afterAll( fRemoveFixtures );
   expect( fs.existsSync( sPathSum )).toBe( false );
 });
 
-// @proves s-0dezvq
+// @proves s-d8a5fe
 // @proves s-97oh4r
 // @proves s-b2wi6l
 /* {#it-y4qzph} */ test( "link writer validates header placement, resolving edits, and disk stability",
@@ -725,7 +730,8 @@ afterAll( fRemoveFixtures );
       aModel,
       asTextForPath: new Map([[ "src/sum.js", sSource ]]),
       asPathImpl: new Set([ "src/sum.js" ]),
-      evidence: { fbTouches: () => true }
+      evidence: { fbTouches: () => true },
+      fvaCodeReferenceResolved: fvaResolvedCodeReference
     });
     const aPlan = {
       sPath: "src/sum.js",
@@ -791,7 +797,8 @@ afterAll( fRemoveFixtures );
     aModel,
     asTextForPath: new Map([[ sPath, sBefore ]]),
     asPathImpl: new Set([ sPath ]),
-    evidence: {}
+    evidence: {},
+    fvaCodeReferenceResolved: fvaResolvedCodeReference
   });
   let sRefusal = null;
 
@@ -844,7 +851,7 @@ afterAll( fRemoveFixtures );
     "Applied: 0 added, 0 re-stamped, 0 tested-by, 0 skipped, 0 refused"
   ]);
   expect( fvsSection(
-    fsSpecMap( sDir, []), "implementation files with no test link"
+    fsDiagnostics( sDir, []), "implementation files with no test link"
   )).toContain( "src/multi.js" );
   expect( fsText( sDir, "src/scoped.js" )).not.toContain( "@tested-by" );
 });

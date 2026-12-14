@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-904b698788ef0381",
+  "evidence_fingerprint": "904b698788ef03815e479a0df16d061bc97106cbc9b90ff14855909a472d5e04",
+  "disposition": "will-not-act-upon",
+  "note": "Keep specification-inclusion-expansion cohesive: recursive text expansion and construction of the resolved inclusion model are two stages of one small provider used as a single relationship-index operation. The helper has no independent caller, and splitting it would add a module boundary without reducing consumer revalidation.",
+  "reviewed_at": "2026-12-14T10:48:13.381Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/specification-inclusion-expansion.js",
+      "test/included-hash-unit.test.js",
+      "test/included-hash.integration.test.js",
+      "test/included-text-expansion-unit.test.js",
+      "test/inclusion-text-expanded-unit.test.js"
+    ]
+  }
+}

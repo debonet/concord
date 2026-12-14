@@ -2,7 +2,7 @@
 
 const { fbArgsValid, fzMain } = require( "../scripts/query.js" );
 
-// @proves s-ti48q4
+// @proves s-f4i8dl
 // @proves s-zge4f6
 /* {#ut-7mepeo} */ test( "query accepts only supported argument shapes", () => {
   const vaValid = [

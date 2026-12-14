@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "mod-3da2c13aa2ffd034",
+  "evidence_fingerprint": "3da2c13aa2ffd034e1b8ff875a6a1310400b5b4d234d6859abff88bc7bb0fd37",
+  "disposition": "will-not-act-upon",
+  "note": "The cited groups are the single Rust language adapter. The human-authored contract requires all support for one programming language to remain in one dedicated file, so separating Rust parsing, source references, module boundaries, and test-unit discovery would violate the established language-module boundary.",
+  "reviewed_at": "2026-12-13T22:15:20.973Z",
+  "intent_id": "m-efrniq",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/rust.js",
+      "test/language-readings.test.js",
+      "test/rust-code-references.test.js",
+      "test/rust-dependencies-unit.test.js",
+      "test/rust-header.test.js",
+      "test/rust-mask.test.js",
+      "test/rust-module-boundaries.test.js",
+      "test/rust-module-contract.test.js",
+      "test/rust-named-functions.test.js",
+      "test/rust-normalization-unit.test.js",
+      "test/rust-test-file-support.test.js",
+      "test/rust-wrapper.integration.test.js",
+      "test/rust-wrapper.test.js",
+      "test/source-unit.test.js"
+    ]
+  }
+}

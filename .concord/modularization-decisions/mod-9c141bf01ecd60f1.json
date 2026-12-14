@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "id": "mod-9c141bf01ecd60f1",
+  "evidence_fingerprint": "9c141bf01ecd60f1991f27e4f288ac872bc7120d26bba80cee27c6df0c52651b",
+  "disposition": "will-not-act-upon",
+  "note": "Keep artifact-markdown-structure cohesive: fence, code-span, line-kind, block and inline text helpers form one Markdown structure pipeline, share scanner state and regexes, and feed artifact parsing plus observation handling. The provider spec defines them together; isolated tests do not justify more internal APIs.",
+  "reviewed_at": "2026-12-14T10:42:58.229Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/artifact-markdown-structure.js",
+      "test/artifact-index.test.js",
+      "test/artifact-markdown-structure-exports-unit.test.js",
+      "test/block-content-unit.test.js",
+      "test/code-span-matching-unit.test.js",
+      "test/completeness-marker-unit.test.js",
+      "test/fence-after-unit.test.js",
+      "test/fence-open-unit.test.js",
+      "test/heading-slug-unit.test.js",
+      "test/line-classifier-unit.test.js",
+      "test/line-in-span-unit.test.js",
+      "test/required-headings-unit.test.js",
+      "test/unclosed-fence-unit.test.js"
+    ]
+  }
+}

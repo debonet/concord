@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-5c81af622b627e6f",
+  "evidence_fingerprint": "5c81af622b627e6f98a237ad2fc16bed83a2df61384f0c45643eb7db53837e27",
+  "disposition": "will-not-act-upon",
+  "note": "The cited groups parse @follows directives from comments and sidecars, then resolve the parsed records against indexed guidance. They form one small guidance-reference pipeline exposed through one factory and one responsibility spec. Parsing and resolution share a record boundary, and their separate tests already permit independent checks. Splitting them would add an interface between tightly coupled stages without a clear reduction in understanding or revalidation.",
+  "reviewed_at": "2026-12-14T10:01:49.369Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/guidance-reference-analysis.js",
+      "test/follows-at-unit.test.js",
+      "test/follows-comments-unit.test.js",
+      "test/follows-for-file-unit.test.js",
+      "test/guidance-resolved-unit.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

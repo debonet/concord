@@ -1,5 +1,6 @@
 "use strict";
 
+
 const assert = require( "assert" );
 const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
@@ -46,7 +47,7 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
     "g", "g-ffffff", sGuidance, "guidance/tree.md", 1,
     2
   );
-  const sGuidanceText = `* {#g-ffffff <m-aaaaaa@0000000,<s-bbbbbb@0000000 for=fixer} ${sGuidance}\n`;
+  const sGuidanceText = `* {#g-ffffff <m-aaaaaa,<s-bbbbbb@0000000 for=fixer} ${sGuidance}\n`;
   const sTestText = "// @proves s-bbbbbb@0000000\n"
     + "/* {#ut-1234ab} */ it( \"proves a statement\", () => {} );\n"
     + "/* {#it-5678ef} */ it( \"also proves the statement\", () => {} );\n"
@@ -136,6 +137,10 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
 
 const fTempRoot = () => fs.mkdtempSync(
   path.join( sDirRepo, "tmp", "concord-tree-" )
+);
+
+const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
+  faTreeData( aModel ).vaModule.map(( aModule ) => [ aModule.id, sName ])
 );
 
 /* {#it-e0bjdi} */ test( "tree implementation node identity survives a path and range change", () => {
@@ -474,7 +479,7 @@ const fTempRoot = () => fs.mkdtempSync(
     assert.strictEqual( aDoc.querySelector( "#source-title" ).textContent,
       "#" + sNodeId.split( ":" )[ 1 ] );
   };
-  fCheckReference( "g", "guidance/tree.md", "m:m-aaaaaa", "m-aaaaaa@0000000" );
+  fCheckReference( "g", "guidance/tree.md", "m:m-aaaaaa", "m-aaaaaa" );
   fCheckReference( "t", "test/tree.test.js", "s:s-bbbbbb",
     "s-bbbbbb" );
   fCheckReference( "c", "src/tree.js", "s:s-bbbbbb",
@@ -533,7 +538,11 @@ const fTempRoot = () => fs.mkdtempSync(
 // @proves s-bsz0yt
 /* {#it-hun7yr} */ test( "the command writes its default or selected output and creates parent directories", () => {
   const sRoot = fTempRoot();
-  const aDeps = { faTreeModel: () => ({ sProblem: null, aModel: fModel() }) };
+  const aModel = fModel();
+  const aDeps = {
+    faTreeModel: () => ({ sProblem: null, aModel }),
+    faReadModuleNames: () => ({ sProblem: null, aNames: faNamesFor( aModel ) })
+  };
   let sOut = "";
   let sErr = "";
   assert.strictEqual( fzTree(
@@ -566,7 +575,9 @@ const fTempRoot = () => fs.mkdtempSync(
     const nExit = fzTree(
       [ "--output", sPath ], sRoot, () => {}, () => {}, {
         faTreeModel: () => ({ sProblem: null, aModel }),
-        faReadModuleNames: () => ({ sProblem: null, aNames: {} }),
+        faReadModuleNames: () => ({
+          sProblem: null, aNames: faNamesFor( aModel )
+        }),
         faReadModuleReport: () => aSaved
       }
     );
@@ -582,22 +593,24 @@ const fTempRoot = () => fs.mkdtempSync(
   assert.match( sStale, /report is out of date/ );
 });
 
-/* {#it-eesqkv} */ test( "the tree reports unreadable module names in its module view", () => {
+// @proves s-a3a9d6
+/* {#it-eesqkv} */ test( "the tree refuses to write when module names are unreadable", () => {
   const sRoot = fTempRoot();
   const sPath = "tmp/preview.html";
   const sNamesPath = path.join( sRoot, ".concord/module-names.json" );
   fs.mkdirSync( path.dirname( sNamesPath ), { recursive: true });
   fs.writeFileSync( sNamesPath, JSON.stringify({ version: 99, names: {} }));
+  let sErr = "";
   const nExit = fzTree(
-    [ "--output", sPath ], sRoot, () => {}, () => {}, {
+    [ "--output", sPath ], sRoot, () => {}, ( sText ) => { sErr += sText; }, {
       faTreeModel: () => ({ sProblem: null, aModel: fModel() })
     }
   );
-  assert.strictEqual( nExit, 0 );
-  const sHtml = fs.readFileSync( path.join( sRoot, sPath ), "utf8" );
-  assert.match( sHtml, /Module names could not be read/ );
-  assert.match( sHtml, /invalid module names file/ );
-  assert.doesNotMatch( sHtml, /id="tab-suggested"/ );
+  assert.strictEqual( nExit, 2 );
+  assert.match( sErr, /module-name store could not be verified/ );
+  assert.match( sErr, /invalid module names file/ );
+  assert.match( sErr, /concord modularize --name module-/ );
+  assert.strictEqual( fs.existsSync( path.join( sRoot, sPath )), false );
 });
 
 // @proves s-kgnw53
@@ -608,6 +621,7 @@ const fTempRoot = () => fs.mkdtempSync(
   const sRoot = fTempRoot();
   const sPath = "reports/nested/preview.html";
   const aModel = fModel();
+  aModel.aLines.vaImplements = [];
   const sProblem = ".concord/module-names.json: unreadable";
   const fRun = ( aDeps = {}) => {
     let sOut = "";
@@ -616,7 +630,11 @@ const fTempRoot = () => fs.mkdtempSync(
       [ "--output", sPath ], sRoot,
       ( sText ) => { sOut += sText; },
       ( sText ) => { sErr += sText; },
-      { faTreeModel: () => ({ sProblem: null, aModel }), ...aDeps }
+      {
+        faTreeModel: () => ({ sProblem: null, aModel }),
+        faReadModuleNames: () => ({ sProblem: null, aNames: {} }),
+        ...aDeps
+      }
     );
     assert.strictEqual( nExit, 0, sErr );
     assert.strictEqual( sOut, sPath + "\n" );
@@ -672,11 +690,14 @@ const fTempRoot = () => fs.mkdtempSync(
   let sErr = "";
   let sOut = "";
   const vaWrite = [];
+  const aModel = fModel();
   let cExit = fzTree(
     [ "--output", "nested/tree.html" ], ".",
     ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
-      faTreeModel: () => ({ sProblem: null, aModel: fModel() }),
-      faReadModuleNames: () => ({ sProblem: "unavailable", aNames: {} }),
+      faTreeModel: () => ({ sProblem: null, aModel }),
+      faReadModuleNames: () => ({
+        sProblem: null, aNames: faNamesFor( aModel )
+      }),
       fs: {
         mkdirSync: ( sPath, aOptions ) => vaWrite.push([ sPath, aOptions ]),
         writeFileSync: ( ...vaArgs ) => vaWrite.push( vaArgs )
@@ -714,7 +735,10 @@ const fTempRoot = () => fs.mkdtempSync(
   cExit = fzTree(
     [], ".", () => {}, ( s ) => { sErr += s; },
     {
-      faTreeModel: () => ({ sProblem: null, aModel: fModel() }),
+      faTreeModel: () => ({ sProblem: null, aModel }),
+      faReadModuleNames: () => ({
+        sProblem: null, aNames: faNamesFor( aModel )
+      }),
       fs: { mkdirSync: () => { throw new Error( "disk full" ); } }
     }
   );
@@ -1089,7 +1113,6 @@ const fTempRoot = () => fs.mkdtempSync(
 });
 
 // @proves s-kwgrcr
-// @proves s-q509ol
 // @proves s-m9y3o3
 // @proves s-9b815b
 // @proves s-af9xzw

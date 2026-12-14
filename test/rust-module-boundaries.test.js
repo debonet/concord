@@ -21,6 +21,7 @@ const fRust = require( "../scripts/languages/rust.js" );
 // @proves s-n4r9dw
 // @proves s-3cyz1y
 // @proves s-qi99eu
+// @proves s-rkbz86
 /* {#ut-44g54d} */ test( "Rust call reader returns inline modules but ignores declarations", () => {
   const sText = [
     "mod outer {",

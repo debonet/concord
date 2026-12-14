@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-3a2799085da68f2b",
+  "evidence_fingerprint": "3a2799085da68f2b913d3b1f719b534ec672c689fb02d0408f374aab53fd7f5a",
+  "disposition": "will-not-act-upon",
+  "note": "The query report options are a single dispatch/composition table; options delegate to focused command modules, and the table entries have no independent state or consumer. Extracting some entries would scatter routing without reducing revalidation.",
+  "reviewed_at": "2026-12-14T11:48:27.984Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/query-report-composition.js",
+      "test/query-candidates-dispatch-unit.test.js",
+      "test/query-hash-unit.test.js",
+      "test/sid.integration.test.js",
+      "test/supersession-dispatch-unit.test.js"
+    ]
+  }
+}

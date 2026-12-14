@@ -1,7 +1,7 @@
 "use strict";
 
 const { fsStatusForHold } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 // @proves s-h8n2vf
@@ -19,7 +19,7 @@ const { fsStatusForHold } = require(
 // @proves s-h8n2vf
 /* {#ut-9w2ifn} */ test( "entry status aggregates target holds and citation count", () => {
   const { faStatusForEntry } = require(
-    "../scripts/spec-map-observations.js"
+    "../scripts/observations.js"
   );
   const fTarget = ({ sType = "s", sStamp = null } = {}) => ({
     sId: "s-abc123",

@@ -31,8 +31,8 @@ const fApplyFixture = (aTestExecution) => {
   return { sRoot, sSource, writer };
 };
 
-// @proves s-98n0jr
-// @proves s-h9y7yd
+// @proves s-cba223
+// @proves s-e77a44
 // @proves s-68w9rn
 // @proves s-mfht72
 // @proves s-lqs3hw
@@ -274,7 +274,7 @@ const fApplyFixture = (aTestExecution) => {
 });
 
 // @proves s-ilzqd7
-// @proves s-h9y7yd
+// @proves s-e77a44
 // @proves s-bt0p38
 // @proves s-491kbz
 // @proves s-6ch142
@@ -446,7 +446,7 @@ const fApplyFixture = (aTestExecution) => {
   });
 });
 
-// @proves s-0dezvq
+// @proves s-d8a5fe
 // @proves s-97oh4r
 // @proves s-b2wi6l
 /* {#ut-4kpnew} */ test( "plan validation classifies an unresolved edit as a refusal", () => {
@@ -472,7 +472,7 @@ const fApplyFixture = (aTestExecution) => {
       aFixture.writer, aPlan, aEdited, fbEditedResolves
     )).toBe( "would not resolve" );
     expect( fbEditedResolves ).toHaveBeenCalledWith(
-      aFixture.writer.aModel, aPlan.sPath, aEdited
+      aFixture.writer.aModel, aPlan.sPath, aEdited, undefined
     );
 
     expect( LinkWriter.prototype.fsReasonForPlan.call(
@@ -662,8 +662,8 @@ const fApplyFixture = (aTestExecution) => {
   }
 });
 
-// @proves s-0dezvq
-// @proves s-wx8o4v
+// @proves s-d8a5fe
+// @proves s-6901e1
 /* {#ut-9o8g9z} */ test( "edit validation refuses unresolved additions and incorrect replacement targets", () => {
   const vaResolved = [
     {
@@ -675,31 +675,62 @@ const fApplyFixture = (aTestExecution) => {
       sReason: "stale hash"
     }
   ];
-  jest.doMock( "../scripts/spec-map-index.js", () => ({
-    fvaCodeReferenceResolved: () => vaResolved
-  }));
-  try{
-    jest.isolateModules(() => {
-      const { fbEditResolves } = require( "../scripts/link-propose-apply.js" );
-      const aModel = { vaTestParsed: [] };
-      expect( fbEditResolves( aModel, "src/service.js", {
-        sText: "", vaChange: [{
-          nLine: 1, sKind: "implements", sTarget: "s-aaaaa1"
-        }]
-      })).toBe( true );
-      expect( fbEditResolves( aModel, "src/service.js", {
-        sText: "", vaChange: [{
-          nLine: 2, sKind: "implements", sTarget: "s-aaaaa1"
-        }]
-      })).toBe( false );
-      expect( fbEditResolves( aModel, "src/service.js", {
-        sText: "", vaChange: [{
-          nLine: 1, sKind: "implements", sTarget: "s-bbbbbb@1234567"
-        }]
-      })).toBe( false );
-    });
-  }
-  finally{
-    jest.dontMock( "../scripts/spec-map.js" );
-  }
+  const { fbEditResolves } = require( "../scripts/link-propose-apply.js" );
+  const aModel = { vaTestParsed: [] };
+  const fvaResolvedReference = () => vaResolved;
+  expect( fbEditResolves( aModel, "src/service.js", {
+    sText: "", vaChange: [{
+      nLine: 1, sKind: "implements", sTarget: "s-aaaaa1"
+    }]
+  }, fvaResolvedReference )).toBe( true );
+  expect( fbEditResolves( aModel, "src/service.js", {
+    sText: "", vaChange: [{
+      nLine: 2, sKind: "implements", sTarget: "s-aaaaa1"
+    }]
+  }, fvaResolvedReference )).toBe( false );
+  expect( fbEditResolves( aModel, "src/service.js", {
+    sText: "", vaChange: [{
+      nLine: 1, sKind: "implements", sTarget: "s-bbbbbb@1234567"
+    }]
+  }, fvaResolvedReference )).toBe( false );
+});
+
+// @proves s-6cz8na
+/* {#ut-zvaax3} */ test( "LinkWriter stores its code-reference resolver and selects resolved implementation references by path", () => {
+  const fResolve = () => [];
+  const aRefImpl = {
+    sPath: "src/service.js", sKind: "implements", sReason: null,
+    sId: "s-aaaaa1"
+  };
+  const aRefMisplaced = {
+    sPath: "src/service.js", sKind: "implements", sReason: "misplaced",
+    sId: "s-bbbbbb"
+  };
+  const aRefOther = {
+    sPath: "src/other.js", sKind: "implements", sReason: null,
+    sId: "s-cccccc"
+  };
+  const aRefTest = {
+    sPath: "src/service.js", sKind: "tested-by", sReason: null,
+    sId: "#ut-existing"
+  };
+  const writer = new LinkWriter({
+    sDirRoot: "/project",
+    aModel: {
+      aLines: { vaCodeRef: [ aRefImpl, aRefMisplaced, aRefOther, aRefTest ] }
+    },
+    asTextForPath: new Map(),
+    asPathImpl: new Set(),
+    evidence: {},
+    fvaCodeReferenceResolved: fResolve
+  });
+
+  expect( writer.fvaCodeReferenceResolved ).toBe( fResolve );
+  expect( writer.fsPathRel( "src/../src/service.js" )).toBe( "src/service.js" );
+  expect( writer.fvaRefForPath( "src/service.js" )).toEqual([
+    aRefImpl, aRefTest
+  ]);
+  expect( writer.fasIdResolving( "src/service.js" )).toEqual(
+    new Set([ "s-aaaaa1" ])
+  );
 });

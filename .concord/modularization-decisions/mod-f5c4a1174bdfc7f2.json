@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "mod-f5c4a1174bdfc7f2",
+  "evidence_fingerprint": "f5c4a1174bdfc7f2c306784cbd0e3969034b419cc330d260c073968c9b8c3248",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the pass/refusal footer renderers together: validate selects between the two symmetric formatting outcomes, and callers need the pair as one gate-result presentation policy. Separate unit tests do not justify separate modules for these small complementary formatters.",
+  "reviewed_at": "2026-12-14T10:37:30.730Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/gate-footer-rendering.js",
+      "test/gate-footer-unit.test.js"
+    ]
+  }
+}

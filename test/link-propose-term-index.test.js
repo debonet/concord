@@ -2,7 +2,7 @@
 
 const { Proposer } = require( "../scripts/link-propose-evidence.js" );
 
-// @proves s-50fqg8
+// @proves s-055024
 /* {#ut-byuy8l} */ test( "term index keeps declared identifiers distinct from other mentions", () => {
   const aFactForPath = new Map([
     [ "src/count.js", {
@@ -39,7 +39,7 @@ const { Proposer } = require( "../scripts/link-propose-evidence.js" );
   expect( graph.faFacts ).toHaveBeenCalledWith( "src/call.ts" );
 });
 
-// @proves s-50fqg8
+// @proves s-055024
 /* {#ut-t1tnqt} */ test( "candidate terms are marked as defines only in declaring files", () => {
   const proposer = Object.create( Proposer.prototype );
   proposer.aasDefineForPath = new Map([

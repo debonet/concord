@@ -1,7 +1,7 @@
 "use strict";
 
 const { fsTextEdited } = require(
-  "../scripts/spec-map-observations-assignment.js"
+  "../scripts/observation-assignment.js"
 );
 
 // @proves s-q1vbs8

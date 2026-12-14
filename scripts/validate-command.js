@@ -1,14 +1,14 @@
 "use strict";
 
-const { faContextModel } = require( "./spec-map-index.js" );
+const { faContextModel } = require( "./project-relationship-context.js" );
 const { fzGate, sUsage } = require( "./validate.js" );
 
 const asAllowed = new Set([ "--allow-file-wide", "--allow-uncovered-code" ]);
 
 // @implements s-ckdovv
 // @implements s-we8aly
-// @implements s-uffk6s
 // @implements s-2ll81p
+// @implements s-k91bzm
 // @tested-by #ut-o5k4p4
 // @tested-by #ut-8zey5c
 // #im-563e826e

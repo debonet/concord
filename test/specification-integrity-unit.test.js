@@ -1,11 +1,13 @@
+// @spec specs/specification-integrity.md
 "use strict";
 
 const fs = require( "fs" );
 const path = require( "path" );
 const {
   fsHash, fsHashVersion1, faSpecificationIntegrity,
-  fsHashVersion1WhitespaceFallback, fzWriteSpecificationIntegrity, sFile
+  fsHashVersion1WhitespaceFallback
 } = require( "../scripts/specification-integrity.js" );
+const { sFile } = require( "../scripts/specification-integrity-writer.js" );
 
 const sDirRoot = fs.mkdtempSync(
   path.join( __dirname, "..", "tmp", "specification-integrity-unit-" )
@@ -169,11 +171,11 @@ beforeEach(() => {
   const aSource = faMarker({
     sId: "s-src002",
     sTextRaw: "requires {parent} here\n",
-    sList: "s-?parent,m-mot001@abcdef0"
+    sList: "s-?parent,m-mot001"
   });
   const aRefs = faRootRefs( aSource, aTarget, "{parent}" );
   aRefs.vaList[ 0 ].vaRef.push({
-    sType: "m", sRef: "m-mot001@abcdef0", sReason: null,
+    sType: "m", sRef: "m-mot001", sReason: null,
     aTarget: faMarker({ sType: "m", sId: "m-mot001" })
   });
   const maAssigned = new Map([[ aTarget, "s-tgt001" ]]);
@@ -210,7 +212,7 @@ beforeEach(() => {
     vaList: [{
       ...aRefs.vaList[ 0 ],
       vaRef: aRefs.vaList[ 0 ].vaRef.concat({
-        sType: "m", sRef: "m-mot001@7654321", sReason: null,
+        sType: "m", sRef: "m-mot001", sReason: null,
         aTarget: faMarker({ sType: "m", sId: "m-mot001" })
       })
     }]
@@ -278,6 +280,8 @@ beforeEach(() => {
 // @proves s-49e640
 // @proves s-31ec08
 // @proves s-6518fa
+// @proves s-p6ho61
+// @proves s-8cqm52
 /* {#ut-b72ydh} */ test( "integrity analysis records new ids, detects edits, and retires deleted ids", () => {
   const aBaseline = faSpecificationIntegrity( sDirRoot, faModel( faMarker() ));
   expect( aBaseline.vaProblem[ 0 ].sProblem ).toContain( "run concord remap" );
@@ -322,21 +326,4 @@ beforeEach(() => {
   expect( aReplacement.vaViolation ).toEqual([]);
   expect( aReplacement.aNext.statements[ "s-abc123" ].status ).toBe( "retired" );
   expect( aReplacement.aNext.statements[ "s-new123" ].status ).toBe( "active" );
-});
-
-// @proves s-418c79
-/* {#ut-9wy6jk} */ test( "integrity writer creates the ledger in sorted durable form", () => {
-  const aResult = { aNext: { statements: {
-      "s-zzz999": { hash: "f".repeat( 64 ), status: "retired", algorithmVersion: 1 },
-      "s-aaa111": { hash: "0".repeat( 64 ), status: "active", algorithmVersion: 2 }
-  }}};
-  fzWriteSpecificationIntegrity( sDirRoot, aResult );
-  const sLedgerPath = path.join( sDirRoot, sFile );
-  expect( fs.readFileSync( sLedgerPath, "utf8" )).toBe( JSON.stringify({
-    version: 2,
-    statements: {
-      "s-aaa111": { hash: "0".repeat( 64 ), status: "active", algorithmVersion: 2 },
-      "s-zzz999": { hash: "f".repeat( 64 ), status: "retired", algorithmVersion: 1 }
-    }
-  }, null, 2 ) + "\n" );
 });

@@ -6,9 +6,7 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const {
   sPathConcord: sPathConcordBin,
-  faCanonicalMapArgs,
-  fsCanonicalMapOutput,
-  fzCleanMapCache,
+  fzCleanCache,
   sPathSpecCoverage,
   aConfigFixture,
   aCoverageFixture,
@@ -79,11 +77,11 @@ const faRunCommand = ( sPathCommand, vsArg ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
-  const aRun = faRunCommand( sPathConcordBin, faCanonicalMapArgs( vsArg ));
+  fzCleanCache( sDirFixture );
+  const aRun = faRunCommand( sPathConcordBin, vsArg);
   return {
     ...aRun,
-    sStdout: fsCanonicalMapOutput( vsArg, aRun.sStdout )
+    sStdout: aRun.sStdout
   };
 };
 
@@ -144,9 +142,9 @@ const vsTreeFile = () => fs.readdirSync( sDirFixture, { recursive: true })
   .map(( sPath ) => path.join( sDirFixture, sPath ))
   .filter(( sPath ) => {
     const sPathRel = path.relative( sDirFixture, sPath );
-    return !sPathRel.startsWith( path.join( "tmp", "spec-map", "cache" )
+    return !sPathRel.startsWith( path.join( "tmp", "concord", "cache" )
         + path.sep )
-      && !sPathRel.startsWith( path.join( ".git", "spec-map", "cache" )
+      && !sPathRel.startsWith( path.join( ".git", "concord", "cache" )
         + path.sep );
   })
   .filter(( sPath ) => fs.statSync( sPath ).isFile())
@@ -159,7 +157,7 @@ const sSpecGuide = fsSpec( "G", [
 ]);
 const sFollows = "// @follows g-cfg001@" + fsHash( sTextGuide ) + "\n";
 
-const fvsCiter = () => faRun([ "--guidance" ]).sStdout.split( "\n" )
+const fvsCiter = () => faRun([ "query", "--guidance" ]).sStdout.split( "\n" )
   .filter(( sLine ) => sLine.startsWith( "    " ))
   .map(( sLine ) => sLine.trim().split( ":" )[ 0 ]);
 
@@ -228,7 +226,7 @@ describe( "concord-settings — a command run with no settings file", () => {
     "concord.json": fsReadableConcordJson(),
     "specs/a.md": fsSpec( "A", [ "* {#s-cfg001} A rule." ])
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStderr ).toBe( "" );
 });
@@ -261,7 +259,7 @@ describe( "concord-settings — a command run with no settings file", () => {
       "* {#g-cfgg04 for=fixer} Follow this."
     ])
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   const vsWarning = aRun.sStderr.split( "\n" ).filter(( sLine ) => (
     sLine.includes( " is deprecated; use " )
   ));
@@ -396,7 +394,7 @@ const vaKeyAliasConflict = [
       "specs/a.md": fsSpec( "A", [ "* {#s-cfg003} A rule." ])
     });
     const vsBefore = vsTreeFile();
-    const aRun = faRun([ "--assign" ]);
+    const aRun = faRun([ "remap" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStdout ).toBe( "" );
     expect( aRun.sStderr ).toContain(
@@ -769,7 +767,7 @@ const vaBadDirectoryConfig = [
       ""
     ].join( "\n" )
   });
-  const aRun = faRun([ "--sid", "s-cfgs01" ]);
+  const aRun = faRun([ "query", "--sid", "s-cfgs01" ]);
   expect( aRun.sStderr ).toBe( "" );
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStdout ).toContain( "spec/a.md:5  s-cfgs01" );
@@ -802,13 +800,13 @@ const vaBadDirectoryConfig = [
       "test( \"proves package rule\", () => {} );", ""
     ].join( "\n" )
   });
-  const aCore = faRun([ "--sid", "s-cfgs02" ]);
-  const aPackage = faRun([ "--sid", "s-cfgs03" ]);
+  const aCore = faRun([ "query", "--sid", "s-cfgs02" ]);
+  const aPackage = faRun([ "query", "--sid", "s-cfgs03" ]);
   expect( aCore.cExit ).toBe( 0 );
   expect( aCore.sStdout ).toContain( "specs/core/core.md" );
   expect( aPackage.cExit ).toBe( 0 );
   expect( aPackage.sStdout ).toContain( "packages/alpha/specs/alpha.md" );
-  const aPointer = faRun([ "--sid", "p-cfgs04" ]);
+  const aPointer = faRun([ "query", "--sid", "p-cfgs04" ]);
   expect( aPointer.cExit ).toBe( 0 );
   expect( aPointer.sStdout ).toContain( "packages/alpha/specs/alpha.md  resolves" );
 });
@@ -816,7 +814,7 @@ const vaBadDirectoryConfig = [
 // @proves s-3wexx9
 // @proves s-7416wc
 // @proves s-73dkbo
-// @proves s-ky5glg
+// @proves s-381ak1
 // @proves s-e93ylr
 /* {#it-gkxfo2} */ test( "a project indexes separate intent files and still reads legacy motives in specs", () => {
   const sIntent = "A human intent kept in its own file.";
@@ -833,9 +831,9 @@ const vaBadDirectoryConfig = [
       "* {#s-cfgs09 <m-cfgm02@" + fsHash( sLegacy ) + "} A legacy rule."
     ])
   });
-  const aIntent = faRun([ "--sid", "m-cfgm01" ]);
-  const aLegacy = faRun([ "--sid", "m-cfgm02" ]);
-  const aRule = faRun([ "--root", "m-cfgm01" ]);
+  const aIntent = faRun([ "query", "--sid", "m-cfgm01" ]);
+  const aLegacy = faRun([ "query", "--sid", "m-cfgm02" ]);
+  const aRule = faRun([ "query", "--root", "m-cfgm01" ]);
   expect( aIntent.cExit ).toBe( 0 );
   expect( aIntent.sStdout ).toContain( "intent/product/goals.md" );
   expect( aLegacy.cExit ).toBe( 0 );
@@ -964,7 +962,7 @@ const vaBadDirectoryConfig = [
 });
 
 // @proves s-heb3sm
-// @proves s-omlrtx
+// @proves s-z9ux9b
 /* {#it-xm3sqe} */ test( "a project indexes guidance from configured directories and legacy specs", () => {
   const sNew = "Guidance in its own directory.";
   const sLegacy = "Guidance retained in a spec directory.";
@@ -980,9 +978,9 @@ const vaBadDirectoryConfig = [
     ]),
     "src/agent.js": "// @follows g-cfgg01@" + fsHash( sNew ) + "\n"
   });
-  const aNew = faRun([ "--sid", "g-cfgg01" ]);
-  const aLegacy = faRun([ "--sid", "g-cfgg02" ]);
-  const aGuidance = faRun([ "--guidance", "--for", "fixer" ]);
+  const aNew = faRun([ "query", "--sid", "g-cfgg01" ]);
+  const aLegacy = faRun([ "query", "--sid", "g-cfgg02" ]);
+  const aGuidance = faRun([ "query", "--guidance", "--for", "fixer" ]);
   expect( aNew.cExit ).toBe( 0 );
   expect( aNew.sStdout ).toContain( "guidance/team/agent.md" );
   expect( aLegacy.cExit ).toBe( 0 );
@@ -1000,7 +998,7 @@ const vaBadDirectoryConfig = [
       "* {#g-cfgg05 for=fixer} This directory is not configured."
     ])
   });
-  const aGuidance = faRun([ "--guidance", "--for", "fixer" ]);
+  const aGuidance = faRun([ "query", "--guidance", "--for", "fixer" ]);
   expect( aGuidance.cExit ).toBe( 0 );
   expect( aGuidance.sStdout ).not.toContain( "g-cfgg05" );
   expect( aGuidance.sStderr ).toBe( "" );
@@ -1014,14 +1012,14 @@ const vaBadDirectoryConfig = [
       spec_directories: [ "packages/*/specs" ]
     })
   });
-  expect( faRun([ "--assign" ]).cExit ).toBe( 0 );
+  expect( faRun([ "remap" ]).cExit ).toBe( 0 );
   fWriteTree({
     "concord.json": fsConcordJson({
       spec_directories: [ "packages/*/specs" ]
     }),
     "packages": "a regular file, not a directory"
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStderr ).toBe( "" );
 });
@@ -1033,7 +1031,7 @@ const vaBadDirectoryConfig = [
     "concord.json": fsConcordJson({ dirs_specs: [ "spec" ] }),
     "spec/a.md": fsSpec( "A", [ "* {#s-cfgs05} " + sText ])
   });
-  const aRun = faRun([ "--sid", "s-cfgs05" ]);
+  const aRun = faRun([ "query", "--sid", "s-cfgs05" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStdout ).toContain( "spec/a.md:5  s-cfgs05" );
   expect( aRun.sStderr ).toBe(
@@ -1048,7 +1046,7 @@ const vaBadDirectoryConfig = [
     "concord.json": fsConcordJson({ dirs_intents: [ "intent" ] }),
     "intent/a.md": "# Intent\n\n* {#m-cfgm03} A legacy-configured motive.\n"
   });
-  const aRun = faRun([ "--sid", "m-cfgm03" ]);
+  const aRun = faRun([ "query", "--sid", "m-cfgm03" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStdout ).toContain( "intent/a.md" );
   expect( aRun.sStderr ).toContain(
@@ -1066,7 +1064,7 @@ const vaBadDirectoryConfig = [
       "* {#g-cfgg03 for=fixer} A legacy-configured guidance line."
     ])
   });
-  const aRun = faRun([ "--sid", "g-cfgg03" ]);
+  const aRun = faRun([ "query", "--sid", "g-cfgg03" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sStdout ).toContain( "guidance/a.md" );
   expect( aRun.sStderr ).toContain(
@@ -1082,7 +1080,7 @@ const vaBadDirectoryConfig = [
     "concord.json": fsConcordJson({ dirs_specs: "specs" }),
     "specs/a.md": fsSpec( "A", [ "* {#s-cfgs07} A rule." ])
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 2 );
   expect( aRun.sStderr ).toContain(
     "concord.json: spec_directories is not a non-empty array"
@@ -1094,7 +1092,8 @@ describe( "concord-settings — the default spec directory may be missing", () =
   /* {#it-0onyda} */ test( "a project with no spec_directories and no specs directory has no "
     + "specs and no command fails for it", () => {
     fWriteTree({ "concord.json": fsConcordJson() });
-    [ [ "--assign" ], [], [ "--hashes" ], [ "validate" ]].forEach(( vsArg ) => {
+    [ [ "remap" ], [ "diagnostics" ], [ "query", "--hashes" ], [ "validate" ]]
+      .forEach(( vsArg ) => {
       const aRun = faRun( vsArg );
       expect( aRun.sStderr ).toBe( "" );
       expect( aRun.cExit ).toBe( 0 );
@@ -1108,7 +1107,7 @@ describe( "concord-settings — the default spec directory may be missing", () =
       "concord.json": fsConcordJson(),
       "specs/a.md": fsSpec( "A", [ "* {#s-cfgs06} A default rule." ])
     });
-    expect( faRun([ "--hashes" ]).sStdout ).toContain( "s-cfgs06" );
+    expect( faRun([ "query", "--hashes" ]).sStdout ).toContain( "s-cfgs06" );
   });
 
 });
@@ -1144,7 +1143,7 @@ describe( "concord-settings — the default spec directory may be missing", () =
 });
 
 // @proves s-n7ky2n
-/* {#it-n5j1ba} */ test( "a matched nested Concord project keeps its own spec map", () => {
+/* {#it-n5j1ba} */ test( "the parent index excludes specs owned by a matched nested Concord project", () => {
   fWriteTree({
     "concord.json": fsConcordJson({
       spec_directories: [ "specs/*", "packages/*/specs" ]
@@ -1157,8 +1156,8 @@ describe( "concord-settings — the default spec directory may be missing", () =
       "* {#s-child1} Child-only rule."
     ])
   });
-  const aParent = faRun([ "--sid", "s-prnt01" ]);
-  const aChild = faRun([ "--sid", "s-child1" ]);
+  const aParent = faRun([ "query", "--sid", "s-prnt01" ]);
+  const aChild = faRun([ "query", "--sid", "s-child1" ]);
   expect( aParent.cExit ).toBe( 0 );
   expect( aChild.cExit ).toBe( 1 );
 });
@@ -1171,7 +1170,7 @@ describe( "concord-settings — a bad settings file", () => {
   /* {#it-gfidwq} */ test( "a concord.json directory is reported as unreadable", () => {
     fWriteTree({});
     fs.mkdirSync( path.join( sDirFixture, "concord.json" ));
-    const aRun = faRun([ "--assign" ]);
+    const aRun = faRun([ "remap" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStdout ).toBe( "" );
     expect( aRun.sStderr ).toBe(
@@ -1192,7 +1191,7 @@ describe( "concord-settings — a bad settings file", () => {
     });
     const vsBefore = vsTreeFile();
     [
-      faRun([ "--assign" ]),
+      faRun([ "remap" ]),
       faRunCommand( sPathSpecCoverage, [ "--report" ]),
       faRunNode( sPathConcordHook, [ "install" ])
     ].forEach(( aRun ) => {
@@ -1213,7 +1212,7 @@ describe( "concord-settings — a bad settings file", () => {
       "specs/a.md": fsSpec( "A", [ "* {#s-?} A placeholder rule." ])
     });
     fEstablishIntegrityBaseline();
-    expect( faRun([ "--assign" ]).cExit ).toBe( 0 );
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     expect( fsRead( "specs/a.md" )).toMatch( /\{#s-[a-z0-9]{6}\} A/ );
   });
 
@@ -1228,7 +1227,7 @@ describe( "concord-settings — a bad settings file", () => {
       "specs/a.md": fsSpec( "A", [ "* {#s-?} A placeholder rule." ])
     });
     fEstablishIntegrityBaseline();
-    expect( faRun([ "--assign" ]).cExit ).toBe( 0 );
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     expect( fsRead( "specs/a.md" )).toMatch( /\{#s-[a-z0-9]{6}\} A/ );
   });
 });
@@ -1302,7 +1301,7 @@ describe( "concord-settings — project-relative settings paths",
       ...asAdditionalFiles
     });
     const vsBefore = vsTreeFile();
-    const aRun = faRun([ "--assign" ]);
+    const aRun = faRun([ "remap" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStdout ).toBe( "" );
     const vsLine = aRun.sStderr.split( "\n" ).filter( Boolean );
@@ -1322,7 +1321,7 @@ describe( "concord-settings — project-relative settings paths",
       "specs/a.md": "# Specs\n",
       "docs/requirements/a.md": "# Requirements\n"
     });
-    const aRun = faRun([ "--assign" ]);
+    const aRun = faRun([ "remap" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStderr ).toContain( "observations_file" );
   });
@@ -1340,7 +1339,7 @@ describe( "concord-settings — project-relative settings paths",
       "specs/a.md": fsSpec( "A", [ "* {#s-?} A placeholder rule." ])
     });
     fEstablishIntegrityBaseline();
-    expect( faRun([ "--assign" ]).cExit ).toBe( 0 );
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     expect( fsRead( "specs/a.md" )).toMatch( /\{#s-[a-z0-9]{6}\} A/ );
   });
 });
@@ -1368,8 +1367,45 @@ describe( "concord-settings — project-relative settings paths",
 // @proves s-zupjie
 // @proves s-j9gjiz
 // @proves s-bpzckm
-// @proves s-nrp172
+// @proves s-599efd
 describe( "concord-settings — where guidance references are read", () => {
+  // @proves s-4q7j6n
+  /* {#it-j9b6qx} */ test( "guidance references are read from every configured language, including test files, only under read directories, and when malformed", () => {
+    fWriteTree({
+      "concord.json": fsConcordJson({
+        languages: [ "javascript", "css" ],
+        suites: [ { name: "unit", directories: [ "lib" ]}],
+        test_directories: [ "lib" ],
+        read_directories: [ "lib/*", "tools" ],
+        ignored_directories: [ "vendor" ]
+      }),
+      "specs/g.md": sSpecGuide,
+      "lib/one/a.js": "const before = true;\n// @follows g-cfg001@"
+        + fsHash( sTextGuide ) + "\n",
+      "lib/two/deep/b.css": "/* @follows g-cfg001@" + fsHash( sTextGuide )
+        + " */\n",
+      "lib/one/follows.test.js": sFollows,
+      "lib/one/malformed.test.js": "const before = true;\n// @follows malformed\n",
+      "lib/one/vendor/ignored.js": "// @follows malformed\n",
+      "src/outside.js": "// @follows malformed\n"
+    });
+
+    const aQuery = faRun([ "query", "--guidance" ]);
+    expect( aQuery.cExit ).toBe( 0 );
+    expect( aQuery.sStdout ).toContain( "lib/one/a.js:2" );
+    expect( aQuery.sStdout ).toContain( "lib/two/deep/b.css:1" );
+    expect( aQuery.sStdout ).toContain( "lib/one/follows.test.js:1" );
+    expect( aQuery.sStdout ).not.toContain( "vendor/ignored.js" );
+    expect( aQuery.sStdout ).not.toContain( "src/outside.js" );
+
+    const aDiagnostics = faRun([ "diagnostics" ]);
+    expect( aDiagnostics.sStdout ).toMatch(
+      /guidance references that do not resolve or are stale[\s\S]*lib\/one\/malformed\.test\.js:2 .*malformed/
+    );
+    expect( aDiagnostics.sStdout ).not.toContain( "vendor/ignored.js" );
+    expect( aDiagnostics.sStdout ).not.toContain( "src/outside.js" );
+  });
+
   /* {#it-o4fn63} */ test( "under every directory a `*` segment names, in files of a declared "
     + "language, outside the ignored directories, and nowhere else", () => {
     fWriteTree({
@@ -1407,7 +1443,7 @@ describe( "concord-settings — where guidance references are read", () => {
     expect( fvsCiter()).toEqual([ "lib/one/a.js", "lib/one/c.css" ]);
   });
 
-  // @proves s-nrp172
+  // @proves s-599efd
   /* {#it-w02c66} */ test( "implementation links are read under configured directories, not ignored or outside ones", () => {
     const sText = "The configured implementation link is read.";
     fWriteTree({
@@ -1424,7 +1460,7 @@ describe( "concord-settings — where guidance references are read", () => {
       "src/outside.js": "// @implements s-cfg001@" + fsHash( sText )
         + "\nconst outside = true;\n"
     });
-    const aRun = faRun([ "--sid", "s-cfg001" ]);
+    const aRun = faRun([ "query", "--sid", "s-cfg001" ]);
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStdout ).toContain( "lib/one/a.js:1" );
     expect( aRun.sStdout ).not.toContain( "vendor/ignored.js" );
@@ -1458,13 +1494,13 @@ describe( "concord-settings — test files lie under the declared suites",
       "more/flow/f.test.js": fsTestLinked(),
       "test/t.test.js": fsTestLinked()
     });
-    expect( faRun([ "--sid", "s-cfg002" ]).sStdout ).toBe([
+    expect( faRun([ "query", "--sid", "s-cfg002" ]).sStdout ).toBe([
       "specs/a.md:5  s-cfg002  " + sTextRule,
       "checks/unit/u.test.js:1  lines 2-2  s-cfg002  current",
       "more/flow/f.test.js:1  lines 2-2  s-cfg002  current",
       ""
     ].join( "\n" ));
-    expect( faRun([ "--cross-suite" ]).sStdout ).toBe([
+    expect( faRun([ "query", "--cross-suite" ]).sStdout ).toBe([
       "specs/a.md:5  s-cfg002",
       "  checks/unit/u.test.js:1",
       "  more/flow/f.test.js:1",
@@ -1482,7 +1518,7 @@ describe( "concord-settings — test files lie under the declared suites",
       "checks/unit/u.test.js": fsTestLinked(),
       "more/flow/f.test.js": fsTestLinked()
     });
-    expect( faRun([ "--cross-suite" ]).sStdout ).toBe( "" );
+    expect( faRun([ "query", "--cross-suite" ]).sStdout ).toBe( "" );
   });
 });
 
@@ -1535,7 +1571,7 @@ describe( "concord-settings — test files lie under the declared suites",
     "test/not-a-test.txt": "not a configured test language\n",
     "specs/a.md": fsSpec( "A", [ "* {#s-?} A placeholder rule." ])
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 2 );
   expect( aRun.sStdout ).toBe( "" );
   expect( aRun.sStderr ).toContain( "test/not-a-test.txt" );
@@ -1595,7 +1631,7 @@ const sSpecCheck = fsSpec( "C", [
   "* {#i-cfg003 >src/x.js} **Do:** open it. **Look for:** a box."
 ]);
 
-// @proves s-iz8176
+// @proves s-4a8n2d
 // @proves s-q7m4bx
 // @proves s-m4jorm
 // @proves s-wu6tv6
@@ -1610,7 +1646,7 @@ describe( "concord-settings — the record file and the page title", () => {
       "specs/c.md": sSpecCheck,
       "src/x.js": "module.exports = 1;\n"
     });
-    expect( faRun([ "--pass", "i-cfg003" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-cfg003" ]).cExit ).toBe( 0 );
     const vaRecord = fsRead( "checks/verdicts.jsonl" ).split( "\n" )
       .filter( Boolean ).map(( sLine ) => JSON.parse( sLine ));
     expect( vaRecord.map(( aRecord ) => [ aRecord.sId, aRecord.sVerdict ]))
@@ -1618,7 +1654,7 @@ describe( "concord-settings — the record file and the page title", () => {
     expect( fs.existsSync(
       path.join( sDirFixture, "test", "interactive-passes.jsonl" )
     )).toBe( false );
-    expect( faRun([ "--worklist", "out/page.html" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--worklist", "out/page.html" ]).cExit ).toBe( 0 );
     const sPage = fsRead( "out/page.html" );
     expect( sPage ).toContain( "<title>Seed &amp; Co hand checks</title>" );
     expect( sPage ).toContain( "<h1>Seed &amp; Co hand checks</h1>" );
@@ -1652,12 +1688,12 @@ describe( "concord-settings — the hash table", () => {
       "specs/a/h.md": sSpecHashes
     });
     const vsBefore = vsTreeFile();
-    const aRun = faRun([ "--hashes" ]);
+    const aRun = faRun([ "query", "--hashes" ]);
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStderr ).toBe( "" );
     const vsId = [ "s-hsh001", "g-hsh002", "m-hsh004" ];
     const vsHash = vsId.map(( sId ) => (
-      faRun([ "--hash", sId ]).sStdout.trim()
+      faRun([ "query", "--hash", sId ]).sStdout.trim()
     ));
     expect( aRun.sStdout ).toBe([
       "s-hsh001 " + vsHash[ 0 ] + " specs/a/h.md",
@@ -1673,7 +1709,7 @@ describe( "concord-settings — the hash table", () => {
     fWriteTree({
       "concord.json": fsConcordJson(), "specs/a/h.md": sSpecHashes
     });
-    const aRun = faRun([ "--hashes", "specs/a/h.md" ]);
+    const aRun = faRun([ "query", "--hashes", "specs/a/h.md" ]);
     expect( aRun.cExit ).toBe( 2 );
     expect( aRun.sStdout ).toBe( "" );
     expect( aRun.sStderr ).toMatch( /^usage: / );
@@ -1692,7 +1728,7 @@ describe( "concord-settings — a command acts on its working directory",
       "specs/deep/a.md": sSpecRule,
       "test/t.test.js": fsTestLinked()
     });
-    expect( faRun([ "--sid", "s-cfg002" ]).sStdout.split( "\n" )[ 0 ])
+    expect( faRun([ "query", "--sid", "s-cfg002" ]).sStdout.split( "\n" )[ 0 ])
       .toBe( "specs/deep/a.md:5  s-cfg002  " + sTextRule );
   });
 });
@@ -1768,6 +1804,7 @@ const sDirBin = path.join( sDirRepo, "bin" );
 // @proves s-4pq89a
 // @proves s-y7klju
 // @proves s-4ebxr3
+// @proves s-k8m2qv
 /* {#it-n1b1lu} */ test( "concord-settings — each command under bin is an executable file "
   + "with no extension opening with the node shebang", () => {
   const vsName = fs.readdirSync( sDirBin )
@@ -1775,9 +1812,9 @@ const sDirBin = path.join( sDirRepo, "bin" );
   expect( vsName ).toEqual([
     "agents-sync", "clean", "concord", "concord-hook", "concord-init",
     "concord-migrate", "context", "diagnostics", "find-conflicts",
-    "link-propose", "link-refine", "modularize", "query", "reamp", "remap", "review-content",
+    "link-propose", "link-refine", "modularize", "query", "remap", "review-content",
     "spec-coverage",
-    "spec-map", "test-refine", "tree", "validate"
+    "test-refine", "tree", "validate"
   ]);
   vsName.forEach(( sName ) => {
     const sPath = path.join( sDirBin, sName );
@@ -1851,7 +1888,7 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
   expect( fs.readFileSync( sPathHook, "utf8" ).replace(
     /^# (?:@implements |#im-|@tested-by ).*\n/gm, ""
   )).toBe(
-    "#!/usr/bin/env bash\n\nif [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi\n"
+    "#!/usr/bin/env bash\n\nif [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi\n"
   );
 });
 
@@ -1877,7 +1914,7 @@ const fsPackageForRequest = ( sRequest ) => {
     "concord.json": fsConcordJson({ languages: vsLanguage }),
     "specs/.keep": ""
   });
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 2 );
   expect( aRun.sStdout ).toBe( "" );
   expect( aRun.sStderr ).toContain( "languages" );

@@ -1,9 +1,20 @@
 "use strict";
 
-const { faRoots, fasIdProved, fsWords } = require( "./spec-map-index.js" );
+const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { fsWords } = require( "./source-text-utilities.js" );
 const {
   sMarkStale, fsMarkStale, fsPlaceRegion, fvsLineHeader, fsHeading
 } = require( "./spec-coverage-map-report.js" );
+
+const fsCallKey = ( aCall, sPath ) => (
+  typeof aCall.sUnitId === "string" && aCall.sUnitId !== ""
+    ? "unit\0" + aCall.sUnitId
+    : typeof sPath === "string"
+      && Number.isSafeInteger( aCall.nStart )
+      && Number.isSafeInteger( aCall.nEnd )
+      ? sPath + "\0" + aCall.nStart + "\0" + aCall.nEnd
+      : null
+);
 
 // @implements s-g34sjl
 // @implements s-a15jla
@@ -17,10 +28,14 @@ const fsSid = ( aMap, aMarker ) => {
   const vaCall = aModel.vaCallTest.filter(( aCall ) => (
     aCall.vaStmt.some(( aStmt ) => asId.has( aStmt.sId ))
   ));
-  const asCall = new Set( vaCall );
+  const asCall = new Set( vaCall.map(( aCall ) => (
+    fsCallKey( aCall, aCall.sPath )
+  )).filter( Boolean ));
   const vaRegion = aMap.vaRegion.filter(( aRegion ) => (
     aRegion.vnUnit.some(( nUnit ) => (
-      aMap.vaUnit[ nUnit ].vaCall.some(( aCall ) => asCall.has( aCall ))
+      aMap.vaUnit[ nUnit ].vaCall.some(( aCall ) => asCall.has( fsCallKey(
+        aCall, aMap.vaUnit[ nUnit ].sPathTest || aCall.sPath
+      )))
   ))));
   const vsLine = fvsLineHeader( aMap.aMeasurement ).slice( 0, 1 ).concat(
     aMarker.sPath + ":" + aMarker.nLine + "  " + aMarker.sId + "  "

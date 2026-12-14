@@ -4,7 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const childProcess = require( "child_process" );
 const {
-  sDirRepo, fsDirTree, faRun, fsSpecMap, fvsSection, fWriteMeasurement,
+  sDirRepo, fsDirTree, faRun, fsDiagnostics, fvsSection, fWriteMeasurement,
   fvsCandidateLines, fsLineFor, fvsPathCandidate, fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
 const { faFactsForFile } = require( "../scripts/link-propose-source.js" );

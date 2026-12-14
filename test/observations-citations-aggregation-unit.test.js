@@ -1,9 +1,11 @@
 "use strict";
 
 const { fvaCitation } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
-const { fvnLineStart, fnLineAt } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart, fnLineAt } = require(
+  "../scripts/source-text-utilities.js"
+);
 
 const fvsKindForLines = ( vsLine ) => {
   let bFence = false;

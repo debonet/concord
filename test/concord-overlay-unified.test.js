@@ -1,6 +1,8 @@
 "use strict";
 
-const { faUnified } = require( "../scripts/concord-overlay.js" );
+const { faUnified, fnTargetLineForVirtual } = require(
+  "../scripts/concord-overlay.js"
+);
 
 // @proves s-n6yjkn
 // @proves s-wt7bpq
@@ -77,4 +79,14 @@ const { faUnified } = require( "../scripts/concord-overlay.js" );
     ]
   });
   expect( sTarget ).toBe( "alpha\nbeta\n" );
+});
+
+// @proves s-c6h3r9
+/* {#ut-xgyc2a} */ test( "maps virtual source lines to original target identities", () => {
+  const aOverlay = { vnLineMap: [ null, 1, null, 2 ] };
+
+  expect( fnTargetLineForVirtual( aOverlay, 1 )).toBe( null );
+  expect( fnTargetLineForVirtual( aOverlay, 2 )).toBe( 1 );
+  expect( fnTargetLineForVirtual( aOverlay, 3 )).toBe( null );
+  expect( fnTargetLineForVirtual( aOverlay, 4 )).toBe( 2 );
 });

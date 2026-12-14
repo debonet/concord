@@ -21,7 +21,6 @@ const sPathHook = path.join( sDirRoot, ".githooks", "pre-commit" );
   fs.mkdirSync( path.join( sDirSandbox, "scripts" ));
   fs.copyFileSync( sPathHook, path.join( sDirHook, "pre-commit" ));
   fs.chmodSync( path.join( sDirHook, "pre-commit" ), 0o755 );
-  fs.writeFileSync( path.join( sDirSandbox, "scripts", "spec-map.js" ), "" );
   const sPathLog = path.join( sDirSandbox, "gate.log" );
   fs.writeFileSync( path.join( sDirBin, "concord" ),
     "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GATE_LOG\"\nexit 2\n",
@@ -91,7 +90,7 @@ const sPathHook = path.join( sDirRoot, ".githooks", "pre-commit" );
   );
 });
 
-// @proves s-8rml94
+// @proves s-1231a5
 /* {#ut-hiufbu} */ test( "the gate line selects the checkout command and propagates its status", () => {
   fs.mkdirSync( sDirTmp, { recursive: true });
   const sDirSandbox = fs.mkdtempSync(
@@ -104,7 +103,6 @@ const sPathHook = path.join( sDirRoot, ".githooks", "pre-commit" );
   const sDirLocalBin = path.join( sDirSandbox, "bin" );
   fs.mkdirSync( sDirLocalBin );
   fs.mkdirSync( path.join( sDirSandbox, "scripts" ));
-  fs.writeFileSync( path.join( sDirSandbox, "scripts", "spec-map.js" ), "" );
   const sStub = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GATE_LOG\"\n"
     + "exit \"${GATE_STATUS:-0}\"\n";
   fs.writeFileSync( path.join( sDirLocalBin, "concord" ), sStub, {

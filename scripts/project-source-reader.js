@@ -1,0 +1,129 @@
+"use strict";
+
+const fs = require( "fs" );
+const path = require( "path" );
+const { faSpecMethods } = require( "./project-source-specifications.js" );
+const { faTestMethods } = require( "./project-source-tests.js" );
+const { faImplementationMethods } = require( "./project-source-implementation.js" );
+const { faSidecars } = require( "./sidecar-reading.js" );
+const { faCacheMethods } = require( "./project-source-cache.js" );
+const { faWorklistMethods } = require( "./project-source-worklist.js" );
+const { faObservationMethods } = require( "./project-source-observations.js" );
+const { fvaWalkProjectPaths } = require( "./project-path-walking.js" );
+const { faInputForReader } = require( "./project-source-assembly.js" );
+const { faCreateSidecarTargetClassifier } = require(
+  "./sidecar-target-classification.js"
+);
+
+// @implements s-57qj65
+// @implements s-1ecvra
+// @implements s-euw8hd
+// @implements s-7gkzjj
+// @implements s-f9q1v6
+// @implements s-ae0525
+// @implements s-0w0xbo
+// @tested-by #ut-4q9bo3
+// @tested-by #ut-5nq9ce
+// #im-e6613f50
+const faSourceReader = ({
+  ConfigReader, sFileConfig, fsPosix, fbTestPathForLanguage,
+  fsPathClean, faLanguageForPath, ftMaskForPath, fsNormalForFile, faOverlay,
+  fsDiffForOverlay,
+  fbFileForLanguages, maLanguage
+}) => {
+  const { fsSidecarTargetState } = faCreateSidecarTargetClassifier({
+    faLanguageForPath
+  });
+
+class TreeReader {
+  constructor( sDirRoot, aConfig, aParseCache ){
+    this.sDirRoot = sDirRoot;
+    this.aConfig = aConfig;
+    this.aParseCache = aParseCache;
+    this.configReader = new ConfigReader( sDirRoot );
+    this.faLanguageForPath = faLanguageForPath;
+    this.ftMaskForPath = ftMaskForPath;
+    this.fsNormalForFile = fsNormalForFile;
+    this.fsDiffForOverlay = fsDiffForOverlay;
+  }
+
+  fvsPathUnder( sDirRel, fbKeep ){
+    return fvaWalkProjectPaths(
+      this.sDirRoot, [ sDirRel ], this.aConfig.vsDirIgnored
+    )
+      .filter( fbKeep )
+  }
+
+  fvaFile( vsPath ){
+    return vsPath
+      .filter(( sPath ) => (
+        fs.statSync( path.join( this.sDirRoot, sPath )).isFile()
+      ))
+      .map(( sPath ) => this.faFile( sPath ));
+  }
+
+  faFile( sPath ){
+    const sPathFull = path.join( this.sDirRoot, sPath );
+    const stat = fs.statSync( sPathFull, { bigint: true });
+    let bRead = false;
+    let sText;
+    return {
+      sPath,
+      nSize: stat.size.toString(),
+      sMtimeNs: stat.mtimeNs.toString(),
+      get sText(){
+        if( !bRead ){
+          sText = fs.readFileSync( sPathFull, "utf8" );
+          bRead = true;
+        }
+        return sText;
+      }
+    };
+  }
+
+  fbExists( sPath ){
+    return fs.existsSync( path.join( this.sDirRoot, sPath ));
+  }
+
+  fsKind( sPath ){
+    const sPathFull = path.resolve( this.sDirRoot, sPath );
+    if( !fs.existsSync( sPathFull )){ return null;}
+    const stat = fs.statSync( sPathFull );
+    if( stat.isFile()){ return "file";}
+    return stat.isDirectory() ? "dir" : null;
+  }
+
+  fsTextAt( sPath ){
+    return this.fsKind( sPath ) === "file"
+      ? fs.readFileSync( path.resolve( this.sDirRoot, sPath ), "utf8" )
+      : null;
+  }
+
+  fyBytesAt( sPath ){
+    return this.fsKind( sPath ) === "file"
+      ? fs.readFileSync( path.resolve( this.sDirRoot, sPath ))
+      : null;
+  }
+
+}
+
+Object.assign(
+  TreeReader.prototype,
+  faSpecMethods({ ConfigReader, sFileConfig, fsPosix, fsPathClean }),
+  faTestMethods({
+    maLanguage, fsPosix, fbTestPathForLanguage, faLanguageForPath, faOverlay
+  }),
+  faImplementationMethods({
+    fsPosix, fbFileForLanguages
+  }),
+  faSidecars({ fsPosix, fsSidecarTargetState, faOverlay }),
+  faCacheMethods(),
+  faWorklistMethods(),
+  faObservationMethods()
+);
+
+
+  return { TreeReader };
+};
+
+module.exports = { faSourceReader, faInputForReader };

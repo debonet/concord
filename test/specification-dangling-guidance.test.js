@@ -5,10 +5,13 @@ const path = require( "path" );
 const assert = require( "assert" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const { fzMain: fzValidate } = require( "../scripts/validate.js" );
-const { faContextModel } = require( "../scripts/spec-map-index.js" );
-const {
-  faSpecificationIntegrity, fzWriteSpecificationIntegrity
-} = require( "../scripts/specification-integrity.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faSpecificationIntegrity } = require(
+  "../scripts/specification-integrity.js"
+);
+const { fzWriteSpecificationIntegrity } = require(
+  "../scripts/specification-integrity-writer.js"
+);
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
 // @spec specs/specification-immutability.md

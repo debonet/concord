@@ -1,14 +1,92 @@
 "use strict";
 
-const aIndex = require( "./spec-map-index.js" );
-const { faContextModel } = aIndex;
+const path = require( "path" );
+const { faModel } = require( "./relationship-index.js" );
+const { faContextModel } = require( "./project-relationship-context.js" );
 const { faReportComposition } = require(
-  "./spec-map-report-composition.js"
+  "./diagnostic-report-composition.js"
 );
-const { faQueryOperations } = require( "./spec-map-query.js" );
+const { faQueryReportOperations } = require(
+  "./query-report-composition.js"
+);
+const { fnPrefixMatched } = require( "./concord-path-scope.js" );
+const { fbCallCoveredBy, fsPlace } = require( "./artifact-model-helpers.js" );
+const { faModelForReader } = require( "./project-source-assembly.js" );
+const { fvaLineOfType } = require( "./specification-statements.js" );
+const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { fsTypeLine, asNameForType } = require(
+  "./artifact-reference-syntax.js"
+);
+const { fvaProblemForChecks, fbRecordCurrent } = require(
+  "./human-check-analysis.js"
+);
+const { fsPathClean } = require( "./artifact-target-resolution.js" );
+const { fsWords } = require( "./source-text-utilities.js" );
+const { fvsTermForText } = require( "./query-term-analysis.js" );
+const { fsProblemForId, fsProblemForType } = require(
+  "./query-id-problems.js"
+);
+const { fzSidObservation } = require( "./query-observation.js" );
+const { fasHashForTargets } = require( "./query-check-target-hashes.js" );
+const { asVerdictForFlag, asVerdictReset } = require(
+  "./query-state-transitions.js"
+);
+const {
+  asEntityForChar, asWhyForReason, faWorklistPageRenderers
+} = require(
+  "./worklist-page-rendering.js"
+);
+const { fvtSpanForText } = require( "./artifact-markdown-structure.js" );
+const { faQueryOperations } = require( "./query-operations.js" );
+const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
+const fvaStmtForModel = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
+  aMarker.sId !== null
+  && !aMarker.bMalformed
+  && aMarker.sType === "s"
+  && ( aModel.avaMarkerForId.get( aMarker.sId ) || []).length === 1
+));
+const fsOwnToolPath = ( sName ) => path.join( __dirname, sName );
 const aReport = faReportComposition();
+const aQueryIndex = {
+  faModel,
+  faModelForReader,
+  fsPosix,
+  fsProblemForId,
+  fsProblemForType,
+  fsWords,
+  fvsTermForText,
+  fvaLineOfType,
+  fvaStmtForModel,
+  fvaProblemForChecks,
+  faRoots,
+  fasIdProved,
+  asNameForType,
+  fzSidObservation
+};
+const aQueryReport = faQueryReportOperations({
+  aIndex: aQueryIndex, aReport, fnPrefixMatched, fbCallCoveredBy, fsPlace
+});
+const aPageRenderer = faWorklistPageRenderers({
+  asEntityForChar,
+  fvtSpanForText,
+  asWhyForReason,
+  fsPlace,
+  fasHashForTargets,
+  fsOwnToolPath
+});
 const { fzQuery, fzList, fzArch, fzRecord, fzAnswers, fzWorklist } =
-  faQueryOperations({ ...aIndex, ...aReport });
+  faQueryOperations({
+    ...aQueryIndex,
+    ...aReport,
+    ...aQueryReport,
+    fsPathClean,
+    fasHashForTargets,
+    asVerdictForFlag,
+    asVerdictReset,
+    fbRecordCurrent,
+    fsPageForChecks: aPageRenderer.fsPageForChecks,
+    fsOwnToolPath
+  });
 
 const sUsage = "usage: concord query --hash|--sid|--candidates|--root <id> "
   + "| --supersession <m-id> | --hashes | --cross-suite | --probes "
@@ -24,7 +102,7 @@ const asList = new Set([
 const asVerdict = new Set([ "--pass", "--fail", "--unable", "--reopen" ]);
 const asNoteVerdict = new Set([ "--pass", "--fail", "--unable" ]);
 
-// @implements s-ti48q4
+// @implements s-f4i8dl
 // @implements s-zge4f6
 // @tested-by #ut-7whwg4
 // @tested-by #ut-7mepeo
@@ -56,7 +134,7 @@ const fbArgsValid = ( vsArg ) => {
   return false;
 };
 
-// @implements s-ti48q4
+// @implements s-f4i8dl
 // @implements s-hbugc9
 // @implements s-9xh4or
 // @implements s-yajaf7
@@ -115,4 +193,4 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   );
 };
 
-module.exports = { fzMain, fbArgsValid, sUsage };
+module.exports = { fzMain, fbArgsValid, sUsage, faModelForReader };

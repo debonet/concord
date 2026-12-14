@@ -1,6 +1,7 @@
 "use strict";
 
-const { faRoots, fasIdProved, fvsTermForText } = require( "./spec-map-index.js" );
+const { fvsTermForText } = require( "./query-term-analysis.js" );
+const { faRoots, fasIdProved } = require( "./specification-roots.js" );
 const { TermIndex } = require( "./link-propose-source.js" );
 const { fAddTo } = require( "./link-propose-evidence.js" );
 
@@ -164,7 +165,7 @@ class Proposer {
     return this.acStmtForPath.get( sPath ) || 0;
   }
 
-  // @implements s-50fqg8
+  // @implements s-055024
   // #im-6a966ba0
   // @tested-by #it-31ege5
   // @tested-by #it-4da09a
@@ -317,13 +318,15 @@ class Proposer {
       : 1;
   }
 
-  // @implements s-hndu7a
+// @implements s-8f0ac6
+// #im-f80267a9
+// @tested-by #ut-k9jx3s
   // @implements s-g1tzs3
   // @implements s-fbr7pr
   // #im-4ab741a1
+  // @tested-by #ut-1gi0uj
   // @tested-by #it-mbi45k
   // @tested-by #it-6jlvg7
-  // @tested-by #ut-1gi0uj
   fvaCandidate( aMarker, bOwnAbsent ){
     const aaCandidate = new Map();
     const faCandidate = ( sPath ) => {

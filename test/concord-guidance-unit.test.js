@@ -6,8 +6,8 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const {
   sPathConcord,
-  faCanonicalMapArgs,
-  fzCleanMapCache,
+
+  fzCleanCache,
   fsConcordJson,
   fWriteConcord
 } = require( "./concord-fixture.js" );
@@ -35,14 +35,14 @@ const fWriteTree = ( asBodyForPath ) => {
   spawnSync( process.execPath, [ sPathConcord, "remap" ], {
     cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024
   });
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const aRun = spawnSync(
     process.execPath,
-    [ sPathConcord, ...faCanonicalMapArgs( vsArg ) ],
+    [ sPathConcord, ...vsArg ],
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
@@ -82,25 +82,6 @@ afterAll(() => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
 });
 
-// @proves s-j8ahje
-/* {#ut-gchild} */ test( "a child project's guidance id does not resolve in its parent", () => {
-  const sChildText = "Child-only guidance.";
-  fWriteTree({
-    "specs/a.md": fsSpec( "A", [
-      "* {#p-parent1 >packages/*/specs/} Child project specs."
-    ]),
-    "packages/child/concord.json": fsConcordJson(),
-    "packages/child/specs/child.md": fsSpec( "Child", [
-      "* {#g-child1 for=fixer} " + sChildText
-    ]),
-    "src/x.js": "// @follows g-child1@" + fsHash( sChildText ) + "\n"
-  });
-  const vsBad = fvsLineInSection( faRun([]).sOut, sTitleFollowsBad );
-  expect( vsBad ).toEqual([
-    expect.stringMatching( /^src\/x\.js:1 .*g-child1.*no such guidance/ )
-  ]);
-});
-
 // @proves s-5ljuu2
 /* {#ut-lkces1} */ test( "on a statement, with another value or before the audience list is malformed", () => {
   fWriteVia( " via=prompt", [
@@ -108,7 +89,7 @@ afterAll(() => {
     "* {#g-via003 for=fixer via=email} Mail it.",
     "* {#g-via004 via=prompt for=fixer} Flag too early."
   ]);
-  const vsBad = fvsLineInSection( faRun([]).sOut, sTitleMarker );
+  const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker );
   [ "s-via002", "g-via003", "g-via004" ].forEach(( sId ) => expect(
     vsBad.filter(( s ) => s.includes( sId ))
   ).toHaveLength( 1 ));

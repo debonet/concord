@@ -52,6 +52,7 @@ const faHarness = () => {
     fPreserveLeftSelectionPosition: ( aOptions ) => vaEvent.push([
       "preserve-left", aOptions.nLeftViewportTop
     ]),
+    eLeftPane: {},
     eFileTree: { querySelectorAll: () => [] },
     fShowTagSnippet: ( sPath, aTag ) => vaEvent.push([
       "show-snippet", sPath, aTag.nStart

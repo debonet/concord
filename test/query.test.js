@@ -15,7 +15,7 @@ const aDeps = {
 };
 
 // @proves s-p0iqya
-// @proves s-ti48q4
+// @proves s-f4i8dl
 /* {#ut-i3xvmr} */ test( "query sends targeted lookups to its query operation", () => {
   const nExit = fzMain(
     [ "--hash", "s-aaaaaa" ], "/project", () => {}, () => {}, aDeps

@@ -45,27 +45,24 @@ outside these.
 
 ## The commands
 
-* {#s-4pyvbb <arch,m-f9xsif@e917ff9} The `concord` entry point dispatches utility names and arguments
+* {#s-4pyvbb <arch,m-f9xsif} The `concord` entry point dispatches utility names and arguments
   to their respective commands, preserving the caller's working directory
   and exit status. Users invoke utilities as `concord <utility> <arguments>`.
-* {#s-uisfob <m-97esna@265db3e,m-xaxdow@2c52697} The `concord` entry point dispatches `validate`, `remap`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations; `reamp` remains a deprecated compatibility alias for `remap`.
-* {#s-jrxz5t <m-3xe0af@a486502} The `concord diagnostics` command prints the complete project-wide relationship and checker report, or a report for one spec path; it does not accept query or gate options.
-* {#s-47x7b3 <m-3xe0af@a486502} The deprecated `concord spec-map` compatibility command is hidden from normal help and agent workflows.
-* {#s-nlzrlr <m-3xe0af@a486502} Invoking the deprecated `concord spec-map` compatibility command prints a warning directing callers to the canonical command.
-* {#s-j4s48g <m-b4h874@e33f978} The deprecated `spec-map` compatibility command is supported through 2027-01-11, translates legacy options as defined in `specs/spec-map-programs.md`, and is removed from releases dated 2027-01-12 or later.
-* {#s-0scrxa <arch,m-la578k@404c7f8} `concord migrate` dispatches to the project-name migration
+* {#s-v3qk8m <m-97esna,m-xaxdow} The `concord` entry point dispatches `validate`, `remap`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations.
+* {#s-jrxz5t <m-3xe0af} The `concord diagnostics` command prints the complete project-wide relationship and checker report, or a report for one spec path; it does not accept query or gate options.
+* {#s-0scrxa <arch,m-la578k} `concord migrate` dispatches to the project-name migration
   utility specified in `specs/concord-process.md`, preserving its working
   directory, standard streams and exit status.
-* {#s-xrmdr0 <arch,m-count1@564cabd} With no mode option, `concord find-conflicts` reports the eligible candidate count.
-* {#s-4we0bz <arch,m-count1@564cabd} Candidate details in the report are printed only in `--human` mode.
-* {#s-0e4cgz <arch,m-count1@564cabd} `concord find-conflicts --count` prints the eligible candidate count.
-* {#s-l6tk8o <arch,m-count1@564cabd} `concord find-conflicts --nextreview` atomically timestamps and returns one candidate with `remaining_count`.
-* {#s-ij58ip <arch,m-count1@564cabd} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
-* {#s-xno68n <arch,m-count1@564cabd} `concord find-conflicts --nextopen` returns an open candidate.
-* {#s-58tw54 <arch,m-count1@564cabd} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
-* {#s-d7r8mf <m-fs0ztp@06ec497} The `concord` entry point dispatches `review-content` to the content-review queue specified in `specs/content-review.md`.
-* {#s-wq42my <m-yzk3ge@48080f7} `concord context` dispatches to the context builder specified in `specs/context.md`, preserving its working directory, standard streams and exit status.
-* {#s-nur3h4 <arch,m-f9xsif@e917ff9} The published npm package exposes only the `concord`
+* {#s-xrmdr0 <arch,m-count1} With no mode option, `concord find-conflicts` reports the eligible candidate count.
+* {#s-4we0bz <arch,m-count1} Candidate details in the report are printed only in `--human` mode.
+* {#s-0e4cgz <arch,m-count1} `concord find-conflicts --count` prints the eligible candidate count.
+* {#s-l6tk8o <arch,m-count1} `concord find-conflicts --nextreview` atomically timestamps and returns one candidate with `remaining_count`.
+* {#s-ij58ip <arch,m-count1} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
+* {#s-xno68n <arch,m-count1} `concord find-conflicts --nextopen` returns an open candidate.
+* {#s-58tw54 <arch,m-count1} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
+* {#s-d7r8mf <m-fs0ztp} The `concord` entry point dispatches `review-content` to the content-review queue specified in `specs/content-review.md`.
+* {#s-wq42my <m-yzk3ge} `concord context` dispatches to the context builder specified in `specs/context.md`, preserving its working directory, standard streams and exit status.
+* {#s-nur3h4 <arch,m-f9xsif} The published npm package exposes only the `concord`
   executable; utility files in `bin/` are implementation entry points, not
   separately installed npm commands.
   {#s-3y9yt4 <arch} The worklist-page template uses the companion JavaScript source
@@ -75,7 +72,7 @@ outside these.
   own dependencies, except that `spec-coverage` starts each declared jest
   run with the `jest` its run directory resolves, so the adopting project's
   jest version runs its suite.
-* {#s-s6e3j6 <arch,m-f9xsif@e917ff9} The package includes `AGENTS.md`, `README.md`,
+* {#s-s6e3j6 <arch,m-f9xsif} The package includes `AGENTS.md`, `README.md`,
   `observations.md`, `orchestration.md`, `docs/`, `roles/`, `skills/`, `specs/`,
   `bin/` and `scripts/` so installed commands can print setup guidance and
   agents can read the shared process resources.
@@ -86,7 +83,7 @@ outside these.
 
 `package.json`:
 
-* {#s-197fll <m-97esna@265db3e,m-xaxdow@2c52697} npm scripts expose `validate`, `remap`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; `reamp` may remain as a deprecated compatibility script, and former checker commands are not exposed as canonical npm scripts.
+* {#s-e2k4p9 <m-97esna,m-xaxdow} npm scripts expose `validate`, `remap`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; former checker commands are not exposed as canonical npm scripts.
 
 ## Build and Test
 
@@ -105,6 +102,6 @@ outside these.
 
 ## Concord's own link coverage
 
-* {#s-cvcvj4 <m-bvlr0p@8f35918} `concord validate` refuses an implementation region that lacks an
+* {#s-cvcvj4 <m-bvlr0p} `concord validate` refuses an implementation region that lacks an
   overlapping resolving stable `@tested-by #ut-…` reference to a unit test
   unit that proves a statement implemented by that region.

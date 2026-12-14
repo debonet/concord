@@ -279,7 +279,7 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   fzWriteModuleReport( sRoot, aMalformed );
   assert.match( faReadModuleReport( sRoot ).sProblem, /invalid modularization report/ );
   fzWriteModuleReport( sRoot, aPlain );
-  const { fClearCache } = require( "../scripts/spec-map-cache.js" );
+  const { fClearCache } = require( "../scripts/parse-cache.js" );
   fClearCache( sRoot );
   assert.ok( fs.existsSync( path.join( sRoot, sModuleReportPath )),
     "cache cleanup retains the generated report" );

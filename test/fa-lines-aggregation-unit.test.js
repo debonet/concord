@@ -1,14 +1,10 @@
 "use strict";
 
-const { faLines, fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { faLines } = require( "../scripts/code-line-relationship-analysis.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 
-// @proves s-z28ucn
-// @proves s-8g5yno
-// @proves s-mn5and
-// @proves s-n1ztut
-// @proves s-2vgnq6
-// @proves s-4hsltb
-// @proves s-tghouh
+// @spec specs/code-line-relationship-analysis.md
+// @proves s-n4cy8b
 /* {#ut-ipc32c} */ test( "aggregates unresolved requirements, implementation status, links, and guidance", () => {
   const sUnimplemented = "A required behavior has no implementation.";
   const sPending = "A pending behavior is already implemented.";
@@ -40,7 +36,15 @@ const { faLines, fsHashForText } = require( "../scripts/spec-map-index.js" );
         + "// @tested-by #ut-nope01\n"
         + "function pendingImplementation(){ return true; }\n"
     }],
-    vaTestParsed: [],
+    vaTestParsed: [{
+      sPath: "test/example.test.js",
+      sSideProblem: null,
+      vaTestIdentity: [],
+      vaCall: [{
+        sKind: "test", nLine: 1, nFirstLine: 1, nStart: 0, nEnd: 10
+      }]
+    }],
+    vaCodeRef: [],
     aRootRefs: { vaList: [], vaInclusion: [] },
     avaMarkerForId: new Map( vaMarker.map(( aMarker ) => (
       [ aMarker.sId, [ aMarker ] ]
@@ -57,7 +61,44 @@ const { faLines, fsHashForText } = require( "../scripts/spec-map-index.js" );
     aFiles: { fsKind: () => "missing" }
   };
 
-  const aLines = faLines( aModel, aEnv );
+  const vaReference = [
+    {
+      sKind: "implements", sReason: null, sId: aPending.sId,
+      sPathCode: "src/example.js", sPath: "src/example.js",
+      nSourceStartLine: 2, nSourceEndLine: 4
+    },
+    {
+      sKind: "tested-by", sReason: "no test unit has that id", sId: null,
+      sPathCode: "src/example.js", sPath: "src/example.js"
+    }
+  ];
+  const aProviders = {
+    "artifact-target-resolution": {
+      fvaTargetForModel: () => []
+    },
+    "artifact-target-hashing": { TargetHasher: class TargetHasher {} },
+    "human-check-analysis": { faCheckForMarker: () => ({}) },
+    "implementation-reference-resolution": {
+      fvaCodeReferenceResolved: ( aInput ) => {
+        aInput.vaCodeRef = vaReference.filter(( aRef ) => (
+          aRef.sKind === "implements"
+        ));
+        return vaReference;
+      }
+    },
+    "unit-coverage-analysis": {
+      fvaNoUnitCoverage: ( aInput, aLines ) => aLines.vaImplements
+    },
+    "specification-definitions": { fvaDefinitionForModel: () => [] },
+    "guidance-reference-analysis": {
+      fvaFollowsForFile: () => [{
+        sPath: "src/example.js", sId: aGuidance.sId, sReason: null,
+        bStale: false
+      }],
+      faFollowsResolved: ( aInput, aFollows ) => aFollows
+    }
+  };
+  const aLines = faLines( aModel, aEnv, aProviders );
 
   expect( aLines.vaNoImplementation.map(( aMarker ) => aMarker.sId ))
     .toEqual([ "s-open01" ]);
@@ -69,7 +110,60 @@ const { faLines, fsHashForText } = require( "../scripts/spec-map-index.js" );
     .toEqual([ "s-pend01" ]);
   expect( aLines.vaCodeRefBad.map(( aRef ) => aRef.sReason ))
     .toContain( "no test unit has that id" );
+  expect( aLines.vaTestIdentityBad ).toEqual([{
+    sPath: "test/example.test.js",
+    nLine: 1,
+    sProblem: "test unit has no identity marker"
+  }]);
   expect( aLines.vaFollows.map(( aFollows ) => [
     aFollows.sId, aFollows.sReason, aFollows.bStale
   ])).toEqual([[ "g-guide1", null, false ]]);
 });
+
+// @spec specs/code-line-relationship-analysis.md
+// @proves s-n4cy8b
+// @proves s-df84cf
+/* {#ut-2hdrr2} */ test(
+  "implementation accounting does not carry a parent link to derived statements",
+  () => {
+    const aParent = {
+      sId: "s-parent", sType: "s", sPath: "specs/a.md",
+      bMalformed: false, bProbe: false, bNotImplemented: false,
+      vsReasonAttr: []
+    };
+    const aDerived = {
+      sId: "s-derived", sType: "s", sPath: "specs/a.md",
+      bMalformed: false, bProbe: false, bNotImplemented: false,
+      vsReasonAttr: []
+    };
+    const aModel = {
+      vaMarker: [ aParent, aDerived ],
+      vaTestParsed: [], vaSpecParsed: [], vaCode: [],
+      vaCodeRef: [{ sKind: "implements", sReason: null, sId: "s-parent" }],
+      aRootRefs: {
+        vaList: [],
+        vaInclusion: [{ sReason: null, aTarget: aParent, aMarker: aDerived }]
+      }
+    };
+    const aProviders = {
+      "artifact-target-hashing": { TargetHasher: class TargetHasher {} },
+      "artifact-target-resolution": { fvaTargetForModel: () => [] },
+      "specification-definitions": { fvaDefinitionForModel: () => [] },
+      "implementation-reference-resolution": {
+        fvaCodeReferenceResolved: ( aInput ) => aInput.vaCodeRef
+      },
+      "unit-coverage-analysis": { fvaNoUnitCoverage: () => [] },
+      "guidance-reference-analysis": {
+        fvaFollowsForFile: () => [], faFollowsResolved: () => []
+      }
+    };
+    const aLines = faLines(
+      aModel, { vaGuided: [], vaRecord: [] }, aProviders
+    );
+
+    expect( aLines.vaNoImplementation.map(( aMarker ) => aMarker.sId ))
+      .toEqual([ "s-derived" ]);
+    expect( aLines.vaImplements.map(( aRef ) => aRef.sId ))
+      .toEqual([ "s-parent" ]);
+  }
+);

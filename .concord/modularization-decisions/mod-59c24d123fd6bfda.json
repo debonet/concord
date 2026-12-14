@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "mod-59c24d123fd6bfda",
+  "evidence_fingerprint": "59c24d123fd6bfdac7afcabab47b324b778852b5782397554369d8cf2a1dcf20",
+  "disposition": "will-not-act-upon",
+  "note": "This file implements the specified relationship-analysis factory and scoped-map interface. Its functions close over one injected dependency set and together produce the report map; splitting them would expose internal data flow without creating an independently correct module.",
+  "reviewed_at": "2026-12-13T22:20:40.157Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/relationship-analysis.js",
+      "test/relationship-analysis-unit.test.js"
+    ]
+  }
+}

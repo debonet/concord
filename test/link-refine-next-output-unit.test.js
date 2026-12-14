@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/link-refine.js" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 
 const sTmp = path.join( __dirname, "..", "tmp" );
 const sBehavior = "The candidate output includes its review context.";

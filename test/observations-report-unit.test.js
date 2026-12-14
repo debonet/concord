@@ -1,8 +1,10 @@
 "use strict";
 
-const { fvnLineStart, fnLineAt } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart, fnLineAt } = require(
+  "../scripts/source-text-utilities.js"
+);
 const { faObservations } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 // @proves s-89dowx

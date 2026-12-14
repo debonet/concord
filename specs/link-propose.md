@@ -15,13 +15,13 @@ files' headers.
 
 ## Terms
 
-* {#d-tz4mi7 <arch} **Unlinked statement** — a statement that `spec-map` lists in
-  (31) (`specs/spec-map.md`, The three-way map): no resolving `@implements`
+* {#d-tz4mi7 <arch} **Unlinked statement** — a statement that `diagnostics` lists in
+  (31) (`specs/relationship-analysis.md`, The three-way map): no resolving `@implements`
   reference names it.
 * {#d-m6gj2e <arch} **Candidate** — an implementation file proposed as
   implementing an unlinked statement, with its score and the evidence for it.
 * {#d-mrr2kl <arch} **Proving tests** — of a statement, the tests that prove it
-  or a part of it through a resolving `@proves` link, as `spec-map` reads
+  or a part of it through a resolving `@proves` link, as the relationship index reads
   them; of a root, the proving tests of every statement beneath it through
   any number of conclusions. Guard lines make no test a proving test.
 * {#d-0gx0b7 <arch} **Confirm file** — a text file in the proposal format whose
@@ -29,11 +29,11 @@ files' headers.
 
 ## API
 
-* {#s-58lkl7 <m-l5wmu2@e9804b6,arch} **The command.** `concord migrate link-propose` is the canonical Concord
+* {#s-58lkl7 <m-l5wmu2,arch} **The command.** `concord migrate link-propose` is the canonical Concord
   command, dispatched to `bin/link-propose` of the Concord project, run from an
   adopting project's root and acting on that project as every Concord
   command does (`specs/concord-process.md`, Where Concord lives). `concord link-propose` remains a compatibility alias.
-* {#s-39kb2j <m-l5wmu2@e9804b6,arch} **Proposals.** `link-propose` with no argument
+* {#s-39kb2j <m-l5wmu2,arch} **Proposals.** `link-propose` with no argument
   prints the candidates of every unlinked statement in the project, and
   `link-propose <spec path>` those of the unlinked statements of that spec,
   in the proposal format (The proposal format, below), and exits 0.
@@ -46,10 +46,10 @@ files' headers.
   form, prints at most `<n>` candidates per statement.
 * {#s-l8ny53 <arch} **Default limit.** Without `--top`, a proposal prints at most
   5 candidates per statement.
-* {#s-5eou7w <m-l5wmu2@e9804b6,arch} **Applying.** `link-propose --apply <confirm file>`
+* {#s-5eou7w <m-l5wmu2,arch} **Applying.** `link-propose --apply <confirm file>`
   writes the references the confirm file's `y` lines confirm (Applying,
   below).
-* {#s-vmwsli <arch,m-6pxcni@29fc8b1} **Test-unit references.**
+* {#s-vmwsli <arch,m-6pxcni} **Test-unit references.**
   `link-propose --tested-by` adds missing stable test-unit references
   (Test-unit references, below) to implementation source regions, and
   `link-propose --tested-by <spec path>` limits them to regions implementing
@@ -65,11 +65,11 @@ files' headers.
 
 ## Candidates and evidence
 
-* {#s-fchiq4 <arch} **Which statements.** The statements a proposal run covers
-  are exactly those that `spec-map`, run on the same tree with the same spec
+* {#s-2e67f1 <m-x6ducn} **Which statements.** The statements a proposal run covers
+  are exactly those that `diagnostics`, run on the same tree with the same spec
   path or none, lists in (31).
-* {#s-hndu7a <arch} **Which files.** A candidate is always an implementation
-  file as `spec-map` reads one (`specs/spec-map.md`, The three-way map);
+* {#s-8f0ac6 <m-x6ducn} **Which files.** A candidate is always an implementation
+  file as the relationship index reads one (`specs/relationship-index.md`, The three-way map);
   {#s-g1tzs3 <arch} an implementation file with no evidence for a statement is
   never its candidate.
 * {#s-b1ftta <arch} **Executed-file evidence.** A proving test contributes
@@ -104,8 +104,8 @@ files' headers.
 * {#s-4j3efn <arch} **Mention count.** Evidence `mentions=<n>` counts each test file
   with at least one proving test of the statement at most once, when a literal
   in that file matches the candidate path.
-* {#s-50fqg8 <arch} **Names and defines.** The statement's distinctive terms
-  are those `--candidates` reads (`specs/spec-map.md`, Query forms).
+* {#s-055024 <m-x6ducn} **Names and defines.** The statement's distinctive terms
+  are those `concord query --candidates` reads (`specs/command-architecture.md`, Canonical command ownership).
   Evidence `defines=<terms>` names the terms that are identifiers the file
   declares, in a JavaScript or TypeScript file; {#s-x28dlo <arch} evidence
   `names=<terms>` names the other terms found verbatim in the file's text
@@ -227,13 +227,13 @@ An example of a proposal run's output:
   reference unchanged; {#s-4qpv8c <arch} otherwise it adds an
   `@implements <id>` reference using the statement's bare stable id.
 * {#s-cgc0vb <arch} A `y` line repeated in one confirm file is applied once.
-* {#s-98n0jr <arch} **Where an implementation line goes.** Each `@implements`
+* {#s-cba223 <m-x6ducn} **Where an implementation line goes.** Each `@implements`
   line it adds is a directive comment of the file's language reading, sits in
-  the file's header, and is read by `spec-map` after the run as a resolving
+  the file's header, and is read by the relationship index after the run as a resolving
   reference of that file.
-  {#s-h9y7yd <arch} Each `@tested-by` line it adds is a directive comment of the
+  {#s-e77a44 <m-x6ducn} Each `@tested-by` line it adds is a directive comment of the
   file's language reading in a source group that owns only the measured
-  executable region it names; `spec-map` reads it after the run as a resolving
+  executable region it names; the relationship index reads it after the run as a resolving
   test-unit reference for that region.
   {#s-6bjsoh <arch} When source-group rules can represent exactly the executable
   lines the unit is measured to execute, the command writes the test-unit
@@ -252,15 +252,15 @@ An example of a proposal run's output:
   and its `y` lines are refused with the reason `no header place`.
 * {#s-mk2wj9 <arch} **Nothing else changes.** A file it writes differs from the
   file it read only by the lines it added.
-* {#s-0dezvq <arch} **Every added reference resolves.** When a line it would
-  add to a file would not be read by `spec-map` as a resolving reference, it
+* {#s-d8a5fe <m-x6ducn} **Every added reference resolves.** When a line it would
+  add to a file would not be read by the relationship index as a resolving reference, it
   leaves that file as it found it and refuses the file's `y` lines with the
   reason `would not resolve`.
 * {#s-b2wi6l <arch} **Another writer.** When a file's contents on disk change
   between the run reading it and writing it, the run leaves the file as the
   other writer left it and refuses its `y` lines with the reason
   `changed during run`.
-* {#s-i3n7xx <arch,m-6pxcni@29fc8b1} **Test-unit references after a write.** Every file
+* {#s-i3n7xx <arch,m-6pxcni} **Test-unit references after a write.** Every file
   `--apply` writes also gains any missing stable test-unit references
   supported by the latest valid coverage measurement (Test-unit references,
   below). Without such a measurement, `--apply` writes its confirmed
@@ -277,12 +277,12 @@ An example of a proposal run's output:
 
 ## Test-unit references
 
-* {#s-rzukyl <arch,m-6pxcni@29fc8b1} **Due test units.** For an implementation source region,
+* {#s-rzukyl <arch,m-6pxcni} **Due test units.** For an implementation source region,
   a due unit test has a stable `#ut-xxxxxx` identity, proves at least one statement
   named by that region's resolving `@implements` references, and the latest
   valid coverage measurement records it executing an executable line in
   that region.
-* {#s-6ch142 <arch,m-6pxcni@29fc8b1} **Missing references.** A source region's missing test-unit
+* {#s-6ch142 <arch,m-6pxcni} **Missing references.** A source region's missing test-unit
   references are its due unit tests that no resolving `@tested-by #ut-xxxxxx`
   reference names for the lines the unit executes; the command adds a
   region-scoped reference for each missing unit, placed and checked as
@@ -311,7 +311,7 @@ An example of a proposal run's output:
 
 ## What it never does
 
-* {#s-0m5r6m <m-l5wmu2@e9804b6,arch} **No link unconfirmed.** It never writes an
+* {#s-0m5r6m <m-l5wmu2,arch} **No link unconfirmed.** It never writes an
   `@implements` reference, or changes the hash of one, except for an id
   and file named together in a `y` line of the confirm file it was given.
 * {#s-tq6by8 <arch} **Only implementation files.** It writes only
@@ -326,8 +326,8 @@ An example of a proposal run's output:
 * {#s-u56cnv <arch} **No test suite.** It runs no test suite.
 * {#s-x0jvzk <arch} It runs no coverage measurement.
 * {#s-hydx73 <arch} It runs no `git` command.
-* {#s-wx8o4v <m-l5wmu2@e9804b6,arch} **The checker decides.** Every reference it writes
-  is judged by `spec-map` alone: the command defines no rule of what
+* {#s-6901e1 <m-x6ducn} **The checker decides.** Every reference it writes
+  is judged by Concord's relationship index and validation policy: the command defines no rule of what
   resolves, what is listed or what refuses a commit.
 
 ## Error Handling
@@ -340,8 +340,11 @@ An example of a proposal run's output:
 
 ## Dependencies
 
-* `specs/spec-map.md`: the statements, links, implementation files and
+* `specs/relationship-index.md` and `specs/artifact-model.md`: the statements, links, implementation files and
   references this command reads, and the lists (31) and (32) it works down.
+* {#s-6cz8na <arch} `LinkWriter` receives the code-reference resolver as a constructor dependency and stores it for resolving source-file references.
+* {#s-a97mv3 <arch} `ProjectReading` configures code-reference parsing with the project language reader and implementation-region scope, then exposes a resolver composed with reference resolution and target-id lookup.
+* {#s-q6rk4n <arch} `fzWrite` passes the project reading's configured code-reference resolver to `LinkWriter` when applying a link proposal.
 * `specs/spec-coverage.md`: the measurement whose executed lines are the
   `executes` evidence.
 * `specs/concord-process.md`: where a Concord command runs, the settings

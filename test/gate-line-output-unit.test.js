@@ -1,14 +1,13 @@
 "use strict";
 
-const aIndex = require( "../scripts/spec-map-index.js" );
-const aReport = require( "./spec-map-report-api.js" );
+const aReport = require( "./diagnostic-test-api.js" );
 const aScopedFence = {
   nList: 10,
   sKey: "vaScopedFence",
   fsLine: ( aEntry ) => aEntry.sText,
   bComplete: true
 };
-const { fvsLineGate } = require( "../scripts/spec-map-validation.js" )
+const aGatePolicy = require( "../scripts/validation-policy.js" )
   .faValidationPolicy({
     fsPlace: aReport.fsPlace,
     fsRegion: aReport.fsRegion,
@@ -18,10 +17,12 @@ const { fvsLineGate } = require( "../scripts/spec-map-validation.js" )
     vaListFence: [ aScopedFence ],
     fbAlways: () => true
   });
+const { fvsLineGate } = aGatePolicy;
 const { vtListRefusing } = aReport;
 
 // @spec specs/concord-process.md
 // @proves s-5558fm
+// @proves s-omuiw4
 /* {#ut-z5ar1p} */ test( "deduplicates and sorts refusing lines by list, path, and line", () => {
   const aMap = Object.fromEntries( vtListRefusing.map(([ aList ]) => (
     [ aList.sKey, [] ]
@@ -53,4 +54,13 @@ const { vtListRefusing } = aReport;
   expect( fvsLineGate( aMap, [{
     vaScopedFence: [{ sText: "complete spec fence finding" }]
   }])).toContain( "(10) complete spec fence finding" );
+});
+
+// @spec specs/validation-policy.md
+// @proves s-33yzpe
+// @proves s-k42t8e
+/* {#ut-wv8h47} */ test( "the validation policy factory exposes each operation", () => {
+  expect( Object.keys( aGatePolicy ).sort()).toEqual([
+    "fvaGateForList", "fvsLineGate", "fvsLineStrictGate"
+  ]);
 });

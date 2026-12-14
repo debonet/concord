@@ -3,7 +3,7 @@
 const { fsRegionDetail } = require( "../scripts/context.js" );
 
 // @spec specs/context.md
-// @spec specs/spec-map-line-types.md
+// @spec specs/artifact-markers.md
 // @proves s-hux5ev
 // @proves s-tnw4o8
 // @proves s-1efwfu

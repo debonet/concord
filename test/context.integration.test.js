@@ -6,8 +6,9 @@ const path = require( "path" );
 const { faGraph, faSelectDetails, fzContext, fnEstimateTokens } = require(
   "../scripts/context.js"
 );
-const { faContextModel, fsHashForText, fsNormal } = require(
-  "../scripts/spec-map-index.js"
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fsHashForText, fsNormal } = require(
+  "../scripts/artifact-text-identity.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );

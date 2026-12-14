@@ -14,7 +14,7 @@ const { faReview, fsReport } = require( "../scripts/spec-coverage-map.js" );
 const { faMapFile, fsFile, fsSid } = require(
   "../scripts/spec-coverage-map-query.js"
 );
-const { faContextModel } = require( "../scripts/spec-map-index.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
 const SpecCoverageReporter = require( "../scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
@@ -1047,8 +1047,10 @@ describe( "spec-coverage-reports-uncovered-region", () => {
       runner,
       fsTime: () => sTime
     };
-    const vsOutsideBefore = fvsTree( sDir )
-      .filter(( s ) => !s.startsWith( "tmp/spec-coverage/" ));
+    const vsOutsideBefore = fvsTree( sDir ).filter(( s ) => (
+      !s.startsWith( "tmp/spec-coverage/" )
+        && !s.startsWith( "tmp/concord/cache/" )
+    ));
     expect( fzMeasureAndReport( aCtx )).toBe( 0 );
     const sPathMeasurement = fsPathAbs( "tmp/spec-coverage/measurement.json" );
     const aFirst = JSON.parse( fs.readFileSync( sPathMeasurement, "utf8" ));
@@ -1064,6 +1066,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
       .toBe( "2026-10-12T12:00:00.000Z" );
     expect( fvsTree( sDir ).filter(( s ) => (
       !s.startsWith( "tmp/spec-coverage/" )
+        && !s.startsWith( "tmp/concord/cache/" )
     ))).toEqual( vsOutsideBefore );
   });
 

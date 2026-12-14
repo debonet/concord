@@ -149,6 +149,7 @@ const fRun = ( sCommand, vsTag, aProject ) => {
 });
 
 // @proves s-c3vnno
+// @proves s-o0s1t6
 // @proves s-j0dluj
 // @proves s-esg32h
 /* {#ut-lewqdo} */ test( "get returns tag content and find returns its source range", () => {

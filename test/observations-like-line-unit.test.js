@@ -1,7 +1,7 @@
 "use strict";
 
 const { fvaLikeForLine } = require(
-  "../scripts/spec-map-observations-rules.js"
+  "../scripts/observation-rules.js"
 );
 
 // @proves s-k7m8d0

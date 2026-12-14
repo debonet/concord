@@ -1,7 +1,7 @@
 "use strict";
 
 const { fvsLineForObservation } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 // @proves s-cz0mnp

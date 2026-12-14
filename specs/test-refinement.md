@@ -12,7 +12,7 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 ## Test checklist
 
-* {#s-9s9ypf <m-1qg3ua@35f282e} For each behavior in the region, evaluate the following test dimensions when applicable and record why a dimension does not apply when that decision is not self-evident: expected behavior for valid inputs; expected failure or rejection; malformed, unexpected, boundary, and missing inputs; state changes, side effects, persistence, and repeated calls or idempotence; error propagation and useful diagnostics; unavailable, failing, or slow dependencies, including timeout and retry behavior when the implementation defines it; ordering, concurrency, and race behavior when callers can overlap or order matters; cleanup, cancellation, and resource release when resources are acquired; compatibility and round-trip behavior when formats or public interfaces require it; authorization, isolation, and security boundaries when behavior crosses a trust boundary.
+* {#s-9s9ypf <m-1qg3ua} For each behavior in the region, evaluate the following test dimensions when applicable and record why a dimension does not apply when that decision is not self-evident: expected behavior for valid inputs; expected failure or rejection; malformed, unexpected, boundary, and missing inputs; state changes, side effects, persistence, and repeated calls or idempotence; error propagation and useful diagnostics; unavailable, failing, or slow dependencies, including timeout and retry behavior when the implementation defines it; ordering, concurrency, and race behavior when callers can overlap or order matters; cleanup, cancellation, and resource release when resources are acquired; compatibility and round-trip behavior when formats or public interfaces require it; authorization, isolation, and security boundaries when behavior crosses a trust boundary.
 
 
 ## Command
@@ -23,7 +23,7 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#s-hwbgwq <arch} When multiple implementation regions are open, the review queue orders them by project-relative source path, then first source line, then review id; `--next` returns the first candidate in that order.
 
-* {#s-lw15dh <arch,m-z2a132@26e4243} Each `--next` candidate identifies whether its implementation group is file-wide or source-region scoped.
+* {#s-lw15dh <arch,m-z2a132} Each `--next` candidate identifies whether its implementation group is file-wide or source-region scoped.
 
 * {#s-dsl00i <arch} Candidate test units include their stable target identity when valid, source snippet, line range, and the specification statements they prove; if the identity is missing or invalid, the candidate states that status and retains its file and line range without rendering a fabricated target such as `#null`. They are clues for inspecting the region's full behavior, not proof that its uncovered subset is tested.
 
@@ -53,10 +53,10 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#g-ardoie for=test-refiner} If existing tests do not exercise the behavior, the agent adds or strengthens tests, gives every new unit test a stable `#ut-` marker and every new integration test a stable `#it-` marker, links their test units to the appropriate specification statements, then adds the region-scoped `@tested-by #ut-<id>` link to a unit test that actually verifies each implemented statement.
 
-* {#s-tn5eaa <arch,m-z2a132@26e4243} Before adding test-unit links, the agent narrows a file-wide or otherwise overbroad `@implements` group when it covers independent code behaviors. It splits that group into cohesive source regions, runs `diagnostics`, and fetches fresh candidates before linking tests. Multiple test units may cover different branches of one cohesive region; the agent links every relevant unit and considers the region covered only when their assertions collectively verify its specified behavior. It never closes a broad candidate with links to tests that cover only separate pieces of independent behavior.
-* {#s-q45siv <arch,m-itacmk@d52f8ab} The test-refiner uses `#ut-` only for a test that verifies exactly one implementation region in one module.
-* {#s-jzskz4 <arch,m-itacmk@d52f8ab} The test-refiner uses `#it-` for a test that intentionally verifies behavior across implementation regions or modules.
-* {#s-3flano <arch,m-itacmk@d52f8ab} Integration tests and unclassified legacy test units may be inspected as evidence, but they do not close an implementation region's missing-unit-test candidate.
+* {#s-tn5eaa <arch,m-z2a132} Before adding test-unit links, the agent narrows a file-wide or otherwise overbroad `@implements` group when it covers independent code behaviors. It splits that group into cohesive source regions, runs `diagnostics`, and fetches fresh candidates before linking tests. Multiple test units may cover different branches of one cohesive region; the agent links every relevant unit and considers the region covered only when their assertions collectively verify its specified behavior. It never closes a broad candidate with links to tests that cover only separate pieces of independent behavior.
+* {#s-q45siv <arch,m-itacmk} The test-refiner uses `#ut-` only for a test that verifies exactly one implementation region in one module.
+* {#s-jzskz4 <arch,m-itacmk} The test-refiner uses `#it-` for a test that intentionally verifies behavior across implementation regions or modules.
+* {#s-3flano <arch,m-itacmk} Integration tests and unclassified legacy test units may be inspected as evidence, but they do not close an implementation region's missing-unit-test candidate.
 
 * {#g-w33h0o for=test-refiner} The agent does not change specifications. If the specification does not make the required behavior clear enough to test, the agent stops on that candidate and reports the specific ambiguity for an architect or human to resolve.
 

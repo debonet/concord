@@ -16,7 +16,7 @@
 > is a hodgepodge in the local CLAUDE.md. Tests and code  can reference
 > these when they are built one way and not another"
 
-> {#m-xjun0a <m-k55xs4@88cd8e4} RULING (CEO) 2026-10-21, on the same line types,
+> {#m-xjun0a <m-k55xs4} RULING (CEO) 2026-10-21, on the same line types,
 > as direction for later tools: "Yup. And later we can build tools to scan
 > these lists at appropriate times (eg. A "test" in the CI step that scans
 > the interactive and decides which are worth the humans time given the

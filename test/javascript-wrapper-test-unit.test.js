@@ -1,6 +1,7 @@
 "use strict";
 
 const fJavascript = require( "../scripts/languages/javascript.js" );
+const { fvaCallForRe } = require( "../scripts/test-call-parser.js" );
 
 // @proves s-8xr9d5
 // @proves s-cn3oqp
@@ -30,4 +31,20 @@ const fJavascript = require( "../scripts/languages/javascript.js" );
   ]);
   expect( vaCallArguments ).toHaveLength( 1 );
   expect( vaCallArguments[ 0 ][ 1 ]).toBe( false );
+});
+
+// @proves s-0nmcwv
+/* {#ut-t112kl} */ test( "JavaScript does not count an undeclared wrapper call as a test", () => {
+  const aReader = fJavascript({ fvaCallForRe });
+  const sText = 'customRunner(() => test( "real test" ));';
+  const vaTest = aReader.fvaTestUnit({
+    sText,
+    sMasked: sText,
+    vnLineStart: [ 0 ],
+    reCallWrapper: null
+  });
+
+  expect( vaTest.map(( aCall ) => [ aCall.sKind, aCall.sName ])).toEqual([
+    [ "test", "real test" ]
+  ]);
 });

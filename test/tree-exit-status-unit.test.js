@@ -38,6 +38,35 @@ const { faModuleReport } = require( "../scripts/modularization.js" );
   expect( sOut ).toMatch( /usage: concord tree/ );
 });
 
+// @spec specs/concord-tree-modules.md
+// @proves s-a3a9d6
+/* {#ut-l86qx9} */ test( "tree refuses to write while a current module lacks a saved name", () => {
+  const aWrites = [];
+  const aRequest = {
+    nExit: null,
+    aArgs: { sOutput: "nested/tree.html" },
+    aProject: { sProblem: null, aModel: {} },
+    aFs: {
+      mkdirSync: ( ...aArg ) => aWrites.push([ "mkdir", ...aArg ]),
+      writeFileSync: ( ...aArg ) => aWrites.push([ "write", ...aArg ])
+    }
+  };
+  let sError = "";
+  const nExit = fzWriteTreePage(
+    aRequest, ".", () => {}, ( sText ) => { sError += sText; }, {
+      faReadModuleNames: () => ({ sProblem: null, aNames: {} }),
+      faModules: () => ({ modules: [{
+        id: "module-448fef653c435d8e", name: null
+      }] })
+    }
+  );
+
+  expect( nExit ).toBe( 2 );
+  expect( sError ).toContain( "module-448fef653c435d8e" );
+  expect( sError ).toContain( "concord modularize --name module-448fef653c435d8e" );
+  expect( aWrites ).toEqual([]);
+});
+
 // @proves s-wlm9lb
 // @proves s-ss3jyn
 // @proves s-bsz0yt

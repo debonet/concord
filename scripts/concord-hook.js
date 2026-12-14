@@ -325,13 +325,13 @@ function fWriteHookFile( sPath ){
   fs.chmodSync( sPath, nModeHook );
 }
 
-// @implements s-r09bcv
+// @implements s-076271
 // @implements s-1ev5ab
 // #im-c8dd1968
 // @tested-by #ut-laus3y
 // @tested-by #ut-nvzhx2
 // @tested-by #ut-401zz1
-const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
+const sLineGate = "if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
 const sHookText = "#!/usr/bin/env bash\n" + sLineGate + "\n";
 const nModeHook = 0o755;
 

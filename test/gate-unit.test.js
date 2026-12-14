@@ -7,7 +7,9 @@ const {
   vsTestReporting
 } = require( "./gate-unit-fixture.js" );
 
-// @proves s-eltyao
+// @proves s-r3wxe7
+// @proves s-o2x8cs
+// @proves s-rrsxdk
 /* {#ut-8udpz7} */ test( "it writes nothing, and reads the tree as it stands on disk when it runs", () => {
   fWriteRefusing();
   const vsBefore = vsTreeFile();
@@ -24,7 +26,7 @@ const {
   expect( aRunAfter.sStdout ).toContain( "Gate: refused, 8 entries\n" );
 });
 
-// @proves s-uffk6s
+// @proves s-k91bzm
 /* {#ut-8zey5c} */ test.each([
   [[ "validate", "specs/a.md" ]],
   [[ "specs/a.md", "validate" ]],
@@ -36,6 +38,6 @@ const {
   const aRun = faRun( vsArg );
   expect( aRun.cExit ).toBe( 2 );
   expect( aRun.sStdout ).toBe( "" );
-  expect( aRun.sStderr ).toMatch( /^usage: concord (?:diagnostics|validate)/ );
+  expect( aRun.sStderr ).toMatch( /^usage: concord (?:validate|<utility>)/ );
   expect( vsTreeFile()).toEqual( vsBefore );
 });

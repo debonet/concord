@@ -21,12 +21,12 @@ shows exactly which lines its tests touch."
 
 ## API
 
-* {#s-toq51s <m-hcwpy6@a59d7de} `npm run spec-coverage` at the repo root measures, then
+* {#s-toq51s <m-hcwpy6} `npm run spec-coverage` at the repo root measures, then
   prints the full report (The report, below), and exits 0 when the
   measurement completed.
 * {#s-xd7yc0 <arch} `npm run spec-coverage -- --report` prints the full report
   from the last completed measurement without running any suite.
-* {#s-q18fnp <m-hcwpy6@a59d7de} `npm run spec-coverage -- --sid <id>` prints, from the last
+* {#s-q18fnp <m-hcwpy6} `npm run spec-coverage -- --sid <id>` prints, from the last
   completed measurement, the source regions the tests proving that
   statement execute (Statement impact, below).
 * {#s-sy3erx <arch} `npm run spec-coverage -- --file <path>` prints, from the last
@@ -37,7 +37,7 @@ shows exactly which lines its tests touch."
   prints nothing on stdout and exits non-zero.
 * {#s-aw1u7o <arch} No other command runs it: `npm test`, its `pretest`, the web
   suite run and `concord diagnostics` never invoke it.
-* {#s-tn2pd8 <m-84wkyp@31d83f9} A coverage run whose `runner` is `bash` runs the Bash test scripts
+* {#s-tn2pd8 <m-84wkyp} A coverage run whose `runner` is `bash` runs the Bash test scripts
   found under its configured directory, each as one test unit represented by
   its project-relative test path. A run with no `runner` keeps the existing
   Jest behavior.
@@ -50,7 +50,7 @@ shows exactly which lines its tests touch."
   project root as its working directory, and succeeds only when its process
   exits with status 0.
 
-* {#s-qpkoc3 <m-hcwpy6@a59d7de} Each Jest run in a measurement uses the suite's
+* {#s-qpkoc3 <m-hcwpy6} Each Jest run in a measurement uses the suite's
   ordinary test files, preconditions, worker count and test-concurrency
   settings, with code coverage collected, except the default time limit of a
   test.
@@ -79,7 +79,7 @@ shows exactly which lines its tests touch."
   test unit by the test call's source location, independently of its runtime
   title, parameter values, execution order, or scheduling. Each expansion of
   `test.each` or `it.each` maps to the source test unit at the shared call site.
-* {#s-r6304g <m-c7c59d@6885d52} When a source test unit has a valid identity, its per-test coverage record uses its stable `#ut-` or `#it-` tag, preserving the test kind across runs and source-line changes.
+* {#s-r6304g <m-c7c59d} When a source test unit has a valid identity, its per-test coverage record uses its stable `#ut-` or `#it-` tag, preserving the test kind across runs and source-line changes.
 * {#s-sb9jpz <arch} If a runtime test invocation cannot be resolved to exactly one
   source test unit, the run is incomplete: the command names the suite and
   invocation on stderr, keeps the previous completed measurement and exits
@@ -89,7 +89,7 @@ shows exactly which lines its tests touch."
   identified invocation incomplete. Recorder-only lines contribute to
   aggregate test-file coverage. Any other source execution without per-test
   hits makes the measurement incomplete.
-* {#s-exgipl <m-hcwpy6@a59d7de} A source line executed by a process a test
+* {#s-exgipl <m-hcwpy6} A source line executed by a process a test
   starts, or by any process that process starts in turn, is attributed as
   if the test's own process had executed it: to the test running when the
   first such process was started, or to every test in the file when it was
@@ -120,10 +120,6 @@ shows exactly which lines its tests touch."
   whether that measurement used `file` or `test` granularity.
 * {#s-hs8u5y <arch} At `file` granularity, a source line executed during a test-file
   run is attributed to every test unit in that file.
-* {#s-pmq9t1 <arch} The source in scope is every JavaScript source file under
-  the project's declared coverage source directories, excluding test files,
-  `node_modules` and build output. {#s-29p08w <arch} An extensionless file in scope
-  is JavaScript when it is executable and begins with a Node.js shebang.
 * {#s-ii54an <arch} Every source file in scope appears in the measurement,
   even when no test loads. {#s-nxes74 <arch} An in-scope source file that no test loads has all its
   executable lines recorded as uncovered.
@@ -164,7 +160,7 @@ shows exactly which lines its tests touch."
 * {#s-9prjr2 <arch} When a suite fails to start, is interrupted, or cannot
   produce complete execution records, the command names the suite and reason
   on stderr, keeps the previous completed measurement and exits non-zero.
-* {#s-1cabsl <m-84wkyp@31d83f9} A Bash coverage run executes each discovered test script with
+* {#s-1cabsl <m-84wkyp} A Bash coverage run executes each discovered test script with
   Bash execution tracing enabled and attributes every traced source line in
   the declared source scope to that script's test unit. It records failing
   scripts as failed tests and continues through the remaining scripts.
@@ -172,10 +168,6 @@ shows exactly which lines its tests touch."
   scope, including command lines that no test executes, so the report can show
   unexecuted Bash code. Lines that contain only comments, blank space, or shell
   syntax with no command are not executable lines.
-* {#s-k3nfhj <arch} Bash source files in scope are `.sh` and `.bash` files and
-  executable extensionless files with a Bash shebang.
-* {#s-q7pnuf <arch} Bash test files and files under ignored directories are excluded
-  from Bash source scope.
 * {#s-ghfwp5 <arch} A Bash coverage run with no matching test scripts is incomplete;
   the command names the run on stderr, keeps the previous completed
   measurement and exits non-zero.
@@ -191,12 +183,12 @@ shows exactly which lines its tests touch."
 
 ### The map
 
-* {#s-jgxw8n <m-hcwpy6@a59d7de} The coverage map attributes a test to a statement
+* {#s-jgxw8n <m-hcwpy6} The coverage map attributes a test to a statement
   only when `concord diagnostics` reports that test as proving the statement.
-* {#s-ul3cij <m-hcwpy6@a59d7de} When producing a report, the coverage map reads
+* {#s-ul3cij <m-hcwpy6} When producing a report, the coverage map reads
   current specification and test file contents for proof relationships; it
   does not reuse relationships captured at measurement time.
-* {#s-e31j3s <m-hcwpy6@a59d7de} For each source file the map gives regions: maximal runs of
+* {#s-e31j3s <m-hcwpy6} For each source file the map gives regions: maximal runs of
   executable lines whose executing tests are the same set, blank and comment
   lines inside a run not breaking it. {#s-2ievqg <arch} Each region gives its file,
   first and last line, the tests that execute it, the statements those tests
@@ -211,12 +203,12 @@ shows exactly which lines its tests touch."
 
 ### The report
 
-* {#s-6qaxu0 <m-hcwpy6@a59d7de} The report opens with the measurement's granularity,
+* {#s-6qaxu0 <m-hcwpy6} The report opens with the measurement's granularity,
   revision, time, dirty flag and suite counts, then four lists.
-* {#s-3dd31f <m-hcwpy6@a59d7de} (a) **Uncovered**: each region executed by no test, naming
+* {#s-3dd31f <m-hcwpy6} (a) **Uncovered**: each region executed by no test, naming
   the file and line range, grouped by its classification: unclassified
   first, then `missing-test`, then `unspecified`.
-* {#s-f728ge <m-hcwpy6@a59d7de} (b) **Covered but unspecified**: each region executed by
+* {#s-f728ge <m-hcwpy6} (b) **Covered but unspecified**: each region executed by
   at least one test and only by tests that prove no statement, naming the file,
   the line range, those tests and their owner specs.
 * {#s-pbndjp <arch} A region appears in **Uncovered** only when no test executes it;
@@ -234,7 +226,7 @@ shows exactly which lines its tests touch."
 
 ### Statement impact
 
-* {#s-g34sjl <m-hcwpy6@a59d7de} `--sid <id>` prints the statement's spec and line, the
+* {#s-g34sjl <m-hcwpy6} `--sid <id>` prints the statement's spec and line, the
   tests that prove it, and every region those tests execute, each with its
   file and line range. {#s-a15jla <arch} For a root it does the same over the tests
   proving any statement beneath it through any number of conclusions.
@@ -244,23 +236,23 @@ shows exactly which lines its tests touch."
 
 ### Classification
 
-* {#s-kp5fav <m-hcwpy6@a59d7de} A person or an architect classifies an uncovered region by
+* {#s-kp5fav <m-hcwpy6} A person or an architect classifies an uncovered region by
   an entry in the committed review file `spec-coverage-review.md` at the repo
   root, so the question is not asked again on the next run.
-* {#s-8ixmxa <arch} An entry is a bullet line `* <path>:<first>-<last> <hash>
+* {#s-j6v4nq <arch} An entry is a bullet line `* <path>:<first>-<last> <hash>
   <verdict> — <reason>`: the source path from the repo root, the line range,
   the hash of the region's text (seven lowercase hexadecimal characters,
-  computed as a statement's hash in `specs/spec-map.md`, The text hash), the
+  computed as a statement's hash in `specs/artifact-model.md`, The text hash), the
   verdict `missing-test` or `unspecified`, and a non-empty reason.
   {#s-m0ujxb <arch} Any other line in the file is ignored; a bullet line opening
   with a path and a line range that does not follow the form is malformed.
-* {#s-vqckkr <m-hcwpy6@a59d7de} The verdict `missing-test` records that the region's
+* {#s-vqckkr <m-hcwpy6} The verdict `missing-test` records that the region's
   behaviour is specified and a test is owed; the verdict `unspecified`
   records that no spec states what the region does.
-* {#s-4ne8xs <m-hcwpy6@a59d7de} A classification never removes a region from the report:
+* {#s-4ne8xs <m-hcwpy6} A classification never removes a region from the report:
   a classified region is listed under its verdict, with the entry's reason,
   every run until a test executes it.
-* {#s-vwvdtj <m-hcwpy6@a59d7de} Every `unspecified` region is listed under a heading saying
+* {#s-vwvdtj <m-hcwpy6} Every `unspecified` region is listed under a heading saying
   it is a finding for the architect, and stays there until a test that
   proves a statement executes it.
 * {#s-ba6b5c <arch} An entry applies to the region whose text hashes to its
@@ -280,8 +272,9 @@ shows exactly which lines its tests touch."
 
 ## Dependencies
 
-* `concord diagnostics` (`specs/spec-map.md`): which statements each test
+* `concord diagnostics` (`specs/relationship-analysis.md`): which statements each test
   proves and its owner specs.
+* `specs/spec-coverage-source-scope.md` defines the source files measured by a coverage run.
 * The jest runs, the commands before them, the source in scope and the
   review file the project declares (`specs/concord-process.md`, The
   settings file, and What varies by project).

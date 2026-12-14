@@ -32,13 +32,13 @@ pre-commit hook kept under version control that runs `concord validate`.
 
 * {#s-x1o2mo <arch} **The hook file.** The hook is the file
   `.githooks/pre-commit` at the project root.
-* {#s-r09bcv <arch,m-0wj07d@0e9aaa0} **The gate line.** A hook file's gate line is
-  a whole line exactly `if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi`.
+* {#s-076271 <m-x6ducn} **The gate line.** A hook file's gate line is
+  a whole line exactly `if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi`.
   {#s-z5huj1 <arch} A hook file holds a gate line only when one whole line exactly
   matches the gate line above.
   {#s-hukhp1 <arch} The hook file `install` writes contains exactly two lines,
   `#!/usr/bin/env bash` and then the gate line, each ending in a newline.
-  {#s-4ont40 <arch,m-0wj07d@0e9aaa0} The hook file `install` writes has mode `0755`.
+  {#s-4ont40 <arch,m-0wj07d} The hook file `install` writes has mode `0755`.
 * {#s-zv69x7 <arch} **Git runs it.** `install` sets the repository's
   `core.hooksPath` to `.githooks` from the work tree's root.
 
@@ -63,7 +63,7 @@ pre-commit hook kept under version control that runs `concord validate`.
   file, writes nothing, changes no git setting and exits 2 when
   `.githooks/pre-commit` exists and holds no gate line.
   {#s-f79qxz <arch} It makes these checks before it runs the gate.
-* {#s-nqgv3l <arch,m-f9xsif@e917ff9} **The gate first.** `install` then runs
+* {#s-nqgv3l <arch,m-f9xsif} **The gate first.** `install` then runs
   the gate over the project through the `concord` master command with
   `validate`; when the gate exits other than 0, `install` prints
   the gate's stdout, then one line saying the hook was not installed

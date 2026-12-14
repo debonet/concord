@@ -5,7 +5,7 @@ const crypto = require( "crypto" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/link-refine.js" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 
 const sRoot = path.join( __dirname, "..", "tmp", `link-refine-mark-shard-${process.pid}` );
 const sStatement = "The marked behavior is preserved.";

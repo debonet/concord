@@ -6,7 +6,7 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const { faOverlay, fsDiffForOverlay } = require( "../scripts/concord-overlay.js" );
 const {
-  sPathConcord, faCanonicalMapArgs, fzCleanMapCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -52,8 +52,8 @@ const fWriteTree = ( asBody ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
-  const vsCommandArg = faCanonicalMapArgs( vsArg );
+  fzCleanCache( sDirFixture );
+  const vsCommandArg = vsArg;
   const sIntegrityPath = path.join(
     sDirFixture, ".concord", "specification-hashes.json"
   );
@@ -81,7 +81,7 @@ const faRun = ( vsArg ) => {
       fs.mkdirSync( path.dirname( sPath ), { recursive: true });
       fs.writeFileSync( sPath, sContents );
     });
-    fzCleanMapCache( sDirFixture );
+    fzCleanCache( sDirFixture );
   }
   const aResult = spawnSync(
     process.execPath,
@@ -120,7 +120,7 @@ afterAll(() => {
       ""
     ].join( "\n" )
   });
-  const sOut = faRun([]).sOut;
+  const sOut = faRun([ "diagnostics" ]).sOut;
   expect( fSection( sOut, "side files that are not read" )?.join( "\n" ))
     .toContain( "may not remove or change target lines" );
   expect( sOut ).toContain( "side files that are not read (1)" );
@@ -324,6 +324,7 @@ afterAll(() => {
 
 // @proves s-n6yjkn
 // @proves s-wt7bpq
+// @proves s-j0al1g
 /* {#ut-pn9hja} */ test( "overlay diff preserves the target and serializes inserted lines", () => {
   const sTarget = "first\nsecond\n";
   const sVirtual = "first\n@implements " + fsRef( "s-sid001" )

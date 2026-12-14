@@ -1,6 +1,10 @@
 "use strict";
 
-const { fsNormalForFile } = require( "../scripts/spec-map-index.js" );
+const fCreateTypeScript = require( "../scripts/languages/typescript" );
+const { fsCodeNormal } = require(
+  "../scripts/code-text-normalization.js"
+);
+const fsNormalForFile = fCreateTypeScript({ fsCodeNormal }).fsNormal;
 
 // @spec specs/concord-process.md
 // @proves s-me9dys

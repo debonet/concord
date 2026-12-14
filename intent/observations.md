@@ -12,7 +12,7 @@
 > makes the mistake impossible; until then it stays as the evidence for the
 > rule."
 
-> {#m-zr1tsi <m-oe3cd1@17502fb} RULING (CEO) 2026-10-30, q174 note: "But we don't
+> {#m-zr1tsi <m-oe3cd1} RULING (CEO) 2026-10-30, q174 note: "But we don't
 > need the date, and we don't need the story, unless either of those are
 > germane to understanding the specific problem. Better than a story is the
 > observation that was made (hence the name)"

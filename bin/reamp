@@ -1,5 +1,0 @@
-#!/usr/bin/env node
-"use strict";
-
-process.stderr.write( "concord: warning: reamp is deprecated; use remap instead.\n" );
-require( "./remap" );

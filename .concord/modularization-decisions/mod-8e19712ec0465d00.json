@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "mod-8e19712ec0465d00",
+  "evidence_fingerprint": "8e19712ec0465d00acc991e2b5a5cbff2032ac5c532aa3403863f0cd808d716a",
+  "disposition": "will-not-act-upon",
+  "note": "The three small verdict/reset functions define one CLI state-transition vocabulary consumed together by query and interactive dispatch. Splitting them would fragment a single small contract.",
+  "reviewed_at": "2026-12-14T11:48:34.228Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/query-state-transitions.js",
+      "test/concord.test.js",
+      "test/interactive-reset-verdicts-unit.test.js",
+      "test/interactive-verdict-flags-unit.test.js",
+      "test/interactive-verdict-flags.integration.test.js"
+    ]
+  }
+}

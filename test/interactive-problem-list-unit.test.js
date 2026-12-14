@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvaProblemForChecks } = require( "../scripts/spec-map-index.js" );
+const { fvaProblemForChecks } = require( "../scripts/human-check-analysis.js" );
 
 // @proves s-ddsepn
 /* {#ut-2suzkw} */ test( "problem lists include only checks whose latest non-reset verdict is open", () => {

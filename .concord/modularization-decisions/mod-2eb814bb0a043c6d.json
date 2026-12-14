@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-2eb814bb0a043c6d",
+  "evidence_fingerprint": "2eb814bb0a043c6d6c234e8a8aa665646f6c3cf9e2ca3eedd090ea5844d41f87",
+  "disposition": "will-not-act-upon",
+  "note": "This file implements one guard-form parser contract. The three regexes and parser assembly are internal parts of that interface; extracting them would expose syntax details without making a separate behavior independently understandable or reducing change context.",
+  "reviewed_at": "2026-12-13T22:20:38.184Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/guard-form.js",
+      "test/artifact-index.test.js",
+      "test/guard-form-unit.test.js",
+      "test/guard-line-regex-unit.test.js"
+    ]
+  }
+}

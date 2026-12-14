@@ -41,7 +41,7 @@ describe( "concord-hook — which git it runs", () => {
     expect( vaCall.some( fbSetsConfig )).toBe( true );
     expect( fsHooksPath()).toBe( ".githooks" );
     expect( fs.readdirSync( path.join( sDirProject, ".git" )))
-      .toEqual([ "spec-map" ]);
+      .toEqual([ "concord" ]);
   });
 
   /* {#it-q6tyv2} */ test( "PAIRED: `git` on the PATH when CONCORD_GIT is empty", () => {
@@ -214,7 +214,7 @@ describe( "concord-hook — install beside an existing hook holding a gate "
     sHookOld: "#!/bin/sh\nexit 0\n"
   }, "git-common/hooks/pre-commit exists, and setting core.hooksPath would stop it running" ],
   [ "an existing .githooks file without the gate", {
-    sHook: "#!/bin/sh\nspec-map --gate\n"
+    sHook: "#!/bin/sh\nconcord --gate\n"
   }, ".githooks/pre-commit exists and holds no gate line" ]
 ])( "install refuses to replace %s without changing project state", (
   sCase, aOption, sRefusal

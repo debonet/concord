@@ -8,6 +8,7 @@ const { spawnSync } = require( "child_process" );
 const sDirRepo = path.join( __dirname, ".." );
 
 // @proves s-idlwf3
+// @proves s-h8q2vp
 /* {#it-oal4wn} */ test( "the concord-migrate bin wrapper invokes the migration command", () => {
   const sDir = fs.mkdtempSync( path.join( sDirRepo, "tmp/concord-migrate-bin-" ));
   try{
@@ -39,5 +40,7 @@ const sDirRepo = path.join( __dirname, ".." );
   );
   assert.strictEqual( aResult.status, 2 );
   assert.strictEqual( aResult.stdout, "" );
-  assert.strictEqual( aResult.stderr, "usage: concord migrate [--split-parts]\n" );
+  assert.strictEqual( aResult.stderr,
+    "usage: concord migrate [--split-parts | --strip-motive-hashes]\n"
+  );
 });

@@ -3,7 +3,7 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 const { fzMain } = require( "../scripts/find-conflicts.js" );
 
 const sDirFixture = path.join(

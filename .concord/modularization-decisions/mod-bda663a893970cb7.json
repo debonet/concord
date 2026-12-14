@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "mod-bda663a893970cb7",
+  "evidence_fingerprint": "bda663a893970cb72424d38b26d930fbdb862b3d73c1178f1457ee831ea7d536",
+  "disposition": "will-not-act-upon",
+  "note": "Keep query-report-guidance cohesive. The small via formatter is used only by the same query --guidance handler and does not establish an independent module.",
+  "reviewed_at": "2026-12-14T11:03:21.314Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/query-report-guidance.js",
+      "test/guidance-query-unit.test.js",
+      "test/prove-artifact-markers.test.js",
+      "test/via-shown-unit.test.js"
+    ]
+  }
+}

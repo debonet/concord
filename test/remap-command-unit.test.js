@@ -12,6 +12,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 
 // @proves s-mv1cre
 // @proves s-kfjm7a
+// @proves s-w9v1c5
 /* {#ut-ikcoje} */ test( "remap validates arguments and delegates with the selected mode", () => {
   const aReader = { project: true };
   const fContext = jest.fn(() => ({ sProblem: null, reader: aReader }));
@@ -25,6 +26,17 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   assert.strictEqual( fzMain( [], "/project", fWrite, fWriteErr, aDeps ), 7 );
   expect( fContext ).toHaveBeenCalledWith( "/project" );
   expect( fAssign ).toHaveBeenLastCalledWith( aReader, fWrite, false );
+
+  assert.strictEqual(
+    fzMain( [ "--assign" ], "/project", fWrite, fWriteErr, aDeps ), 7
+  );
+  expect( fAssign ).toHaveBeenLastCalledWith( aReader, fWrite, false );
+
+  assert.strictEqual(
+    fzMain( [ "--assign", "--migrate-implementation-identities" ],
+      "/project", fWrite, fWriteErr, aDeps ), 7
+  );
+  expect( fAssign ).toHaveBeenLastCalledWith( aReader, fWrite, true );
 
   assert.strictEqual(
     fzMain( [ "--migrate-implementation-identities" ], "/project",
@@ -41,6 +53,12 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   const nContextCalls = fContext.mock.calls.length;
   assert.strictEqual( fzMain( [ "--unknown" ], "/project", fWrite, fWriteErr, aDeps ), 2 );
   assert.strictEqual( sOut, "" );
+  assert.strictEqual( sErr, sUsage );
+  assert.strictEqual( fContext.mock.calls.length, nContextCalls );
+
+  sErr = "";
+  assert.strictEqual( fzMain( [ "--strip-motive-hashes" ], "/project",
+    fWrite, fWriteErr, aDeps ), 2 );
   assert.strictEqual( sErr, sUsage );
   assert.strictEqual( fContext.mock.calls.length, nContextCalls );
 
@@ -90,4 +108,99 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   expect( sRemapped ).toMatch( /@proves s-a1b2c3\n/ );
   expect( sRemapped ).not.toContain( "s-a1b2c3@1234567" );
   expect( sRemapped ).toMatch( /\{#ut-[a-z0-9]{6}\}/ );
+});
+
+// @proves s-6v2n8q
+// @proves s-4p6w8y
+// @proves s-8j2nq4
+// @proves s-3m8v2c
+// @proves s-7c1p5m
+// @proves s-9q3b6x
+/* {#ut-rst005} */ test( "restore-retired validates its standalone batch and delegates atomically", () => {
+  const aModel = { vaMarker: [] };
+  const aLedger = { version: 2, statements: {} };
+  const fContext = jest.fn(() => ({ sProblem: null, aModel, reader: {} }));
+  const fIntegrity = jest.fn(() => ({ sProblem: null, aLedger }));
+  const fRestore = jest.fn(() => ({
+    vaRestoredIds: [ "s-abc123", "s-def456" ], vaProblems: []
+  }));
+  const fAssign = jest.fn();
+  const aDeps = {
+    faContextModel: fContext,
+    faSpecificationIntegrity: fIntegrity,
+    fzRestoreRetiredSpecificationRecords: fRestore,
+    fzAssign: fAssign
+  };
+  let sOut = "";
+  let sErr = "";
+  const fWrite = ( sText ) => { sOut += sText; };
+  const fWriteErr = ( sText ) => { sErr += sText; };
+
+  assert.strictEqual( fzMain(
+    [ "--restore-retired", "s-abc123", "s-def456" ],
+    "/project", fWrite, fWriteErr, aDeps
+  ), 0 );
+  expect( fIntegrity ).toHaveBeenCalledWith( "/project", aModel );
+  expect( fRestore ).toHaveBeenCalledWith(
+    "/project", aModel, aLedger, [ "s-abc123", "s-def456" ]
+  );
+  expect( fAssign ).not.toHaveBeenCalled();
+  expect( sOut ).toBe(
+    "restored retired specification #s-abc123\n"
+      + "restored retired specification #s-def456\n"
+  );
+
+  const nCalls = fContext.mock.calls.length;
+  for( const vsBad of [
+    [ "--restore-retired" ],
+    [ "--restore-retired", "not-an-id" ],
+    [ "--restore-retired", "s-abc123", "--assign" ],
+    [ "--assign", "--restore-retired", "s-abc123" ],
+    [ "--restore-retired", "s-abc123", "--migrate-implementation-identities" ],
+    [ "--migrate-implementation-identities", "--restore-retired", "s-abc123" ]
+  ]){
+    sOut = "";
+    sErr = "";
+    assert.strictEqual(
+      fzMain( vsBad, "/project", fWrite, fWriteErr, aDeps ), 2
+    );
+    expect( sOut ).toBe( "" );
+    expect( sErr ).toBe( sUsage );
+  }
+  expect( fContext ).toHaveBeenCalledTimes( nCalls );
+  expect( fRestore ).toHaveBeenCalledTimes( 1 );
+});
+
+// @proves s-6v2n8q
+// @proves s-4p6w8y
+/* {#ut-rst006} */ test( "restore-retired reports rejected ids and ledger write failures", () => {
+  const aModel = {};
+  const fContext = () => ({ sProblem: null, aModel });
+  const aDeps = {
+    faContextModel: fContext,
+    faSpecificationIntegrity: () => ({ sProblem: null, aLedger: {} }),
+    fzRestoreRetiredSpecificationRecords: () => ({
+      vaRestoredIds: [],
+      vaProblems: [
+        { sId: "s-abc123", sReason: "active marker does not match hash" },
+        { sId: null, sReason: "cannot write ledger: disk full" }
+      ]
+    })
+  };
+  const fAssign = jest.fn();
+  aDeps.fzAssign = fAssign;
+  let sErr = "";
+  const fWrite = jest.fn();
+  const fWriteErr = ( sText ) => { sErr += sText; };
+
+  assert.strictEqual( fzMain(
+    [ "--restore-retired", "s-abc123" ], "/project",
+    fWrite, fWriteErr, aDeps
+  ), 1 );
+  expect( fWrite ).not.toHaveBeenCalled();
+  expect( sErr ).toBe(
+    "remap: #s-abc123: active marker does not match hash\n"
+      + "remap: cannot write ledger: disk full\n"
+  );
+  expect( fAssign ).not.toHaveBeenCalled();
 });

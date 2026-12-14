@@ -15,7 +15,6 @@ const { faDependenciesByFile } = require( "./modularization-dependencies.js" );
 // @implements s-uoexoy
 // @implements s-aoey0z
 // @implements s-j8llok
-// @implements s-q509ol
 // @implements s-t1x8ia
 // @tested-by #it-sjrfrh
 // @tested-by #ut-7duoyk

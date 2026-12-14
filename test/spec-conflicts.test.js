@@ -7,7 +7,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { promisify } = require( "util" );
 const execFile = promisify( require( "child_process" ).execFile );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 const { fzMain } = require( "../scripts/find-conflicts.js" );
 const {
   faCandidatePairs, fvsToken, fsConflictId

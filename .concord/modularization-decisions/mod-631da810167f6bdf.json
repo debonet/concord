@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "id": "mod-631da810167f6bdf",
+  "evidence_fingerprint": "631da810167f6bdf0383cdc96c89d6d7d27fecb98faa89a4f72e1a467d41386c",
+  "disposition": "acted-upon",
+  "note": "Extracted project source assembly into its own module and moved its focused tests there while preserving existing identities; callers now depend on the responsibility-named assembly module.",
+  "reviewed_at": "2026-12-14T11:07:16.911Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/project-source-assembly.js",
+      "test/project-source-assembly-unit.test.js"
+    ]
+  }
+}

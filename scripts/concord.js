@@ -2,11 +2,12 @@
 
 const { spawnSync } = require( "child_process" );
 const path = require( "path" );
-const { faDispatchPlan, faResolveCommand } = require(
+const { faDispatchPlan } = require(
   "./concord-command-dispatch.js"
 );
-// @implements s-47x7b3
-// @implements s-j8q3vf
+const { fnMigrateHelp } = require( "./concord-migrate-help.js" );
+const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
+// @implements s-9f3pi6
 // #im-d4691c6c
 // @tested-by #ut-r7v0o7
 const sUsage = (
@@ -15,48 +16,17 @@ const sUsage = (
   + "find, find-conflicts, get, init, migrate, modularize, query, remap, review-content, spec-coverage, tree, validate\n"
 );
 
-// @implements s-ct2say
-// #im-f8c75fa6
-// @tested-by #it-w51fx7
-// @tested-by #ut-m3ts4a
-const fnMigrateHelp = ( vsArg, fWrite ) => {
-  if( vsArg[ 0 ] !== "migrate" || vsArg[ 1 ] !== "--help" ){
-    return null;
-  }
-  fWrite( "usage: concord migrate [--split-parts | link-propose ... | link-refine ... | test-refine ...]\n" );
-  return 0;
-};
-
-// @implements s-pa182t
-// @implements s-al3hui
-// #im-ea01c4e6
-// @tested-by #ut-637cwd
-const fnRunDispatch = ( aDispatch, sCommand, sDirRoot, fSpawn, sNode, fWriteErr ) => {
-  if( aDispatch === null ){
-    return null;
-  }
-  const aResult = fSpawn( sNode, [ aDispatch.sCommandPath, ...aDispatch.vsForward ], {
-    cwd: sDirRoot, stdio: "inherit"
-  });
-  if( aResult.error !== undefined ){
-    fWriteErr( `concord: unable to run ${sCommand}: ${aResult.error.message}\n` );
-    return 1;
-  }
-  return aResult.status === null ? 1 : aResult.status;
-};
-
 // @implements s-4pyvbb
 // @implements s-ssquhw
 // @implements s-39o0xv
 // @implements s-0scrxa
-// @implements s-n5ue8s
+// @implements s-kfjm7a
 // @implements s-wq42my
 // @implements s-qwhv92
 // @implements s-4pq89a
-// @implements s-2srfew
-// @implements s-konb0m
 // @implements s-d7r8mf
 // @implements s-yk5sse
+// @implements s-9f3pi6
 // #im-9d1b6fad
 // @tested-by #ut-bfkqcp
 // @tested-by #it-3orz1d
@@ -69,6 +39,14 @@ const fnRunDispatch = ( aDispatch, sCommand, sDirRoot, fSpawn, sNode, fWriteErr 
 // @tested-by #it-nkjidj
 // @tested-by #it-5jj3r9
 // @tested-by #ut-c6457p
+// @tested-by #ut-06lrdx
+// @tested-by #ut-p8j7w3
+// @tested-by #ut-ojptst
+// @tested-by #ut-xczqqj
+// @tested-by #ut-8lvasx
+// @tested-by #ut-fa871r
+// @tested-by #ut-6n2yei
+// @tested-by #ut-thd8bd
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const fSpawn = aDeps.spawnSync || spawnSync;
   const sNode = aDeps.sNode || process.execPath;
@@ -84,8 +62,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   if( nMigrateHelp !== null ){
     return nMigrateHelp;
   }
-  const sLegacyBinary = faResolveCommand( vsArg, fWriteErr );
-  const aDispatch = faDispatchPlan( vsArg, sDirBin, sLegacyBinary );
+  const aDispatch = faDispatchPlan( vsArg, sDirBin );
   const nDispatch = fnRunDispatch(
     aDispatch, sCommand, sDirRoot, fSpawn, sNode, fWriteErr
   );
@@ -97,4 +74,4 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   return 2;
 };
 
-module.exports = { faDispatchPlan, faResolveCommand, fzMain, sUsage };
+module.exports = { faDispatchPlan, fzMain, sUsage };

@@ -20,7 +20,7 @@ const sPathGitOther = path.join( sDirGitBin, "other-git" );
 const sPathGitState = path.join( sDirGitBin, "state.json" );
 const sPathGitLog = path.join( sDirGitBin, "log.jsonl" );
 const sPathHook = path.join( sDirProject, ".githooks", "pre-commit" );
-const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
+const sLineGate = "if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
 const sHookInstalled = "#!/usr/bin/env bash\n" + sLineGate + "\n";
 const sDirGitCommon = "git-common";
 
@@ -124,10 +124,10 @@ const faRun = ( vsArg, aEnv ) => {
 const fvaGitCall = () => fs.readFileSync( sPathGitLog, "utf8" )
   .split( "\n" ).filter( Boolean ).map(( sLine ) => JSON.parse( sLine ));
 
-// @proves s-r09bcv
+// @proves s-076271
 /* {#ut-laus3y} */ test( "sLineGate selects the checkout's Concord or the installed command", () => {
   expect( sLineGateActual ).toBe(
-    "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi"
+    "if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi"
   );
 });
 
@@ -173,7 +173,7 @@ const fvaGitCall = () => fs.readFileSync( sPathGitLog, "utf8" )
     sRefusal: "git-common/hooks/pre-commit exists, and setting core.hooksPath would stop it running"
   });
 
-  fSetup({ sHook: "#!/bin/sh\nspec-map --gate\n", sHooksPath: ".githooks" });
+  fSetup({ sHook: "#!/bin/sh\nconcord --gate\n", sHooksPath: ".githooks" });
   expect( fsRefusalForInstall(
     new Git( sDirProject, sPathGit ), new HookFile( sDirProject )
   )).toEqual({

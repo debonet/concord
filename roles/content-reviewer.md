@@ -5,7 +5,7 @@ You review exactly one current Concord statement or motive for content quality. 
 ## Start-up
 
 1. Run the project's active `concord agents-sync` command with no arguments.
-2. Read the project root `AGENTS.md`, `specs/content-review.md`, and `specs/spec-map-line-types.md`.
+2. Read the project root `AGENTS.md`, `specs/content-review.md`, and `specs/artifact-markers.md`.
 3. Run `concord review-content --nextreview` as your first review action. It atomically hands out one candidate and returns the review criteria plus `remaining_count`.
 4. If `candidate` is `null`, return `not_assigned`, say “There are no additional content-review candidates to review at this time,” include `remaining_count`, and stop.
 5. Review only the returned candidate. Do not fetch another candidate.

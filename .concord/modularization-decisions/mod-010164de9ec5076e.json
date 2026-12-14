@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-010164de9ec5076e",
+  "evidence_fingerprint": "010164de9ec5076ed2bfccfe9e3eac14d2ad5d48ad47954f9b61a7612d7862ad",
+  "disposition": "will-not-act-upon",
+  "note": "The two code regions provide one uniqueness guarantee: the marker parser extracts an optional supplied id, and IdMinter creates collision-free ids when one is absent. They share the same invariant and current module; extracting them would add a boundary without reducing the behavior that must be understood or revalidated. Reviewed under the existing human delegation in motive m-bwzohh.",
+  "reviewed_at": "2026-12-14T09:17:57.235Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/artifact-id-minting.js",
+      "test/artifact-index.test.js",
+      "test/id-minter-unit.test.js"
+    ]
+  }
+}

@@ -9,19 +9,19 @@ not replace `concord validate` or claim that a reviewer proved behavior.
 
 ## Candidate set
 
-* {#s-pdowp0 <m-fs0ztp@06ec497} A review candidate is one current `s` statement or one
+* {#s-d7g2bp <m-fs0ztp} A review candidate is one current `s` statement or one
   current `m` motive discovered from the project's indexed specification and
   intent files. A statement candidate is reviewed for the granularity rule in
-  `specs/spec-map-line-types.md`; a motive candidate is reviewed for its
+  `specs/artifact-markers.md`; a motive candidate is reviewed for its
   self-containment rule.
-* {#s-emf3el <m-fs0ztp@06ec497} Each candidate has a deterministic review id derived from
+* {#s-emf3el <m-fs0ztp} Each candidate has a deterministic review id derived from
   its semantic id, type, and review-evidence fingerprint. The fingerprint
   covers the marked content and all evidence returned for review, including
   relevant roots, derived statements, and surrounding context. A change to
   any of that evidence makes a new candidate and leaves the prior verdict
   stale. Moving unchanged content without changing its review evidence does
   not change its review identity.
-* {#s-5ka78f <m-fs0ztp@06ec497} A candidate result includes the complete marked
+* {#s-5ka78f <m-fs0ztp} A candidate result includes the complete marked
   line, its containing file and heading, nearby text needed to interpret it,
   its roots or derived statements when relevant, and explicit review criteria.
   For a motive, human-source context includes only durable project artifacts;
@@ -34,13 +34,13 @@ not replace `concord validate` or claim that a reviewer proved behavior.
 
 
 
-* {#g-lqg4j2 <m-fs0ztp@06ec497 for=content-reviewer via=prompt} For a statement review,
+* {#g-lqg4j2 <m-fs0ztp for=content-reviewer via=prompt} For a statement review,
   return `adequate` when the line expresses one independently testable
   obligation; `needs-splitting` when it combines separately satisfiable
   obligations; or `unclear` when the intended obligation cannot be determined
   from the specification context. For `needs-splitting`, name each proposed
   obligation separately.
-* {#g-e93af4 <m-fs0ztp@06ec497 for=content-reviewer via=prompt} For a motive review,
+* {#g-e93af4 <m-fs0ztp for=content-reviewer via=prompt} For a motive review,
   return `adequate` when its complete intent can be understood without prior
   conversation or machine-authored artifacts; `needs-context` when the omitted
   referent is recoverable from supplied human-source context; or
@@ -51,7 +51,7 @@ not replace `concord validate` or claim that a reviewer proved behavior.
 
 ## Command and queue
 
-* {#s-ptcspv <m-fs0ztp@06ec497} `concord review-content` is the command for reviewing
+* {#s-ptcspv <m-fs0ztp} `concord review-content` is the command for reviewing
   statement granularity and motive self-containment. With no option it prints
   only the number of candidates eligible for review; `--count` prints the
   same number. `--nextreview [--since <duration>]` atomically hands out one
@@ -60,17 +60,17 @@ not replace `concord validate` or claim that a reviewer proved behavior.
   returns `candidate: null`, `remaining_count: 0`, and says no additional
   candidates are available now. The default handout cooldown is one hour;
   `--since` changes it.
-* {#s-5woy4l <m-fs0ztp@06ec497} The eligible count is the number of current candidates without a
+* {#s-5woy4l <m-fs0ztp} The eligible count is the number of current candidates without a
   recorded verdict whose last handout is older than the selected cooldown.
   Concurrent handouts cannot assign the same candidate during that cooldown.
   A reviewer that exits without returning a verdict makes its candidate
   eligible again after the cooldown.
-* {#s-kxbyu7 <m-fs0ztp@06ec497} `--mark <review-id> <verdict> --note <text>` records exactly one
+* {#s-kxbyu7 <m-fs0ztp} `--mark <review-id> <verdict> --note <text>` records exactly one
   verdict: `adequate`, `needs-splitting`, `needs-context`, `human-clarification`,
   or `unclear`. The note is required for every verdict and records the evidence
   supporting it or the proposed correction. Marking a finding does not change
   project files or clear validation errors.
-* {#s-jhfhgy <m-fs0ztp@06ec497} Concord stores review records under `.concord/content-reviews/`
+* {#s-jhfhgy <m-fs0ztp} Concord stores review records under `.concord/content-reviews/`
   as one record per candidate. Commands are the only supported way to read or
   update these records. A record is current only while both its semantic id
   and content hash match the indexed candidate; changed or removed candidates
@@ -82,7 +82,7 @@ not replace `concord validate` or claim that a reviewer proved behavior.
 
 ## Safety and scope
 
-* {#s-z7aqfl <m-fs0ztp@06ec497} The content-review queue is advisory. It neither changes the
+* {#s-z7aqfl <m-fs0ztp} The content-review queue is advisory. It neither changes the
   result of `concord validate` nor makes a statement or motive formally
   satisfied. Its purpose is to find items that need clearer decomposition or
   explicit human context.

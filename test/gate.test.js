@@ -6,8 +6,8 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
 const {
-  sPathConcord: sPathConcordBin, faCanonicalMapArgs, fsCanonicalMapOutput,
-  fzCleanMapCache,
+  sPathConcord: sPathConcordBin,
+  fzCleanCache,
   fWriteConcord, fsConcordJson
 } = require( "./concord-fixture.js" );
 
@@ -45,7 +45,7 @@ const fWriteTree = ( asBodyForPath, aConfig = {} ) => {
 };
 
 const fRemapFixture = () => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const maSource = new Map( fs.readdirSync( sDirFixture, { recursive: true })
     .map(( sPath ) => path.join( sDirFixture, sPath ))
     .filter(( sPath ) => fs.statSync( sPath ).isFile())
@@ -69,15 +69,15 @@ const fRemapFixture = () => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const aResult = spawnSync(
     process.execPath,
-    [ sPathConcord ].concat( faCanonicalMapArgs( vsArg )),
+    [ sPathConcord ].concat( vsArg),
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
     cExit: aResult.status,
-    sStdout: fsCanonicalMapOutput( vsArg, aResult.stdout ),
+    sStdout: aResult.stdout,
     sStderr: aResult.stderr
   };
 };
@@ -120,9 +120,9 @@ const vsTreeFile = () => fs.readdirSync( sDirFixture, { recursive: true })
   .map(( sPath ) => path.join( sDirFixture, sPath ))
   .filter(( sPath ) => {
     const sPathRel = path.relative( sDirFixture, sPath );
-    return !sPathRel.startsWith( path.join( "tmp", "spec-map", "cache" )
+    return !sPathRel.startsWith( path.join( "tmp", "concord", "cache" )
         + path.sep )
-      && !sPathRel.startsWith( path.join( ".git", "spec-map", "cache" )
+      && !sPathRel.startsWith( path.join( ".git", "concord", "cache" )
         + path.sep );
   })
   .filter(( sPath ) => fs.statSync( sPath ).isFile())
@@ -165,7 +165,6 @@ const sSpecComplete = [
 
 // @proves s-8g5yno
 // @proves s-emmdvh
-// @proves s-n1ztut
 /* {#it-71xn8m} */ test( "not-yet-implemented statements report both missing links and pass "
   + "the gate in a complete spec", () => {
   const sText = "A planned requirement.";
@@ -176,18 +175,17 @@ const sSpecComplete = [
       "* {#s-gatp01 not-yet-implemented} " + sText, ""
     ].join( "\n" )
   });
-  const aReport = faRun([]);
+  const aReport = faRun([ "diagnostics" ]);
   expect( aReport.cExit ).toBe( 0 );
   expect( aReport.sStdout ).toContain( "s-gatp01  not-yet-implemented" );
   expect( aReport.sStdout ).toContain( "statements no test proves (1)" );
   expect( aReport.sStdout ).toContain( "statements with no implementation link (1)" );
-  expect( faRun([ "--sid", "s-gatp01" ]).sStdout )
+  expect( faRun([ "query", "--sid", "s-gatp01" ]).sStdout )
     .toContain( "not-yet-implemented A planned requirement." );
   expect( faRun([ "validate" ])).toMatchObject({ cExit: 0 });
   expect( sHash ).toMatch( /^[0-9a-f]{7}$/ );
 });
 
-// @proves s-mn5and
 // @proves s-2vgnq6
 /* {#it-abwy00} */ test( "a pending statement with a test-implementation reference is a gate "
   + "conflict", () => {
@@ -264,7 +262,7 @@ const sSpecComplete = [
         "", "## API", "", "* {#s-gatp04} " + sText, ""
       ].join( "\n" )
     });
-    return faRun([ "specs/a.md" ]);
+    return faRun([ "diagnostics", "specs/a.md" ]);
   };
   const aIncomplete = fRun( false );
   expect( aIncomplete.cExit ).toBe( 0 );
@@ -282,7 +280,7 @@ const sSpecComplete = [
       "* {#s-gatp05} RULING (CEO) 2026-11-28: \"Keep this.\"", ""
     ].join( "\n" )
   });
-  expect( faRun([]).sStdout ).toContain( "s-gatp05  opening" );
+  expect( faRun([ "diagnostics" ]).sStdout ).toContain( "s-gatp05  opening" );
   const aGate = faRun([ "validate" ]);
   expect( aGate.sStdout ).toMatch( /Completeness: .*\nGate: pass\n$/ );
   expect( aGate.cExit ).toBe( 0 );
@@ -306,7 +304,6 @@ const sSpecComplete = [
 // @proves s-x1kbkj
 // @proves s-8s6i8z
 // @proves s-7h4j0s
-// @proves s-vjgnay
 // @proves s-j8ahje
 // @proves s-n7ky2n
 /* {#it-hcsjkf} */ test( "a package collection discovers child specs and accepts no matches", () => {
@@ -321,12 +318,12 @@ const sSpecComplete = [
     "packages/beta/concord.json": fsConcordJson(),
     "packages/beta/specs/beta.md": "# Beta\n\n## API\n"
   });
-  const aPackages = faRun([ "--sid", "p-gatc01" ]);
+  const aPackages = faRun([ "query", "--sid", "p-gatc01" ]);
   expect( aPackages.cExit ).toBe( 0 );
   expect( aPackages.sStdout ).toContain( "child spec: packages/alpha/specs/alpha.md" );
   expect( aPackages.sStdout ).toContain( "child spec: packages/beta/specs/beta.md" );
-  expect( faRun([ "--sid", "s-child1" ]).cExit ).toBe( 1 );
-  const aEmpty = faRun([ "--sid", "p-gatc02" ]);
+  expect( faRun([ "query", "--sid", "s-child1" ]).cExit ).toBe( 1 );
+  const aEmpty = faRun([ "query", "--sid", "p-gatc02" ]);
   expect( aEmpty.cExit ).toBe( 0 );
   expect( aEmpty.sStdout ).toContain( "empty/*/specs/  resolves" );
   fWriteTree({
@@ -339,7 +336,7 @@ const sSpecComplete = [
     }),
     "packages/legacy/spec/legacy.md": "# Legacy\n\n## API\n"
   });
-  const aLegacy = faRun([ "--sid", "p-gatc04" ]);
+  const aLegacy = faRun([ "query", "--sid", "p-gatc04" ]);
   expect( aLegacy.cExit ).toBe( 0 );
   expect( aLegacy.sStdout ).toContain(
     "child spec: packages/legacy/spec/legacy.md"
@@ -351,7 +348,7 @@ const sSpecComplete = [
     ].join( "\n" ),
     "packages/not-a-project/spec/a.md": "# Not a project\n"
   });
-  const aInvalid = faRun([ "--sid", "p-gatc03" ]);
+  const aInvalid = faRun([ "query", "--sid", "p-gatc03" ]);
   expect( aInvalid.cExit ).toBe( 0 );
   expect( aInvalid.sStdout ).toContain(
     "matched directory is not a child project with a specs directory"
@@ -385,7 +382,7 @@ const sSpecComplete = [
       ""
     ].join( "\n" )
   });
-  const aReport = faRun([]);
+  const aReport = faRun([ "diagnostics" ]);
   expect( aReport.cExit ).toBe( 0 );
   expect( aReport.sStdout ).toContain( "specs/a.md:7  s-gatc01" );
   expect( aReport.sStdout ).toContain( "src/x.js" );
@@ -476,12 +473,11 @@ afterAll(() => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
 });
 
-// @proves s-t5e8r6
 // @proves s-rkd937
 // @proves s-jie6z5
 // @proves s-u88ict
 // @proves s-nw4u9n
-// @proves s-t8un02
+  // @proves s-8e3cfe
 describe( "gate — a tree with refusing entries", () => {
   // @proves s-iml1z7
   // @proves s-ewt3rr
@@ -492,7 +488,7 @@ describe( "gate — a tree with refusing entries", () => {
     + "number, path and line, then the refused count, and exits 1", () => {
     fWriteRefusing();
     fRemapFixture();
-    const sReport = faRun([]).sStdout;
+    const sReport = faRun([ "diagnostics" ]).sStdout;
     const aRun = faRunRegistryGate();
     expect( aRun.sStderr ).toBe( "" );
     expect( aRun.cExit ).toBe( 1 );
@@ -510,7 +506,7 @@ describe( "gate — a tree with refusing entries", () => {
   /* {#it-sggtec} */ test( "PAIRED: the entries no refusing rule names are in the report but "
     + "not in the gate's output", () => {
     fWriteRefusing();
-    const sReport = faRun([]).sStdout;
+    const sReport = faRun([ "diagnostics" ]).sStdout;
     const sGate = faRunRegistryGate().sStdout;
     vtReporting
       .filter(( tEntry ) => tEntry[ 0 ] !== 3 )
@@ -528,7 +524,7 @@ describe( "gate — a tree whose entries all only report", () => {
   /* {#it-rqy08w} */ test( "prints `Gate: pass` as its only line and exits 0, though every "
     + "other list holds an entry", () => {
     fWriteReporting();
-    const sReport = faRun([]).sStdout;
+    const sReport = faRun([ "diagnostics" ]).sStdout;
     vtReporting.forEach(( tEntry ) => fsEntryInReport( sReport, tEntry ));
     const aRun = faRunRegistryGate();
     expect( aRun.sStderr ).toBe( "" );
@@ -673,7 +669,7 @@ describe( "gate — a tree whose entries all only report", () => {
     "--intent", "m-keep01"
   ]);
   expect( aMarked.cExit ).toBe( 0 );
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   expect( faRunConcord([ "validate", "--allow-uncovered-code" ])).toMatchObject({
     cExit: 0, sStdout: expect.stringContaining( "Gate: pass" )
   });
@@ -695,7 +691,6 @@ describe( "gate — a tree whose entries all only report", () => {
 // @proves s-mlemao
 // @proves s-70oy5k
 // @proves s-ofpack
-// @proves s-0i6dss
 // @proves s-aosgdr
 // @proves s-zsvqnc
 // @proves s-4pq89a
@@ -835,7 +830,7 @@ const fsHash = ( sText ) => (
     .slice( 0, 7 )
 );
 
-// @proves s-qvdtqg
+  // @proves s-e2221f
 // @proves s-tlkzzq
 describe( "gate — guard lines", () => {
   const vsText = [ "A rule a test proves.", "A rule no test proves." ];
@@ -865,7 +860,7 @@ describe( "gate — guard lines", () => {
       "// @guards s-zzz996@1234567",
       "// @guards s-gag002@" + fsHash( vsText[ 1 ])
     ]);
-    const sReport = faRun([]).sStdout;
+    const sReport = faRun([ "diagnostics" ]).sStdout;
     expect( fvsLineInSection( sReport, "unbacked guard lines" )).toEqual(
       [ "test/t.test.js:8  lines 9-9  s-gag002  specs/a.md" ]
     );
@@ -890,7 +885,7 @@ describe( "gate — guard lines", () => {
       "// @guards s-gag002@" + fsHash( vsText[ 1 ]),
       "// @guards s-gag001@0000000\n"
     ]);
-    const sReport = faRun([]).sStdout;
+    const sReport = faRun([ "diagnostics" ]).sStdout;
     expect( fvsLineInSection( sReport, "unbacked guard lines" ))
       .toHaveLength( 1 );
     expect( fvsLineInSection( sReport, "link lines that do not resolve" ))
@@ -905,6 +900,7 @@ describe( "gate — guard lines", () => {
 
 // @proves s-ndiby3
 // @proves s-x8xwmn
+// @proves s-3jeh04
 // @proves s-xx7u73
   // @proves s-a6m648
 // @proves s-zujel9
@@ -955,6 +951,7 @@ describe( "gate — unit and integration test kinds", () => {
     expect( aInvalidUnitRun.sStdout ).toContain(
       "unit test #ut-unit01 must name exactly one implementation region; found 2"
     );
+    expect( aInvalidUnitRun.sStdout ).toContain( "(40) test/kind.test.js" );
 
     fsKindFixture( "unit", false );
     const aValidUnitRun = faRunValidate([ "--allow-file-wide" ]);
@@ -963,7 +960,7 @@ describe( "gate — unit and integration test kinds", () => {
   });
 });
 
-// @spec specs/spec-map-line-types.md
+// @spec specs/artifact-markers.md
 // @proves s-8efsh0
 /* {#it-wlpnrq} */ test( "validate requires classification for an unresolved legacy test identity", () => {
   fWriteTree({

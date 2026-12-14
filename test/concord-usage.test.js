@@ -3,9 +3,8 @@
 const assert = require( "assert" );
 const { fzMain } = require( "../scripts/concord.js" );
 
-// @proves s-47x7b3
-// @proves s-j8q3vf
-/* {#ut-r7v0o7} */ test( "normal Concord help omits the deprecated spec-map command", () => {
+// @proves s-9f3pi6
+/* {#ut-r7v0o7} */ test( "normal Concord help omits the retired spec-map command", () => {
   let sOut = "";
   let sErr = "";
 

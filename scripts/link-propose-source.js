@@ -1,7 +1,6 @@
 "use strict";
 
 const babelParser = require( "@babel/parser" );
-const { ftMaskForPath, ftMaskRust } = require( "./spec-map-index.js" );
 
 const reFileScript = /\.(?:js|mjs|cjs|jsx|ts|tsx)$/;
 const reFileTypeScript = /\.(?:ts|tsx)$/;
@@ -104,7 +103,7 @@ const fsModeForNode = ( x ) => (
     && x.callee.name === "require" ? "require" : "import"
 );
 
-// @implements s-50fqg8
+// @implements s-055024
 // #im-a8cae293
 // @tested-by #it-31ege5
 // @tested-by #ut-6x2gor
@@ -202,7 +201,7 @@ const faFactsNone = ( sCode ) => ({
 // @tested-by #it-31ege5
 // @tested-by #ut-1aq94v
 // #im-8f09fb75
-const faFactsForScript = ( sPath, sText ) => {
+const faFactsForScript = ( sPath, sText, ftMaskForPath ) => {
   const aFile = faFileParsed( sText, sPath );
   if( aFile === null ){
     return faFactsNone( ftMaskForPath( sText, sPath )[ 0 ]);
@@ -219,13 +218,18 @@ const faFactsForScript = ( sPath, sText ) => {
   };
 };
 
-const fsCodeForText = ( sPath, sText ) => {
+const fsCodeForText = ( sPath, sText, faLanguageForPath ) => {
   if( reFileCss.test( sPath )){ return fsBlankedMatches( sText, reCommentCss );}
   if( reFileHtml.test( sPath )){
     return fsBlankedMatches( sText, reCommentHtml );
   }
   if( reFileRust.test( sPath )){
-    return fsBlankedRanges( sText, ftMaskRust( sText )[ 3 ].vtComment );
+    const aLanguage = faLanguageForPath( sPath, sText );
+    if( aLanguage === null ){ return sText;}
+    const vsClass = aLanguage.fvsClass( sPath, sText );
+    return Array.from( sText, ( ch, n ) => (
+      vsClass[ n ] === "m" && ch !== "\n" && ch !== "\r" ? " " : ch
+    )).join( "" );
   }
   return sText;
 };
@@ -234,11 +238,16 @@ const fsCodeForText = ( sPath, sText ) => {
 // @tested-by #it-31ege5
 // @tested-by #ut-x26e4x
 // #im-19a28616
-const faFactsForFile = ( sPath, sText ) => (
-  fbScript( sPath )
-    ? faFactsForScript( sPath, sText )
-    : faFactsNone( fsCodeForText( sPath, sText ))
-);
+const faFactsForFile = (
+  sPath, sText, aLanguageAccess = {}
+) => {
+  const ftMaskForPath = aLanguageAccess.ftMaskForPath
+    || (( sText ) => [ sText, new Set() ]);
+  const faLanguageForPath = aLanguageAccess.faLanguageForPath || (() => null);
+  return fbScript( sPath )
+    ? faFactsForScript( sPath, sText, ftMaskForPath )
+    : faFactsNone( fsCodeForText( sPath, sText, faLanguageForPath ));
+};
 
 // @implements s-x28dlo
 // #im-e4be9d54

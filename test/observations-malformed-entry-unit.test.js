@@ -1,6 +1,6 @@
 "use strict";
 
-const { faEntryBad } = require( "../scripts/spec-map-observations.js" );
+const { faEntryBad } = require( "../scripts/observations.js" );
 
 // @proves s-99gqqj
 /* {#ut-u4gkzg} */ test( "a malformed observation report line includes its location, heading words, and reason", () => {

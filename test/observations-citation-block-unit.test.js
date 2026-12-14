@@ -1,9 +1,11 @@
 "use strict";
 
 const { fvaCitationForBlock } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
-const { fvnLineStart, fnLineAt } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart, fnLineAt } = require(
+  "../scripts/source-text-utilities.js"
+);
 
 const sText = "See [o-abc123] and `[o-hid123]`.\nAlso [o-z9x8y7].";
 const fvtSpanForText = ( sValue ) => Array.from(

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-15e7c9c6799af528",
+  "evidence_fingerprint": "15e7c9c6799af5284505273982de60dfef2451b28eee6172e1001bd3cfe78835",
+  "disposition": "will-not-act-upon",
+  "note": "The module is one --sid query feature factory. fsSidAny composes fsSid and afvsSidForType, while fsLineSidImplements is shared by fsSid; the distinct groups are private formatting helpers for line types, not independently consumed components. Extracting them would scatter one command behavior without reducing revalidation.",
+  "reviewed_at": "2026-12-14T11:49:23.081Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/query-report-sid.js",
+      "test/sid-any-unit.test.js",
+      "test/sid-implementation-line-unit.test.js",
+      "test/sid-type-details-unit.test.js",
+      "test/sid-unit.test.js",
+      "test/sid.integration.test.js"
+    ]
+  }
+}

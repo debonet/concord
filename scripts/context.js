@@ -1,6 +1,6 @@
 "use strict";
 
-const { faContextModel } = require( "./spec-map-index.js" );
+const { faContextModel } = require( "./project-relationship-context.js" );
 const {
   faGraph, faLegacyTestNode,
   fsCodeRegionKey, fsRegionDetail, fsFileDetail

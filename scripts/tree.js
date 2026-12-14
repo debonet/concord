@@ -2,8 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map-index.js" );
-const { faRecommendations, faState, faModuleReport,
+const { faContextModel } = require( "./project-relationship-context.js" );
+const { faRecommendations, faState, faModules, faModuleReport,
   faReadModuleNames, faReadModuleReport } = require( "./modularization.js" );
 const { fsJsonForHtml, fsTreePage } = require( "./tree-render.js" );
 const { fsNodeId, faSnippetForGroup, faTreeSources,
@@ -52,10 +52,12 @@ const faTreeRequest = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
 // @implements s-pan26u
 // @implements s-f3680t
 // @implements s-kgnw53
+// @implements s-a3a9d6
 // @tested-by #it-mcswrt
 // @tested-by #it-r8cx4m
 // @tested-by #it-9ochbo
 // @tested-by #ut-ef2681
+// @tested-by #ut-l86qx9
 // #im-fb412aca
 const fzWriteTreePage = ( aRequest, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const { aArgs, aProject, aFs } = aRequest;
@@ -64,6 +66,29 @@ const fzWriteTreePage = ( aRequest, sDirRoot, fWrite, fWriteErr, aDeps = {} ) =>
     const aNamesRead = ( aDeps.faReadModuleNames || faReadModuleNames )( sDirRoot );
     const sNamesProblem = aNamesRead.sProblem;
     const aNames = aNamesRead.aNames || {};
+    const aCurrentModules = ( aDeps.faModules || faModules )(
+      aProject.aModel, aNames
+    );
+    const vaUnnamed = aCurrentModules.modules.filter(( aModule ) => {
+      const sName = aModule.name;
+      const cWords = typeof sName === "string" && sName.trim() !== ""
+        ? sName.trim().split( /\s+/ ).length : 0;
+      return cWords < 1 || cWords > 4;
+    });
+    if( vaUnnamed.length > 0 ){
+      const sNameCommands = vaUnnamed.map(( aModule ) => (
+        `  ${aModule.id}: concord modularize --name ${aModule.id} "<1-4-word-name>"`
+      )).join( "\n" );
+      const sReason = sNamesProblem
+        ? ` The module-name store could not be verified: ${sNamesProblem}.`
+        : "";
+      fWriteErr(
+        `tree: cannot generate a page until every current module has a saved 1-to-4-word name.${sReason}\n`
+        + `Name each module, then retry:\n${sNameCommands}\n`
+        + "No tree page was written; any existing output file is unchanged.\n"
+      );
+      return 2;
+    }
     let sModuleReportStatus = sNamesProblem
       ? "Module names could not be read: " + sNamesProblem : "";
     let aModuleReport = null;

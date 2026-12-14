@@ -2,11 +2,11 @@
 
 **Relevant since: 2026-11-27.**
 
-> **Command-option transition.** This guide predates the completed `spec-map`
-> command split. For the full option inventory and current replacements for
-> `--gate` and `--cache-checksum`, follow
-> [the 2026-12-11 migration](migration-20261211.md). Its `validate` command is
-> the current full gate; do not preserve the former narrow `--gate` policy.
+> **Historical command state.** This guide predates both the command split and
+> the removal of the `spec-map` compatibility command. Its former command
+> invocations are retained only to explain the migration at that time. For
+> the final command transition, follow
+> [the 2026-12-13 migration](migration-20261213.md).
 
 > **Superseded for test identities by [the 2026-12-08 migration](migration-20261208.md).** This guide records the earlier transition from location-derived `#tu-` identities to stable `#t-` identities. Do not create new `#t-` identities. If a project already completed that transition, do not repeat identity assignment or previously completed link refinement: keep the existing ID bodies and follow the 2026-12-08 guide to classify and retype them as `#ut-` or `#it-`. If the earlier transition was not done, skip directly to the 2026-12-08 migration; it covers the current migration path from `#tu-` and `#t-` identities.
 
@@ -16,11 +16,11 @@ At the time this guide became relevant, test units received explicit, stable `#t
 
 Concord's canonical checker and gate is now `concord validate`. By default it requires all links to be present and current, rejects file-wide code relationships, and requires every implemented code region to link to a specific test unit. `--allow-file-wide` and `--allow-uncovered-code` temporarily relax those respective checks. Validation errors identify repair queues: use `concord migrate link-refine --next` for file-wide relationships and `concord migrate test-refine --next` for implementation regions without specific tests.
 
-`concord spec-map --gate` is a temporary compatibility form for `concord validate`; it now runs the full current gate and may report findings that the former narrower refusal set allowed. The `spec-map` shim is removed in a release dated 2027-01-12 or later. Conflict detection is now named `concord find-conflicts`; the old `concord spec-conflicts` command has been removed. Use canonical command names in new build targets, hooks and agent instructions.
+At the time this guide was written, `concord spec-map --gate` was a temporary compatibility form for `concord validate`, and the shim had a planned removal date. The compatibility command has since been removed; use `concord validate` for the gate. Conflict detection is now named `concord find-conflicts`; the old `concord spec-conflicts` command has been removed. Use canonical command names in build targets, hooks and agent instructions.
 
 ### Use `diagnostics` for the project report
 
-Use `concord diagnostics` for the complete relationship and checker report, or add one spec path to report on that spec. Use `concord query` for targeted lookups, `concord validate` for the commit gate, `concord remap` for id assignment, `concord clean` for cache removal, and `concord migrate` for migrations. The former `concord spec-map` command remains as a deprecated compatibility shim and prints a warning, but it is omitted from normal command help, build scripts, README command tables, and agent workflows. Change a project's `spec-map` report target to invoke `concord diagnostics`; if its target was being used as a commit gate, change it to `concord validate` instead.
+Use `concord diagnostics` for the complete relationship and checker report, or add one spec path to report on that spec. Use `concord query` for targeted lookups, `concord validate` for the commit gate, `concord remap` for id assignment, `concord clean` for cache removal, and `concord migrate` for migrations. At the time of this guide, `concord spec-map` remained as a deprecated compatibility shim and printed a warning. It has since been removed. Change a project's former `spec-map` report target to invoke `concord diagnostics`; if its target was being used as a commit gate, change it to `concord validate` instead.
 
 Use `concord query` for map lookups and guidance, including `--hash`, `--sid`, `--candidates`, `--root`, `--hashes`, `--probes`, `--cross-suite`, `--interactive` and `--guidance`. The interactive-check actions, worklist generation and answer import also use `query`. A hand check is a behavior a human must observe directly; `Do` tells the person what to try, and `Look for` states the expected visible result. `--pass` records that result, `--fail` records incorrect behavior, `--unable` records that it could not be checked, and `--reopen` returns it to the unchecked worklist. These operations track ongoing verification and are not migrations.
 

@@ -2,7 +2,7 @@
 
 const assert = require( "assert" );
 const { fvaLikeForRules } = require(
-  "../scripts/spec-map-observations-rules.js"
+  "../scripts/observation-rules.js"
 );
 
 // @proves s-b6pwed

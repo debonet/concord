@@ -160,6 +160,26 @@
 > {#m-kvyv42} USER: "Then we should play that same trick to show the pseudo tags in all the files as well, e.g. #im-1234"
 > {#m-0ctk3u} USER: "Yup, they're there. But they should follow the commenting convention of the file. An easy way to do that is to put them at the end of the tag-group instead of the beginning (or do a look-ahead) and use whatever commenting mechanism the preceeding tag use. E.g. put `// #im-1a900fb9` after the `// @implements` and `// @tested-by` lines."
 
+> {#m-6fa7b4} USER, about the Modules tab in the left pane: "the module view in the left hand pane should collapse filenames and headings (ioow: they should be click to expand)"
+>
+> Referent: In each expanded module row, source-file rows and Markdown heading rows in the left navigation tree begin collapsed and expand when activated.
+
+> {#m-93vrsx} USER, clarifying the module-view disclosure behavior: "And if there's only one, it should always be expanded (it should not have a collapse option)"
+>
+> Referent: A source-file or heading row with no sibling disclosure rows at its level has no collapse control and always shows its descendants. When multiple such rows share a level, they form an accordion: initially all are collapsed, and opening one closes any other open row at that level.
+
+> {#m-3p485i} USER, clarifying the module-view disclosure behavior: "They should all start collapsed, and only one should be expanded at any given time (at a given depth)"
+>
+> Referent: This applies to the left-pane module hierarchy, including the Specs, Tests, and Code categories, file rows, and heading rows. At each sibling level, multiple disclosure rows start collapsed and at most one can be expanded; a single row remains permanently expanded without a collapse control, as specified by the user's follow-up.
+
+> {#m-2qpkst} USER: "Why are some layers clickable links and some not? e.g. [Image #1] 'Open optional' and 'Package and activation' are not links. Everything that is an accordion should have a triangle > in front. All the triangles should be the same size. All the non-tag links should have the same treatment. I see 5 different fonts in this image: [Image #2]"
+>
+> Referent: The user is viewing the expanded module hierarchy in the HTML tree's left pane. Heading and file names should navigate to their source; accordion indicators and non-tag navigation links should have consistent visual treatment.
+
+> {#m-2fade3} USER: "Ohh. I see what's happening. The thing itself should be the link E.g.: instead of: `agents-sync: generating agent files` `Open agents-sync: generating agent files in specs/agents-sync.md` it should be: `<a href=\"#file=specs/agents-sync.md\">agents-sync: generating agent files</a>`"
+>
+> Referent: In the left-pane module tree, a file or heading label is itself the source-navigation anchor. A disclosure indicator, when present, independently expands or collapses that row's descendants.
+
 > {#m-edoxhm} USER: "In that case, the tree viewer should show those groupings in the left hand pane when a file that has them is expanded. We could do something similar in code files using function names as headers. It would be language dependent, but would it be clean? WDYT? Yes, I meant just as navigation structure. They can both show up as groupings, and they can be links to that part of the file (open the file and scroll to that header)"
 >
 > Referent: “Those groupings” means Markdown headings that organize specification statements. In the tree's expanded file entry, headings and language-recognized function or method names are navigation groups, not Concord graph nodes; their labels link to the corresponding location in the full file view.
@@ -183,3 +203,61 @@
 > {#m-mwc3bm} USER: "I'm talking about in the html tree. In the file view, all of the tags that don't have a # infront of them (which seems to be s-xxxx and m-xxxx tags) do not go to the correct place. E.g. in this line: `{#s-oy6kxo <m-58bbc0@97f6bed,m-p5u7hb@920f72c,m-2xr2e6@7e323df}` the #s goes to itself, but the m-* links don't go to the respective motive. Likewise: `// @proves s-trjdbr@93aa3fd // @proves s-6umdw1@f9827d2 // #pf-7a9f26d5` The #pf- works, but not the naked s-. Happens in guidance files, e.g.: `{#g-uxc2vo <arch,s-j8ahje@91cc810 for=main,architect,fixer via=prompt}` And in code too: `// @implements s-idlwf3@398beec // @tested-by #t-hmdmk5 // @tested-by #t-iscma6 // @tested-by #t-c9go7a // @tested-by #t-c65eze // @tested-by #t-3aznvc // @tested-by #t-3ky8xl // #im-3e4181db` Where all the #im and #t's work, but not the naked s-"
 >
 > Referent: In the Concord HTML tree's full-file view, each recognized artifact reference, whether or not its spelling begins with `#`, links to the graph node it names. This includes specification and motive references embedded in marker roots, proof directives, guidance, implementation directives, and other source text. A marker's own artifact id continues to navigate to that marker's node. Preserve the source spelling and surrounding syntax.
+
+> {#m-d231e2} USER: "No, I don't want this repair to be durable. I want to prevent ever generating a tree again and not having stable module names."
+>
+> Referent: The tree must not be generated when any currently inferred module lacks a saved stable name. Naming only the currently unnamed module would repair this instance but would not prevent a future unnamed module from appearing in a generated tree.
+
+> {#m-4v8q2c} USER: "Sigh.
+>
+> 1. The missing text is now there but:
+>
+>   a. the trangles overlap the words.
+>   b. the fonts still don't match: font for \"Concord core\" different from \"specs\", different from \"optional agent\". All like Specs: no color, bold, no underline.
+>
+> 2. The module still doesn't expand, so things get cut off. See image: [Image #1]"
+>
+> Referent: In the left-pane module hierarchy, module names, category names, source-file names, and heading names must have a consistent bold, theme-text appearance with no underline; disclosure triangles must occupy their own space before the label. Opening nested content must expand the module row to show all of it without clipping.
+
+> {#m-km8x1y} USER: "Nope. Clicking on something in the open specs does not open it. Instead it recloses specs, e.g.:
+>
+> ```
+> v Concord Core
+>   > Specs
+>   > Tests
+>   > Code
+> ```
+>
+> click specs becomes
+>
+> ```
+> v Concord Core
+>   v Specs
+>     > Optional agent skill package
+>     > agents-sync: generating agent files
+>     > Artifact ID minting
+>     ...
+>   > Tests
+>   > Code
+> ```
+>
+> But clicking on \"agent-sync:...\" leads back to:
+>
+> ```
+> v Concord Core
+>   > Specs
+>   > Tests
+>   > Code
+> ```
+>
+> The right side does go to the correct place"
+>
+> Referent: Navigating to a source heading or specification from within an expanded Specs category must leave Specs expanded, and preserve the expanded heading path so navigation does not collapse the location the user is browsing.
+
+> {#m-4hyyw8} USER: "Nope. Clicking on a heading does not expand it. E.g. from my exmaple above clicking agents-sync does not show me the file's headings (Purpose, API, etc)"
+>
+> Referent: In the left-pane module Specs hierarchy, clicking a heading label must open that heading's children, including nested headings such as Purpose and API, while navigating the right pane to the heading's source location. Clicking an already-open heading label keeps it open.
+
+> {#m-v9jskp} USER: "Nice. Next issue: when following from modules to spec, it correctly leaves the module view up. But when clicking from that spec to an implementation it changes to the code panel on the left (which is correct) but it does not open up the folder structure to expose the selected implementation (incorrect)"
+>
+> Referent: Starting from the Modules tab, the user selects a specification and then follows its right-pane `implemented-by` relationship to a code implementation. The Code tab must expose the target implementation in its expanded source file and bring that selection into view.

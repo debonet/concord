@@ -4,12 +4,12 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../scripts/spec-map-index.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
 const { faGraph } = require( "../scripts/context.js" );
 const { faTreeData } = require( "../scripts/tree.js" );
 const { faOverlay, fsDiffForOverlay } = require( "../scripts/concord-overlay.js" );
 const {
-  sPathConcord, faCanonicalMapArgs, fzCleanMapCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -33,8 +33,7 @@ const sSpec = [
   "",
   "## Sidecar rules",
   "",
-  "* {#s-sid001 <m-sid000@"
-    + fsHashText( "Artifact implementation rule" ) + "} "
+  "* {#s-sid001 <m-sid000} "
     + asText[ "s-sid001" ],
   "* {#s-sid002} " + asText[ "s-sid002" ],
   "* {#i-sid003} " + asText[ "i-sid003" ],
@@ -43,7 +42,7 @@ const sSpec = [
 ].join( "\n" );
 const sTest = [
   "// @proves " + fsRef( "s-sid001" ),
-  "/* {#t-art001} */ test( \"the artifact rule\", () => {} );",
+  "/* {#ut-art001} */ test( \"the artifact rule\", () => {} );",
   ""
 ].join( "\n" );
 
@@ -62,8 +61,8 @@ const fWriteTree = ( asBody ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
-  const vsCommandArg = faCanonicalMapArgs( vsArg );
+  fzCleanCache( sDirFixture );
+  const vsCommandArg = vsArg;
   const sIntegrityPath = path.join(
     sDirFixture, ".concord", "specification-hashes.json"
   );
@@ -91,7 +90,7 @@ const faRun = ( vsArg ) => {
       fs.mkdirSync( path.dirname( sPath ), { recursive: true });
       fs.writeFileSync( sPath, sContents );
     });
-    fzCleanMapCache( sDirFixture );
+    fzCleanCache( sDirFixture );
   }
   const aResult = spawnSync(
     process.execPath,
@@ -132,13 +131,13 @@ afterAll(() => {
     "src/artifact.json": "{\"message\":\"hello\"}\n",
     "src/artifact.json.concord": [
       "@implements " + fsRef( "s-sid001" ),
-      "@tested-by test/artifact.test.js",
+      "@tested-by #ut-art001",
       "@checks " + fsRef( "i-sid003" ),
       "@follows " + fsRef( "g-sid004" ),
       ""
     ].join( "\n" )
   });
-  const aRun = faRun([]);
+  const aRun = faRun([ "diagnostics" ]);
   expect( fs.readFileSync(
     path.join( sDirFixture, "src/artifact.json" ), "utf8"
   )).toBe( "{\"message\":\"hello\"}\n" );
@@ -150,9 +149,9 @@ afterAll(() => {
   expect( fSection( aRun.sOut, "malformed, unresolved or stale code references" ))
     .toEqual( [] );
   expect( fSection( aRun.sOut, "side files that are not read" )).toEqual( [] );
-  expect( faRun([ "--sid", "s-sid001" ]).sOut )
+  expect( faRun([ "query", "--sid", "s-sid001" ]).sOut )
     .toContain( "src/artifact.json.concord:1" );
-  expect( faRun([ "--guidance" ]).sOut )
+  expect( faRun([ "query", "--guidance" ]).sOut )
     .toContain( "src/artifact.json.concord:4" );
   const aModel = faContextModel( sDirFixture ).aModel;
   const aContext = faGraph( aModel, "artifact implementation rule", "fixer" );
@@ -181,7 +180,7 @@ afterAll(() => {
     "test/unowned.test.js": "test( \"fixture\", () => {} );\n",
     "test/unowned.test.js.concord": "@implements " + fsRef( "s-sid001" ) + "\n"
   });
-  const aRun = faRun([]);
+  const aRun = faRun([ "diagnostics" ]);
   const vsBad = fSection( aRun.sOut, "side files that are not read" );
   expect( vsBad ).toEqual(expect.arrayContaining([
     expect.stringContaining( "src/missing.json.concord  (absent)" ),
@@ -207,7 +206,7 @@ afterAll(() => {
     ].join( "\n" )
   });
   const vsBad = fSection(
-    faRun([]).sOut, "malformed, unresolved or stale code references"
+    faRun([ "diagnostics" ]).sOut, "malformed, unresolved or stale code references"
   );
   expect( vsBad ).toHaveLength( 3 );
   expect( vsBad.join( "\n" ) ).toContain( "src/artifact.json.concord:1" );
@@ -239,9 +238,9 @@ afterAll(() => {
     sNote: "",
     asHashForTarget: { "src/artifact.bin": fsHashBytes( yBody ) }
   }) + "\n" );
-  expect( faRun([ "--interactive" ]).sOut ).toContain( "i-sid003  passed" );
+  expect( faRun([ "query", "--interactive" ]).sOut ).toContain( "i-sid003  passed" );
   fWrite( "src/artifact.bin", Buffer.from([ 0x00, 0xff, 0x20, 0x0b ]) );
-  expect( faRun([ "--interactive" ]).sOut ).toContain( "i-sid003  stale" );
+  expect( faRun([ "query", "--interactive" ]).sOut ).toContain( "i-sid003  stale" );
 });
 
 // @proves s-g8r0ur
@@ -264,15 +263,15 @@ afterAll(() => {
       ""
     ].join( "\n" )
   });
-  expect( faRun([ "--pass", "i-sid003" ]).cExit ).toBe( 0 );
-  expect( faRun([ "--interactive" ]).sOut ).toContain( "i-sid003  passed" );
+  expect( faRun([ "query", "--pass", "i-sid003" ]).cExit ).toBe( 0 );
+  expect( faRun([ "query", "--interactive" ]).sOut ).toContain( "i-sid003  passed" );
   fWrite( "src/artifact.json", fs.readFileSync(
     path.join( sDirFixture, "src/artifact.json" ), "utf8"
   ).replace( "\"checked\": 2", "\"checked\": 7" ));
-  expect( faRun([ "--interactive" ]).sOut ).toContain( "i-sid003  stale" );
+  expect( faRun([ "query", "--interactive" ]).sOut ).toContain( "i-sid003  stale" );
 });
 
-// @proves s-m9jtjo
+// @proves s-u2f7n7
 /* {#it-btgnda} */ test( "assign rewrites a retyped implementation reference in a sidecar", () => {
   const sTypedSpec = [
     "# Fixture",
@@ -287,8 +286,11 @@ afterAll(() => {
     "src/artifact.bin.concord": "@implements s-sid001@1234567\n"
   });
   fWrite( "specs/a.md", sTypedSpec );
-  const aRun = faRun([ "--assign" ]);
+  const aRun = faRun([ "remap" ]);
   expect( aRun.cExit ).toBe( 0 );
+  expect( aRun.sOut ).toContain(
+    "src/artifact.bin.concord:1  s-sid001 -> i-sid001"
+  );
   expect( fs.readFileSync(
     path.join( sDirFixture, "src/artifact.bin.concord" ), "utf8"
   )).toBe( "@implements i-sid001@1234567\n" );
@@ -300,7 +302,7 @@ afterAll(() => {
     "src/artifact.bin": "x",
     "src/artifact.bin.concord": "@implements s-sid001@0000000\n"
   });
-  expect( faRun([]).sOut ).toContain(
+  expect( faRun([ "diagnostics" ]).sOut ).toContain(
     "src/artifact.bin.concord:1  lines 1-1  @implements s-sid001 (stale hash)"
   );
 });
@@ -315,13 +317,14 @@ afterAll(() => {
     "src/artifact.json.concord": [
       "--- a/src/artifact.json",
       "+++ b/src/artifact.json",
-      "@@ -1,1 +1,2 @@",
+      "@@ -1,1 +1,3 @@",
       " {",
       "+@implements " + fsRef( "s-sid001" ),
+      "+@tested-by #ut-art001",
       ""
     ].join( "\n" )
   });
-  const aRun = faRun([]);
+  const aRun = faRun([ "diagnostics" ]);
   expect( fs.readFileSync(
     path.join( sDirFixture, "src/artifact.json" ), "utf8"
   )).toBe( "{\n  \"x\": 1\n}\n" );
@@ -330,7 +333,7 @@ afterAll(() => {
     .toEqual( [] );
   expect( fSection( aRun.sOut, "statements with no implementation link" )
     .join( "\n" )).not.toContain( "s-sid001" );
-  expect( faRun([ "--sid", "s-sid001" ]).sOut )
+  expect( faRun([ "query", "--sid", "s-sid001" ]).sOut )
     .toContain( "src/artifact.json.concord:5  lines 2-3" );
   fWriteTree({
     "src/second.json": "{\n  \"x\": 1\n}\n",
@@ -342,11 +345,11 @@ afterAll(() => {
       ""
     ].join( "\n" )
   });
-  const aRunNoContext = faRun([]);
+  const aRunNoContext = faRun([ "diagnostics" ]);
   expect( aRunNoContext.cExit ).toBe( 0 );
   expect( fSection( aRunNoContext.sOut,
     "malformed, unresolved or stale code references" )).toEqual( [] );
-  expect( faRun([ "--sid", "s-sid001" ]).sOut )
+  expect( faRun([ "query", "--sid", "s-sid001" ]).sOut )
     .toContain( "src/second.json.concord:4  lines 2-3" );
   expect( faOverlay(
     "first\n", "src/default-counts.json", "src/default-counts.json.concord",
@@ -398,27 +401,27 @@ afterAll(() => {
       "@@ -1,1 +1,3 @@",
       " {",
       "+@implements " + fsRef( "s-sid001" ),
-      "+@tested-by #t-art001",
+      "+@tested-by #ut-art001",
       "@@ -2,1 +4,3 @@",
       "   \"alpha\": \"1\",",
       "+@implements " + fsRef( "s-sid001" ),
-      "+@tested-by #t-art001",
+      "+@tested-by #ut-art001",
       "@@ -3,3 +7,5 @@",
       "   \"beta\": \"2\",",
       "+@implements " + fsRef( "s-sid001" ),
-      "+@tested-by #t-art001",
+      "+@tested-by #ut-art001",
       "   \"gamma\": \"3\"",
       " }",
       ""
     ].join( "\n" )
   });
-  const aRun = faRun([]);
+  const aRun = faRun([ "diagnostics" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( fSection( aRun.sOut, "side files that are not read" )).toEqual( [] );
   expect( aRun.sOut ).not.toContain(
     "named test unit proves no statement implemented in this region"
   );
-  const sSidOut = faRun([ "--sid", "s-sid001" ]).sOut;
+  const sSidOut = faRun([ "query", "--sid", "s-sid001" ]).sOut;
   expect( sSidOut ).toContain( "src/dependencies.json.concord:5  lines 2-2" );
   expect( sSidOut ).toContain( "src/dependencies.json.concord:9  lines 3-3" );
   expect( sSidOut ).toContain( "src/dependencies.json.concord:13  lines 4-5" );
@@ -434,18 +437,18 @@ afterAll(() => {
   "src/empty.json.concord": [
       "--- a/src/empty.json",
       "+++ b/src/empty.json",
-    "@@ -0,0 +1,2 @@",
+      "@@ -0,0 +1,2 @@",
       "+@implements " + fsRef( "s-sid001" ),
-    "+@tested-by #t-art001",
+      "+@tested-by #ut-art001",
       ""
     ].join( "\n" )
   });
-  const aRun = faRun([ "--sid", "s-sid001" ]);
+  const aRun = faRun([ "query", "--sid", "s-sid001" ]);
   expect( aRun.cExit ).toBe( 0 );
   expect( aRun.sOut ).toContain( "src/empty.json.concord:4  empty source region" );
   const aGate = faRun([ "validate" ]);
   expect( aGate.cExit ).toBe( 1 );
   expect( aGate.sOut ).toContain(
-    "named test unit proves no statement implemented in this region"
+    "unit test #ut-art001 must name exactly one implementation region; found 0"
   );
 });

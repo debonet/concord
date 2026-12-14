@@ -1,0 +1,3 @@
+* {#g-8kp5rs <m-b4h874 for=fixer via=prompt} Command tests invoke the relevant canonical command. Parsing, indexing, analysis, and transformation tests import the focused module that owns the behavior. Tests for a retired command assert that the master command rejects it and that its compatibility adapter is absent.
+* {#g-2vv3na <m-b4h874 for=architect,fixer via=prompt} Keep the dated migration index in the README and package `AGENTS.md`; older migration instructions that mention `spec-map` are historical. Active instructions use canonical command names and never direct a project to invoke the retired command.
+* {#g-8h5k2q <m-b4h874 for=fixer via=prompt} To force a complete fresh read, run `concord clean` and then rerun the relevant canonical command.

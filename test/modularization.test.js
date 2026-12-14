@@ -426,7 +426,6 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-uoexoy
 // @proves s-aoey0z
 // @proves s-j8llok
-// @proves s-q509ol
 /* {#ut-7duoyk} */ test( "module inference uses implementation and dependency connectivity with stable names", () => {
   const aModel = fModel({
     aLines: { vaImplements: [

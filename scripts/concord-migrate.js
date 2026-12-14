@@ -2,17 +2,94 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map-index.js" );
-const { faMigrationOperations } = require( "./spec-map-migration.js" );
-const { fzSplitParts } = faMigrationOperations(
-  require( "./spec-map-index.js" )
-);
+const { faContextModel } = require( "./project-relationship-context.js" );
+const { faSplitParts } = require( "./artifact-split-parts.js" );
+const { faSpecificationIntegrity } = require( "./specification-integrity.js" );
+const { fzWriteSpecificationIntegrity } = require( "./specification-integrity-writer.js" );
+const { faStripMotiveHashes } = require( "./motive-hash-migration.js" );
+
+const { fzSplitParts } = faSplitParts();
 
 const reAdoption = /^Read @.+\/AGENTS\.md before any other work; this project uses Concord\.$/;
 const reLegacyAdoption = /^Read @.+\/AGENTS\.md before any other work; this project uses ConcordSTC\.$/;
 const sLegacyOptOut = "This project does not use ConcordSTC.";
 const sOptOut = "This project does not use Concord.";
-const sUsage = "usage: concord migrate [--split-parts]\n";
+const sUsage = "usage: concord migrate [--split-parts | --strip-motive-hashes]\n";
+
+// @implements s-mig028
+// @implements s-mig029
+// @implements s-mig030
+// @implements s-mig031
+// @implements s-mig022
+// @tested-by #ut-mvcli1
+// @tested-by #ut-mvh002
+// #im-6913fb59
+const fzStripMotiveHashes = ( sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
+  try{
+    const aContextBefore = ( aDeps.faContextModel || faContextModel )( sDirRoot );
+    if( aContextBefore.sProblem !== null ){
+      throw new Error( aContextBefore.sProblem );
+    }
+    const faSpecIntegrity = aDeps.faSpecificationIntegrity || faSpecificationIntegrity;
+    const aIntegrityBefore = faSpecIntegrity( sDirRoot, aContextBefore.aModel );
+    if( aIntegrityBefore.sProblem !== null || aIntegrityBefore.vaViolation.length > 0 ){
+      throw new Error( aIntegrityBefore.sProblem
+        || aIntegrityBefore.vaViolation.map(( a ) => a.sProblem ).join( "; " ));
+    }
+    if( aIntegrityBefore.aLedger === null ){
+      ( aDeps.fzWriteSpecificationIntegrity || fzWriteSpecificationIntegrity )(
+        sDirRoot, aIntegrityBefore
+      );
+    }
+    const maProtectedTextSpan = new Map();
+    aContextBefore.aModel.vaMarker
+      .filter(( aMarker ) => aMarker.sType === "m" && aMarker.sPath
+        && aMarker.sTextRaw !== undefined )
+      .forEach(( aMarker ) => {
+        const sPath = aMarker.sPath.split( path.sep ).join( "/" );
+        const vaSpan = maProtectedTextSpan.get( sPath ) || [];
+        const nStart = aMarker.nOffset + aMarker.sToken.length;
+        vaSpan.push({ nStart, nEnd: nStart + aMarker.sTextRaw.length });
+        maProtectedTextSpan.set( sPath, vaSpan );
+      });
+    const aResult = ( aDeps.faStripMotiveHashes || faStripMotiveHashes )(
+      sDirRoot, { maProtectedTextSpan }
+    );
+    if( aResult.cFiles > 0 ){
+      const aContextAfter = ( aDeps.faContextModel || faContextModel )( sDirRoot );
+      if( aContextAfter.sProblem !== null ){
+        throw new Error( aContextAfter.sProblem );
+      }
+      const aAfter = faSpecIntegrity( sDirRoot, aContextAfter.aModel );
+      const aNext = JSON.parse( JSON.stringify(
+        aIntegrityBefore.aNext || aIntegrityBefore.aLedger
+      ));
+      aContextAfter.aModel.vaMarker
+        .filter(( aMarker ) => aMarker.sType === "s" && aMarker.sId !== null )
+        .forEach(( aMarker ) => {
+          const aSaved = aNext.statements[ aMarker.sId ];
+          if( aSaved?.status === "active" ){
+            aSaved.hash = aAfter.fsHash( aMarker, aContextAfter.aModel.aRootRefs );
+            aSaved.algorithmVersion = 2;
+          }
+        });
+      ( aDeps.fzWriteSpecificationIntegrity || fzWriteSpecificationIntegrity )(
+        sDirRoot, { aNext }
+      );
+      const aCheck = faSpecIntegrity( sDirRoot, aContextAfter.aModel );
+      if( aCheck.sProblem !== null || aCheck.vaViolation.length > 0 ){
+        throw new Error( aCheck.sProblem
+          || aCheck.vaViolation.map(( a ) => a.sProblem ).join( "; " ));
+      }
+    }
+    fWrite( `stripped motive hashes from ${aResult.cReferences} references in ${aResult.cFiles} files\n` );
+    return 0;
+  }
+  catch( xError ){
+    ( fWriteErr || fWrite )( "concord migrate: " + xError.message + "\n" );
+    return 1;
+  }
+};
 
 const fzAdoptionMarker = ( sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   const fExists = aDeps.existsSync || fs.existsSync;
@@ -73,9 +150,12 @@ const fzAdoptionMarker = ( sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 };
 
 // @implements s-otio7w
+// @implements s-t6k1p8
 // @implements s-wcdjwh
 // @implements s-idlwf3
 // @implements s-mv1cre
+// @implements s-h8q2vp
+// @implements s-1k8w4c
 // #im-71d9c263
 // @tested-by #ut-6irp21
 // @tested-by #ut-36yrb0
@@ -94,6 +174,9 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     fWrite( sUsage );
     return 0;
   }
+  if( vsArg.length === 1 && vsArg[ 0 ] === "--strip-motive-hashes" ){
+    return fzStripMotiveHashes( sDirRoot, fWrite, fWriteErr || fWrite, aDeps );
+  }
   if( vsArg.length === 0 ){ return fzAdoptionMarker( sDirRoot, fWrite, fError, aDeps );}
   if( vsArg.length !== 1 || vsArg[ 0 ] !== "--split-parts" ){
     fError( sUsage );
@@ -107,4 +190,4 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   return fzSplitParts( aContext.reader, fWrite, fError );
 };
 
-module.exports = { fzMain, fzAdoptionMarker };
+module.exports = { fzMain, fzAdoptionMarker, fzStripMotiveHashes };

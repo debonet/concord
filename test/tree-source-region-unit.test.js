@@ -2,7 +2,7 @@
 
 const { faSourceRegion } = require( "../scripts/tree.js" );
 
-// @spec specs/spec-map-line-types.md
+// @spec specs/artifact-markers.md
 // @proves s-hux5ev
 /* {#ut-uvy7k1} */ test( "maps sidecar source ranges back to target lines", () => {
   const aFile = {

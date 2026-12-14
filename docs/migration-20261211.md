@@ -2,6 +2,11 @@
 
 Effective date: 2026-12-11
 
+> **Historical command state.** This guide records the transition while the
+> compatibility shim was still available. The shim was removed in the
+> 2026-12-13 release; follow [that migration guide](migration-20261213.md) for
+> the current removal boundary and final project checks.
+
 ## Stable module names
 
 Concord now stores module names by a stable module id derived from the
@@ -27,11 +32,10 @@ reference and are never reassigned automatically.
 
 ## Replace the spec-map command
 
-Concord has separate commands for reports, lookups, validation, id assignment,
-cache removal, and migrations. `concord spec-map` remains a deprecated shim
-through 2027-01-11 so existing scripts have time to move. A release dated
-2027-01-12 or later removes it. Update build targets, hooks, scripts, and agent
-instructions now; do not add new uses of `spec-map`.
+At the time this guide became relevant, Concord had separate commands for
+reports, lookups, validation, id assignment, cache removal, and migrations.
+`concord spec-map` was then a deprecated shim with a planned removal date.
+Concord 0.0.13 removed it; current projects must use the canonical commands.
 
 | Former form | Current form |
 | --- | --- |

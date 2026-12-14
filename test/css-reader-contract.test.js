@@ -1,6 +1,7 @@
 "use strict";
 
 const fCreateCss = require( "../scripts/languages/css" );
+const { fsCodeNormal } = require( "../scripts/code-text-normalization.js" );
 
 // @proves s-rh750h
 // @proves s-k9xdwy
@@ -23,16 +24,12 @@ const fCreateCss = require( "../scripts/languages/css" );
 });
 
 // @proves s-ytxfg0
-/* {#ut-5zwrww} */ test( "CSS normalization preserves source and distinguishes comments from literals", () => {
-  const aCss = fCreateCss({
-    fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass })
-  });
-  const sText = '.x { content: "literal"; } /* note */';
-  const aNormal = aCss.fsNormal( "src/page.css", sText );
+/* {#ut-5zwrww} */ test( "CSS normalization returns normalized source and preserves comment-like literals", () => {
+  const aCss = fCreateCss({ fsCodeNormal });
+  const sText = '.x { content: "/* literal */"; } /* note */';
 
-  expect( aNormal.sText ).toBe( sText );
-  expect( aNormal.vsClass[ sText.indexOf( "literal" )]).toBe( "l" );
-  expect( aNormal.vsClass[ sText.indexOf( "note" )]).toBe( "m" );
+  expect( aCss.fsNormal( "src/page.css", sText ))
+    .toBe( '.x{content:"/* literal */";}' );
 });
 
 // @proves s-ytxfg0

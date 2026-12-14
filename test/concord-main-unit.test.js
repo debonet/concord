@@ -11,9 +11,10 @@ const { fzMain } = require( "../scripts/concord.js" );
 // @proves s-qwhv92
 // @proves s-ssquhw
 // @proves s-wq42my
-// @proves s-2srfew
-// @proves s-konb0m
-// @proves s-n5ue8s
+// @proves s-kfjm7a
+// @proves s-9f3pi6
+// @proves s-k8m2qv
+// @proves s-4pq89a
 // @proves s-yk5sse
 /* {#ut-c6457p} */ test( "fzMain handles usage and runs mapped utilities in the caller context", () => {
   let sOut = "";
@@ -65,12 +66,8 @@ const { fzMain } = require( "../scripts/concord.js" );
     [ [ "context", "--for", "architect" ], "/package/bin/context", [ "--for", "architect" ] ],
     [ [ "link-refine", "--next" ], "/package/bin/link-refine", [ "--next" ] ],
     [ [ "remap", "--assign" ], "/package/bin/remap", [ "--assign" ] ],
-    [ [ "reamp", "--assign" ], "/package/bin/remap", [ "--assign" ] ],
     [ [ "clean", "--clear-cache" ], "/package/bin/clean", [ "--clear-cache" ] ],
     [ [ "query", "--sid", "s-123456" ], "/package/bin/query", [ "--sid", "s-123456" ] ],
-    [ [ "spec-map", "--hash", "s-123456" ], "/package/bin/spec-map", [ "--hash", "s-123456" ] ],
-    [ [ "spec-map", "--assign" ], "/package/bin/spec-map", [ "--assign" ] ],
-    [ [ "spec-map", "--clear-cache" ], "/package/bin/spec-map", [ "--clear-cache" ] ]
   ].forEach(([ vsArg, sCommandPath, vsForward ]) => {
     aSpawn = null;
     assert.strictEqual(
@@ -81,6 +78,22 @@ const { fzMain } = require( "../scripts/concord.js" );
       "/node", [ sCommandPath, ...vsForward ], { cwd: "/project", stdio: "inherit" }
     ]);
   });
+
+  for( const vsArg of [
+    [ "reamp", "--assign" ],
+    [ "spec-map", "--hash", "s-123456" ],
+    [ "spec-map", "--assign" ],
+    [ "spec-map", "--clear-cache" ]
+  ]){
+    aSpawn = null;
+    sErr = "";
+    assert.strictEqual(
+      fzMain( vsArg, "/project", () => {}, ( s ) => { sErr += s; }, aDeps ),
+      2
+    );
+    assert.match( sErr, /usage: concord <utility>/ );
+    assert.strictEqual( aSpawn, null );
+  }
 
   aSpawn = null;
   assert.strictEqual(

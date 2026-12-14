@@ -4,10 +4,10 @@ const { spawnSync } = require( "child_process" );
 const { sLineGate, fbHoldsGateLine } = require( "../scripts/concord-hook.js" );
 
 // @spec specs/concord-hook.md
-// @proves s-r09bcv
+// @proves s-076271
 /* {#ut-nvzhx2} */ test( "sLineGate is the complete checkout-or-installed command", () => {
   expect( sLineGate ).toBe(
-    "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi"
+    "if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi"
   );
 });
 
@@ -18,7 +18,6 @@ const { sLineGate, fbHoldsGateLine } = require( "../scripts/concord-hook.js" );
   fs.rmSync( sDir, { recursive: true, force: true });
   fs.mkdirSync( path.join( sDir, "bin" ), { recursive: true });
   fs.mkdirSync( path.join( sDir, "scripts" ), { recursive: true });
-  fs.writeFileSync( path.join( sDir, "scripts", "spec-map.js" ), "" );
   fs.writeFileSync( path.join( sDir, "bin", "concord" ),
     "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$CONCORD_TEST_ARGS_FILE\"\n",
     { mode: 0o755 }

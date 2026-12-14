@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvaEntryForFile } = require( "../scripts/spec-map-observations.js" );
+const { fvaEntryForFile } = require( "../scripts/observations.js" );
 
 const faKit = {
   fvsKindForLines: ( vsLine ) => vsLine.map(( sLine ) => (

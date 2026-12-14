@@ -24,6 +24,9 @@ const fsJsonForHtml = ( aData ) => JSON.stringify( aData )
 // @implements s-492yro
 // @implements s-n2fi4h
 // @implements s-atjqwb
+// @implements s-1rxs4t
+// @implements s-hjhnid
+// @implements s-4z6n2a
 // #im-f5822e07
 // @tested-by #ut-z4379b
 // @tested-by #ut-gfco3p
@@ -54,7 +57,9 @@ nav { height:100%; }
 .module-entry,.proposal-entry { list-style:none; border:1px solid var(--line); border-radius:.5rem; overflow:hidden; }
 .module-button,.proposal-button { display:flex; align-items:center; gap:.55rem; width:100%; padding:.55rem .65rem; border:0; background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
 .module-button[aria-current="page"],.proposal-button[aria-current="page"] { background:var(--soft); }
-.module-caret { display:inline-block; width:1.1em; color:var(--accent); }
+.module-caret { display:inline-flex; align-items:center; justify-content:center; width:1rem; height:1rem; flex:none; }
+.module-caret::before,.module-disclosure-toggle::before,.module-artifact-category-title::before { content:""; display:block; width:0; height:0; border-top:.28rem solid transparent; border-bottom:.28rem solid transparent; border-left:.42rem solid var(--accent); transform-origin:35% 50%; transition:transform .12s ease; }
+.module-button[aria-expanded="true"] .module-caret::before,.module-disclosure-toggle[aria-expanded="true"]::before,.module-artifact-category[open] > .module-artifact-category-title::before { transform:rotate(90deg); }
 .module-color { width:.9rem; height:.9rem; flex:none; border-radius:50%; background:var(--module-color); }
 .module-color-pair { display:inline-flex; width:1.4rem; height:.8rem; flex:none; overflow:hidden; border-radius:999px; border:1px solid var(--line); }
 .module-color-pair span { flex:1; background:var(--module-color); }
@@ -62,10 +67,20 @@ nav { height:100%; }
 .module-members button,.module-members span { display:inline-block; max-width:100%; border:0; border-radius:.35rem; padding:.08rem .25rem; background:none; color:var(--accent); text-align:left; font:inherit; cursor:pointer; }
 .module-members span[aria-current="page"] { font-weight:700; box-shadow:0 0 0 2px var(--accent); }
 .module-artifact-category { margin:.35rem 0; }
-.module-artifact-category-title { padding:.25rem .35rem; color:var(--text); font-weight:700; cursor:pointer; }
+.module-artifact-category-title { display:flex; align-items:center; gap:.45rem; list-style:none; padding:.3rem .35rem; color:var(--text); font:600 1rem/1.5 system-ui,-apple-system,sans-serif; cursor:pointer; }
+.module-artifact-category-title::-webkit-details-marker { display:none; }
+.module-artifact-category-title::marker { content:""; }
 .module-artifact-category-content { padding:0 .35rem .25rem; }
 .module-category-list,.module-artifact-files,.module-artifact-tags { list-style:none; margin:.2rem 0 .45rem; padding-left:.8rem; }
 .module-artifact-file { margin:.25rem 0 .5rem; }
+.module-artifact-file-disclosure,.module-navigation-heading { display:grid; grid-template-columns:1rem minmax(0,1fr); grid-template-rows:auto auto; align-items:start; min-width:0; }
+.module-disclosure-toggle { grid-column:1; grid-row:1; display:flex; align-items:center; justify-content:center; width:1rem; min-height:1.45rem; border:0; padding:0; background:transparent; cursor:pointer; }
+.module-disclosure-toggle::before { transition:transform .12s ease; }
+.module-disclosure-children[hidden] { display:none!important; }
+.module-button,.module-artifact-category-title,.module-source-link { color:var(--text); font:600 1rem/1.5 system-ui,-apple-system,sans-serif; text-decoration:none; }
+.module-source-link { grid-column:2; grid-row:1; display:block; max-width:100%; border:0; border-radius:.3rem; padding:.12rem .25rem; background:transparent; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+.module-source-link:hover { background:var(--soft); }
+.module-artifact-file-content,.module-navigation-heading > .module-members { grid-column:2; grid-row:2; min-width:0; padding-left:.45rem; }
 .module-artifact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.2rem .45rem; padding-left:0; }
 .module-artifact-grid li { min-width:0; }
 .module-artifact-grid button { max-width:100%; overflow-wrap:anywhere; }

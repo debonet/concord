@@ -10,8 +10,7 @@ const sDirRepo = path.join( __dirname, ".." );
 // @proves s-39o0xv
 // @proves s-7xbrt6
 // @proves s-yk5sse
-// @proves s-47x7b3
-// @proves s-j8q3vf
+// @proves s-9f3pi6
 /* {#ut-bfkqcp} */ test( "concord prints help and rejects unknown utilities", () => {
   let sOut = "";
   let sErr = "";
@@ -49,12 +48,20 @@ const sDirRepo = path.join( __dirname, ".." );
     2
   );
   assert.match( sErr, /usage: concord <utility>/ );
+
+  sErr = "";
+  assert.strictEqual(
+    fzConcord( [ "spec-map" ], "/project", () => {},
+      ( s ) => { sErr += s; }),
+    2
+  );
+  assert.match( sErr, /usage: concord <utility>/ );
 });
 
 // @proves s-7xbrt6
 /* {#ut-s7cl12} */ test( "find-conflicts dispatch resolves to the public utility binary", () => {
   expect( faDispatchPlan(
-    [ "find-conflicts", "--limit", "5" ], "/package/bin", null
+    [ "find-conflicts", "--limit", "5" ], "/package/bin"
   )).toEqual({
     sCommandPath: "/package/bin/find-conflicts",
     vsForward: [ "--limit", "5" ]

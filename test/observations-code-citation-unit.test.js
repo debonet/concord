@@ -1,9 +1,11 @@
 "use strict";
 
 const { fvaCitation } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
-const { fvnLineStart, fnLineAt } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart, fnLineAt } = require(
+  "../scripts/source-text-utilities.js"
+);
 
 const sCode = [
   "// [o-valid1]",
@@ -38,7 +40,7 @@ const faInput = () => ({
   vaCode: [{ sPath: "src/app.js", sText: sCode }]
 });
 
-// @proves s-f8jiyg
+// @proves s-535340
 /* {#ut-apjg86} */ test( "code citations must be inside comments, not literals", () => {
   const vaCitation = fvaCitation( faInput(), aKit );
   expect( vaCitation.map(( aCitation ) => [

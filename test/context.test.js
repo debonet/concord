@@ -12,8 +12,9 @@ const {
 } = require(
   "../scripts/context.js"
 );
-const { faContextModel, fsHashForText, fsNormal } = require(
-  "../scripts/spec-map-index.js"
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fsHashForText, fsNormal } = require(
+  "../scripts/artifact-text-identity.js"
 );
 const { fsDetail } = require( "../scripts/context-pack.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );

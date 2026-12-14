@@ -5,7 +5,7 @@ const childProcess = require( "child_process" );
 
 // @spec specs/link-propose.md
 // @proves s-39kb2j
-// @proves s-fchiq4
+// @proves s-2e67f1
 // @proves s-gizegg
 // @proves s-k5ttgk
 // @proves s-l8ny53

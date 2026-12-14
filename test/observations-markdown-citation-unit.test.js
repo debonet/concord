@@ -1,9 +1,11 @@
 "use strict";
 
 const { fvaCitationForMarkdown } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
-const { fvnLineStart, fnLineAt } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart, fnLineAt } = require(
+  "../scripts/source-text-utilities.js"
+);
 
 // @proves s-h01tkj
 /* {#ut-l2grl9} */ test( "a Markdown file contributes its observation citations", () => {

@@ -31,6 +31,7 @@ const fzRun = ( sText, vsArg = [], aExtra = {} ) => {
 };
 
 // @proves s-idlwf3
+// @proves s-h8q2vp
 /* {#ut-hmdmk5} */ test( "concord migrate updates only the old adoption marker and preserves CRLF", () => {
   const sBefore = [
     "# Project\r\n",
@@ -95,7 +96,9 @@ const fzRun = ( sText, vsArg = [], aExtra = {} ) => {
 
   const aArgs = fzRun( "", [ "--bogus" ] );
   assert.strictEqual( aArgs.nExit, 2 );
-  assert.strictEqual( aArgs.sErr, "usage: concord migrate [--split-parts]\n" );
+  assert.strictEqual( aArgs.sErr,
+    "usage: concord migrate [--split-parts | --strip-motive-hashes]\n"
+  );
   assert.strictEqual( aArgs.sWritten, null );
 });
 

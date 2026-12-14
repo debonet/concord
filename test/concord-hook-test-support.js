@@ -20,7 +20,7 @@ const sPathGitOther = path.join( sDirGitBin, "other-git" );
 const sPathGitState = path.join( sDirGitBin, "state.json" );
 const sPathGitLog = path.join( sDirGitBin, "log.jsonl" );
 const sPathHook = path.join( sDirProject, ".githooks", "pre-commit" );
-const sLineGate = "if [ -x bin/concord ] && [ -f scripts/spec-map.js ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
+const sLineGate = "if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi";
 const sHookInstalled = "#!/usr/bin/env bash\n" + sLineGate + "\n";
 const sDirGitCommon = "git-common";
 
@@ -148,7 +148,7 @@ const vtRefused = [
   [ "a pre-commit file in the hooks directory git uses unset",
     { sHookOld: "#!/bin/sh\nexit 0\n" }, sDirGitCommon + "/hooks/pre-commit" ],
   [ "a .githooks/pre-commit with no gate line",
-    { sHook: "#!/bin/sh\nspec-map --gate\n" }, ".githooks/pre-commit" ]
+    { sHook: "#!/bin/sh\nconcord --gate\n" }, ".githooks/pre-commit" ]
 ];
 const vtCheckFailing = [
   [ "nothing installed", {}, [ "core.hooksPath", "missing" ]],

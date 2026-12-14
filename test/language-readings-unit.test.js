@@ -5,7 +5,7 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const {
-  sPathConcord, faCanonicalMapArgs, fzCleanMapCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -44,16 +44,16 @@ const fWriteTree = ( vsLanguage, asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
-  const aResult = spawnSync( sPathConcord, faCanonicalMapArgs( vsArg ), {
+  fzCleanCache( sDirFixture );
+  const aResult = spawnSync( sPathConcord, vsArg, {
     cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024
   });
   return { cExit: aResult.status, sStdout: aResult.stdout, sStderr: aResult.stderr };
 };
 
-const fsReport = () => faRun( [] ).sStdout;
+const fsReport = () => faRun([ "diagnostics" ] ).sStdout;
 const fsUnlinked = () => fsReport().match( /Unlinked tests: \d+ of \d+/ )?.[ 0 ];
-const fvsProver = ( sId ) => faRun([ "--sid", sId ]).sStdout.split( "\n" )
+const fvsProver = ( sId ) => faRun([ "query", "--sid", sId ]).sStdout.split( "\n" )
   .slice( 1 )
   .filter(( sLine ) => sLine !== "" && !sLine.startsWith( "no link names" ))
   .map(( sLine ) => sLine.split( "  " ).slice( 0, 2 ).join( "  " ));

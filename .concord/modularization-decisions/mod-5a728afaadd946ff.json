@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "mod-5a728afaadd946ff",
+  "evidence_fingerprint": "5a728afaadd946ffbe47c9a1927060d73dacb72fc7bfeff3a198491c4c5740d3",
+  "disposition": "will-not-act-upon",
+  "note": "Keep relationship-index as the composition boundary for faModel and faContextModel. Shared provider wiring, marker state, and model assembly form one orchestration flow; the broad split does not reduce a demonstrated independent revalidation surface.",
+  "reviewed_at": "2026-12-14T11:03:14.908Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/relationship-index.js",
+      "test/artifact-index.test.js",
+      "test/concord-settings.integration.test.js",
+      "test/context-model-unit.test.js",
+      "test/context.integration.test.js",
+      "test/index-boundary-unit.test.js",
+      "test/index-model-unit.test.js",
+      "test/language-readings.test.js",
+      "test/link-any-unit.test.js",
+      "test/main-project-root-unit.test.js",
+      "test/model-cache-unit.test.js",
+      "test/own-dependencies-unit.test.js",
+      "test/owner-comment-regex-unit.test.js",
+      "test/relationship-index-provider-injection-unit.test.js"
+    ]
+  }
+}

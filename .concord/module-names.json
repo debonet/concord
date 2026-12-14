@@ -14,7 +14,8 @@
     "module-b8afa7f1b22b1a20": "Site Domain",
     "module-e7c2f6da6dd9819f": "Content Review Rules",
     "module-fd3b55f701659d84": "Adoption Migration",
-    "module-ff077d4e83a35232": "Agent File Sync"
+    "module-ff077d4e83a35232": "Agent File Sync",
+    "module-448fef653c435d8e": "Command Migration"
   },
   "legacy_names": {
     "composition-34d0fdb38dc724f8": "Content Review Rules",

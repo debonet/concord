@@ -1,8 +1,7 @@
 "use strict";
 
-const { faModel, fvnLineStart, fnLineAt, TreeReader } = require(
-  "./spec-map-index.js"
-);
+const { faContextModel } = require( "./project-relationship-context.js" );
+const { fvnLineStart, fnLineAt } = require( "./source-text-utilities.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 
 const faTestIndex = ( aModel, vaTestText ) => {
@@ -27,7 +26,9 @@ const faTestIndex = ( aModel, vaTestText ) => {
 
 class LinkReader {
   constructor( sDirRoot, aConfig ){
-    this.reader = new TreeReader( sDirRoot, aConfig );
+    const aContext = faContextModel( sDirRoot );
+    this.reader = aContext.reader;
+    this.aModel = aContext.aModel;
   }
 
   // @implements s-ul3cij
@@ -36,7 +37,7 @@ class LinkReader {
   // @tested-by #it-kaagmo
   faLinks(){
     const vaTest = this.reader.fvaTest();
-    const aModel = faModel({ vaSpec: this.reader.fvaSpec(), vaTest });
+    const aModel = this.aModel;
     return { aModel, aTestIndex: faTestIndex( aModel, vaTest ) };
   }
 }

@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "id": "mod-c74bf55df3f996b3",
+  "evidence_fingerprint": "c74bf55df3f996b392f502c702f386acd3aabbb2c8d514760e6e57b0c062863f",
+  "disposition": "will-not-act-upon",
+  "note": "This file parses and enumerates observation entries within one configured observation document. Heading/target parsing, validation, and entry collection form one cohesive reader boundary; separating private helpers would not reduce the behavior or context needed to change it.",
+  "reviewed_at": "2026-12-13T22:22:38.920Z",
+  "intent_id": "m-go6er4",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/observation-entries.js",
+      "test/observation-target-reasons-unit.test.js",
+      "test/observations-entry-file-unit.test.js",
+      "test/observations-entry-heading.test.js",
+      "test/observations-entry-identity-unit.test.js",
+      "test/observations-marker-unit.test.js",
+      "test/observations-target-parser.test.js",
+      "test/observations.test.js"
+    ]
+  }
+}

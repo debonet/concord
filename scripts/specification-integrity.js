@@ -5,9 +5,28 @@ const path = require( "path" );
 const {
   fsHash, fsHashVersion1, fsHashVersion1WhitespaceFallback
 } = require( "./specification-integrity-hash.js" );
-const { fzWriteIntegrity } = require( "./specification-integrity-writer.js" );
+const { sFile } = require( "./specification-integrity-writer.js" );
 
-const sFile = ".concord/specification-hashes.json";
+const faEmpty = () => ({ version: 2, statements: {} });
+const faRead = ( sDirRoot ) => {
+  const sPath = path.join( sDirRoot, sFile );
+  if( !fs.existsSync( sPath )){ return { sPath, aLedger: null, sProblem: null }; }
+  try{
+    const aLedger = JSON.parse( fs.readFileSync( sPath, "utf8" ));
+    if( ![ 1, 2 ].includes( aLedger?.version ) || aLedger.statements === null
+      || typeof aLedger.statements !== "object"
+      || Array.isArray( aLedger.statements )){
+      return { sPath, aLedger: null, sProblem: "invalid specification-hashes.json schema" };
+    }
+    return { sPath, aLedger, sProblem: null };
+  }
+  catch( xError ){
+    return { sPath, aLedger: null, sProblem: "cannot read specification-hashes.json: " + xError.message };
+  }
+};
+
+// @implements s-p6ho61
+// @implements s-8cqm52
 // @implements s-e1w4a9
 // @implements s-2130ed
 // @implements s-813df2
@@ -29,25 +48,7 @@ const sFile = ".concord/specification-hashes.json";
 // @tested-by #ut-wdknqt
 // @tested-by #ut-7cc9y1
 // @tested-by #ut-mgq7uv
-// #im-8104c35f
-const faEmpty = () => ({ version: 2, statements: {} });
-const faRead = ( sDirRoot ) => {
-  const sPath = path.join( sDirRoot, sFile );
-  if( !fs.existsSync( sPath )){ return { sPath, aLedger: null, sProblem: null }; }
-  try{
-    const aLedger = JSON.parse( fs.readFileSync( sPath, "utf8" ));
-    if( ![ 1, 2 ].includes( aLedger?.version ) || aLedger.statements === null
-      || typeof aLedger.statements !== "object"
-      || Array.isArray( aLedger.statements )){
-      return { sPath, aLedger: null, sProblem: "invalid specification-hashes.json schema" };
-    }
-    return { sPath, aLedger, sProblem: null };
-  }
-  catch( xError ){
-    return { sPath, aLedger: null, sProblem: "cannot read specification-hashes.json: " + xError.message };
-  }
-};
-
+// #im-ae971eb2
 const faSpecificationIntegrity = ( sDirRoot, aModel, {
   maAssignedId, bMigrateLegacy = false
 } = {}) => {
@@ -165,15 +166,10 @@ const faSpecificationIntegrity = ( sDirRoot, aModel, {
     vaViolation, bChanged, fsHash };
 };
 
-const fzWriteSpecificationIntegrity = ( sDirRoot, aResult ) => (
-  fzWriteIntegrity( sDirRoot, aResult, sFile )
-);
-
 module.exports = {
   sFile,
   fsHash,
   fsHashVersion1,
   fsHashVersion1WhitespaceFallback,
-  faSpecificationIntegrity,
-  fzWriteSpecificationIntegrity
+  faSpecificationIntegrity
 };

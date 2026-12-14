@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-e272a0b13fde3cb3",
+  "evidence_fingerprint": "e272a0b13fde3cb3c027cc113b2a57d8f8c5a3da551220db8314a09c716770f7",
+  "disposition": "will-not-act-upon",
+  "note": "Keep these small shared helpers together in the current model-helper module for now. Each helper has a simple body, and extracting three tiny modules would add imports and module edges; the current code does not show enough behavioral complexity to make that smaller revalidation benefit outweigh the extra boundaries.",
+  "reviewed_at": "2026-12-14T11:16:28.346Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/artifact-model-helpers.js",
+      "test/artifact-model-helpers-unit.test.js",
+      "test/marker-body-unit.test.js"
+    ]
+  }
+}

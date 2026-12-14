@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "id": "mod-50b6829bfd024704",
+  "evidence_fingerprint": "50b6829bfd024704b59cd18e51f0d7da8cef229dcd90463da480ce85a7812888",
+  "disposition": "will-not-act-upon",
+  "note": "The helpers parse check instructions, associate them with saved verdict records, determine staleness, and produce open check problems. They share one analysis input/output contract and call one another; code does not own file persistence. Splitting these steps into separate modules would add boundaries between stages of one cohesive check-analysis responsibility without reducing the behavior that must be understood or revalidated.",
+  "reviewed_at": "2026-12-14T09:59:42.922Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/human-check-analysis.js",
+      "test/check-for-marker-unit.test.js",
+      "test/check-text-unit.test.js",
+      "test/concord.test.js",
+      "test/human-check-analysis-unit.test.js",
+      "test/human-check-analysis.integration.test.js",
+      "test/interactive-open-problem-unit.test.js",
+      "test/interactive-problem-list-unit.test.js",
+      "test/no-code-for-checks-unit.test.js",
+      "test/record-current-unit.test.js",
+      "test/status-for-record-unit.test.js"
+    ]
+  }
+}

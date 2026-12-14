@@ -9,11 +9,11 @@
 
 * {#g-hmmu3p <arch for=main,architect,fixer via=prompt} Declare Concord's own name, suite, language readings, read and ignored directories, record file, observations file (`observations.md`), rules files (`AGENTS.md`, `orchestration.md`, `roles/architect.md`, `roles/fixer.md`, `roles/conflict-reviewer.md`), coverage run and review file in `concord.json`; keep those values aligned with this spec.
 
-* {#g-cvkypm <arch,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} Publish the package as `@debonet/concord` so it can be installed with `npm install --global @debonet/concord`.
+* {#g-cvkypm <arch,m-f9xsif for=main,architect,fixer via=prompt} Publish the package as `@debonet/concord` so it can be installed with `npm install --global @debonet/concord`.
 
-* {#g-1sypfn <arch,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} Expose only `concord` in the package's `bin` map, targeting `bin/concord`.
+* {#g-1sypfn <arch,m-f9xsif for=main,architect,fixer via=prompt} Expose only `concord` in the package's `bin` map, targeting `bin/concord`.
 
-* {#g-4mi1ga <arch,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} Include the command implementations and all runtime resources needed by `concord` in the published package.
+* {#g-4mi1ga <arch,m-f9xsif for=main,architect,fixer via=prompt} Include the command implementations and all runtime resources needed by `concord` in the published package.
 
 * {#g-0cjx6u <arch for=main,architect,fixer via=prompt} Keep every module loaded by `bin/` or `scripts/` in `dependencies`, at the version resolved when the commands moved from AIOS.
 
@@ -21,7 +21,7 @@
 
 * {#g-smevwe <arch for=main,architect,fixer via=prompt} Set `"test"` to `"jest"`.
 
-* {#g-hdc5sb <arch,m-f9xsif@e917ff9 for=main,architect,fixer via=prompt} Route npm helper scripts for the spec map, coverage, agent sync, hook and link proposer through `bin/concord` and their corresponding utility subcommands.
+* {#g-hdc5sb <arch,m-f9xsif for=main,architect,fixer via=prompt} Route npm helper scripts for the spec map, coverage, agent sync, hook and link proposer through `bin/concord` and their corresponding utility subcommands.
 
 * {#g-uetbxu <arch for=main,architect,fixer via=prompt} Set Jest's root to `<rootDir>/test`.
 

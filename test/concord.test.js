@@ -7,8 +7,8 @@ const { spawnSync } = require( "child_process" );
 const { JSDOM } = require( "jsdom" );
 
 const {
-  sPathConcord: sPathScript, faCanonicalMapArgs, fsCanonicalMapOutput,
-  fzCleanMapCache,
+  sPathConcord: sPathScript,
+  fzCleanCache,
   fWriteConcord
 } = require(
   "./concord-fixture.js"
@@ -60,11 +60,11 @@ const fbExists = ( sPathRel ) => fs.existsSync(
 );
 
 const faRun = ( vsArg, aOptions = {}) => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const sIntegrityPath = path.join(
     sDirFixture, ".concord", "specification-hashes.json"
   );
-  const vsCommandArg = faCanonicalMapArgs( vsArg );
+  const vsCommandArg = vsArg;
   const sDirSpecs = path.join( sDirFixture, "specs" );
   const bHasPlaceholder = /\{#[a-z]-\?(?:[a-z0-9]+)?(?:\s|\})/.test(
     ( fs.existsSync( sDirSpecs )
@@ -99,7 +99,7 @@ const faRun = ( vsArg, aOptions = {}) => {
       fs.mkdirSync( path.dirname( sPath ), { recursive: true });
       fs.writeFileSync( sPath, sContents );
     });
-    fzCleanMapCache( sDirFixture );
+    fzCleanCache( sDirFixture );
   }
   const aResult = spawnSync(
     process.execPath,
@@ -108,8 +108,8 @@ const faRun = ( vsArg, aOptions = {}) => {
   );
   return {
     cExit: aResult.status,
-    sOut: fsCanonicalMapOutput( vsArg, aResult.stdout + aResult.stderr ),
-    sStdout: fsCanonicalMapOutput( vsArg, aResult.stdout ),
+    sOut: aResult.stdout + aResult.stderr,
+    sStdout: aResult.stdout,
     sStderr: aResult.stderr
   };
 };
@@ -153,10 +153,10 @@ const fvsLineInSection = ( sOut, sTitle ) => {
 
 const fsLink = ( sId, sHash ) => "// @proves " + sId + "@" + sHash;
 
-const fsHashRun = ( sId ) => faRun( [ "--hash", sId ]).sStdout.trim();
+const fsHashRun = ( sId ) => faRun([ "query", "--hash", sId ]).sStdout.trim();
 
 const fsStatusOf = ( sId ) => {
-  const vsGroup = faRun( [ "--interactive" ]).sStdout.match(
+  const vsGroup = faRun([ "query", "--interactive" ]).sStdout.match(
     new RegExp( sId + " {2}(\\w+) " )
   );
   return vsGroup === null ? null : vsGroup[ 1 ];
@@ -174,7 +174,7 @@ const fvsCardId = ( sPage ) => Array.from(
   sPage.matchAll( /data-id="(i-[a-z0-9]+)"/g ), ( vs ) => vs[ 1 ]
 );
 
-const fPass = ( sId ) => expect( faRun( [ "--pass", sId ]).cExit ).toBe( 0 );
+const fPass = ( sId ) => expect( faRun([ "query", "--pass", sId ]).cExit ).toBe( 0 );
 
 const fsCheck = ( sId, sDo, sLook ) => (
   "* {#" + sId + "} **Do:** " + sDo + " **Look for:** "
@@ -215,13 +215,12 @@ describe( "concord-markers-every-type — markers of all six types", () => {
   // @proves s-fc5ccj
   // @proves s-8yzzoh
   // @proves s-eab7vh
-  // @proves s-7llevg
   // @proves s-n10cb0
   /* {#it-h2qwih} */ test( "are read well formed with their placeholders, PAIRED with an "
     + "unknown letter, a part list on a pointer, a definition opening a "
     + "required bullet and a body shared by two types", () => {
     fWriteTree({ "specs/a.md": fsSpec( "A", vsBodyEveryType ) });
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     expect( aRun.cExit ).toBe( 1 );
     expect( aRun.sOut ).toContain(
       ".concord/specification-hashes.json is missing"
@@ -241,7 +240,7 @@ describe( "concord-markers-every-type — markers of all six types", () => {
         "* {#d-bad003} `alpha-beta-gamma` — the case holds."
       ])
     });
-    const aRunBad = faRun( [] );
+    const aRunBad = faRun([ "diagnostics" ]);
     const vsBad = fvsLineInSection( aRunBad.sOut, sTitleMarker );
     expect( vsBad.filter(( s ) => s.includes( "x-bad001" ))).toHaveLength( 1 );
     expect( vsBad.filter(( s ) => s.includes( "p-bad002" ))).toHaveLength( 1 );
@@ -253,7 +252,8 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     expect( aRunBad.sOut ).not.toMatch( /alpha-beta-gamma/ );
   });
 
-  // @proves s-i63o6a
+  // @proves s-q3b9vc
+  // @proves s-2deigh
   /* {#it-zcq4qb} */ test( "remap gives every placeholder an id of its own type whose "
     + "body no other marker holds", () => {
     fWriteTree({ "specs/a.md": fsSpec( "A", vsBodyEveryType ) });
@@ -276,11 +276,11 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     const vsMotive = vsLine[ 3 ].match( /\{#(m-[a-z0-9]{6})\}/ );
     expect( vsMotive ).not.toBeNull();
     expect( vsLine[ 4 ]).toBe(
-      "* {#s-" + vsLine[ 4 ].slice( 6, 12 ) + " <" + vsMotive[ 1 ] + "@"
-      + fsHash( "A motive placeholder." ) + "} A rule from the placeholder "
+      "* {#s-" + vsLine[ 4 ].slice( 6, 12 ) + " <" + vsMotive[ 1 ]
+      + "} A rule from the placeholder "
       + "motive."
     );
-    const aRunMap = faRun( [] );
+    const aRunMap = faRun([ "diagnostics" ]);
     expect( fvsLineInSection( aRunMap.sOut, sTitleMarker )).toEqual( [] );
     expect( fvsLineInSection( aRunMap.sOut, sTitlePlaceholder )).toEqual( [] );
     const sAfterAssignment = fsRead( "specs/a.md" );
@@ -290,25 +290,21 @@ describe( "concord-markers-every-type — markers of all six types", () => {
     expect( fsRead( "specs/a.md" )).toBe( sAfterAssignment );
   });
 
-  // @proves s-konb0m
-  /* {#it-jsvwln} */ test( "spec-map remains available for reports and diagnostic queries", () => {
-    fWriteTree({ "specs/a.md": fsSpec( "A", [ "* {#s-gatq01} A rule." ]) });
-    expect( faRun([]).cExit ).toBe( 0 );
-    expect( faRun([ "--sid", "s-gatq01" ]).sOut )
-      .toContain( "A rule." );
+  // @proves s-9f3pi6
+  /* {#it-jsvwln} */ test( "the retired spec-map command is rejected", () => {
+    expect( faRun([ "spec-map", "--sid", "s-gatq01" ]).cExit ).toBe( 2 );
   });
 });
 
 describe( "concord-retype-reaims-references — a statement retyped m", () => {
   // @proves s-41v1mp
   // @proves s-rmpj20
-  // @proves s-psysjj
-  // @proves s-j8bplx
+  // @proves s-7ty0x7
   // @proves s-taoc14
   // @proves s-pe5j7a
   // @proves s-xt2qjj
-  /* {#it-h7r3l6} */ test( "keeps its hash and its references are named retyped, PAIRED with "
-    + "--assign, which re-aims them and then does nothing", () => {
+  /* {#it-h7r3l6} */ test( "keeps its motive id and retypes references, PAIRED with "
+    + "remap, which re-aims them and then does nothing", () => {
     const sTextRoot = "The root rule.";
     const sHashRoot = fsHash( sTextRoot );
     const sTest = [
@@ -323,9 +319,9 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
       "* {#p-ret003 >s-ret001} A pointer at the root."
     ]);
     fWriteTree({ "specs/a.md": fsSpecRet( "s" ), "test/one.test.js": sTest });
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleRootBad )).toEqual( [] );
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleRootBad )).toEqual( [] );
     fWriteTree({ "specs/a.md": fsSpecRet( "m" ), "test/one.test.js": sTest });
-    const aRun = faRun( [], { bSkipIntegrityBootstrap: true });
+    const aRun = faRun([ "diagnostics" ], { bSkipIntegrityBootstrap: true });
     expect( fvsLineInSection( aRun.sOut, sTitleRootBad )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*retyped.*m-ret001/ )
     ]);
@@ -335,7 +331,7 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
     expect( fvsLineInSection( aRun.sOut, sTitleLinkBad )).toEqual([
       expect.stringMatching( /^test\/one\.test\.js:2 .*m-ret001.*\(m\)/ )
     ]);
-    const aRunAssign = faRun( [ "--assign" ]);
+    const aRunAssign = faRun([ "remap" ]);
     expect( aRunAssign.cExit ).toBe( 0 );
     expect( fsHashRun( "m-ret001" )).toBe( sHashRoot );
     const vsAssignOut = aRunAssign.sStdout.trim().split( "\n" );
@@ -351,7 +347,7 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
     ]);
     const sSpecAfter = fsSpec( "A", [
       "* {#m-ret001} " + sTextRoot,
-      "* {#s-ret002 <m-ret001@" + sHashRoot + "} The conclusion.",
+      "* {#s-ret002 <m-ret001} The conclusion.",
       "* {#p-ret003 >m-ret001} A pointer at the root."
     ]);
     expect( fsRead( "specs/a.md" )).toBe( sSpecAfter );
@@ -359,10 +355,10 @@ describe( "concord-retype-reaims-references — a statement retyped m", () => {
     expect( sTestAfter ).toMatch(
       /^\/\/ @spec specs\/a\.md\n\/\/ @proves s-ret001\ntest\( "root", \(\) => \{\} \);\n$/
     );
-    const aRunAgain = faRun( [ "--assign" ]);
+    const aRunAgain = faRun([ "remap" ]);
     expect( aRunAgain.sStdout ).toBe( "" );
     expect( fsRead( "specs/a.md" )).toBe( sSpecAfter );
-    const aRunMap = faRun( [] );
+    const aRunMap = faRun([ "diagnostics" ]);
     expect( fvsLineInSection( aRunMap.sOut, sTitleRootBad )).toEqual( [] );
     expect( fvsLineInSection( aRunMap.sOut, sTitleDangling )).toEqual( [] );
   });
@@ -394,7 +390,7 @@ describe( "concord-pointer-dangling-fails — a pointer's targets", () => {
           + "The pointer."
       ])
     });
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleDangling )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
     expect( aRun.cExit ).toBe( 0 );
@@ -410,7 +406,7 @@ describe( "concord-pointer-dangling-fails — a pointer's targets", () => {
         "* {#s-pnt004 >src} A statement with targets."
       ])
     });
-    const aRunBad = faRun( [ "specs/a.md" ]);
+    const aRunBad = faRun([ "diagnostics", "specs/a.md" ]);
     const vsDangling = fvsLineInSection( aRunBad.sOut, sTitleDangling );
     expect( vsDangling ).toHaveLength( 5 );
     [ "specs/missing.md", "specs/b.md#no-such-heading", "s-nomrk1" ]
@@ -422,7 +418,7 @@ describe( "concord-pointer-dangling-fails — a pointer's targets", () => {
       "outside.md#thing  (pointer target is outside specs)"
     ))).toBe( true );
     expect( aRunBad.cExit ).not.toBe( 0 );
-    expect( faRun( [] ).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics" ]).cExit ).toBe( 0 );
     const vsBad = fvsLineInSection( aRunBad.sOut, sTitleMarker );
     expect( vsBad.filter(( s ) => s.includes( "p-pnt003" ))).toHaveLength( 1 );
     expect( vsBad.filter(( s ) => s.includes( "s-pnt004" ))).toHaveLength( 1 );
@@ -445,7 +441,7 @@ describe( "concord-definition-term-checks — a definition's term", () => {
       ]),
       "specs/b.md": sSpecB
     });
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleUnused )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
     fWriteTree({
@@ -460,7 +456,7 @@ describe( "concord-definition-term-checks — a definition's term", () => {
         "* {#d-def003} **widget:** the same part."
       ])
     });
-    const aRunBad = faRun( [] );
+    const aRunBad = faRun([ "diagnostics" ]);
     expect( fvsLineInSection( aRunBad.sOut, sTitleUnused )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*d-def002.*Sprocket/ )
     ]);
@@ -480,12 +476,12 @@ describe( "concord-definition-term-checks — a definition's term", () => {
       "specs/b.md": fsSpec( "B", [ "Two Widgets sit here." ])
     });
     fWrite([ "* {#d-def001} **Widget** — a part the rules name." ]);
-    expect( faRun( [ "specs/a.md" ]).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics", "specs/a.md" ]).cExit ).toBe( 0 );
     fWrite([
       "* {#d-def001} **Widget** — a part the rules name.",
       "* {#d-def002} **Sprocket** — a part nobody names."
     ]);
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleComplete )).toEqual([
       expect.stringMatching( /Sprocket/ )
     ]);
@@ -502,7 +498,7 @@ describe( "concord-definition-article-duplicate — a leading article", () => {
       "specs/a.md": fsSpec( "A", fvsBody( "arta0", vsTermA )),
       "specs/b.md": fsSpec( "B", fvsBody( "artb0", vsTermB ))
     });
-    return fvsLineInSection( faRun( [] ).sOut, sTitleMarker );
+    return fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker );
   };
 
   // @proves s-atk0wi
@@ -530,19 +526,18 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
   // @proves s-erendz
   // @proves s-wc98ss
   // @proves s-xuw25u
-  // @proves s-3k6zj0
+  // @proves s-6p2zp4
   // @proves s-je03s2
   /* {#it-93ufpm} */ test( "whose derived lines are satisfied is covered and never unproved, "
     + "PAIRED with an underived motive, bad root lists and a quote marked "
     + "as a statement", () => {
     const sTextMotive = "The CEO wants widgets.";
-    const sHashMotive = fsHash( sTextMotive );
     const sTextRule = "The rule carrying it out.";
     fWriteTree({
       "specs/a.md": fsSpec( "A", [
         "* {#m-mot001} " + sTextMotive,
-        "* {#s-mot002 <m-mot001@" + sHashMotive + "} " + sTextRule,
-        "* {#d-mot003 <m-mot001@" + sHashMotive + "} **Widget** — the part."
+        "* {#s-mot002 <m-mot001} " + sTextRule,
+        "* {#d-mot003 <m-mot001} **Widget** — the part."
       ]),
       "specs/b.md": fsSpec( "B", [ "A Widget sits here." ]),
       "test/one.test.js": [
@@ -552,7 +547,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
         ""
       ].join( "\n" )
     });
-    const aRunRoot = faRun( [ "--root", "m-mot001" ]);
+    const aRunRoot = faRun([ "query", "--root", "m-mot001" ]);
     expect( aRunRoot.cExit ).toBe( 0 );
     expect( aRunRoot.sStdout.trim().split( "\n" ).map(( s ) => s.trim()))
       .toEqual([
@@ -561,7 +556,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
         "specs/a.md:7  d-mot003  satisfied",
         "covered"
       ]);
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleUnproved )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleUnderived )).toEqual( [] );
     expect( aRun.cExit ).toBe( 0 );
@@ -575,7 +570,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
         "* {#s-mot009} RULING (CEO) 2026-10-21: \"Do it.\""
       ])
     });
-    const aRunIdle = faRun( [ "specs/c.md" ]);
+    const aRunIdle = faRun([ "diagnostics", "specs/c.md" ]);
     expect( fvsLineInSection( aRunIdle.sOut, sTitleUnderived )).toEqual([
       expect.stringMatching( /^specs\/c\.md:7 .*m-mot005/ )
     ]);
@@ -583,7 +578,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
       expect.stringMatching( /idle motive/ )
     ]);
     expect( aRunIdle.cExit ).not.toBe( 0 );
-    const vsRootBad = fvsLineInSection( faRun( [] ).sOut, sTitleRootBad );
+    const vsRootBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleRootBad );
     expect( vsRootBad.filter(( s ) => s.includes( "s-mot007" )))
       .toHaveLength( 1 );
     expect( vsRootBad.filter(( s ) => s.includes( "p-mot008" )))
@@ -593,7 +588,7 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
         "* {#s-mot009} RULING (CEO) 2026-10-21: \"Do it.\""
       ])
     });
-    const aRunQuote = faRun( [ "specs/d.md" ]);
+    const aRunQuote = faRun([ "diagnostics", "specs/d.md" ]);
     expect( fvsLineInSection( aRunQuote.sOut, sTitleRuling )).toEqual([
       expect.stringMatching( /^specs\/d\.md:5 .*s-mot009/ )
     ]);
@@ -636,9 +631,9 @@ describe( "concord-ruling-midline-listed — a ruling outside a motive", () => {
     + "and a non-label, which are not, and the exit is unchanged", () => {
     const sPathSpec = path.join( "specs", "r.md" );
     fWriteTree({ [ sPathSpec ]: fsSpecRuling( "Ruling (" ) });
-    const cExitPlain = faRun( [ sPathSpec ]).cExit;
+    const cExitPlain = faRun([ "diagnostics", sPathSpec ]).cExit;
     fWriteTree({ [ sPathSpec ]: fsSpecRuling( "RULING (" ) });
-    const aRun = faRun( [ sPathSpec ]);
+    const aRun = faRun([ "diagnostics", sPathSpec ]);
     expect( fvsLineInSection( aRun.sOut, sTitleRuling )).toEqual([
       "specs/r.md:5  unmarked",
       "specs/r.md:13  s-rml001  mid-line",
@@ -662,7 +657,7 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
     ...( asExtra || {})
   });
   const fsStatus = () => {
-    const aRun = faRun( [ "--interactive" ]);
+    const aRun = faRun([ "query", "--interactive" ]);
     expect( aRun.cExit ).toBe( 0 );
     return aRun.sStdout;
   };
@@ -687,10 +682,10 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
       /6 {2}i-int001 {2}unchecked .*open the page\..*a green box\./
     );
     expect( sList ).toMatch( /^Interactive checks: 0 passed of 1$/m );
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleDangling )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
-    expect( faRun( [ "--pass", "i-int001", "--note", "ok" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-int001", "--note", "ok" ]).cExit ).toBe( 0 );
     const vsRecord = fsRead( sPathRecord ).trim().split( "\n" );
     expect( vsRecord ).toHaveLength( 1 );
     const aRecord = JSON.parse( vsRecord[ 0 ]);
@@ -723,10 +718,10 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
       }
     );
     expect( fsStatus()).toMatch( /i-int001 {2}stale / );
-    expect( faRun( [ "--fail", "i-int001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--fail", "i-int001" ]).cExit ).toBe( 0 );
     expect( fsStatus()).toMatch( /i-int001 {2}failed / );
     const sBefore = fsRead( sPathRecord );
-    const aRunStmt = faRun( [ "--pass", "s-aaaaaa" ]);
+    const aRunStmt = faRun([ "query", "--pass", "s-aaaaaa" ]);
     expect( aRunStmt.cExit ).not.toBe( 0 );
     expect( aRunStmt.sStderr ).not.toBe( "" );
     expect( fsRead( sPathRecord )).toBe( sBefore );
@@ -739,7 +734,7 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
         ""
       ].join( "\n" )
     });
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleLinkBad )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleLinkBad )).toEqual([
       expect.stringMatching( /^test\/one\.test\.js:2 / )
     ]);
   });
@@ -754,16 +749,16 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
     fWriteCheck(
       "{#i-int001 >src}", "**Look for:** a box. **Do:** open the page."
     );
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleMarker )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*target list/ ),
       expect.stringMatching( /^specs\/a\.md:6 .*Look for:\*\* before \*\*Do:/ )
     ]);
     fWriteCheck( "{#i-int001 <arch}", sTextCheck );
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleNoCode )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleNoCode )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*i-int001/ )
     ]);
     fWriteCheck( "{#i-int001 <arch}", sTextCheck );
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleNoCode )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*i-int001/ )
     ]);
@@ -772,7 +767,7 @@ describe( "concord-interactive-pass-recorded — an interactive check", () => {
   });
 });
 
-describe( "spec-map — queries across line types", () => {
+describe( "artifact model — queries across line types", () => {
   // @proves s-hd60nn
   // @proves s-1jdhhf
   /* {#it-32bm1c} */ test( "--sid on a pointer names its type and targets, --candidates on "
@@ -783,26 +778,26 @@ describe( "spec-map — queries across line types", () => {
         "* {#p-qry002 >s-qry001,specs/none.md} The pointer."
       ])
     });
-    const aRunSid = faRun( [ "--sid", "p-qry002" ]);
+    const aRunSid = faRun([ "query", "--sid", "p-qry002" ]);
     expect( aRunSid.cExit ).toBe( 0 );
     expect( aRunSid.sStdout.trim().split( "\n" )).toEqual([
       "specs/a.md:6  p-qry002  pointer",
       "s-qry001  resolves",
       "specs/none.md  no such file or directory"
     ]);
-    const aRunCand = faRun( [ "--candidates", "p-qry002" ]);
+    const aRunCand = faRun([ "query", "--candidates", "p-qry002" ]);
     expect( aRunCand.cExit ).not.toBe( 0 );
     expect( aRunCand.sStdout ).toBe( "" );
     expect( aRunCand.sStderr ).toMatch( /pointer/ );
     [ "--interactive", "--guidance" ].forEach(( sFlag ) => {
-      const aRun = faRun( [ sFlag, "specs/a.md" ]);
+      const aRun = faRun( [ "query", sFlag, "specs/a.md" ]);
       expect( aRun.cExit ).toBe( 2 );
       expect( aRun.sStderr ).toMatch( /^usage: / );
     });
-    expect( faRun( [ "--pass", "i-qry003", "specs/a.md" ]).cExit ).toBe( 2 );
-    expect( faRun( [ "--fail", "i-qry003", "specs/a.md" ]).cExit ).toBe( 2 );
-    expect( faRun( [ "--interactive" ]).cExit ).toBe( 0 );
-    expect( faRun( [ "--guidance" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-qry003", "specs/a.md" ]).cExit ).toBe( 2 );
+    expect( faRun([ "query", "--fail", "i-qry003", "specs/a.md" ]).cExit ).toBe( 2 );
+    expect( faRun([ "query", "--interactive" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--guidance" ]).cExit ).toBe( 0 );
   });
 });
 
@@ -833,7 +828,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     + "line changed, a reference to a statement, a short hash and an "
     + "uncited line", () => {
     fWriteGuide( "for=fixer,architect", sTextGuide );
-    const aRunList = faRun( [ "--guidance" ]);
+    const aRunList = faRun([ "query", "--guidance" ]);
     expect( aRunList.cExit ).toBe( 0 );
     expect( aRunList.sStdout ).toMatch(
       /5 {2}g-gui001 {2}fixer,architect {2}Write plain code\./
@@ -842,7 +837,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     expect( aRunList.sStdout ).toMatch(
       /packages\/web-client\/x\.css:1 {2}current/
     );
-    const aRun = faRun( [ "specs/g.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/g.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleFollowsBad )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleUncited )).toEqual( [] );
     expect( aRun.cExit ).toBe( 0 );
@@ -850,7 +845,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     fWriteGuide( "for=fixer", sTextGuide );
     expect( fsHashRun( "g-gui001" )).toBe( sHashOld );
     fWriteGuide( "for=fixer,architect", "Write plainer code." );
-    const aRunStale = faRun( [ "specs/g.md" ]);
+    const aRunStale = faRun([ "diagnostics", "specs/g.md" ]);
     const vsStale = fvsLineInSection( aRunStale.sOut, sTitleFollowsBad );
     expect( vsStale ).toHaveLength( 2 );
     vsStale.forEach(( s ) => {
@@ -863,7 +858,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
       "src/y.js": "// @follows s-gui002@" + fsHash( "A rule." ) + "\n",
       "src/z.js": "// @follows g-gui001@abcdef\n"
     });
-    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleFollowsBad );
+    const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleFollowsBad );
     expect( vsBad ).toEqual([
       expect.stringMatching( /^src\/y\.js:1 / ),
       expect.stringMatching( /^src\/z\.js:1 / )
@@ -871,7 +866,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     fWriteGuide( "for=fixer,architect", sTextGuide, [
       "* {#g-gui003 for=fixer} Another guide."
     ]);
-    const aRunUncited = faRun( [ "specs/g.md" ]);
+    const aRunUncited = faRun([ "diagnostics", "specs/g.md" ]);
     expect( fvsLineInSection( aRunUncited.sOut, sTitleUncited )).toEqual([
       expect.stringMatching( /^specs\/g\.md:7 .*g-gui003/ )
     ]);
@@ -890,7 +885,7 @@ describe( "concord-guidance-follows-checked — guidance references", () => {
     ], {
       "src/w.js": "const s = \"// @follows g-gui001@0000000\";\n"
     });
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     const vsBad = fvsLineInSection( aRun.sOut, sTitleMarker );
     [ "g-gui004", "g-gui005", "g-gui006", "g-gui007" ].forEach(( sId ) => expect(
       vsBad.filter(( s ) => s.includes( sId ))
@@ -916,21 +911,21 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
   /* {#it-g64rwx} */ test( "uncited is not named in (27) and is listed with its flag, PAIRED "
     + "with the flag removed, after which it is named", () => {
     fWriteVia( " via=prompt" );
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleUncited )).toEqual( [] );
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual( [] );
-    expect( faRun( [ "--guidance" ]).sStdout ).toMatch(
+    expect( faRun([ "query", "--guidance" ]).sStdout ).toMatch(
       /5 {2}g-via001 {2}fixer via=prompt {2}Brief the fixer first\./
     );
     expect( fsHashRun( "g-via001" )).toBe( fsHash( sTextBrief ));
     fWriteVia( "" );
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleUncited )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleUncited )).toEqual([
       expect.stringMatching( /^specs\/v\.md:5 .*g-via001/ )
     ]);
     expect( fsHashRun( "g-via001" )).toBe( fsHash( sTextBrief ));
   });
 
-  /* {#it-59fuwc} */ test( "--assign keeps the flag on a minted g line and arch's place in a "
+  /* {#it-59fuwc} */ test( "remap keeps the flag on a minted g line and arch's place in a "
     + "root list whose label it stamps", () => {
     fWriteTree({
       "specs/v.md": fsSpec( "V", [
@@ -938,7 +933,7 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
         "* {#g-? <arch,s-?r for=fixer via=prompt} " + sTextBrief
       ])
     });
-    expect( faRun( [ "--assign" ]).cExit ).toBe( 0 );
+    expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     const vsGroup = fsRead( "specs/v.md" ).match( new RegExp(
       "\\{#(s-[a-z0-9]{6})\\} The labelled rule\\.\\n"
       + "\\* \\{#g-[a-z0-9]{6} <arch,(s-[a-z0-9]{6}) "
@@ -950,7 +945,7 @@ describe( "concord-guidance-via-prompt — guidance delivered by prompt", () => 
 
 });
 
-describe( "spec-map — line type edge rules", () => {
+describe( "artifact model — line type edge rules", () => {
   // @proves s-wakfil
   /* {#it-wt9ns0} */ test( "a label reference resolves only to the placeholder of its own "
     + "letter and label", () => {
@@ -961,12 +956,12 @@ describe( "spec-map — line type edge rules", () => {
         "* {#s-? <s-?why} A rule from a letter the label does not hold."
       ])
     });
-    const aRun = faRun( [ "--assign" ]);
+    const aRun = faRun([ "remap" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsSpec = fsRead( "specs/a.md" ).split( "\n" );
-    expect( vsSpec[ 5 ]).toMatch( /<m-[a-z0-9]{6}@[0-9a-f]{7}\}/ );
+    expect( vsSpec[ 5 ]).toMatch( /<m-[a-z0-9]{6}\}/ );
     expect( vsSpec[ 6 ]).toContain( "<s-?why" );
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleRootBad )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleRootBad )).toEqual([
       expect.stringMatching( /^specs\/a\.md:7 / )
     ]);
   });
@@ -988,7 +983,7 @@ describe( "spec-map — line type edge rules", () => {
           + "two forms."
       ])
     });
-    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleMarker );
+    const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker );
     [ "p-frm001", "p-frm002", "p-frm003", "p-frm004" ].forEach(( sId ) => (
       expect( vsBad.filter(( s ) => s.includes( sId ))).toHaveLength( 1 )
     ));
@@ -1008,11 +1003,11 @@ describe( "spec-map — line type edge rules", () => {
       ]),
       "specs/b.md": fsSpec( "B", [ "A Widget and a Gadget sit here." ])
     });
-    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleMarker );
+    const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker );
     expect( vsBad.filter(( s ) => s.includes( "d-trm002" ))).toHaveLength( 1 );
     expect( vsBad.filter(( s ) => s.includes( "d-trm003" ))).toHaveLength( 1 );
     expect( vsBad.filter(( s ) => /d-trm00[14]/.test( s ))).toHaveLength( 2 );
-    expect( faRun( [ "--sid", "d-trm001" ]).sStdout ).toContain(
+    expect( faRun([ "query", "--sid", "d-trm001" ]).sStdout ).toContain(
       "term: Widget\n"
     );
   });
@@ -1028,7 +1023,7 @@ describe( "spec-map — line type edge rules", () => {
         "A `Widget` in code, a subwidget, a Widgetry and a Widgeted one."
       ])
     });
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleUnused )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleUnused )).toEqual([
       expect.stringMatching( /^specs\/a\.md:5 .*d-use001.*Widget/ )
     ]);
     fWriteTree({
@@ -1037,10 +1032,10 @@ describe( "spec-map — line type edge rules", () => {
       ]),
       "specs/b.md": fsSpec( "B", [ "A (Widget) in prose." ])
     });
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleUnused )).toEqual( [] );
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleUnused )).toEqual( [] );
   });
 
-  // @proves s-3k6zj0
+  // @proves s-6p2zp4
   // @proves s-c05xna
   /* {#it-n4gabt} */ test( "an invalid definition leaves its motive unsatisfied, PAIRED with "
     + "guidance and a passed check, which satisfy it", () => {
@@ -1056,12 +1051,12 @@ describe( "spec-map — line type edge rules", () => {
       [ sPathRecord ]: ""
     });
     fWriteSat( true );
-    expect( faRun( [ "--root", "m-sat001" ]).sStdout ).toMatch(
+    expect( faRun([ "query", "--root", "m-sat001" ]).sStdout ).toMatch(
       /g-sat002 {2}satisfied\n.*i-sat003 {2}unsatisfied\n.*d-sat004 {2}unsatisfied\n.*1 of 3 satisfied/
     );
     fWriteSat( false );
-    expect( faRun( [ "--pass", "i-sat003" ]).cExit ).toBe( 0 );
-    expect( faRun( [ "--root", "m-sat001" ]).sStdout ).toMatch(
+    expect( faRun([ "query", "--pass", "i-sat003" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--root", "m-sat001" ]).sStdout ).toMatch(
       /g-sat002 {2}satisfied\n.*i-sat003 {2}satisfied\n.*d-sat004 {2}satisfied\n.*covered/
     );
   });
@@ -1084,7 +1079,7 @@ describe( "spec-map — line type edge rules", () => {
       ]),
       "specs/b.md": fsSpec( "B", [ "* {#m-und006} Another idle motive." ])
     });
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsUnderived = fvsLineInSection( aRun.sOut, sTitleUnderived );
     expect( vsUnderived[ 0 ]).toContain( "An idle motive." );
@@ -1093,7 +1088,7 @@ describe( "spec-map — line type edge rules", () => {
       expect.stringMatching( /^specs\/b\.md:5 .*m-und006/ )
     ]);
     expect( fvsLineInSection(
-      faRun([ "specs/a.md" ]).sOut, sTitleUnderived
+      faRun([ "diagnostics", "specs/a.md" ]).sOut, sTitleUnderived
     )).toEqual([ expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ ) ]);
     const vsRoot = fvsLineInSection( aRun.sOut, sTitleRootBad );
     expect( vsRoot.filter(( s ) => s.includes( "s-und004" ))).toHaveLength( 1 );
@@ -1111,7 +1106,7 @@ describe( "spec-map — line type edge rules", () => {
         "* {#i-chk004} **Do:** open it. **Look for:**"
       ])
     });
-    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleMarker );
+    const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleMarker );
     [ "i-chk001", "i-chk002", "i-chk003", "i-chk004" ].forEach(( sId ) => (
         expect( vsBad.filter(( s ) => s.includes( sId ))).toHaveLength( 1 )
     ));
@@ -1130,13 +1125,13 @@ describe( "spec-map — line type edge rules", () => {
         fsCheck( "i-chk001", "open it.", "a box." )
       ])
     });
-    expect( faRun( [ "specs/a.md" ]).cExit ).toBe( 0 );
-    expect( faRun( [ "--fail", "i-chk001" ]).cExit ).toBe( 0 );
-    expect( faRun( [ "specs/a.md" ]).cExit ).toBe( 0 );
-    expect( faRun( [] ).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics", "specs/a.md" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--fail", "i-chk001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics", "specs/a.md" ]).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics" ]).cExit ).toBe( 0 );
     const sSpec = fsRead( "specs/a.md" );
     const sRecord = fsRead( sPathRecord );
-    const aRun = faRun( [ "--interactive" ]);
+    const aRun = faRun([ "query", "--interactive" ]);
     expect( aRun.sStdout ).toMatch(
       /i-chk001 {2}failed {2}\d{4}-\d{2}-\d{2}/
     );
@@ -1159,8 +1154,8 @@ describe( "spec-map — line type edge rules", () => {
         "* {#s-qry010} B marked rule.", fsCheck( "i-qry002", "inspect menu.", "menu opens." )
       ])
     });
-    expect( faRun( [ "--pass", "i-qry001" ]).cExit ).toBe( 0 );
-    const aRun = faRun( [ "--interactive" ]);
+    expect( faRun([ "query", "--pass", "i-qry001" ]).cExit ).toBe( 0 );
+    const aRun = faRun([ "query", "--interactive" ]);
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStdout ).toMatch(
       /^specs\/a\.md\n  6  i-qry001  passed  \d{4}-\d{2}-\d{2}  Do: open page\.  Look for: green box\.\nspecs\/b\.md\n  6  i-qry002  unchecked  -  Do: inspect menu\.  Look for: menu opens\./m
@@ -1185,18 +1180,18 @@ describe( "spec-map — line type edge rules", () => {
       ]),
       "specs/b.md": fsSpec( "B", [ "A Widget sits here." ])
     });
-    expect( faRun( [ "--pass", "i-sid003", "--note", "seen" ]).cExit ).toBe( 0 );
-    expect( faRun( [ "--sid", "d-sid001" ]).sStdout ).toBe(
+    expect( faRun([ "query", "--pass", "i-sid003", "--note", "seen" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--sid", "d-sid001" ]).sStdout ).toBe(
       "specs/a.md:5  d-sid001  definition\nterm: Widget\nspecs/b.md:5\n"
     );
-    expect( faRun( [ "--sid", "m-sid002" ]).sStdout ).toMatch(
+    expect( faRun([ "query", "--sid", "m-sid002" ]).sStdout ).toMatch(
       /^specs\/a\.md:6 {2}m-sid002 {2}motive\n[^\n]*m-sid002\n[^\n]*s-sid005/
     );
-    const sCheck = faRun( [ "--sid", "i-sid003" ]).sStdout;
+    const sCheck = faRun([ "query", "--sid", "i-sid003" ]).sStdout;
     expect( sCheck ).toMatch( /^specs\/a\.md:7 {2}i-sid003 {2}interactive/ );
     expect( sCheck ).toContain( "status: passed" );
     expect( sCheck ).toContain( "seen" );
-    const sGuide = faRun( [ "--sid", "g-sid004" ]);
+    const sGuide = faRun([ "query", "--sid", "g-sid004" ]);
     expect( sGuide.cExit ).toBe( 0 );
     expect( sGuide.sStdout ).toMatch( /src\/x\.js:2 {2}current/ );
     [
@@ -1209,39 +1204,40 @@ describe( "spec-map — line type edge rules", () => {
     ));
   });
 
-  // @proves s-z28ucn
+  // @proves s-4q7j6n
   // @proves s-3g9qus
   /* {#it-73m8gf} */ test( "guidance references are read in every script file kind outside "
     + "node_modules, and the no-argument run and --guidance never fail or "
     + "write", () => {
     const sTextGuide = "Write plain code.";
-    const sBad = "// @follows nope\n";
+    const sBad = "const before = true;\n// @follows nope\n";
     fWriteTree({
       "specs/g.md": fsSpec( "G", [ "* {#g-scp001 for=fixer} " + sTextGuide ]),
-      "scripts/a.mjs": "// @follows g-scp001@" + fsHash( sTextGuide ) + "\n",
+      "scripts/a.mjs": "const before = true;\n// @follows g-scp001@"
+        + fsHash( sTextGuide ) + "\n",
       "test/b.cjs": "// @follows g-scp001@" + fsHash( sTextGuide ) + "\n",
       "test/d.test.js": "// @follows g-scp001@" + fsHash( sTextGuide ) + "\n",
-      "packages/p/c.css": "/* @follows g-scp001@" + fsHash( sTextGuide )
-        + " */\n",
+      "packages/p/c.css": "a {}\n/* @follows g-scp001@"
+        + fsHash( sTextGuide ) + " */\n",
       "scripts/bad.mjs": sBad,
       "test/bad.cjs": sBad,
-      "packages/p/bad.css": "/* @follows nope */\n",
+      "packages/p/bad.css": "a {}\n/* @follows nope */\n",
       "packages/p/node_modules/q/bad.js": sBad,
       "src/node_modules/bad.js": sBad,
       "src/bad.ts": sBad,
       "other/bad.js": sBad
     });
-    const aRun = faRun( [] );
+    const aRun = faRun([ "diagnostics" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsBad = fvsLineInSection( aRun.sOut, sTitleFollowsBad );
     expect( vsBad.map(( s ) => s.split( ":" )[ 0 ]).sort()).toEqual([
       "packages/p/bad.css", "scripts/bad.mjs", "test/bad.cjs"
     ]);
     const sSpec = fsRead( "specs/g.md" );
-    const aRunGuide = faRun( [ "--guidance" ]);
+    const aRunGuide = faRun([ "query", "--guidance" ]);
     expect( aRunGuide.cExit ).toBe( 0 );
-    expect( aRunGuide.sStdout ).toMatch( /scripts\/a\.mjs:1 {2}current/ );
-    expect( aRunGuide.sStdout ).toMatch( /packages\/p\/c\.css:1 {2}current/ );
+    expect( aRunGuide.sStdout ).toMatch( /scripts\/a\.mjs:2 {2}current/ );
+    expect( aRunGuide.sStdout ).toMatch( /packages\/p\/c\.css:2 {2}current/ );
     expect( aRunGuide.sStdout ).toMatch( /test\/b\.cjs:1 {2}current/ );
     expect( aRunGuide.sStdout ).toMatch( /test\/d\.test\.js:1 {2}current/ );
     expect( fsRead( "specs/g.md" )).toBe( sSpec );
@@ -1254,12 +1250,12 @@ describe( "spec-map — line type edge rules", () => {
       "specs/g.md": fsSpec( "G", [ "* {#s-rty001} " + sTextGuide ]),
       "src/x.js": "// @follows g-rty001@" + fsHash( sTextGuide ) + "\n"
     });
-    const vsBad = fvsLineInSection( faRun( [] ).sOut, sTitleFollowsBad );
+    const vsBad = fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleFollowsBad );
     expect( vsBad ).toEqual([
       expect.stringMatching( /^src\/x\.js:1 .*retyped.*s-rty001/ )
     ]);
     const sBefore = fsRead( "src/x.js" );
-    faRun( [ "--assign" ]);
+    faRun([ "remap" ]);
     expect( fsRead( "src/x.js" )).toBe( sBefore );
   });
 });
@@ -1283,11 +1279,11 @@ describe( "concord-reword-resets-check — a reworded check", () => {
     + "so", () => {
     fWriteTree({ "src/x.js": "const n = 1;\n" });
     fWriteReword( "a green box." );
-    expect( faRun( [ "--pass", "i-rwd001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-rwd001" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-rwd001" )).toBe( "passed" );
     fWriteReword( "a blue box." );
     expect( fsStatusOf( "i-rwd001" )).toBe( "stale" );
-    expect( faRun( [ "--worklist", "page.html" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--worklist", "page.html" ]).cExit ).toBe( 0 );
     const vaRecord = fvaRecord();
     expect( vaRecord ).toHaveLength( 2 );
     expect( vaRecord[ 1 ]).toEqual({
@@ -1396,7 +1392,7 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
     expect( fsStatusOf( "i-cod001" )).toBe( "passed" );
     fs.rmSync( path.join( sDirFixture, "src", "a.js" ));
     expect( fsStatusOf( "i-cod001" )).toBe( "stale" );
-    expect( fvsLineInSection( faRun( [] ).sOut, sTitleNoCode )).toEqual([
+    expect( fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleNoCode )).toEqual([
       expect.stringMatching( /^specs\/a\.md:5 .*i-cod001/ )
     ]);
   });
@@ -1456,7 +1452,7 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
       )
     });
     fWriteSpecs( "A rule.", "Sub text.", "Other text." );
-    expect( faRun( [ "--pass", "i-sec002" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-sec002" ]).cExit ).toBe( 0 );
     fWriteSpecs( "A rule.", "Sub text.", "Other words." );
     expect( fsStatusOf( "i-sec002" )).toBe( "passed" );
     fWriteSpecs( "A rule.", "Sub words.", "Other words." );
@@ -1469,7 +1465,6 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
 
   // @proves s-g8r0ur
   // @proves s-bqioq5
-  // @proves s-5un01z
   /* {#it-dw9zix} */ test( "a file-wide and a body @checks reference merge their hash ranges", () => {
     const sText = "**Do:** open page. **Look for:** target shown.";
     const sHash = fsHash( sText );
@@ -1486,13 +1481,12 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
         ""
       ].join( "\n" )
     });
-    expect( faRun([ "--pass", "i-mrg001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-mrg001" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-mrg001" )).toBe( "passed" );
   });
 
   // @proves s-g8r0ur
   // @proves s-bqioq5
-  // @proves s-5un01z
   // @proves s-3m6dwj
   // @proves s-m544u1
   // @proves s-fbqdbv
@@ -1517,7 +1511,7 @@ describe( "concord-code-change-resets-check — a check's code changes", () => {
         ""
       ].join( "\n" )
     });
-    expect( faRun([ "--pass", "i-scp001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-scp001" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-scp001" )).toBe( "passed" );
     fWriteFile( "src/x.js", fsRead( "src/x.js" ).replace(
       "function other(){ return 2; }", "function other(){ return 3; }"
@@ -1556,18 +1550,19 @@ describe( "concord-function-target-resolution — pointers stay in specs", () =>
     ])
   });
 
-  // @proves s-vjgnay
+  // @proves s-7h4j0s
+  // @proves s-h8q2vk
   /* {#it-eamwn2} */ test( "code function targets are invalid, PAIRED with other code "
     + "function names that are also invalid", () => {
     fWritePointer([ "fnDecl", "fnArrow", "fnMethod", "fnProp" ]);
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toHaveLength( 4 );
     expect( aRun.cExit ).not.toBe( 0 );
     fWritePointer([ "fnNone", "fnTwice" ]);
-    const aRunBad = faRun( [ "specs/a.md" ]);
+    const aRunBad = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRunBad.sOut, sTitleMarker )).toHaveLength( 2 );
     expect( aRunBad.cExit ).not.toBe( 0 );
-    expect( faRun( [] ).cExit ).toBe( 0 );
+    expect( faRun([ "diagnostics" ]).cExit ).toBe( 0 );
   });
 });
 
@@ -1596,13 +1591,13 @@ describe( "concord-no-code-target-flagged — a check without code", () => {
   /* {#it-y4bnx6} */ test( "a target list on an interactive check is malformed, and its "
     + "implementation link replaces that obsolete targeting mechanism", () => {
     fWriteTargetList( "s-ncd001,specs/b.md,specs/b.md#part,specs" );
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleMarker )).toEqual([
       expect.stringMatching( /^specs\/a\.md:6 .*target list/ )
     ]);
     expect( aRun.cExit ).not.toBe( 0 );
     fWriteLinkedCheck();
-    const aRunLinked = faRun( [ "specs/a.md" ]);
+    const aRunLinked = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRunLinked.sOut, sTitleNoCode )).toEqual( [] );
     expect( aRunLinked.cExit ).toBe( 0 );
   });
@@ -1621,7 +1616,7 @@ describe( "concord-implementation-links — code references", () => {
       "test/x.test.js": "// @spec specs/a.md\n// @proves s-cod001@" + sHash
         + "\ntest( \"the code rule\", () => { expect( 1 ).toBe( 1 ); });\n"
     });
-    const aRun = faRun( [ "specs/a.md" ]);
+    const aRun = faRun([ "diagnostics", "specs/a.md" ]);
     expect( fvsLineInSection( aRun.sOut, sTitleCodeRefBad )).toEqual( [] );
     expect( aRun.cExit ).toBe( 0 );
   });
@@ -1635,9 +1630,9 @@ describe( "concord-unable-reopen-problems — unable, fail and reopen", () => {
     ]));
     fWriteFile( "src/x.js", fsCodeWithChecks( "const n = 1;\n", [[ "i-unb001", sCheck ]] ));
   };
-  const fvsProblem = () => fvsLineInSection( faRun( [] ).sOut, sTitleProblem );
+  const fvsProblem = () => fvsLineInSection( faRun([ "diagnostics" ]).sOut, sTitleProblem );
   const fbOnPage = () => {
-    expect( faRun( [ "--worklist", "page.html" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--worklist", "page.html" ]).cExit ).toBe( 0 );
     return fvsCardId( fsRead( "page.html" )).includes( "i-unb001" );
   };
 
@@ -1649,13 +1644,12 @@ describe( "concord-unable-reopen-problems — unable, fail and reopen", () => {
   // @proves s-oy6kxo
   // @proves s-j0u6oi
   // @proves s-zunww7
-  // @proves s-yurmkw
   /* {#it-c0gq7z} */ test( "unable with a note is unchecked and a problem, a fail stays off "
     + "the page, a reopen closes it and puts it back, PAIRED with a noted "
     + "pass reworded and unable on a statement", () => {
     fWriteTree({ "src/x.js": "const n = 1;\n" });
     fWriteLook( "a box." );
-    expect( faRun( [ "--unable", "i-unb001", "--note", "x" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--unable", "i-unb001", "--note", "x" ]).cExit ).toBe( 0 );
     expect( fvaRecord()).toEqual([{
       sId: "i-unb001",
       sHash: fsHash( "**Do:** open. **Look for:** a box." ),
@@ -1668,26 +1662,26 @@ describe( "concord-unable-reopen-problems — unable, fail and reopen", () => {
     expect( fvsProblem()).toEqual([ expect.stringMatching(
       /^specs\/a\.md:6 {2}i-unb001 {2}unable {2}\d{4}-\d{2}-\d{2} {2}x$/
     )]);
-    const sList = faRun( [ "--interactive" ]).sStdout;
+    const sList = faRun([ "query", "--interactive" ]).sStdout;
     expect( sList.indexOf( sTitleProblem )).toBeGreaterThan(
       sList.indexOf( "Interactive checks: 0 passed of 1" )
     );
     expect( fvsLineInSection( sList, sTitleProblem )).toHaveLength( 1 );
     expect( fbOnPage()).toBe( true );
-    expect( faRun( [ "--fail", "i-unb001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--fail", "i-unb001" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-unb001" )).toBe( "failed" );
     expect( fbOnPage()).toBe( false );
     expect( fvsProblem()).toEqual([
       expect.stringMatching( /i-unb001 {2}fail / )
     ]);
-    expect( faRun( [ "--reopen", "i-unb001" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--reopen", "i-unb001" ]).cExit ).toBe( 0 );
     expect( fvaRecord().pop()).toMatchObject({
       sVerdict: "reopen", sNote: ""
     });
     expect( fsStatusOf( "i-unb001" )).toBe( "unchecked" );
     expect( fvsProblem()).toEqual( [] );
     expect( fbOnPage()).toBe( true );
-    expect( faRun( [ "--pass", "i-unb001", "--note", "y" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-unb001", "--note", "y" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-unb001" )).toBe( "passed" );
     fWriteLook( "a red box." );
     expect( fbOnPage()).toBe( true );
@@ -1695,7 +1689,7 @@ describe( "concord-unable-reopen-problems — unable, fail and reopen", () => {
       expect.stringMatching( /i-unb001 {2}pass {2}.* {2}y$/ )
     ]);
     const sBefore = fsRead( sPathRecord );
-    const aRunStmt = faRun( [ "--unable", "s-unb000" ]);
+    const aRunStmt = faRun([ "query", "--unable", "s-unb000" ]);
     expect( aRunStmt.cExit ).not.toBe( 0 );
     expect( aRunStmt.sStderr ).not.toBe( "" );
     expect( fsRead( sPathRecord )).toBe( sBefore );
@@ -1726,7 +1720,7 @@ describe( "concord-worklist-page-written — the worklist page", () => {
     + "as plain text, three options and a note box, PAIRED with a second "
     + "run, which changes nothing, and a run with nothing to check", () => {
     fWritePage();
-    const aRun = faRun( [ "--worklist", "out/page.html" ]);
+    const aRun = faRun([ "query", "--worklist", "out/page.html" ]);
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStdout ).toBe(
       "Worklist: 2 checks written to out/page.html\n"
@@ -1756,11 +1750,11 @@ describe( "concord-worklist-page-written — the worklist page", () => {
     expect( document.querySelectorAll( "section[data-id] dialog" ))
       .toHaveLength( 0 );
     const sRecord = fsRead( sPathRecord );
-    expect( faRun( [ "--worklist", "out/page.html" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--worklist", "out/page.html" ]).cExit ).toBe( 0 );
     expect( fsRead( sPathRecord )).toBe( sRecord );
     expect( fsRead( "out/page.html" )).toBe( sPage );
     [ "i-pag001", "i-pag002" ].forEach( fPass );
-    const aRunNone = faRun( [ "--worklist", "out/page.html" ]);
+    const aRunNone = faRun([ "query", "--worklist", "out/page.html" ]);
     expect( aRunNone.sStdout ).toBe(
       "Worklist: 0 checks written to out/page.html\n"
     );
@@ -1860,7 +1854,7 @@ describe( "concord-worklist-page-answer-comment — answering a card", () => {
         fsCheck( "i-ans002", "press.", "a line." )
       ])
     });
-    expect( faRun( [ "--worklist", "page.html" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--worklist", "page.html" ]).cExit ).toBe( 0 );
     const vaReset = fvaRecord();
     const faAnswerFor = ( aReset, sKey, sNote ) => ({
       sId: aReset.sId,
@@ -1904,7 +1898,7 @@ describe( "concord-worklist-page-answer-comment — answering a card", () => {
     expect( feDetailsFor( aPageAgain, "i-ans001" )).not.toBeNull();
     expect( feDetailsFor( aPageAgain, "i-ans002" )).not.toBeNull();
     fWriteFile( "answers.json", aPage.vsComment[ 0 ]);
-    expect( faRun( [ "--answers", "answers.json" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--answers", "answers.json" ]).cExit ).toBe( 0 );
     expect( fsStatusOf( "i-ans001" )).toBe( "failed" );
   });
 });
@@ -1949,7 +1943,7 @@ describe( "concord-worklist-order-work-first — the worklist's order", () => {
       "work-dir.txt": "src\n"
     });
     const fvsOrder = ( vsArg ) => {
-      const aRun = faRun( [ "--worklist", "page.html" ].concat( vsArg ));
+      const aRun = faRun([ "query", "--worklist", "page.html" ].concat( vsArg ));
       expect( aRun.cExit ).toBe( 0 );
       return fvsCardId( fsRead( "page.html" ));
     };
@@ -2005,7 +1999,6 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
   // @proves s-1r46le
   // @proves s-21250a
   // @proves s-hd60nn
-  // @proves s-yurmkw
   /* {#it-uujzoq} */ test( "a pass at current hashes and a noted unable are appended in "
     + "order, PAIRED with a pass at an old hash, an answer naming a "
     + "statement, a file that is no array and a spec path beside the "
@@ -2015,7 +2008,7 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
       faAnswer( "i-anw002", sTextTwo, "unable", "no browser" )
     ];
     fWriteAnswers( JSON.stringify( vaAnswer ));
-    const aRun = faRun( [ "--answers", "answers.json" ]);
+    const aRun = faRun([ "query", "--answers", "answers.json" ]);
     expect( aRun.cExit ).toBe( 0 );
     expect( aRun.sStdout ).toBe( "" );
     expect( fvaRecord()).toEqual( vaAnswer.map(( aAnswer ) => ({
@@ -2029,7 +2022,7 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
     expect( fsStatusOf( "i-anw001" )).toBe( "passed" );
     expect( fsStatusOf( "i-anw002" )).toBe( "unchecked" );
     fWriteAnswers( JSON.stringify([{ ...vaAnswer[ 0 ], sHash: "0000000" }]));
-    const aRunOld = faRun( [ "--answers", "answers.json" ]);
+    const aRunOld = faRun([ "query", "--answers", "answers.json" ]);
     expect( aRunOld.cExit ).toBe( 0 );
     expect( aRunOld.sStdout ).toMatch( /i-anw001/ );
     expect( fvaRecord()).toEqual([
@@ -2043,7 +2036,7 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
       "not json"
     ].forEach(( sAnswers ) => {
       fWriteAnswers( sAnswers );
-      const aRunBad = faRun( [ "--answers", "answers.json" ]);
+      const aRunBad = faRun([ "query", "--answers", "answers.json" ]);
       expect( aRunBad.cExit ).not.toBe( 0 );
       expect( aRunBad.cExit ).not.toBe( 2 );
       expect( aRunBad.sStderr ).not.toBe( "" );
@@ -2055,7 +2048,7 @@ describe( "concord-answers-recorded — recording a page's answers", () => {
       [ "--unable", "i-anw001", "specs/a.md" ],
       [ "--reopen", "i-anw001", "specs/a.md" ]
     ].forEach(( vsArg ) => {
-      const aRunRefused = faRun( vsArg );
+      const aRunRefused = faRun([ "query", ...vsArg ]);
       expect( aRunRefused.cExit ).toBe( 2 );
       expect( aRunRefused.sStderr ).toMatch( /^usage: / );
       expect( fbExists( "p.html" )).toBe( false );

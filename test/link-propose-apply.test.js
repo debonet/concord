@@ -3,10 +3,13 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const {
-  fsDirTree, fsHashOf, faRun, fsSpecMap, fvsSection, fsText, fRemoveFixtures
+  fsDirTree, fsHashOf, faRun, fsDiagnostics, fvsSection, fsText, fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
-const { faModel } = require( "../scripts/spec-map-index.js" );
+const { faModel } = require( "../scripts/relationship-index.js" );
 const { LinkWriter } = require( "../scripts/link-propose-apply.js" );
+const { fvaResolvedCodeReference } = require(
+  "./implementation-reference-test-api.js"
+);
 const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
 
 const sSpecAlpha = [
@@ -57,12 +60,12 @@ const aasFileBase = {
 const fsHash = ( sId ) => fsHashOf( aasFileBase, sId );
 const fsLegacyRefFor = ( sId ) => sId + "@" + fsHash( sId );
 const fvsBad = ( sDir ) => fvsSection(
-  fsSpecMap( sDir, []), "malformed, unresolved or stale code references"
+  fsDiagnostics( sDir, []), "malformed, unresolved or stale code references"
 );
 
 afterAll( fRemoveFixtures );
 
-// @proves s-98n0jr
+// @proves s-cba223
 // @proves s-7rz4pu
 // @proves s-6bjsoh
 /* {#ut-hbm18v} */ test( "link-propose — adds a stable test-unit link only to the measured "
@@ -124,7 +127,7 @@ afterAll( fRemoveFixtures );
   expect( fvsBad( sDir ).filter(( sLine ) => sLine.includes( "src/regions.js" )))
     .toEqual([]);
   expect( fvsSection(
-    fsSpecMap( sDir, []), "implementation regions without a unit-test link"
+    fsDiagnostics( sDir, []), "implementation regions without a unit-test link"
   ).some(( sLine ) => sLine.includes( "src/regions.js" ))).toBe( true );
 });
 
@@ -146,7 +149,7 @@ afterAll( fRemoveFixtures );
   expect( aJudged.sOut ).toMatch( /Applied: 1 added/ );
 });
 
-// @proves s-0dezvq
+// @proves s-d8a5fe
 /* {#ut-bx5cbp} */ test( "link-propose — refuses a write whose edited reference does not resolve",
   () => {
     const sDir = fsDirTree( aasFileBase );
@@ -163,7 +166,8 @@ afterAll( fRemoveFixtures );
       aModel,
       asTextForPath: new Map([[ "src/sum.js", sSource ]]),
       asPathImpl: new Set([ "src/sum.js" ]),
-      evidence: { fbTouches: () => true }
+      evidence: { fbTouches: () => true },
+      fvaCodeReferenceResolved: fvaResolvedCodeReference
     });
 
     const sCurrentHash = fsHash( "s-aaaaa1" );

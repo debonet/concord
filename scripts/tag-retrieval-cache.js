@@ -3,7 +3,11 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
-const { faContextModel, fsFingerprintParser } = require( "./spec-map-index.js" );
+const { faParserModuleBytes, fvaParserModulePaths } = require(
+  "./parser-module-inventory.js"
+);
+const { faContextModel } = require( "./project-relationship-context.js" );
+const { fsFingerprintParser } = require( "./parse-cache.js" );
 const { faTreeData } = require( "./tree-data.js" );
 const {
   faIndex, faMergeChangedFiles, fbSameStat
@@ -17,17 +21,20 @@ const nIndexVersion = 3;
 // @implements s-ns244i
 // @implements s-21k5g0
 // @implements s-dbjmdg
+// @implements s-3p6t8k
+// @implements s-j9r2c4
 // #im-294e94eb
 // @tested-by #ut-r3my1z
+// @tested-by #ut-b8g21q
 const fsCacheDir = ( sRoot ) => {
   const sGit = path.join( sRoot, ".git" );
   try{
     if( fs.statSync( sGit ).isDirectory()){
-      return path.join( sGit, "spec-map", "cache" );
+      return path.join( sGit, "concord", "cache" );
     }
   }
   catch( xError ){}
-  return path.join( sRoot, "tmp", "spec-map", "cache" );
+  return path.join( sRoot, "tmp", "concord", "cache" );
 };
 
 const faStat = ( sPath ) => {
@@ -81,23 +88,19 @@ const faIdentity = ( sRoot, aProject ) => {
   maFile.forEach(( aFile ) => fvaParents(
     sRoot, path.join( sRoot, aFile.sPath )
   ).forEach(( sDir ) => asDir.add( sDir )));
-  const vaParserPath = [ "spec-map.js", "tree.js", "tree-data.js",
-    "tree-navigation.js", "tree-source-data.js", "tag-retrieval.js",
-    "tag-retrieval-cache.js", "tag-retrieval-index.js",
-    "languages/index.js", ...fs.readdirSync( path.join( __dirname, "languages" ))
-      .filter(( sName ) => sName.endsWith( ".js" ) && sName !== "index.js" )
-      .map(( sName ) => path.join( "languages", sName )) ];
   return {
     nIndexVersion,
-    sParserFingerprint: fsFingerprintParser( aReader.aConfig ),
+    sParserFingerprint: fsFingerprintParser({
+      ...aReader.aConfig,
+      sDirRoot: sRoot,
+      aParserModuleBytes: faParserModuleBytes( sRoot )
+    }),
     vaFile: Array.from( maFile.values()).sort(( aA, aB ) => (
       aA.sPath.localeCompare( aB.sPath )
     )),
     vaDirs: Array.from( asDir, faStat ).filter( Boolean )
       .sort(( aA, aB ) => aA.sPath.localeCompare( aB.sPath )),
-    vaParser: vaParserPath.map(( sPath ) => (
-      faStat( path.join( __dirname, sPath ))
-    )).filter( Boolean ),
+    vaParser: fvaParserModulePaths( sRoot ).map( faStat ).filter( Boolean ),
     aSettings: faStat( path.join( sRoot, "concord.json" ))
   };
 };

@@ -4,7 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const childProcess = require( "child_process" );
 const {
-  sDirRepo, fsDirTree, faRun, fsSpecMap, fvsSection, faSnapshot, fnLineOf,
+  sDirRepo, fsDirTree, faRun, fsDiagnostics, fvsSection, faSnapshot, fnLineOf,
   fsText, fWriteMeasurement, faFileMeasured, fvsCandidateLines, fsLineFor,
   frScoreFor, fvsPathCandidate, fRemoveFixtures
 } = require( "./link-propose-fixture.js" );
@@ -92,7 +92,7 @@ const aasFileBase = {
 };
 
 // @proves s-kb99wj
-// @proves s-50fqg8
+// @proves s-055024
 // @proves s-x28dlo
 // @proves s-ebmvdj
 /* {#it-31ege5} */ test( "link evidence extracts supported imports and declarations from source languages", () => {
@@ -147,7 +147,11 @@ const aasFileBase = {
   expect( aPatterns.asDefine.has( "fDefault" )).toBe( true );
 
   const aBroken = faFactsForFile(
-    "src/broken.js", "const = 1; // comment\nconst fVisible = 2;\n"
+    "src/broken.js", "const = 1; // comment\nconst fVisible = 2;\n", {
+      ftMaskForPath: ( sText ) => [
+        sText.replace( /\/\/ comment[^\n]*/, "" ), new Set()
+      ]
+    }
   );
   expect( aBroken.sCode ).not.toContain( "comment" );
   expect( aBroken.sCode ).toContain( "fVisible" );
@@ -159,8 +163,22 @@ const aasFileBase = {
   expect( faFactsForFile(
     "src/page.html", "<!-- html comment --><main>content</main>"
   ).sCode ).not.toContain( "html comment" );
+  const sRust = "// rust comment\nfn main(){ let s = \"visible\"; }";
+  const aRustLanguage = {
+    fvsClass: ( sPath, sText ) => {
+      const vsClass = Array( sText.length ).fill( "c" );
+      const nStart = sText.indexOf( "// rust comment" );
+      for( let n = nStart; n < sText.indexOf( "\n" ); n++ ){
+        vsClass[ n ] = "m";
+      }
+      return vsClass;
+    }
+  };
   expect( faFactsForFile(
-    "src/page.rs", "// rust comment\nfn main() {}"
+    "src/page.rs", sRust, { faLanguageForPath: () => aRustLanguage }
+  ).sCode ).toContain( "visible" );
+  expect( faFactsForFile(
+    "src/page.rs", sRust, { faLanguageForPath: () => aRustLanguage }
   ).sCode ).not.toContain( "rust comment" );
   expect( faFactsForFile(
     "src/page.txt", "plain text"
@@ -195,8 +213,8 @@ afterAll( fRemoveFixtures );
   expect( fvsIdContext( aBeta.sOut )).toEqual([ "s-ccccc1" ]);
 });
 
-// @proves s-fchiq4
-/* {#it-6jars1} */ test( "link-propose — the statements it covers are exactly those spec-map "
+// @proves s-2e67f1
+/* {#it-6jars1} */ test( "link-propose — the statements it covers are exactly those concord "
   + "lists as having no implementation link, with or without a spec "
   + "path", () => {
   const sDir = fsDirBase({
@@ -204,7 +222,7 @@ afterAll( fRemoveFixtures );
   });
   [[], [ "specs/alpha.md" ]].forEach(( vsArg ) => {
     const vsListed = fvsSection(
-      fsSpecMap( sDir, vsArg ), "statements with no implementation link"
+      fsDiagnostics( sDir, vsArg ), "statements with no implementation link"
     ).map(( sLine ) => sLine.split( /\s+/ )[ 1 ]);
     expect( vsListed.length ).toBeGreaterThan( 1 );
     expect( fvsIdContext( faRun( sDir, vsArg ).sOut )).toEqual( vsListed );
@@ -261,7 +279,7 @@ afterAll( fRemoveFixtures );
   expect( faSnapshot( sDir )).toEqual( aBefore );
 });
 
-// @proves s-hndu7a
+// @proves s-8f0ac6
 // @proves s-g1tzs3
 /* {#it-6jlvg7} */ test( "link-propose — a candidate is always an implementation file, and "
   + "a file with no evidence for a statement is never its candidate", () => {
@@ -345,7 +363,7 @@ afterAll( fRemoveFixtures );
   );
 });
 
-// @proves s-50fqg8
+// @proves s-055024
 // @proves s-x28dlo
 /* {#it-4da09a} */ test( "link-propose — defines names the statement's terms a script "
   + "declares, and names the terms found in a file outside its "
@@ -429,7 +447,7 @@ afterAll( fRemoveFixtures );
   });
   const aRun = faRun( sDir, []);
   expect( aRun.z ).toBe( 0 );
-  expect( fsSpecMap( sDir, [])).not.toContain( "no such file or directory" );
+  expect( fsDiagnostics( sDir, [])).not.toContain( "no such file or directory" );
 });
 
 // @proves s-nx74d5

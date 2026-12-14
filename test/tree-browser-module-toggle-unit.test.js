@@ -62,7 +62,9 @@ const fCreateBrowser = ( bReducedMotion ) => {
       };
       aWindow.Element.prototype.animate = function( vaKeyframe, aOptions ){
         const aAnimation = {
-          eElement: this, vaKeyframe, aOptions, playState: "running"
+          eElement: this, vaKeyframe, aOptions, playState: "running",
+          bCancelled: false,
+          cancel(){ this.bCancelled = true; this.playState = "idle"; }
         };
         vaAnimation.push( aAnimation );
         return aAnimation;
@@ -84,7 +86,8 @@ const fCreateBrowser = ( bReducedMotion ) => {
 // @proves s-l8m4q2
 // @proves s-qwagh7
 // @proves s-lejmom
-// @proves s-p4c6w8
+// @proves s-3o62g4
+// @proves s-34hjvj
 /* {#it-abcze2} */ test( "module rows toggle one list at a time with roll animation and reduced-motion support", () => {
   const { aDom, vaAnimation, fFinishAnimations } = fCreateBrowser( false );
   const aDoc = aDom.window.document;
@@ -119,11 +122,12 @@ const fCreateBrowser = ( bReducedMotion ) => {
   const vaCategory = Array.from(
     fModule( "module-alpha" ).querySelectorAll( ".module-artifact-category" )
   );
-  assert.ok( vaCategory.every(( eCategory ) => eCategory.open ));
+  assert.ok( vaCategory.every(( eCategory ) => !eCategory.open ),
+    "the three category groups start collapsed" );
   for( const [ nCategory, eCategory ] of vaCategory.entries() ){
     eCategory.querySelector( "summary" ).click();
     expect( vaCategory.map(( aItem ) => aItem.open )).toEqual(
-      vaCategory.map(( aItem, nIndex ) => nIndex !== nCategory )
+      vaCategory.map(( aItem, nIndex ) => nIndex === nCategory )
     );
     assert.strictEqual( fButton( "module-alpha" ).getAttribute( "aria-current" ),
       "true", "collapsing an artifact group keeps the selected module" );
@@ -131,7 +135,7 @@ const fCreateBrowser = ( bReducedMotion ) => {
       '.module-artifact-category[data-module-kind="s"] [aria-current="page"]'
     ), "collapsing an artifact group keeps the current tree selection" );
     eCategory.querySelector( "summary" ).click();
-    expect( vaCategory.every(( aItem ) => aItem.open )).toBe( true );
+    expect( vaCategory.every(( aItem ) => !aItem.open )).toBe( true );
   }
   assert.strictEqual( eLeftPane.scrollTop, 25, "the activated row keeps its viewport position" );
   assert.ok( vaAnimation.some(( aAnimation ) => (
@@ -140,6 +144,11 @@ const fCreateBrowser = ( bReducedMotion ) => {
       && aAnimation.vaKeyframe[ 1 ].height === "100px"
   )), "opening rolls the specification list down" );
   fFinishAnimations();
+  assert.ok( vaAnimation.every(( aAnimation ) => aAnimation.bCancelled ),
+    "completed animations release their fill effect so later expansions can grow" );
+  assert.strictEqual( fModule( "module-alpha" ).querySelector(
+    ".module-members"
+  ).style.height, "", "the expanded module has no fixed inline height" );
 
   const nBeforeSwitch = vaAnimation.length;
   fButton( "module-beta" ).click();

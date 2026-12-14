@@ -3,7 +3,7 @@
 const crypto = require( "crypto" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "./spec-map-index.js" );
+const { faContextModel } = require( "./project-relationship-context.js" );
 const {
   faLegacyLedger, faReviewRecords, faLedger, fWriteReviewed,
   faReviewLedgerState, faMarkCandidate

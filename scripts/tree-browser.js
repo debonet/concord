@@ -119,6 +119,8 @@ let sSelectedModuleId = null;
 let sSelectedProposalId = null;
 let sPreferredSpecTab = "modules";
 let sExpandedModuleId = null;
+let aExpandedModuleCategory = null;
+let aExpandedModuleHeadingPath = null;
 const fbSameCurrentSpec = ( sNodeId ) => maNode.get( sNodeId )?.sType === "s"
   && sSelected === sNodeId && sActiveTab === sPreferredSpecTab;
 const asExpandedFile = new Set();
@@ -234,9 +236,59 @@ const faModuleFileGroups = ( aModule, sKind ) => {
     ))
   })).sort(( aA, aB ) => aA.sPath.localeCompare( aB.sPath ));
 };
-const fAppendModuleCategory = ( eParent, sName, sKind, fAppend ) => {
+const fBindExclusiveDisclosures = ( vaDisclosure, fOnChange = () => {} ) => {
+  vaDisclosure.forEach(( eDisclosure ) => {
+    const fCloseSiblings = () => vaDisclosure.forEach(( eOther ) => {
+      if( eOther === eDisclosure ){ return; }
+      if( eOther.tagName === "DETAILS" ){
+        eOther.open = false;
+        return;
+      }
+      eOther.querySelector( ":scope > .module-disclosure-toggle" )
+        ?.setAttribute( "aria-expanded", "false" );
+      const eOtherChildren = eOther.querySelector(
+        ":scope > .module-disclosure-children"
+      );
+      if( eOtherChildren ){ eOtherChildren.hidden = true; }
+    });
+    if( eDisclosure.tagName === "DETAILS" ){
+      eDisclosure.querySelector( ":scope > summary" )?.addEventListener(
+        "click", () => {
+          const bOpening = !eDisclosure.open;
+          if( bOpening ){ fCloseSiblings(); }
+          fOnChange( eDisclosure, bOpening );
+        }
+      );
+      eDisclosure.addEventListener( "toggle", () => {
+        if( eDisclosure.open ){ fCloseSiblings(); }
+      });
+      return;
+    }
+    const eToggle = eDisclosure.querySelector(
+      ":scope > .module-disclosure-toggle"
+    );
+    const eChildren = eDisclosure.querySelector(
+      ":scope > .module-disclosure-children"
+    );
+    eToggle?.addEventListener( "click", () => {
+      const bWasOpen = eToggle.getAttribute( "aria-expanded" ) === "true";
+      if( bWasOpen ){
+        eToggle.setAttribute( "aria-expanded", "false" );
+        if( eChildren ){ eChildren.hidden = true; }
+        fOnChange( eDisclosure, false );
+        return;
+      }
+      fCloseSiblings();
+      eToggle.setAttribute( "aria-expanded", "true" );
+      if( eChildren ){ eChildren.hidden = false; }
+      fOnChange( eDisclosure, true );
+    });
+  });
+};
+const fAppendModuleCategory = ( eParent, sName, sKind, fAppend,
+  bInitiallyOpen = true ) => {
   const eDetails = fe( "details", null, "module-artifact-category" );
-  eDetails.open = true;
+  eDetails.open = bInitiallyOpen;
   eDetails.dataset.moduleKind = sKind;
   const eSummary = fe( "summary", sName, "module-artifact-category-title" );
   const eContents = fe( "div", null, "module-artifact-category-content" );
@@ -278,22 +330,54 @@ const fAppendModuleTagNodes = ( eParent, vaNode, bGrid, bFromTree ) => {
 };
 const fAppendModuleFileGroups = ( eParent, aModule, sKind, bFromTree ) => {
   const eFiles = fe( "ul", null, "module-detail-list module-artifact-files" );
-  faModuleFileGroups( aModule, sKind ).forEach(( aFile ) => {
+  const vaFile = faModuleFileGroups( aModule, sKind );
+  const vaDisclosure = [];
+  vaFile.forEach(( aFile ) => {
     const eItem = fe( "li", null, "module-artifact-file" );
-    const eFile = fe( "button", aFile.sPath, "module-detail-file-link" );
-    eFile.type = "button";
-    eFile.addEventListener( "click", ( e ) => fSelectFile( aFile.sPath, {
+    const fOpenFile = ( e ) => fSelectFile( aFile.sPath, {
       bPushHistory: true,
       sTab: sKind === "t" ? "t" : "c",
       ...( bFromTree ? {
         bFromTree: true,
         nLeftViewportTop: e.currentTarget.getBoundingClientRect().top
       } : {})
-    }));
-    eItem.appendChild( eFile );
-    fAppendModuleTagNodes( eItem, aFile.vaNode, !bFromTree, bFromTree );
+    });
+    if( bFromTree ){
+      const bExpandable = vaFile.length > 1;
+      const eDisclosure = fe( "div", null,
+        "module-artifact-file-disclosure" );
+      if( bExpandable ){
+        const eToggle = fe( "button", null, "module-disclosure-toggle" );
+        eToggle.type = "button";
+        eToggle.setAttribute( "aria-expanded", "false" );
+        eToggle.setAttribute( "aria-label", `Toggle ${aFile.sPath}` );
+        eDisclosure.appendChild( eToggle );
+      }
+      const eFile = fe( "a", aFile.sPath, "module-source-link" );
+      eFile.href = "#file=" + encodeURIComponent( aFile.sPath );
+      eFile.addEventListener( "click", ( e ) => {
+        e.preventDefault();
+        fOpenFile( e );
+      });
+      const eContents = fe( "div", null, "module-artifact-file-content" );
+      eContents.classList.add( "module-disclosure-children" );
+      eContents.hidden = bExpandable;
+      eDisclosure.appendChild( eFile );
+      fAppendModuleTagNodes( eContents, aFile.vaNode, false, true );
+      eDisclosure.appendChild( eContents );
+      if( bExpandable ){ vaDisclosure.push( eDisclosure ); }
+      eItem.appendChild( eDisclosure );
+    }
+    else{
+      const eFile = fe( "button", aFile.sPath, "module-detail-file-link" );
+      eFile.type = "button";
+      eFile.addEventListener( "click", fOpenFile );
+      eItem.appendChild( eFile );
+      fAppendModuleTagNodes( eItem, aFile.vaNode, true, false );
+    }
     eFiles.appendChild( eItem );
   });
+  if( bFromTree ){ fBindExclusiveDisclosures( vaDisclosure ); }
   eParent.appendChild( eFiles );
 };
 // @implements s-nhjd7w
@@ -434,7 +518,6 @@ const fAppendModuleSpecifications = ( eParent, aModule ) => {
   eParent.appendChild( eFiles );
 };
 // @implements s-gq2i9j
-// @implements s-q509ol
 // @implements s-k7v3n9
 // @implements s-qwagh7
 // @implements s-lejmom
@@ -859,9 +942,9 @@ const fRenderFileTree = ( aMotion = null ) => {
   eFileTree.replaceChildren();
 // @implements s-y33kl5
 // @implements s-k78wur
+// @implements s-f1d799
 // @implements s-lbkj7p
 // @implements s-gzi0o2
-// @implements s-q509ol
 // @implements s-de4sck
 // @implements s-3fqjqa
 // @implements s-j6a7zd
@@ -869,7 +952,15 @@ const fRenderFileTree = ( aMotion = null ) => {
 // @implements s-mm6mno
 // @implements s-qwagh7
 // @implements s-lejmom
-// @implements s-p4c6w8
+// @implements s-3o62g4
+// @implements s-3crqik
+// @implements s-34hjvj
+// @implements s-2j82am
+// @implements s-2i2o5e
+// @implements s-1rxs4t
+// @implements s-hjhnid
+// @implements s-f9m3q2
+// @implements s-g8cw6n
 // #im-e4478d74
 // @tested-by #it-uwklao
 // @tested-by #ut-c8xdj0
@@ -890,12 +981,13 @@ const fRenderFileTree = ( aMotion = null ) => {
       const vaUnheaded = [];
       const vaHeading = [];
       const fChild = ( aParent, aSourceHeading, aSource ) => {
+          const sKey = ( aParent.sKey || "" ) + "/" + aSourceHeading.sName;
         let aGroup = aParent.vaChildren.find(( aEntry ) => (
-          aEntry.sName === aSourceHeading.sName
+            aEntry.sKey === sKey
         ));
         if( aGroup === undefined ){
           aGroup = {
-            sName: aSourceHeading.sName,
+              sKey, sName: aSourceHeading.sName,
             vaSpecificationIds: [], vaChildren: [], vaLocations: []
           };
           aParent.vaChildren.push( aGroup );
@@ -940,7 +1032,7 @@ const fRenderFileTree = ( aMotion = null ) => {
             aEntry.sKey === aSourceHeading.sParentKey
           ));
         }
-        let aParent = { vaChildren: vaHeading };
+        let aParent = { sKey: "", vaChildren: vaHeading };
         vaPath.forEach(( aEntry ) => { aParent = fChild( aParent, aEntry, aSource ); });
         if( !aParent.vaSpecificationIds.includes( aNode.sKey ) ){
           aParent.vaSpecificationIds.push( aNode.sKey );
@@ -956,8 +1048,9 @@ const fRenderFileTree = ( aMotion = null ) => {
       eButton.dataset.moduleId = aModule.id;
       eButton.setAttribute( "aria-current", String( sSelectedModuleId === aModule.id ));
       eButton.setAttribute( "aria-expanded", String( sExpandedModuleId === aModule.id ));
-      eButton.appendChild( fe( "span", sExpandedModuleId === aModule.id ? "▾" : "▸",
-        "module-caret" ));
+      const eCaret = fe( "span", null, "module-caret" );
+      eCaret.setAttribute( "aria-hidden", "true" );
+      eButton.appendChild( eCaret );
       eButton.appendChild( fColorDot( aModule.color, "Module color" ));
       eButton.appendChild( fe( "span", fModuleName( aModule )));
       eButton.addEventListener( "click", ( e ) => fToggleModule( aModule,
@@ -965,6 +1058,8 @@ const fRenderFileTree = ( aMotion = null ) => {
       eItem.appendChild( eButton );
       if( sExpandedModuleId === aModule.id ){
         const eMembers = fe( "ul", null, "module-members" );
+        const bSpecsInitiallyOpen = aExpandedModuleCategory?.moduleId
+          === aModule.id && aExpandedModuleCategory.sKind === "s";
         fAppendModuleCategory( eMembers, "Specs", "s", ( eSpecContents ) => {
         const eSpecMembers = fe( "ul", null, "module-category-list" );
         const fRenderModuleSpecification = ( eParent, sId ) => {
@@ -986,36 +1081,82 @@ const fRenderFileTree = ( aMotion = null ) => {
           eParent.appendChild( eMember );
         };
         const fRenderHeading = ( eParent, vaGroup ) => {
+          const vaDisclosure = [];
+          const vaExpandedHeadingKey = aExpandedModuleHeadingPath?.moduleId
+            === aModule.id ? aExpandedModuleHeadingPath.vaKey : [];
           vaGroup.forEach(( aHeading ) => {
             const eItem = fe( "li", null, "navigation-group" );
             const aLocation = aHeading.vaLocations[ 0 ];
-            const eHeading = fe( "button", aHeading.sName,
-              "navigation-group-button" );
-            eHeading.type = "button";
+            const bExpandable = vaGroup.length > 1;
+            const bInitiallyOpen = bExpandable
+              && vaExpandedHeadingKey.includes( aHeading.sKey );
+            const eDisclosure = fe( "div", null,
+              "module-navigation-heading" );
+            eDisclosure.dataset.moduleNavigationHeading = aHeading.sName;
+            eDisclosure.dataset.moduleNavigationKey = aHeading.sKey;
+            if( bExpandable ){
+              const eToggle = fe( "button", null,
+                "module-disclosure-toggle" );
+              eToggle.type = "button";
+              eToggle.setAttribute( "aria-expanded", String( bInitiallyOpen ));
+              eToggle.setAttribute( "aria-label",
+                `Toggle ${aHeading.sName}` );
+              eDisclosure.appendChild( eToggle );
+            }
+            const eHeading = fe( "a", aHeading.sName, "module-source-link" );
             eHeading.dataset.moduleHeading = aHeading.sName;
             if( aLocation ){
-              eHeading.setAttribute( "aria-label",
-                `Open ${aHeading.sName} in ${aLocation.sPath}` );
-              eHeading.addEventListener( "click", ( e ) => fSelectFile(
-                aLocation.sPath, {
+              eHeading.href = "#file=" + encodeURIComponent( aLocation.sPath )
+                + "&line=" + aLocation.nStartLine;
+              eHeading.addEventListener( "click", ( e ) => {
+                e.preventDefault();
+                const eToggle = eDisclosure.querySelector(
+                  ":scope > .module-disclosure-toggle"
+                );
+                if( eToggle?.getAttribute( "aria-expanded" ) !== "true" ){
+                  eToggle?.click();
+                }
+                fSelectFile( aLocation.sPath, {
                   bPushHistory: true, nAnchorLine: aLocation.nStartLine,
                   sNavigationGroupKey: aLocation.sNavigationGroupKey,
                   bFromTree: true,
                   nLeftViewportTop: e.currentTarget.getBoundingClientRect().top
-                }
-              ));
+                });
+              });
             }
-            eItem.appendChild( eHeading );
+            eDisclosure.appendChild( eHeading );
             const eChildren = fe( "ul", null,
-              "module-members navigation-group-children" );
+              "module-members navigation-group-children module-disclosure-children" );
+            eChildren.hidden = bExpandable && !bInitiallyOpen;
             aHeading.vaSpecificationIds.forEach(( sId ) => (
               fRenderModuleSpecification( eChildren, sId )
             ));
             fRenderHeading( eChildren, aHeading.vaChildren );
             if( eChildren.childElementCount > 0 ){
-              eItem.appendChild( eChildren );
+              eDisclosure.appendChild( eChildren );
             }
+            if( bExpandable ){ vaDisclosure.push( eDisclosure ); }
+            eItem.appendChild( eDisclosure );
             eParent.appendChild( eItem );
+          });
+          fBindExclusiveDisclosures( vaDisclosure, ( eDisclosure, bOpen ) => {
+            const vaOpenKey = [];
+            let eCurrent = eDisclosure;
+            while( eCurrent ){
+              if( eCurrent.classList?.contains( "module-navigation-heading" )){
+                const bCurrentOpen = eCurrent === eDisclosure ? bOpen
+                  : eCurrent.querySelector(
+                    ":scope > .module-disclosure-toggle"
+                  )?.getAttribute( "aria-expanded" ) === "true";
+                if( bCurrentOpen ){
+                  vaOpenKey.unshift( eCurrent.dataset.moduleNavigationKey );
+                }
+              }
+              eCurrent = eCurrent.parentElement;
+            }
+            aExpandedModuleHeadingPath = {
+              moduleId: aModule.id, vaKey: vaOpenKey
+            };
           });
         };
         const aSpecificationNavigation = faModuleSpecificationHeadings( aModule );
@@ -1024,13 +1165,29 @@ const fRenderFileTree = ( aMotion = null ) => {
         ));
         fRenderHeading( eSpecMembers, aSpecificationNavigation.vaHeading );
         eSpecContents.appendChild( eSpecMembers );
-        });
+        }, bSpecsInitiallyOpen );
+        const bTestsInitiallyOpen = aExpandedModuleCategory?.moduleId
+          === aModule.id && aExpandedModuleCategory.sKind === "t";
         fAppendModuleCategory( eMembers, "Tests", "t", ( eContents ) => (
           fAppendModuleFileGroups( eContents, aModule, "t", true )
-        ));
+        ), bTestsInitiallyOpen );
+        const bCodeInitiallyOpen = aExpandedModuleCategory?.moduleId
+          === aModule.id && aExpandedModuleCategory.sKind === "c";
         fAppendModuleCategory( eMembers, "Code", "c", ( eContents ) => (
           fAppendModuleFileGroups( eContents, aModule, "impl", true )
+        ), bCodeInitiallyOpen );
+        const vaCategoryDisclosure = Array.from( eMembers.querySelectorAll(
+          ":scope > li > details.module-artifact-category"
         ));
+        fBindExclusiveDisclosures( vaCategoryDisclosure,
+          ( eDisclosure, bOpen ) => {
+            aExpandedModuleCategory = bOpen
+              ? { moduleId: aModule.id,
+                sKind: eDisclosure.dataset.moduleKind }
+              : aExpandedModuleCategory?.moduleId === aModule.id
+                ? null : aExpandedModuleCategory;
+          }
+        );
         eItem.appendChild( eMembers );
         if( aMotion?.sOpeningModuleId === aModule.id ){
           aMotion.eOpeningTags = eMembers;
@@ -1367,9 +1524,11 @@ const fRenderFileTree = ( aMotion = null ) => {
 
 // @implements s-futoa8
 // @implements s-pcwu6w
+// @implements s-2jgq1p
 // #im-c66afd73
 // @tested-by #it-welhyr
 // @tested-by #ut-v8dgrd
+// @tested-by #ut-f8d3xq
 const fAnimateFileTransition = ( aMotion ) => {
   fCancelFileTransition();
   if( aMotion === null ){ return;}
@@ -1434,6 +1593,7 @@ const fAnimateFileTransition = ( aMotion ) => {
       window.requestAnimationFrame( fTrackAnchor );
       return;
     }
+    vaAnimation.forEach(( aAnimation ) => aAnimation.cancel?.());
     fRemoveClosing();
     fResetOpening();
     eOpening?.classList.remove( "file-tags-rolling-down" );
@@ -1596,6 +1756,7 @@ const fSelectFile = ( sPath, aOptions = {}) => {
 // @implements s-hb9lk5
 // @implements s-p7cquo
 // @implements s-0jh0fh
+// @implements s-7d4b2m
 // @implements s-vg8mup
 // @implements s-4dzcmn
 // @tested-by #it-ovux5z
@@ -1603,6 +1764,7 @@ const fSelectFile = ( sPath, aOptions = {}) => {
 // @tested-by #it-uwklao
 // @tested-by #ut-0iex6a
 // @tested-by #ut-oxfwsv
+// @tested-by #ut-e2jv4m
 // #im-428459af
 const fSelectTag = ( aSource, aTag, aOptions = {}) => {
   const sPath = aSource.sPath;
@@ -1637,6 +1799,12 @@ const fSelectTag = ( aSource, aTag, aOptions = {}) => {
     sNavigationGroupKey: null }, aOptions);
   fRenderFileTree();
   if( aOptions.bFromTree ){ fPreserveLeftSelectionPosition( aOptions );}
+  else{
+    const eSelectedTag = Array.from(
+      eFileTree.querySelectorAll( "[data-tag-key]" )
+    ).find(( eTag ) => eTag.dataset.tagKey === sTagKey );
+    fScrollElementToThird( eLeftPane, eSelectedTag );
+  }
   if( aOptions.bFromSource ){
     const eSelectedTag = Array.from(
       eFileTree.querySelectorAll( "[data-tag-key]" )

@@ -134,8 +134,10 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-03 | [Review existing motives and specification statements](docs/migration-20261203.md) |
 | 2026-12-07 | [Concord default motives for modularity](docs/migration-20261207.md) |
 | 2026-12-08 | [Visualize modules, proposed changes, and migrate test identities](docs/migration-20261208.md) |
-| 2026-12-11 | [Stable module names and spec-map command migration](docs/migration-20261211.md) |
+| 2026-12-11 | [Stable module names and the former command compatibility period](docs/migration-20261211.md) |
 | 2026-12-12 | [Keep each specification and test file within one module; remove hashes from specification links](docs/migration-20261212.md) |
+| 2026-12-13 | [Remove the former spec-map command and rename the shared model libraries](docs/migration-20261213.md) |
+| 2026-12-14 | [Require saved module names and migrate legacy motive hashes](docs/migration-20261214.md) |
 
 ## Instructions for agents
 
@@ -175,6 +177,7 @@ the gate result still reports only blocking findings.
 | `concord modularize --view <id>` | Shows a chosen open recommendation without changing its place in the queue or its disposition. |
 | `concord modularize --mark <id> <disposition> --note "..." --intent <m-id>` | Records the analysis and links the human's disposition to a motive. |
 | `concord remap` | Records hashes for new specification ids, retires deleted ids, strips legacy specification-link hashes, and handles legacy semantic-id assignments and retyped references. |
+| `concord remap --restore-retired <s-id>...` | Restores exact unchanged retired specification statements; it only reactivates matching integrity records and never edits specifications or retargets links. |
 | `concord clean` | Clears the current project's persistent Concord cache. |
 | `concord diagnostics` | Produces the project-wide relationship and checker report; add one spec path for a report on that spec. |
 | `concord query <option>` | Looks up IDs, roots, test candidates, probes, cross-suite links, guidance, motive supersession chains, and interactive-check status. Also records interactive-check results and creates/imports their worklist. |
@@ -379,9 +382,19 @@ under the project's ignored `tmp/` directory.
 ## Learn more
 
 - [Concord process and adoption](specs/concord-process.md)
-- [Statement links and checker behavior](specs/spec-map.md)
-- [Command ownership and implementation boundaries](specs/spec-map-programs.md)
-- [Line types and the link model](specs/spec-map-line-types.md)
+- [Artifact relationship model](specs/artifact-model.md)
+- [Command ownership and library interfaces](specs/command-architecture.md)
+- [Artifact markers and relationships](specs/artifact-markers.md)
+- [Source reading](specs/project-source-reading.md) · [path utilities](specs/project-path-utilities.md) · [language registry](specs/language-registry.md) · [language readers](specs/language-readers.md) · [artifact parsing](specs/artifact-parsing.md) · [directive syntax](specs/test-directive-syntax.md) · [sidecar overlay](specs/sidecar-overlay.md)
+- [Source text utilities](specs/source-text-utilities.md) · [query term analysis](specs/query-term-analysis.md)
+- [Implementation-region index](specs/implementation-region-index.md) · [test-source parser](specs/test-source-parser.md) · [implementation-reference parser](specs/implementation-reference-parsing.md) · [reference syntax](specs/artifact-reference-syntax.md) · [Markdown structure](specs/artifact-markdown-structure.md)
+- [Query ID errors](specs/query-id-problems.md) · [query observations](specs/query-observation.md) · [query verdict transitions](specs/query-state-transitions.md) · [query check-target hashes](specs/query-check-target-hashes.md) · [worklist page rendering](specs/worklist-page-rendering.md)
+- [Artifact ID minting](specs/artifact-id-minting.md)
+- [Relationship model](specs/relationship-index.md) · [project relationship context](specs/project-relationship-context.md) · [root analysis](specs/specification-roots.md) · [specification analysis](specs/specification-analysis.md) · [unit coverage analysis](specs/unit-coverage-analysis.md) · [implementation-reference parsing](specs/implementation-reference-parsing.md) · [artifact model helpers](specs/artifact-model-helpers.md)
+- [Definitions](specs/specification-definitions.md) · [marker validation](specs/artifact-marker-validation.md) · [observation analysis](specs/observation-analysis.md)
+- [Guidance reference analysis](specs/guidance-reference-analysis.md) · [motive ruling analysis](specs/motive-ruling-analysis.md) · [relationship analysis](specs/relationship-analysis.md) · [diagnostic rendering](specs/diagnostic-rendering.md)
+- [Validation policy](specs/validation-policy.md) · [gate footer](specs/gate-footer-rendering.md) · [remapping](specs/artifact-remapping.md) · [identity remapping](specs/implementation-identity-remapping.md) · [test identity remapping](specs/test-identity-remapping.md) · [reference remapping](specs/artifact-reference-remapping.md) · [observation remapping](specs/observation-remapping.md) · [specification integrity](specs/specification-integrity.md) · [cache](specs/parse-cache.md) · [artifact migrations](specs/artifact-migrations.md)
+- [Tag retrieval](specs/tag-retrieval.md)
 - [Test coverage](specs/spec-coverage.md)
 - [Conflict detection](specs/spec-conflicts.md)
 - [Migration guides](docs/)
@@ -390,7 +403,9 @@ under the project's ignored `tmp/` directory.
 - [Migration guide for specific test-unit links](docs/migration-20261126.md)
 - [Historical migration to `#t-` test identities, superseded for identities by the 2026-12-08 guide](docs/migration-20261127.md)
 - [Migration guide for module-aware unit and integration test kinds](docs/migration-20261208.md)
-- [Migration guide for stable module names and spec-map command migration](docs/migration-20261211.md)
+- [Migration guide for stable module names and the former command shim](docs/migration-20261211.md)
 - [Migration guide for one-module specification and test files](docs/migration-20261212.md)
+- [Migration guide for responsibility-based Concord names](docs/migration-20261213.md)
+- [Migration guide for required module names](docs/migration-20261214.md)
 - [Hash-free specification links and immutable statements](docs/migration-20261212.md#remove-hashes-from-specification-links)
 - [All specifications](specs/)

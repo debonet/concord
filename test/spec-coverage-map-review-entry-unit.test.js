@@ -2,8 +2,7 @@
 
 const { faEntryForLine } = require( "../scripts/spec-coverage-map.js" );
 
-// @proves s-8ixmxa
-// @proves s-k46usp
+// @proves s-j6v4nq
 // @proves s-m0ujxb
 /* {#ut-2y8r42} */ test( "review line parser recognizes entries and flags malformed leads", () => {
   expect( faEntryForLine(

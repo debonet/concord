@@ -52,6 +52,8 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-e86s05
 // @proves s-mhktj1
 // @proves s-ovfhvf
+// @proves s-3a2w97
+// @proves s-03zimm
 /* {#it-ka2nqk} */ test( "remap materializes the legacy identity and preserves it after a move", () => {
   const sPath = path.join( sDirRoot, "src", "implementation.js" );
   fs.writeFileSync( sPath,

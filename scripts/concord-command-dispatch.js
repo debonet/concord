@@ -5,44 +5,34 @@ const path = require( "path" );
 const asCommands = new Set([
   "agents-sync", "clean", "concord-hook", "context", "find-conflicts",
   "review-content", "modularize", "get", "find",
-  "diagnostics", "migrate", "query", "remap", "reamp",
-  "spec-coverage", "spec-map", "test-refine", "tree", "validate"
+  "diagnostics", "migrate", "query", "remap",
+  "spec-coverage", "test-refine", "tree", "validate"
 ]);
 
-// @implements s-0ack85
-// @implements s-uisfob
-// #im-7a25d40b
-// @tested-by #ut-e6xoh5
-const faResolveCommand = ( vsArg, fWriteErr ) => {
-  if( vsArg[ 0 ] !== "reamp" ){
-    return null;
-  }
-  fWriteErr( "concord: warning: reamp is deprecated; use remap instead.\n" );
-  return "remap";
-};
-
 // @implements s-p0iqya
-// @implements s-6171kw
+// @implements s-4pyvbb
 // @implements s-4ebxr3
 // @implements s-y7klju
 // @implements s-c3vnno
 // @implements s-dsbbn8
 // @implements s-7xbrt6
-// @implements s-uisfob
-// @implements s-ws11ii
+// @implements s-t6k1p8
+// @implements s-6o60ol
+// @implements s-k8m2qv
 // @implements s-wcdjwh
 // @implements s-jsdtad
-// @implements s-6o60ol
+// @implements s-v3qk8m
 // #im-f8c109b3
 // @tested-by #ut-yhce70
 // @tested-by #ut-s7cl12
 // @tested-by #it-s468ob
 // @tested-by #it-6ei6rl
-const faDispatchPlan = ( vsArg, sDirBin, sLegacyBinary ) => {
+const faDispatchPlan = ( vsArg, sDirBin ) => {
   const sCommand = vsArg[ 0 ];
   const sMigrateAction = sCommand === "migrate" ? vsArg[ 1 ] : null;
   const aMigrationCommand = ({
     "--split-parts": { sBinary: "concord-migrate", nSkip: 1, vsArg: [ "--split-parts" ] },
+    "strip-motive-hashes": { sBinary: "concord-migrate", nSkip: 1, vsArg: [ "--strip-motive-hashes" ] },
     "link-propose": { sBinary: "link-propose", nSkip: 2 },
     "link-refine": { sBinary: "link-refine", nSkip: 2 },
     "test-refine": { sBinary: "test-refine", nSkip: 2 }
@@ -59,8 +49,7 @@ const faDispatchPlan = ( vsArg, sDirBin, sLegacyBinary ) => {
       ? aMigrationCommand.sBinary
       : sCommand === "migrate" ? "concord-migrate"
         : sCommand === "find-conflicts" ? "find-conflicts"
-        : sCommand === "diagnostics" ? "diagnostics"
-          : sLegacyBinary !== null ? sLegacyBinary : sCommand;
+        : sCommand === "diagnostics" ? "diagnostics" : sCommand;
   const nSkip = sCommand === "migrate" && aMigrationCommand !== undefined
     ? aMigrationCommand.nSkip : 1;
   const vsForward = [ "get", "find" ].includes( sCommand )
@@ -75,4 +64,4 @@ const faDispatchPlan = ( vsArg, sDirBin, sLegacyBinary ) => {
   return { sCommandPath, vsForward };
 };
 
-module.exports = { faDispatchPlan, faResolveCommand };
+module.exports = { faDispatchPlan };

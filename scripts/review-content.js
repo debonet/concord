@@ -86,27 +86,25 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     fWriteErr( sUsage );
     return 2;
   }
-  const { ConfigReader } = require( "./concord-config.js" );
-  const aRead = new ConfigReader( sDirRoot ).faConfig();
-  if( aRead.sProblem !== null ){
-    fWriteErr( "review-content: " + aRead.sProblem + "\n" );
-    return 2;
-  }
   let vaCandidate;
   try{
     const fBuildCandidateIndex = aDeps.faBuildCandidateIndex || (() => {
-      const { TreeReader, faModel } = require( "./spec-map-index.js" );
-      const reader = new TreeReader( sDirRoot, aRead.aConfig, undefined );
-      const aModel = faModel({
-        sDirRoot, vaSpec: reader.fvaSpec(), vaTest: reader.fvaTest(),
-        ...reader.faFilesRead(), vaRecord: reader.fvaRecord(),
-        fbExists: ( sPath ) => reader.fbExists( sPath ), aFiles: reader,
-        aObsInput: reader.faObservationInput(), aParseCache: reader.aParseCache
-      });
+      const { faContextModel } = require( "./project-relationship-context.js" );
+      const { reader, aModel, sProblem } = faContextModel( sDirRoot );
+      if( sProblem !== null ){
+        const aError = new Error( sProblem );
+        aError.sKind = "configuration";
+        throw aError;
+      }
+      void reader;
       return faCandidates( sDirRoot, aModel );
     });
     vaCandidate = fBuildCandidateIndex();
   } catch( e ){
+    if( e.sKind === "configuration" ){
+      fWriteErr( "review-content: " + e.message + "\n" );
+      return 2;
+    }
     fWriteErr( `review-content: could not build candidate index: ${e.message}\n` );
     return 2;
   }

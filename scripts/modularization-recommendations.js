@@ -27,6 +27,32 @@ const faPairs = ( vaGroup ) => {
   return nPair === 0 ? 0 : nIndependent / nPair;
 };
 
+const fbCommonJsExportOnly = ( aRegion, aModel ) => {
+  if( !aRegion.path.endsWith( ".js" ) && !aRegion.path.endsWith( ".cjs" ) ){
+    return false;
+  }
+  const aFile = ( aModel.vaCode || []).find(( aFile ) => (
+    path.posix.normalize( aFile.sPath.replace( /\\/g, "/" ))
+      === path.posix.normalize( aRegion.path.replace( /\\/g, "/" ))
+  ));
+  if( !aFile ){ return false; }
+  const vaLine = aFile.sText.split( "\n" );
+  const sRegion = vaLine.slice(
+    aRegion.start_line - 1, aRegion.end_line - 1
+  ).join( "\n" ).replace( /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "" ).trim();
+  const aExport = sRegion.match(
+    /^module\.exports\s*=\s*\{\s*([A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*)\s*\}\s*;?$/
+  );
+  if( !aExport ){ return false; }
+  const sOutside = vaLine.filter(( sLine, n ) => (
+    n + 1 < aRegion.start_line || n + 1 >= aRegion.end_line
+  )).join( "\n" );
+  return aExport[ 1 ].split( /\s*,\s*/ ).every(( sName ) => (
+    new RegExp( `\\b(?:const|let|var|function|class)\\s+${sName}\\b` )
+      .test( sOutside )
+  ));
+};
+
 // @implements s-offhau
 // @implements s-epkgle
 // @implements s-g76xv5
@@ -441,6 +467,9 @@ const faSpecBridgeRecommendations = ( aModel, vaInputRegion ) => {
 // @implements s-8d2du5
 // @implements s-w7v08t
 // @implements s-jo065h
+// @implements s-cdc659
+// @implements s-ad00a0
+// @implements s-e21f9a
 // @implements s-emjfbe
 // @implements s-rupnjk
 // #im-7741a169
@@ -460,6 +489,7 @@ const faRecommendations = ( aModel ) => {
   maRegionByPath.forEach(( vaPath, sPath ) => {
     const vaUsable = vaPath.filter(( aRegion ) => (
       aRegion.specification_ids.length > 0 && aRegion.test_unit_ids.length > 0
+        && !fbCommonJsExportOnly( aRegion, aModel )
     ));
     if( vaUsable.length < 2 ){ return; }
     const vaParent = vaUsable.map(( aRegion, n ) => n);
@@ -473,6 +503,43 @@ const faRecommendations = ( aModel ) => {
         fJoin( nA, nA + nOffset + 1 );
       }
     }));
+    const aFile = ( aModel.vaCode || []).find(( aFile ) => (
+      path.posix.normalize( aFile.sPath.replace( /\\/g, "/" ))
+        === path.posix.normalize( sPath.replace( /\\/g, "/" ))
+    ));
+    if( aFile ){
+      const vaLine = aFile.sText.split( "\n" );
+      const vaRegionText = vaUsable.map(( aRegion ) => (
+        vaLine.slice( aRegion.start_line - 1, aRegion.end_line - 1 ).join( "\n" )
+      ));
+      const vaDeclaration = vaRegionText.map(( sText ) => (
+        Array.from( sText.matchAll(
+          /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm
+        ), ( aMatch ) => aMatch[ 1 ] )
+      ));
+      vaDeclaration.forEach(( vsName, nOwner ) => vsName.forEach(( sName ) => {
+        const reName = new RegExp( `\\b${sName}\\b` );
+        vaRegionText.forEach(( sText, nRef ) => {
+          if( nRef !== nOwner && reName.test( sText )){
+            fJoin( nOwner, nRef );
+          }
+        });
+      }));
+      const vsFileDeclaration = Array.from(
+        aFile.sText.matchAll(
+          /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm
+        ), ( aMatch ) => aMatch[ 1 ]
+      );
+      vsFileDeclaration.forEach(( sName ) => {
+        const reName = new RegExp( `\\b${sName}\\b` );
+        const vnReference = vaRegionText.flatMap(( sText, nRegion ) => (
+          reName.test( sText ) ? [ nRegion ] : []
+        ));
+        vnReference.forEach(( nA, nIndex ) => vnReference.slice(
+          nIndex + 1
+        ).forEach(( nB ) => fJoin( nA, nB )));
+      });
+    }
     const maComponents = new Map();
     vaUsable.forEach(( aRegion, n ) => {
       const nRoot = fFind( n );

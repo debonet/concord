@@ -1,7 +1,9 @@
 "use strict";
 
 const fCreate = require( "../scripts/languages/bash.js" );
-const { fsCodeNormal } = require( "../scripts/spec-map-index.js" );
+const { fsCodeNormal } = require(
+  "../scripts/code-text-normalization.js"
+);
 
 // @proves s-k9xdwy
 // @proves s-xp3ei7

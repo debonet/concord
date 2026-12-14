@@ -35,12 +35,12 @@ const { fsBody } = require( "../scripts/context.js" );
   const aStatement = {
     sType: "s",
     aMarker: {
-      sToken: "{#s-abc123 <m-xyz789@1234567,s-old001@7654321} ",
+      sToken: "{#s-abc123 <m-xyz789,s-old001@7654321} ",
       sTextIncluded: "The statement."
     }
   };
 
   expect( fsBody( aStatement )).toBe(
-    "{#s-abc123 <m-xyz789@1234567,s-old001} The statement."
+    "{#s-abc123 <m-xyz789,s-old001} The statement."
   );
 });

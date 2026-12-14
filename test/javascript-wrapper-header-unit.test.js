@@ -25,3 +25,23 @@ const fJavascript = require( "../scripts/languages/javascript.js" );
   expect( "wrappedTest()" ).toMatch( reWrapper );
   expect( "bodyOnly()" ).not.toMatch( reWrapper );
 });
+
+// @proves s-0nmcwv
+/* {#ut-0raup4} */ test( "JavaScript wrapper declarations do not carry into another file", () => {
+  const aReader = fJavascript({
+    ftCommentAt: ( aSource, nComment ) => [
+      nComment, 0, aSource.maText.get( nComment )
+    ]
+  });
+  const aHeader = { nLineCode: 2, nLineDoc: 0 };
+  const aDeclaringFile = {
+    asnComment: new Set([ 1 ]),
+    maText: new Map([[ 1, "@test-wrapper wrappedTest" ]])
+  };
+  const aOtherFile = { asnComment: new Set(), maText: new Map() };
+
+  expect( aReader.freCallWrapper( aDeclaringFile, aHeader )).toEqual(
+    expect.any( RegExp )
+  );
+  expect( aReader.freCallWrapper( aOtherFile, aHeader )).toBeNull();
+});

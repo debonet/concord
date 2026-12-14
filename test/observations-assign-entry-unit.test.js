@@ -1,12 +1,15 @@
 "use strict";
 
-const { fvnLineStart } = require( "../scripts/spec-map-index.js" );
+const { fvnLineStart } = require( "../scripts/source-text-utilities.js" );
 const { faAssignObservations } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 // @proves s-hxmtfy
-// @proves s-u1vl7x
+// @proves s-f10zxs
+// @proves s-q1vbs8
+// @proves s-6v4k2m
+// @proves s-7gqzpb
 /* {#ut-gkylch} */ test( "assignment leaves malformed entries and unrelated text unchanged", () => {
   const sBefore = [
     "## {#o-? >s-abc123} A placeholder",
@@ -14,7 +17,7 @@ const { faAssignObservations } = require(
     "## {#o-cur002 >s-abc123@abcdef1} A current target",
     "## {#o-stl001 >s-abc123@deadbee} A stale target",
     "## {#o-bad001 >s-zzz999} An unresolved target",
-    "Unrelated body text stays exactly as written.",
+    "Unrelated body text and citation [o-cite01] stay exactly as written.",
     ""
   ].join( "\n" );
   const aKit = {
@@ -39,7 +42,7 @@ const { faAssignObservations } = require(
     "## {#o-cur002 >s-abc123} A current target",
     "## {#o-stl001 >s-abc123} A stale target",
     "## {#o-bad001 >s-zzz999} An unresolved target",
-    "Unrelated body text stays exactly as written.",
+    "Unrelated body text and citation [o-cite01] stay exactly as written.",
     ""
   ].join( "\n" ));
   expect( aAssigned.vsLine ).toEqual([

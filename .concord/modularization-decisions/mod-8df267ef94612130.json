@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-8df267ef94612130",
+  "evidence_fingerprint": "8df267ef94612130de3555b40a09941f5f3110babb232af66449190103c3d682",
+  "disposition": "will-not-act-upon",
+  "note": "Keep specification-statements cohesive: marker indexing and type selection are small operations over one parsed marker model, and splitting the basic filter would add a module without reducing the behavior callers must understand or revalidate.",
+  "reviewed_at": "2026-12-14T11:11:37.526Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/specification-statements.js",
+      "test/line-of-type-unit.test.js",
+      "test/marker-index-unit.test.js"
+    ]
+  }
+}

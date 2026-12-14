@@ -297,13 +297,13 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
   expect( aRead.sProblem ).toContain( "regular file" );
 });
 
-// @proves s-197fll
+// @proves s-e2k4p9
+// @proves s-k8m2qv
 /* {#ut-gcnx5o} */ test( "concord-settings — Concord's npm helper scripts call the master command", () => {
   const aPackage = JSON.parse( fsRepoText( "package.json" ));
   expect( aPackage.scripts ).toMatchObject({
     validate: "bin/concord validate",
     remap: "bin/concord remap",
-    reamp: "bin/concord reamp",
     clean: "bin/concord clean",
     "find-conflicts": "bin/concord find-conflicts",
     query: "bin/concord query",
@@ -314,6 +314,7 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
     "link-propose": "bin/concord migrate link-propose",
     "link-refine": "bin/concord migrate link-refine"
   });
+  expect( aPackage.scripts ).not.toHaveProperty( "reamp" );
   expect( fsRepoText( "README.md" )).toContain(
     "npm install --save-dev @debonet/concord --cache ./tmp/npm-cache"
   );

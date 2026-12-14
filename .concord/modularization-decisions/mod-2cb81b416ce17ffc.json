@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "id": "mod-2cb81b416ce17ffc",
+  "evidence_fingerprint": "2cb81b416ce17ffc5c39ad82f706dc597cceee7406f044f16f4b4ae53b62cc25",
+  "disposition": "will-not-act-upon",
+  "note": "Keep the overlay lifecycle and its round-trip diff helper together. They share target text, directive metadata, and line-map invariants; the only separate helper is a five-line lookup with a direct test and no independent caller.",
+  "reviewed_at": "2026-12-14T11:03:12.803Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/concord-overlay.js",
+      "test/concord-overlay-legacy.test.js",
+      "test/concord-overlay-unified.test.js",
+      "test/side-files-overlay-unit.test.js",
+      "test/side-files.test.js",
+      "test/test-sidecar.test.js"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 "use strict";
 
-const { faEntryForHeading } = require( "../scripts/spec-map-observations" );
+const { faEntryForHeading } = require( "../scripts/observation-entries" );
 
 const aKit = {
   faMarkerForId: ( sId ) => sId === "s-zzz999"

@@ -1,7 +1,7 @@
 "use strict";
 
 const { fvsWhyForTarget } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 const faTarget = ({

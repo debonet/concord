@@ -2,14 +2,12 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faModel, TreeReader } = require( "./spec-map-index.js" );
 const { ConfigReader } = require( "./concord-config.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
+const { ProjectReading } = require( "./link-propose-reading.js" );
 const {
-  CoverageReader, LoadGraph, EvidenceReader, faExecution,
-  faTestUnitExecution
-} = require( "./link-propose-evidence.js" );
-const { fbPathSpaced } = require( "./link-propose-ranking.js" );
+  fbPathSpaced
+} = require( "./link-propose-ranking.js" );
 const { LinkWriter } = require( "./link-propose-apply.js" );
 const { faConfirmParsed } = require( "./link-propose-confirm.js" );
 const { fzCompareMarker } = require( "./link-propose-report-shared.js" );
@@ -68,70 +66,6 @@ const faArgs = ( vsArg ) => {
   return aArgs.nTop !== null && !asModeTop.has( aArgs.sMode ) ? null : aArgs;
 };
 
-class ProjectReading {
-  constructor( sDirRoot, aConfig ){
-    const reader = new TreeReader( sDirRoot, aConfig );
-    const vaSpec = reader.fvaSpec();
-    const vaTest = reader.fvaTest();
-    const aFilesRead = reader.faFilesRead();
-    this.sDirRoot = sDirRoot;
-    this.aConfig = aConfig;
-    this.aModel = faModel({
-      vaSpec,
-      vaTest,
-      ...aFilesRead,
-      vaRecord: reader.fvaRecord(),
-      fbExists: ( sPath ) => reader.fbExists( sPath ),
-      aFiles: reader
-    });
-    this.asTextForPath = new Map( vaTest.concat( aFilesRead.vaCiter ).map((
-      aFile
-    ) => [ fsPosix( aFile.sPath ), aFile.sText ]));
-    this.vsPathImpl = aFilesRead.vaCiter
-      .map(( aFile ) => fsPosix( aFile.sPath ))
-      .sort();
-    this.vsPathSpec = vaSpec.map(( aSpec ) => fsPosix( aSpec.sPath ));
-    this.aMeasurement = undefined;
-    this.evidence = null;
-  }
-
-  fsPathRel( sArg ){
-    return fsPosix( path.relative(
-      this.sDirRoot, path.resolve( this.sDirRoot, sArg )
-    ));
-  }
-
-  faMeasurement(){
-    if( this.aMeasurement === undefined ){
-      this.aMeasurement = new CoverageReader( this.sDirRoot ).faMeasurement();
-    }
-    return this.aMeasurement;
-  }
-
-  fEvidence(){
-    if( this.evidence !== null ){ return this.evidence;}
-    const graph = new LoadGraph(
-      this.sDirRoot, this.aConfig.vsDirIgnored, this.asTextForPath
-    );
-    this.evidence = new EvidenceReader({
-      aModel: this.aModel,
-      graph,
-      aTestExecution: faTestUnitExecution(
-        this.faMeasurement(), this.aModel,
-        ( sPath ) => graph.fsText( sPath ), new Set( this.vsPathImpl )
-      ),
-      aExecution: faExecution(
-        this.faMeasurement(),
-        this.aModel,
-        ( sPath ) => graph.fsText( sPath ),
-        new Set( this.vsPathImpl )
-      ),
-      vsPathImpl: this.vsPathImpl
-    });
-    return this.evidence;
-  }
-}
-
 const fvaMarkerUnlinked = ( aModel, sPathSpec ) => aModel.aLines
   .vaNoImplementation
   .filter(( aMarker ) => sPathSpec === null || aMarker.sPath === sPathSpec )
@@ -152,7 +86,7 @@ const fWarnSpaced = ( reading, fWriteErr ) => Array.from(
 
 // @implements s-tlgm8e
 // @implements s-39kb2j
-// @implements s-fchiq4
+// @implements s-2e67f1
 // @implements s-gizegg
 // @implements s-k5ttgk
 // @implements s-ms5aa9
@@ -161,7 +95,6 @@ const fWarnSpaced = ( reading, fWriteErr ) => Array.from(
 // @tested-by #it-6jars1
 // @tested-by #ut-vocss7
 // @tested-by #ut-zjwgdv
-// @tested-by #it-w3roa5
 // @tested-by #it-sn90ef
 // @tested-by #it-kakong
 // #im-95b7ad7b
@@ -191,8 +124,10 @@ const fzPropose = ( reading, aArgs, aOut ) => {
 // @implements s-vmwsli
 // @implements s-5eou7w
 // @implements s-ysdk89
+// @implements s-q6rk4n
 // #im-b8b91e15
 // @tested-by #ut-ik48hd
+// @tested-by #it-y5n4kd
 // @tested-by #it-67yo0k
 // @tested-by #it-porchg
 const fzWrite = ( reading, aArgs, aOut, aConfirm ) => {
@@ -201,7 +136,8 @@ const fzWrite = ( reading, aArgs, aOut, aConfirm ) => {
     aModel: reading.aModel,
     asTextForPath: reading.asTextForPath,
     asPathImpl: new Set( reading.vsPathImpl ),
-    evidence: reading.fEvidence()
+    evidence: reading.fEvidence(),
+    fvaCodeReferenceResolved: reading.fvaCodeReferenceResolved
   });
   if( aConfirm !== null ){ writer.fApply( aArgs.sPath, aConfirm.vaLine );}
   else{
@@ -278,7 +214,11 @@ const fzRun = ( sDirRoot, aConfig, aArgs, aOut ) => {
       return fzConfirmBad( aArgs, aConfirm, aOut.fWriteErr );
     }
   }
-  const reading = new ProjectReading( sDirRoot, aConfig );
+  const reading = new ProjectReading( sDirRoot );
+  if( reading.sProblem !== null ){
+    aOut.fWriteErr( sName + ": " + reading.sProblem + "\n" );
+    return 2;
+  }
   const sProblem = fsProblemForArgs( reading, aArgs );
   if( sProblem !== null ){
     aOut.fWriteErr( sName + ": " + sProblem + "\n" );

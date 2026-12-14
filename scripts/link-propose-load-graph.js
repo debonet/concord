@@ -10,10 +10,13 @@ const { fsPosix } = require( "./spec-coverage-collect.js" );
 const { fbScript, faFactsForFile } = require( "./link-propose-source.js" );
 
 class LoadGraph {
-  constructor( sDirRoot, vsDirIgnored, asTextForPath ){
+  constructor(
+    sDirRoot, vsDirIgnored, asTextForPath, aLanguageAccess = {}
+  ){
     this.sDirReal = fs.realpathSync( sDirRoot );
     this.vsDirIgnored = vsDirIgnored;
     this.asTextForPath = asTextForPath;
+    this.aLanguageAccess = aLanguageAccess;
     this.aaFactsForPath = new Map();
     this.asPathForKey = new Map();
     this.aasLoadForPath = new Map();
@@ -32,7 +35,9 @@ class LoadGraph {
   faFacts( sPath ){
     if( !this.aaFactsForPath.has( sPath )){
       this.aaFactsForPath.set(
-        sPath, faFactsForFile( sPath, this.fsText( sPath ))
+        sPath, faFactsForFile(
+          sPath, this.fsText( sPath ), this.aLanguageAccess
+        )
       );
     }
     return this.aaFactsForPath.get( sPath );

@@ -13,7 +13,7 @@ const { fzWriteMapFile } = require( "../scripts/spec-coverage-query.js" );
 const {
   faMapFile, faReview, fsReport, fsSid, fsFile
 } = require( "../scripts/spec-coverage-map.js" );
-const { faContextModel } = require( "../scripts/spec-map-index.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
 const SpecCoverageReporter = require( "../scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
@@ -1705,7 +1705,7 @@ describe( "spec-coverage-sid-lists-impact", () => {
 
 describe( "spec-coverage-review-never-hides", () => {
   // @proves s-kp5fav
-  // @proves s-8ixmxa
+  // @proves s-j6v4nq
   // @proves s-vqckkr
   // @proves s-4ne8xs
   // @proves s-xk9tq1
@@ -1740,7 +1740,7 @@ describe( "spec-coverage-review-never-hides", () => {
   });
 
   // @proves s-kp5fav
-  // @proves s-8ixmxa
+  // @proves s-j6v4nq
   // @proves s-vqckkr
   // @proves s-4ne8xs
   // @proves s-xk9tq1
@@ -1869,20 +1869,23 @@ describe( "spec-coverage-writes-only-tmp", () => {
   // @proves s-dokd3g
   // @proves s-qmobm8
   // @proves s-c4ht17
-  /* {#it-rcis2u} */ test( "a measurement and every query write nothing outside "
-    + "tmp/spec-coverage/", () => {
+  /* {#it-rcis2u} */ test( "coverage outputs stay in tmp/spec-coverage apart from the declared parse cache", () => {
     fWrite( "data/state.json", "{}\n" );
     fWrite( "package.json", "{ \"name\": \"fixture\" }\n" );
     fWrite( "jest.config.js", "module.exports = {};\n" );
     fWrite( "implementation_notes/alpha.md", "# note\n" );
     fWrite( "spec-coverage-review.md", "* " + fsRangeUnused() + " "
       + fsHashUnused() + " missing-test — owed\n" );
-    const vsBefore = fvsTree( sDir );
+    const vsBefore = fvsTree( sDir ).filter(( sPath ) => (
+      !sPath.startsWith( "tmp/concord/cache/" )
+    ));
     expect( faMeasure().z ).toBe( 0 );
     faRun([ "--report" ]);
     faRun([ "--sid", "s-aaaaa1" ]);
     faRun([ "--file", "src/alpha.js" ]);
-    expect( fvsTree( sDir )).toEqual( vsBefore );
+    expect( fvsTree( sDir ).filter(( sPath ) => (
+      !sPath.startsWith( "tmp/concord/cache/" )
+    ))).toEqual( vsBefore );
     expect( fs.readdirSync( fsPathAbs( "tmp/spec-coverage" )).sort())
       .toEqual([ "map.json", "measurement.json", "run" ]);
   });

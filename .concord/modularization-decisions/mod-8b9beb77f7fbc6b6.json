@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "id": "mod-8b9beb77f7fbc6b6",
+  "evidence_fingerprint": "8b9beb77f7fbc6b6e780ba4e0dd307b382c1eddc11160332181acd160b587c15",
+  "disposition": "will-not-act-upon",
+  "note": "Keep specification-definitions cohesive. Its private parser, duplicate detector, and use matcher feed one definition-validity pipeline and have no independent production callers.",
+  "reviewed_at": "2026-12-14T11:03:17.034Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/specification-definitions.js",
+      "test/concord.test.js",
+      "test/definition-article.test.js",
+      "test/definition-model-unit.test.js",
+      "test/definition-term-unit.test.js",
+      "test/duplicate-term-reason-unit.test.js",
+      "test/term-key-unit.test.js",
+      "test/term-pattern-unit.test.js",
+      "test/term-use-text-unit.test.js",
+      "test/term-use-unit.test.js"
+    ]
+  }
+}

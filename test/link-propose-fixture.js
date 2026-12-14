@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faModel } = require( "../scripts/spec-map-index.js" );
+const { faModel } = require( "../scripts/relationship-index.js" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const { fzMain } = require( "../scripts/link-propose.js" );
 const { fsSha1 } = require( "../scripts/spec-coverage-collect.js" );
@@ -60,7 +60,7 @@ const faRun = ( sDir, vsArg ) => {
   return aRun;
 };
 
-const fsSpecMap = ( sDir, vsArg ) => {
+const fsDiagnostics = ( sDir, vsArg ) => {
   let sOut = "";
   fzDiagnostics( vsArg, sDir, ( s ) => { sOut += s;}, ( s ) => { sOut += s;});
   return sOut;
@@ -136,7 +136,7 @@ module.exports = {
   fsDirTree,
   fsHashOf,
   faRun,
-  fsSpecMap,
+  fsDiagnostics,
   fvsSection,
   fsText,
   faSnapshot,

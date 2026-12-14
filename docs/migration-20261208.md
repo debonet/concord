@@ -142,9 +142,9 @@ migrate.
 
 ## Use `remap` as the command name
 
-The canonical command for assigning ids and refreshing resolvable references
-is now `concord remap`. Update project scripts, instructions, and automation
-that invoke `concord reamp` to use `concord remap`. The old command remains a
-deprecated compatibility alias and prints a warning; it does not need to be
-removed immediately. This rename does not change identity data or require
-rerunning prior migrations.
+At the time this guide became relevant, `concord reamp` was a deprecated
+compatibility alias for `concord remap`. Concord 0.0.13 removed the alias.
+Projects must use `concord remap` in scripts, instructions, and automation;
+invoking `concord reamp` now fails. This rename does not change identity data
+or require rerunning prior migrations. See the
+[2026-12-13 removal migration](migration-20261213.md).

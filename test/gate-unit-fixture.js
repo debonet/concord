@@ -5,8 +5,7 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const {
-  sPathConcord, faCanonicalMapArgs, fsCanonicalMapOutput,
-  fzCleanMapCache, fWriteConcord
+  sPathConcord, fzCleanCache, fWriteConcord
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -31,7 +30,7 @@ const fsWithTestIds = ( sPath, sBody ) => {
 };
 
 const fRemapFixture = () => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const maSource = new Map( fs.readdirSync( sDirFixture, { recursive: true })
     .map(( sPath ) => path.join( sDirFixture, sPath ))
     .filter(( sPath ) => fs.statSync( sPath ).isFile())
@@ -68,15 +67,15 @@ const fWriteTree = ( asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
+  fzCleanCache( sDirFixture );
   const aResult = spawnSync(
     process.execPath,
-    [ sPathConcord ].concat( faCanonicalMapArgs( vsArg )),
+    [ sPathConcord ].concat( vsArg ),
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return {
     cExit: aResult.status,
-    sStdout: fsCanonicalMapOutput( vsArg, aResult.stdout ),
+    sStdout: aResult.stdout,
     sStderr: aResult.stderr
   };
 };
@@ -85,9 +84,9 @@ const vsTreeFile = () => fs.readdirSync( sDirFixture, { recursive: true })
   .map(( sPath ) => path.join( sDirFixture, sPath ))
   .filter(( sPath ) => {
     const sPathRel = path.relative( sDirFixture, sPath );
-    return !sPathRel.startsWith( path.join( "tmp", "spec-map", "cache" )
+    return !sPathRel.startsWith( path.join( "tmp", "concord", "cache" )
         + path.sep )
-      && !sPathRel.startsWith( path.join( ".git", "spec-map", "cache" )
+      && !sPathRel.startsWith( path.join( ".git", "concord", "cache" )
         + path.sep );
   })
   .filter(( sPath ) => fs.statSync( sPath ).isFile())

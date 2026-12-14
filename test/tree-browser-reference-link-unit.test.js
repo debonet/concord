@@ -102,7 +102,7 @@ const sLabelHelper = sBrowserScript.slice( nLabelStart, nLabelEnd );
 
   expect( fLabel( "s-abcdef@1234567" )).toBe( "s-abcdef" );
   expect( fLabel( "#s-abcdef@1234567" )).toBe( "#s-abcdef" );
-  expect( fLabel( "m-abcdef@1234567" )).toBe( "m-abcdef@1234567" );
+  expect( fLabel( "m-abcdef" )).toBe( "m-abcdef" );
   expect( fLabel( "s-abcdef" )).toBe( "s-abcdef" );
   expect( fLabel( "s-abcde@1234567" )).toBe( "s-abcde@1234567" );
 });

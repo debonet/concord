@@ -1,6 +1,6 @@
 "use strict";
 
-const { reCitation } = require( "../scripts/spec-map-observations.js" );
+const { reCitation } = require( "../scripts/observations.js" );
 
 // @proves s-uhmye6
 /* {#ut-sbg5t6} */ test( "citation syntax matches six-character observation ids", () => {

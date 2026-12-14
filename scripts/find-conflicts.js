@@ -8,6 +8,7 @@ const {
   fnCountAvailable, fzMark
 } = require( "./find-conflicts-workflow.js" );
 const { fsReportHuman, fsReportCount } = require( "./find-conflicts-report.js" );
+const { faRoots } = require( "./specification-roots.js" );
 
 const cReportDefault = 100;
 const cReportMax = 1000;
@@ -122,25 +123,13 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   if( aOptions.sMode === "count" ){
     return fzCount( sDirRoot, aReviewRead.aReview, aOptions.nSince, fWrite, fWriteError );
   }
-  const { ConfigReader } = require( "./concord-config.js" );
-  const { TreeReader, faModel, faRoots } = require( "./spec-map-index.js" );
-  const aRead = new ConfigReader( sDirRoot ).faConfig();
-  if( aRead.sProblem !== null ){
-    fWriteError( "find-conflicts: " + aRead.sProblem + "\n" );
+  const { faContextModel } = require( "./project-relationship-context.js" );
+  const aContext = faContextModel( sDirRoot );
+  if( aContext.sProblem !== null ){
+    fWriteError( "find-conflicts: " + aContext.sProblem + "\n" );
     return 2;
   }
-  const reader = new TreeReader( sDirRoot, aRead.aConfig, undefined );
-  const aModel = faModel({
-    sDirRoot,
-    vaSpec: reader.fvaSpec(),
-    vaTest: reader.fvaTest(),
-    ...reader.faFilesRead(),
-    vaRecord: reader.fvaRecord(),
-    fbExists: ( sPath ) => reader.fbExists( sPath ),
-    aFiles: reader,
-    aObsInput: reader.faObservationInput(),
-    aParseCache: reader.aParseCache
-  });
+  const { aModel } = aContext;
   const vaClaim = aModel.vaMarker.filter(( aMarker ) => (
     [ "s", "g" ].includes( aMarker.sType )
       || aMarker.sType === "m" && !( aModel.vaSupersession || [])

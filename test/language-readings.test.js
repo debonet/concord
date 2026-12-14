@@ -5,7 +5,7 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const {
-  sPathConcord, faCanonicalMapArgs, fzCleanMapCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson
 } = require( "./concord-fixture.js" );
 const {
   asLanguageName, faReaders, faProgramForPath, ftMaskRust, fvsClassRust, fnRustBlockEnd,
@@ -232,7 +232,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     .ftMaskBash( sHereString );
   expect( vnCommentHereString ).toEqual([ sHereString.indexOf( "#" ) ]);
   const fMaskBash = require( "../scripts/languages/bash" ).ftMaskBash;
-  const aMap = require( "../scripts/spec-map-index.js" );
+  const aMap = require( "../scripts/source-text-utilities.js" );
   const aBashReader = faReaders({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
     fsPosix: path.posix.normalize,
@@ -374,12 +374,12 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     expect.stringContaining( "s-lng005" )
   );
   expect( fvsLineInSection( sOut, sTitleNoTestedBy )).toEqual( [] );
-  expect( faRun([ "--sid", "s-lng005" ]).sStdout ).toContain(
+  expect( faRun([ "query", "--sid", "s-lng005" ]).sStdout ).toContain(
     "src/here-string.sh"
   );
   expect( fvsLineInSection( sOut, sTitleCodeRefBad )).toEqual( [] );
   expect( fsUnlinked()).toBe( "Unlinked tests: 0 of 1" );
-  const aAssign = faRun([ "--assign" ]);
+  const aAssign = faRun([ "remap" ]);
   expect( aAssign.cExit ).toBe( 0 );
   expect( aAssign.sStdout ).toMatch( /^test\/run_tests\.sh:5  it-[a-z0-9]{6}$/m );
   expect( fs.readFileSync(
@@ -640,8 +640,8 @@ const fWriteTree = ( vsLanguage, asBodyForPath ) => {
 };
 
 const faRun = ( vsArg ) => {
-  fzCleanMapCache( sDirFixture );
-  const aResult = spawnSync( sPathConcord, faCanonicalMapArgs( vsArg ), {
+  fzCleanCache( sDirFixture );
+  const aResult = spawnSync( sPathConcord, vsArg, {
     cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024
   });
   return {
@@ -663,24 +663,24 @@ const fvsLineInSection = ( sOut, sTitle ) => {
   return vsLine.slice( nStart + 1, nEnd ).map(( sLine ) => sLine.trim());
 };
 
-const fsReport = () => faRun( [] ).sStdout;
+const fsReport = () => faRun([ "diagnostics" ] ).sStdout;
 
 const fsUnlinked = () => {
   const vsGroup = fsReport().match( /Unlinked tests: \d+ of \d+/ );
   return vsGroup === null ? null : vsGroup[ 0 ];
 };
 
-const fvsProver = ( sId ) => faRun([ "--sid", sId ]).sStdout.split( "\n" )
+const fvsProver = ( sId ) => faRun([ "query", "--sid", sId ]).sStdout.split( "\n" )
   .slice( 1 )
   .filter(( sLine ) => sLine !== "" && !sLine.startsWith( "no link names" ))
   .map(( sLine ) => sLine.split( "  " ).slice( 0, 2 ).join( "  " ));
 
-const fvsCiter = () => faRun([ "--guidance" ]).sStdout.split( "\n" )
+const fvsCiter = () => faRun([ "query", "--guidance" ]).sStdout.split( "\n" )
   .filter(( sLine ) => sLine.startsWith( "    " ))
   .map(( sLine ) => sLine.trim());
 
 const fsStatus = ( sId ) => {
-  const vsGroup = faRun([ "--sid", sId ]).sStdout.match( /status: (\w+)/ );
+  const vsGroup = faRun([ "query", "--sid", sId ]).sStdout.match( /status: (\w+)/ );
   return vsGroup === null ? null : vsGroup[ 1 ];
 };
 
@@ -697,7 +697,6 @@ const fsTestLinked = ( sName ) => [
 // @proves s-wthfms
 // @proves s-dnog08
 describe( "language-readings — the JavaScript reading's files", () => {
-  // @proves s-5un01z
   // @proves s-3oxidy
   /* {#it-co7hbp} */ test( "test files end .test.js, .test.mjs, .test.cjs or .test.jsx and are "
     + "read as a .test.js file is, and a .jsx file is read for guidance, "
@@ -876,7 +875,7 @@ describe( "language-readings — JSX normalisation", () => {
     fWriteTree( vsLanguage, {
       [ sPath ]: fsChecked( fsElement( "a  b", "Hello ,  world" ))
     });
-    expect( faRun([ "--pass", "i-lng008" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-lng008" ]).cExit ).toBe( 0 );
     expect( fsStatus( "i-lng008" )).toBe( "passed" );
     [
       [ "a  b", "Hello ,\n    world", "passed" ],
@@ -894,7 +893,6 @@ const vsLanguageHtml = [ "javascript", "html" ];
 
 // @proves s-nachij
 // @proves s-uhmyhr
-// @proves s-z28ucn
 // @proves s-qb233y
 describe( "language-readings — the HTML reading's files", () => {
   const sFollows = "<!-- @follows " + fsRef( "g-lng007" ) + " -->";
@@ -917,7 +915,6 @@ describe( "language-readings — the HTML reading's files", () => {
     "test/page.test.html": sPage
   };
 
-  // @proves s-5un01z
   // @proves s-qwlue5
   /* {#it-8d97xl} */ test( ".html and .htm files are read for guidance, in a suite's directory "
     + "too, and none is a test file", () => {
@@ -961,8 +958,8 @@ describe( "language-readings — the HTML reading's files", () => {
 // @proves s-1j5z4y
 // @proves s-2moieq
 // @proves s-37d7y5
-// @proves s-5un01z
 // @proves s-jsskax
+// @proves s-4q7j6n
 /* {#it-slw7gw} */ test( "language-readings — an HTML comment is read outside script and style "
   + "content and attribute values, on any line, PAIRED with directives in "
   + "each of those, which are not", () => {
@@ -1147,8 +1144,6 @@ describe( "language-readings — HTML code references", () => {
 // @proves s-n4r9dw
 // @proves s-op9bak
 // @proves s-8tx2ob
-// @proves s-5un01z
-// @proves s-rkbz86
 // @proves s-k6leed
 describe( "language-readings — the Rust reading", () => {
   // @proves s-rdpnaf
@@ -1203,6 +1198,7 @@ describe( "language-readings — the Rust reading", () => {
   // @proves s-trdu1m
   // @proves s-n4r9dw
   // @proves s-zrjuk3
+  // @proves s-rkbz86
   /* {#it-fifuae} */ test( "Rust readers mask nested comments and literals and find only test items", () => {
     const aRust = require( "../scripts/languages/rust.js" );
     const sText = [
@@ -1683,7 +1679,7 @@ describe( "language-readings — the Rust reading", () => {
     "const amount" + sSpace + ": number = 1;\nexport { amount };"
   );
   fWriteTree([ "typescript" ], { "src/checked.ts": fsTypeSource( " " ) });
-  expect( faRun([ "--pass", "i-lng008" ]).cExit ).toBe( 0 );
+  expect( faRun([ "query", "--pass", "i-lng008" ]).cExit ).toBe( 0 );
   expect( fsStatus( "i-lng008" )).toBe( "passed" );
   fWriteFile( "src/checked.ts", fsTypeSource( "" ));
   expect( fsStatus( "i-lng008" )).toBe( "passed" );
@@ -1860,7 +1856,7 @@ describe( "language-readings — the Rust reading", () => {
   fWriteTree([ "rust" ], {
     "src/checked.rs": fsRust( "fn amount() { let count = 1; }" )
   });
-  expect( faRun([ "--pass", "i-lng008" ]).cExit ).toBe( 0 );
+  expect( faRun([ "query", "--pass", "i-lng008" ]).cExit ).toBe( 0 );
   fWriteFile( "src/checked.rs", fsRust(
     "// a comment\nfn  amount ( ) { let count=1; }"
   ));
@@ -1906,7 +1902,7 @@ describe( "language-readings — HTML normalisation", () => {
     sWhat, sStatus, sBodyNew
   ) => {
     fWriteTree( vsLanguageHtml, { "src/p.html": fsPage( sBody ) });
-    expect( faRun([ "--pass", "i-lng008" ]).cExit ).toBe( 0 );
+    expect( faRun([ "query", "--pass", "i-lng008" ]).cExit ).toBe( 0 );
     expect( fsStatus( "i-lng008" )).toBe( "passed" );
     fWriteFile( "src/p.html", fsPage( sBodyNew ));
     expect( fsStatus( "i-lng008" )).toBe( sStatus );

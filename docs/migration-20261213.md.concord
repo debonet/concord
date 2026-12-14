@@ -1,0 +1,22 @@
+--- a/docs/migration-20261213.md
++++ b/docs/migration-20261213.md
+@@ -6,0 +7,3 @@
++@implements s-25pysf
++@tested-by #ut-5pzxcp
++#im-33e2f546
+@@ -10,0 +14,3 @@
++@implements s-ug1vm8
++@tested-by #ut-aa3bfs
++#im-092c160f
+@@ -21,0 +28,3 @@
++@implements s-p6v4nx
++@tested-by #ut-2e6w7p
++#im-a9f98dcc
+@@ -22,0 +32,3 @@
++@implements s-0s28zu
++@tested-by #ut-eguwun
++#im-a465b78b
+@@ -49,0 +62,3 @@
++@implements s-r7n3kc
++@tested-by #ut-vb1s8n
++#im-ad1bc077

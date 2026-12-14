@@ -2,7 +2,7 @@
 
 const { Proposer } = require( "../scripts/link-propose-evidence.js" );
 
-// @proves s-hndu7a
+// @proves s-8f0ac6
 // @proves s-g1tzs3
 // @proves s-qzz9rq
 // @proves s-qhnsu3

@@ -2,3 +2,7 @@ node_modules/
 coverage/
 tmp/
 .tuicolor
+.tuicolors
+.tuicolors.lock
+/tmp/head-before-refactor/.tuicolors
+/tmp/head-before-refactor/.tuicolors.lock

@@ -1,7 +1,7 @@
 "use strict";
 
 const { faSidObservation, fsLineForTargetQuery, fbStale } = require(
-  "../scripts/spec-map-observations.js"
+  "../scripts/observations.js"
 );
 
 const faEntry = ( sId ) => ({
@@ -30,7 +30,7 @@ const faEntry = ( sId ) => ({
   ]
 });
 
-// @proves s-m3x7q2
+// @proves s-613a7a
 /* {#ut-kjfehd} */ test( "a target is stale only when its recorded stamp differs", () => {
   const aMarker = { sHash: "abcdef1" };
   expect( fbStale({ sType: "i", sStamp: "7654321", aMarker })).toBe( true );
@@ -49,7 +49,7 @@ const faObservations = ( vaEntry ) => ({
 });
 
 // @proves s-hj6k2p
-// @proves s-m3x7q2
+// @proves s-613a7a
 // @proves s-l4dvnu
 /* {#ut-z4alvl} */ test( "faSidObservation renders a unique entry and rejects absent or duplicate ids", () => {
   const aKit = { fbSatisfied: () => true };

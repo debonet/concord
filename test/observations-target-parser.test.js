@@ -2,7 +2,7 @@
 
 const {
   faTargetParsed, vtReasonForTarget, reTarget
-} = require( "../scripts/spec-map-observations.js" );
+} = require( "../scripts/observations.js" );
 
 const faKit = ( aMarkerForId = () => ({ sId: "s-abc123" })) => ({
   faMarkerForId: jest.fn( aMarkerForId ),

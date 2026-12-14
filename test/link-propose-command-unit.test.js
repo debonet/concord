@@ -226,7 +226,9 @@ const {
 // @proves s-5eou7w
 // @proves s-vmwsli
 // @proves s-ysdk89
+// @proves s-q6rk4n
 /* {#ut-ik48hd} */ test( "fzWrite dispatches both writing modes and filters tested-by files", () => {
+  const fvaCodeReferenceResolved = jest.fn();
   const reading = {
     sDirRoot: path.join( __dirname, ".." ),
     aModel: {
@@ -244,7 +246,8 @@ const {
     },
     asTextForPath: new Map(),
     vsPathImpl: [ "src/a.js", "src/other.js", "src/z.js" ],
-    fEvidence: () => ({})
+    fEvidence: () => ({}),
+    fvaCodeReferenceResolved
   };
   const xApply = jest.spyOn( LinkWriter.prototype, "fApply" )
     .mockImplementation(function( sPath, vaLine ){
@@ -265,6 +268,8 @@ const {
       sMode: "--apply", sPath: "confirm.txt", sPathSpec: null
     }, aOut, { vaLine })).toBe( 0 );
     expect( xApply ).toHaveBeenCalledWith( "confirm.txt", vaLine );
+    expect( xApply.mock.instances[ 0 ].fvaCodeReferenceResolved )
+      .toBe( fvaCodeReferenceResolved );
     expect( xTestedBy ).not.toHaveBeenCalled();
     expect( vsOut ).toEqual([
       "apply: confirm.txt\nApplied: 1 added, 0 re-stamped, 0 tested-by, "

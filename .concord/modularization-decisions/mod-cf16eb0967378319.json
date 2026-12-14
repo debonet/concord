@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "id": "mod-cf16eb0967378319",
+  "evidence_fingerprint": "cf16eb0967378319bbcc3ae24a0f986a72006397ffef8e490e4ca2bfa8a5f656",
+  "disposition": "will-not-act-upon",
+  "note": "The private group-key and comment-offset helpers are only consumed by the single implementation-identity association/validation pipeline. The independently reusable syntax parser is already separate, so further splitting would create plumbing modules.",
+  "reviewed_at": "2026-12-14T11:48:40.542Z",
+  "intent_id": "m-bwzohh",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/implementation-identity-index.js",
+      "test/implementation-identities.integration.test.js",
+      "test/implementation-identity-index-unit.test.js"
+    ]
+  }
+}

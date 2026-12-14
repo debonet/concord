@@ -1,11 +1,12 @@
 "use strict";
 
 const assert = require( "assert" );
-const { ftMaskRust } = require( "../scripts/spec-map-index.js" );
+const { ftMaskRust } = require( "../scripts/languages/index.js" );
 
 // @proves s-z6r8qu
 // @proves s-p069rs
 // @proves s-wut129
+// @proves s-m7xrlq
 /* {#ut-ynnv84} */ test( "Rust masking separates nested comments, literals, and directive comments", () => {
   const sText = [
     'let escaped = "text \\" // still literal";',

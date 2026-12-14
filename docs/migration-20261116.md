@@ -31,8 +31,7 @@ When adding a language to Concord:
 4. Add `@implements` and `@tested-by` links to the new module and its tests.
 
 Do not add a language-specific extension list, test suffix, or parser branch
-to the command dispatcher, deprecated `scripts/spec-map.js` shim, or config
-loader. Register language-specific syntax and source-reading behavior in the
-language reader modules and focused parser modules they use. Shared utilities
-may be used by readers, while each reader determines how those utilities
-apply to its language.
+to the command dispatcher or config loader. Register language-specific syntax
+and source-reading behavior in the language reader modules and focused parser
+modules they use. Shared utilities may be used by readers, while each reader
+determines how those utilities apply to its language.

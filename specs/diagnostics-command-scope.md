@@ -1,0 +1,30 @@
+# Diagnostics command scope
+
+Statement ids: complete
+
+## Purpose
+
+Define the diagnostic command's whole-project and per-spec run behavior.
+
+## API
+
+* {#p-fenc02 >specs/command-architecture.md} Canonical command ownership and option boundaries.
+
+## Observable Behaviour
+
+* {#s-cov7pg <arch} With no argument it reports (18) over the whole tree
+  and exits 0. 
+* {#s-vcpu9h <arch} With a spec path it reports (18) for that spec
+  and exits non-zero when it holds an entry, whether or not the spec is
+  complete.
+* {#s-9ab4xw <arch} With a spec path, (13) reports malformed root lists and inclusions whose marker is in that spec.
+* {#s-k3m72a <arch} With a spec path, (15) reports architect-root markers in that spec.
+* {#s-p6t1zy <arch} With a spec path, (17) reports unstamped root references in that spec.
+* {#s-8fq5cn <arch} With a spec path, (14) reports roots in that spec and roots of conclusions derived from its statements, wherever those roots are recorded.
+* {#s-7x4m2q <arch} With a spec path, (16) reports stale root references carried by markers in that spec.
+* {#s-3n9b5v <arch} With a spec path, (16) reports stale references in other specs that name statements in the selected spec.
+
+## Dependencies
+
+* `specs/command-architecture.md` defines diagnostics command ownership.
+* `specs/diagnostic-rendering.md` defines how rendered sections enter the report.

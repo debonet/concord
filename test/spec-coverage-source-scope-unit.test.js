@@ -26,6 +26,7 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 
 // @proves s-pmq9t1
 // @proves s-46jkes
+// @proves s-d8q2m5
 /* {#ut-cako49} */ test( "declared source scope includes only eligible paths and excludes tests, dependencies, and build output", () => {
   expect( fvsDirSourceForRoot( sRoot )).toEqual([ "src", "packages/*/src" ]);
   expect( fbInRootScope( sRoot, "src/main.js" )).toBe( true );

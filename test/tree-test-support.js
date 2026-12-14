@@ -38,7 +38,7 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
     "g", "g-ffffff", sGuidance, "guidance/tree.md", 1,
     2
   );
-  const sGuidanceText = `* {#g-ffffff <m-aaaaaa@0000000,<s-bbbbbb@0000000 for=fixer} ${sGuidance}\n`;
+  const sGuidanceText = `* {#g-ffffff <m-aaaaaa,<s-bbbbbb@0000000 for=fixer} ${sGuidance}\n`;
   const sTestText = "// @proves s-bbbbbb@0000000\n"
     + "/* {#ut-1234ab} */ it( \"proves a statement\", () => {} );\n"
     + "/* {#it-5678ef} */ it( \"also proves the statement\", () => {} );\n"

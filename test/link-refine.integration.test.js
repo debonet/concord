@@ -4,12 +4,12 @@ const fs = require( "fs" );
 const crypto = require( "crypto" );
 const path = require( "path" );
 const { spawn, spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../scripts/spec-map-index.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 const {
   faReviewContext, fvaCandidate, faMarkCandidate, faNextResult, faMarkResult,
   fzMain: fzLinkRefine
 } = require( "../scripts/link-refine.js" );
-const { fsHashForText } = require( "../scripts/spec-map-index.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "link-refine-integration-" + process.pid );

@@ -49,6 +49,9 @@ const fModel = ( vaGroup, aOptions = {}) => {
 // @proves s-8d2du5
 // @proves s-w7v08t
 // @proves s-jo065h
+// @proves s-cdc659
+// @proves s-ad00a0
+// @proves s-e21f9a
 /* {#ut-x4n7g2} */ test( "code-split recommendations use disjoint unit evidence and stable semantic identity", () => {
   const aModel = fModel([
     { path: "src/shared.js", specs: [ "s-A" ], start: 2, end: 4,
@@ -105,6 +108,80 @@ const fModel = ( vaGroup, aOptions = {}) => {
   assert.strictEqual( faRecommendations( aNoSignals ).some(( aRec ) => (
     aRec.kind === "code-split"
   )), false, "independent files alone do not produce a code-split recommendation" );
+
+  const aApiOnly = fModel([
+    { path: "src/api.js", specs: [ "s-A" ], start: 2, end: 4,
+      units: [ "ut-behavior" ], integrations: [] },
+    { path: "src/api.js", specs: [ "s-B" ], start: 10, end: 11,
+      units: [ "ut-api" ], integrations: [] }
+  ], { maSourceText: {
+    "src/api.js": [
+      "const faModel = () => ( {} );",
+      "function fBehavior(){",
+      "  return true;",
+      "}",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "module.exports = { faModel };"
+    ].join( "\n" )
+  }});
+  assert.strictEqual( faRecommendations( aApiOnly ).some(( aRec ) => (
+    aRec.kind === "code-split"
+  )), false,
+  "a CommonJS export-only group does not count as an independent implementation" );
+
+  const aDependent = fModel([
+    { path: "src/dependent.js", specs: [ "s-A" ], start: 1, end: 5,
+      units: [ "ut-provider" ], integrations: [] },
+    { path: "src/dependent.js", specs: [ "s-B" ], start: 10, end: 13,
+      units: [ "ut-consumer" ], integrations: [] }
+  ], { maSourceText: {
+    "src/dependent.js": [
+      "const fShared = () => true;",
+      "function fProvider(){",
+      "  return true;",
+      "}",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "function fConsumer(){",
+      "  return fShared();",
+      "}"
+    ].join( "\n" )
+  }});
+  assert.strictEqual( faRecommendations( aDependent ).some(( aRec ) => (
+    aRec.kind === "code-split"
+  )), false,
+  "a reference to another region's named declaration joins the regions" );
+
+  const aSharedExternal = fModel([
+    { path: "src/external.js", specs: [ "s-A" ], start: 3, end: 6,
+      units: [ "ut-one" ], integrations: [] },
+    { path: "src/external.js", specs: [ "s-B" ], start: 8, end: 11,
+      units: [ "ut-two" ], integrations: [] }
+  ], { maSourceText: {
+    "src/external.js": [
+      "const fShared = () => true;",
+      "",
+      "function fOne(){",
+      "  return fShared();",
+      "}",
+      "",
+      "",
+      "function fTwo(){",
+      "  return fShared();",
+      "}"
+    ].join( "\n" )
+  }});
+  assert.strictEqual( faRecommendations( aSharedExternal ).some(( aRec ) => (
+    aRec.kind === "code-split"
+  )), false,
+  "regions using the same unlinked top-level declaration are joined" );
 });
 
 // @proves s-emjfbe

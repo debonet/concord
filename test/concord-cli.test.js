@@ -88,65 +88,16 @@ const fInit = (
   ]);
 });
 
-// @proves s-ssquhw
-// @proves s-4pyvbb
-// @proves s-n5ue8s
-// @proves s-47x7b3
-// @proves s-konb0m
-/* {#it-y8gg1e} */ test( "concord forwards utility arguments, working directory and status", () => {
-  let aSpawn = null;
+// @proves s-9f3pi6
+/* {#it-y8gg1e} */ test( "concord rejects the removed compatibility command", () => {
   let sErr = "";
   const nExit = fzConcord(
     [ "spec-map", "--gate" ], "/project",
     () => {}, ( s ) => { sErr += s; },
-    {
-      sDirBin: "/package/bin",
-      sNode: "/node",
-      spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 7 }; }
-    }
+    { sDirBin: "/package/bin", sNode: "/node", spawnSync: jest.fn() }
   );
-  assert.strictEqual( nExit, 7 );
-  assert.deepStrictEqual( aSpawn, [
-    "/node", [ "/package/bin/spec-map", "--gate" ],
-    { cwd: "/project", stdio: "inherit" }
-  ]);
-  assert.strictEqual( sErr, "" );
-
-  aSpawn = null;
-  sErr = "";
-  assert.strictEqual(
-    fzConcord( [ "spec-map", "--hash", "s-123456" ], "/project",
-      () => {}, ( s ) => { sErr += s; }, {
-        sDirBin: "/package/bin",
-        sNode: "/node",
-        spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 0 }; }
-      }),
-    0
-  );
-  assert.deepStrictEqual( aSpawn, [
-    "/node", [ "/package/bin/spec-map", "--hash", "s-123456" ],
-    { cwd: "/project", stdio: "inherit" }
-  ]);
-  assert.strictEqual( sErr, "" );
-
-  aSpawn = null;
-  sErr = "";
-  let sOut = "";
-  assert.strictEqual(
-    fzConcord( [ "spec-map", "--help" ], "/project",
-      ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
-        sDirBin: "/package/bin",
-        sNode: "/node",
-        spawnSync: ( ...aArgs ) => { aSpawn = aArgs; return { status: 0 }; }
-      }),
-    0
-  );
-  assert.deepStrictEqual( aSpawn, [
-    "/node", [ "/package/bin/spec-map", "--help" ],
-    { cwd: "/project", stdio: "inherit" }
-  ]);
-  assert.strictEqual( sOut, "" );
-  assert.strictEqual( sErr, "" );
+  assert.strictEqual( nExit, 2 );
+  assert.match( sErr, /usage: concord <utility>/ );
 });
 
 // @proves s-vl53fd
@@ -271,8 +222,6 @@ const fInit = (
 });
 
 // @proves s-p0iqya
-// @proves s-6171kw
-// @proves s-n5ue8s
 // @proves s-qwhv92
 // @proves s-4ebxr3
 // @proves s-wcdjwh
@@ -305,7 +254,6 @@ const fInit = (
   });
 });
 
-// @proves s-6171kw
 // @proves s-c3vnno
 // @proves s-dsbbn8
 // @proves s-p0iqya
@@ -313,12 +261,9 @@ const fInit = (
 // @proves s-ssquhw
 // @proves s-39o0xv
 // @proves s-0scrxa
-// @proves s-n5ue8s
 // @proves s-wq42my
 // @proves s-qwhv92
 // @proves s-4pq89a
-// @proves s-konb0m
-// @proves s-uisfob
 // @proves s-d7r8mf
 /* {#it-nkjidj} */ test( "concord dispatches canonical commands and compatibility aliases", () => {
   const vaDispatch = [
@@ -340,7 +285,6 @@ const fInit = (
     [ "diagnostics", [ "specs/build.md" ], "diagnostics", [ "specs/build.md" ] ],
     [ "validate", [], "validate", [] ],
     [ "remap", [ "--check" ], "remap", [ "--check" ] ],
-    [ "reamp", [ "--check" ], "remap", [ "--check" ] ],
     [ "spec-coverage", [ "--report" ], "spec-coverage", [ "--report" ] ],
     [ "tree", [ "--output", "tmp/tree.html" ], "tree", [ "--output", "tmp/tree.html" ] ],
     [ "init", [ "--help" ], "concord-init", [ "--help" ] ],
@@ -354,8 +298,6 @@ const fInit = (
     [ "link-refine", [ "--count" ], "link-refine", [ "--count" ] ],
     [ "test-refine", [ "--count" ], "test-refine", [ "--count" ] ],
     [ "link-propose", [ "--tested-by" ], "link-propose", [ "--tested-by" ] ],
-    [ "spec-map", [ "--split-parts" ], "spec-map", [ "--split-parts" ] ],
-    [ "spec-map", [ "--hash" ], "spec-map", [ "--hash" ] ]
   ];
 
   vaDispatch.forEach(([ sCommand, vsArg, sBinary, vsForward, sPath ]) => {
@@ -422,10 +364,9 @@ const fInit = (
   ]);
 });
 
-// @proves s-uisfob
 // @proves s-dsbbn8
 // @proves s-we8aly
-// @proves s-ws11ii
+// @proves s-4pq89a
 /* {#it-4o3hxj} */ test( "concord dispatches the canonical validation and maintenance commands", () => {
   [
     [ "validate", [ "--allow-file-wide" ] ],
@@ -451,9 +392,9 @@ const fInit = (
 });
 
 // @proves s-4pq89a
-// @proves s-uisfob
 // @proves s-y7klju
 // @proves s-zu8917
+// @proves s-k8m2qv
 /* {#it-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {
   [
     [ "agents-sync", "agents-sync" ],
@@ -467,7 +408,6 @@ const fInit = (
     [ "query", "query" ],
     [ "remap", "remap" ],
     [ "spec-coverage", "spec-coverage" ],
-    [ "spec-map", "spec-map" ],
     [ "test-refine", "test-refine" ],
     [ "tree", "tree" ],
     [ "validate", "validate" ]
@@ -498,12 +438,9 @@ const fInit = (
       spawnSync: ( ...aArgs ) => { aAliasSpawn = aArgs; return { status: 0 }; }
     }
   );
-  assert.strictEqual( nAliasExit, 0 );
-  assert.match( sAliasError, /deprecated; use remap/ );
-  assert.deepStrictEqual( aAliasSpawn, [
-    "/node", [ "/package/bin/remap" ],
-    { cwd: "/project", stdio: "inherit" }
-  ]);
+  assert.strictEqual( nAliasExit, 2 );
+  assert.match( sAliasError, /usage: concord <utility>/ );
+  assert.strictEqual( aAliasSpawn, null );
 });
 
 // @proves s-ssquhw
@@ -1145,7 +1082,7 @@ const fInit = (
     ].join( "\n" );
     fs.writeFileSync( path.join( sRoot, "AGENTS.md" ), sAgentsBefore );
     fs.writeFileSync( path.join( sRoot, "package.json" ), JSON.stringify({
-      scripts: { "spec-map": "other-checker" }
+      scripts: { diagnostics: "other-checker" }
     }) );
     const { cExit, sErr } = fInit( sRoot );
     assert.strictEqual( cExit, 1 );
@@ -1286,6 +1223,7 @@ const fInit = (
 // @proves s-bj7aw1
 // @proves s-ep4f5k
 // @proves s-nl7dsj
+// @proves s-k8m2qv
 /* {#it-87dvjh} */ test( "published bin wrappers execute their command entry points", () => {
   const aCases = [
     [ "concord", [ "--help" ], 0, /usage: concord <utility>/, /^$/ ],
@@ -1296,7 +1234,7 @@ const fInit = (
     [ "modularize", [ "--bogus" ], 2, /^$/, /usage: concord modularize/ ],
     [ "query", [ "--help" ], 0, /usage: concord query/, /^$/ ],
     [ "remap", [ "--bogus" ], 2, /^$/, /usage: concord remap/ ],
-    [ "reamp", [ "--bogus" ], 2, /^$/, /deprecated; use remap[\s\S]*usage: concord remap/ ],
+    [ "concord", [ "reamp", "--bogus" ], 2, /^$/, /usage: concord <utility>/ ],
     [ "validate", [ "--bogus" ], 2, /^$/, /usage: concord validate/ ]
   ];
 
@@ -1324,7 +1262,7 @@ const fInit = (
     assert.match( aCleanBadArgs.stderr, /usage: concord clean/ );
 
     fs.mkdirSync( path.join( sCleanRoot, "tmp" ), { recursive: true });
-    fs.writeFileSync( path.join( sCleanRoot, "tmp/spec-map" ), "not a directory\n" );
+    fs.writeFileSync( path.join( sCleanRoot, "tmp/concord" ), "not a directory\n" );
     const aCleanFailure = fRunBinary( "clean", [], sCleanRoot );
     assert.strictEqual( aCleanFailure.status, 1 );
     assert.match( aCleanFailure.stderr, /unable to clear cache/ );
@@ -1380,7 +1318,8 @@ const fInit = (
 
 // @proves s-5fldjm
 // @proves s-m69cme
-/* {#it-x5l54z} */ test( "remap --split-parts runs the specified split migration", () => {
+// @proves s-t6k1p8
+/* {#it-x5l54z} */ test( "migrate --split-parts runs the specified split migration", () => {
   const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp/bin-remap-split-" ));
   try{
     fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });

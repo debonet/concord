@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "id": "mod-45ce35c12d6e9a29",
+  "evidence_fingerprint": "45ce35c12d6e9a297408c3472e2d0ee2b041171082735fca4fb92a660eb86144",
+  "disposition": "will-not-act-upon",
+  "note": "The cited groups are the single JavaScript language adapter. The human-authored contract requires all support for one programming language to remain in one dedicated file, so separating comment parsing, JSX handling, normalization, path reading, and test discovery would violate the established language-module boundary.",
+  "reviewed_at": "2026-12-13T22:15:22.945Z",
+  "intent_id": "m-efrniq",
+  "scope": {
+    "kind": "code-split",
+    "affected_paths": [
+      "scripts/languages/javascript.js",
+      "test/artifact-index.test.js",
+      "test/javascript-code-references.test.js",
+      "test/javascript-comments.test.js",
+      "test/javascript-dependencies-unit.test.js",
+      "test/javascript-dependencies.integration.test.js",
+      "test/javascript-jsx-collector-unit.test.js",
+      "test/javascript-jsx-collector.test.js",
+      "test/javascript-jsx-normalization-unit.test.js",
+      "test/javascript-jsx-normalization.integration.test.js",
+      "test/javascript-jsx-normalization.test.js",
+      "test/javascript-jsx-program.test.js",
+      "test/javascript-jsx-range.test.js",
+      "test/javascript-jsx-reading-unit.test.js",
+      "test/javascript-language-name-unit.test.js",
+      "test/javascript-malformed-directives-unit.test.js",
+      "test/javascript-module-contract.test.js",
+      "test/javascript-named-functions.test.js",
+      "test/javascript-path-reader.test.js",
+      "test/javascript-test-identity-insertion.test.js",
+      "test/javascript-test-reader-contract.test.js",
+      "test/javascript-wrapper-declarations-unit.test.js",
+      "test/javascript-wrapper-declarations.integration.test.js",
+      "test/javascript-wrapper-header-unit.test.js",
+      "test/javascript-wrapper-header.test.js",
+      "test/javascript-wrapper-marker.test.js",
+      "test/javascript-wrapper-test-unit.test.js",
+      "test/language-readings-unit.test.js",
+      "test/language-readings.test.js"
+    ]
+  }
+}

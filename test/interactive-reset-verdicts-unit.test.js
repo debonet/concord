@@ -1,9 +1,12 @@
 "use strict";
 
 const {
-  asVerdictReset, fnRecordResetLast, fsDateReset
-} = require( "./spec-map-query-api.js" );
+  fnRecordResetLast, fsDateReset
+} = require( "./query-test-api.js" );
+const { asVerdictReset } = require( "../scripts/query-state-transitions.js" );
 
+// @spec specs/query-state-transitions.md
+// @proves s-n2gmnc
 // @proves s-yu6zet
 /* {#ut-6vc7d4} */ test( "reset verdict set contains only reset, reopen and unable", () => {
   expect( Array.from( asVerdictReset ).sort())

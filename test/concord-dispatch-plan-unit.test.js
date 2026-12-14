@@ -4,16 +4,19 @@ const assert = require( "assert" );
 const { faDispatchPlan } = require( "../scripts/concord.js" );
 
 // @proves s-p0iqya
-// @proves s-6171kw
+// @proves s-4pyvbb
 // @proves s-4ebxr3
 // @proves s-c3vnno
 // @proves s-dsbbn8
-// @proves s-uisfob
 // @proves s-y7klju
-// @proves s-ws11ii
 // @proves s-wcdjwh
 // @proves s-jsdtad
+// @proves s-4pq89a
+// @proves s-k8m2qv
+// @proves s-t6k1p8
 // @proves s-6o60ol
+// @proves s-v3qk8m
+// @proves s-mig028
 /* {#ut-yhce70} */ test( "plans canonical utility and migration dispatch paths", () => {
   const sDirBin = "/package/bin";
   const aCases = [
@@ -25,6 +28,9 @@ const { faDispatchPlan } = require( "../scripts/concord.js" );
     { args: [ "migrate", "--split-parts", "unexpected" ],
       path: "/package/bin/concord-migrate",
       forward: [ "--split-parts", "unexpected" ] },
+    { args: [ "migrate", "strip-motive-hashes" ],
+      path: "/package/bin/concord-migrate",
+      forward: [ "--strip-motive-hashes" ] },
     { args: [ "migrate", "link-refine", "--next", "--shard", "1/2" ],
       path: "/package/bin/link-refine",
       forward: [ "--next", "--shard", "1/2" ] },
@@ -50,16 +56,16 @@ const { faDispatchPlan } = require( "../scripts/concord.js" );
     { args: [ "clean" ], path: "/package/bin/clean", forward: [] },
     { args: [ "find-conflicts", "--count" ],
       path: "/package/bin/find-conflicts", forward: [ "--count" ] },
-    { args: [ "reamp", "--check" ], legacy: "remap",
-      path: "/package/bin/remap", forward: [ "--check" ] }
   ];
 
   aCases.forEach(({ args, legacy = null, path, forward }) => {
     assert.deepStrictEqual(
-      faDispatchPlan( args, sDirBin, legacy ),
+    faDispatchPlan( args, sDirBin ),
       { sCommandPath: path, vsForward: forward },
       args.join( " " )
     );
   });
-  assert.strictEqual( faDispatchPlan([ "missing" ], sDirBin, null ), null );
+  assert.strictEqual( faDispatchPlan([ "missing" ], sDirBin ), null );
+  assert.strictEqual( faDispatchPlan([ "reamp" ], sDirBin ), null );
+  assert.strictEqual( faDispatchPlan([ "spec-map", "--hash", "s-abc123" ], sDirBin ), null );
 });
