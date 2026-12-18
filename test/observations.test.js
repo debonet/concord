@@ -10,11 +10,11 @@ const {
   fzCommandInProcess, fzCleanCache,
   fWriteConcord
 } = require( "./concord-fixture.js" );
-const { fvnLineStart, fnLineAt } = require( "../scripts/source-text-utilities.js" );
+const { fvnLineStart, fnLineAt } = require( "../modules/module-df1928771e9f36ba/scripts/source-text-utilities.js" );
 const {
   faObservations, fsLineForTargetQuery, fsStatusForQuery, fvaLikeForLine
 } = require(
-  "../scripts/observations.js"
+  "../modules/module-a8976e5bcf0afaf4/scripts/observations.js"
 );
 
 const sDirRepo = path.join( __dirname, ".." );

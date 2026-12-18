@@ -1,0 +1,322 @@
+"use strict";
+
+const assert = require( "assert" );
+const fs = require( "fs" );
+const path = require( "path" );
+const { faReadActiveModuleMap, faValidateModuleMap } = require(
+  "../scripts/module-validation.js"
+);
+const { fzMain } = require( "../scripts/validate-modules.js" );
+
+const sModuleA = "module-4a54c738331d3656";
+const sModuleB = "module-a8976e5bcf0afaf4";
+const sDirA = `modules/${sModuleA}`;
+const sDirB = `modules/${sModuleB}`;
+
+const fModel = ( aOptions = {}) => {
+  const vaName = aOptions.vaName || [ "a", "b" ];
+  const vaMarker = vaName.map(( sName, n ) => ({
+    sType: "s", sId: "s-" + sName,
+    sPath: ( n === 0 ? sDirA : sDirB ) + "/spec/" + sName + ".md",
+    nLine: 1, bMalformed: false, bPlaceholder: false
+  }));
+  const vaImplements = vaName.map(( sName, n ) => ({
+    sPath: ( n === 0 ? sDirA : sDirB ) + "/src/" + sName + ".js",
+    sPathCode: null, sReason: null,
+    sId: aOptions.vaSpecByCode?.[ sName ]?.[ 0 ] || "s-" + sName,
+    sImplementationId: sName.padStart( 8, "0" ),
+    nSourceStartLine: 1, nSourceEndLine: 4,
+    ...( aOptions.vaSpecByCode?.[ sName ]
+      ? { vsId: aOptions.vaSpecByCode[ sName ] } : {} )
+  }));
+  const vaCallTest = vaName.map(( sName, n ) => ({
+    sKind: "test", sUnitId: "ut-" + sName.padStart( 6, "0" ),
+    sTestKind: "unit",
+    sPath: ( n === 0 ? sDirA : sDirB ) + "/test/" + sName + ".test.js",
+    nFirstLine: 2, vaStmtLinked: []
+  }));
+  if( aOptions.bIntegration ){
+    vaCallTest.push({ sKind: "test", sUnitId: "it-abcdef",
+      sTestKind: "integration", sPath: sDirA + "/test/integration.test.js",
+      nFirstLine: 7, vaStmtLinked: [] });
+  }
+  const vaCode = vaName.map(( sName, n ) => ({
+    sPath: ( n === 0 ? sDirA : sDirB ) + "/src/" + sName + ".js",
+    sText: aOptions.maCode?.[ sName ] || "export const value = 1;\n"
+  }));
+  return {
+    vaMarker, aLines: { vaImplements }, vaCallTest, vaCode,
+    aFiles: {
+      aConfig: { vsDirRead: [ "modules" ], vaSuite: [] },
+      fvsPathFile: () => vaCode.map(( aFile ) => aFile.sPath )
+    }
+  };
+};
+
+const fModule = ( sId, sDirectory ) => ({
+  id: sId, name: sId, purpose: "module", directory: sDirectory,
+  dependencies: []
+});
+const fMap = () => ({
+  schema_version: 2,
+  modules: [ fModule( sModuleA, sDirA ), fModule( sModuleB, sDirB ) ],
+  reviewed_external_dependencies: [], retired_modules: []
+});
+
+const faRootProject = () => {
+  const sTmp = path.join( __dirname, "../../../tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-module-validation-" ));
+  [ sDirA, sDirB ].forEach(( sDir ) => fs.mkdirSync(
+    path.join( sRoot, sDir ), { recursive: true }
+  ));
+  fs.writeFileSync( path.join( sRoot, "package.json" ), "{}\n" );
+  return { sRoot, fClean: () => fs.rmSync( sRoot, { recursive: true, force: true }) };
+};
+
+describe( "accepted directory-root module validation", () => {
+  // @proves s-y6p2c4
+  // @proves s-r8m5v1
+  // @proves s-t4n8w2
+  // @proves s-55ace7
+  /* {#ut-mvld01} */ test( "assigns module artifacts from their file paths and reports unassigned artifacts", () => {
+    const aModel = fModel({ bIntegration: true });
+    aModel.vaMarker.push({ sType: "s", sId: "s-orphan", sPath: "other/spec.md",
+      nLine: 1, bMalformed: false, bPlaceholder: false });
+    aModel.aLines.vaImplements.push({ sPath: "other/src/orphan.js", sReason: null,
+      sId: "s-orphan", sImplementationId: "orphan001", nSourceStartLine: 1,
+      nSourceEndLine: 2 });
+    aModel.vaCallTest.push({ sKind: "test", sUnitId: "ut-orphan",
+      sTestKind: "unit", sPath: "other/test/orphan.test.js", nFirstLine: 1,
+      vaStmtLinked: [] });
+    const aResult = faValidateModuleMap( aModel, fMap());
+    assert.strictEqual( aResult.bValid, false );
+    assert.deepStrictEqual( aResult.vaUnassigned, {
+      specification_ids: [ "s-orphan" ], implementation_ids: [ "#im-orphan001" ],
+      unit_test_ids: [ "#ut-orphan" ], integration_test_ids: [ "#it-abcdef" ]
+    });
+  });
+
+  // @proves s-4d8b1c
+  // @proves s-9c3a7f
+  // @proves s-t4n8w2
+  // @proves s-55ace7
+  /* {#ut-1olvas} */ test( "normalizes unique existing source-file assignments outside module roots", () => {
+    const { sRoot, fClean } = faRootProject();
+    try {
+      fs.mkdirSync( path.join( sRoot, "site" ), { recursive: true });
+      fs.writeFileSync( path.join( sRoot, "site/CNAME" ), "inconcord.dev\n" );
+      const aMap = fMap();
+      aMap.modules[ 0 ].source_files = [ "./site/CNAME" ];
+      const aAccepted = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.strictEqual( aAccepted.bValid, true );
+
+      aMap.modules[ 1 ].source_files = [ "site/CNAME" ];
+      const aShared = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aShared.vaIssue.some(( aIssue ) => (
+        aIssue.code === "shared-file" && aIssue.path === "site/CNAME"
+      )));
+
+      aMap.modules[ 1 ].source_files = [ "site/missing" ];
+      const aMissing = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aMissing.vaIssue.some(( aIssue ) => (
+        aIssue.code === "missing-module-source-file"
+          && aIssue.path === "site/missing"
+      )));
+    }
+    finally { fClean(); }
+  });
+
+  // @proves s-t8y5pj
+  /* {#ut-mvld02} */ test( "rejects overlapping module directories", () => {
+    const { sRoot, fClean } = faRootProject();
+    try {
+      const aMap = fMap();
+      aMap.modules[ 1 ].directory = `${sDirA}/nested`;
+      const aResult = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aResult.vaIssue.some(( aIssue ) => (
+        aIssue.code === "overlapping-module-directories"
+      )));
+    }
+    finally { fClean(); }
+  });
+
+  // @proves s-x6q3va
+  // @proves s-a7n4kz
+  /* {#ut-mvld03} */ test( "reports a specification relationship crossing module directories", () => {
+    const aModel = fModel({ vaSpecByCode: { b: [ "s-a" ] }});
+    const aResult = faValidateModuleMap( aModel, fMap());
+    assert.ok( aResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "cross-module-relationship"
+        && aIssue.artifact_id === "#im-0000000b"
+        && aIssue.target_id === "s-a"
+    )), JSON.stringify( aResult.vaIssue ));
+  });
+
+  // @proves s-r6w2qy
+  /* {#ut-yhtdmc} */ test( "assigns sidecar artifacts to the module containing their target file", () => {
+    const aModel = fModel();
+    aModel.vaMarker[ 0 ].sPath = `${sDirA}/spec/a.md`;
+    aModel.vaMarker[ 0 ].sPathSidecar = "site/generated.spec.concord";
+    const aResult = faValidateModuleMap( aModel, fMap());
+    assert.strictEqual( aResult.bValid, true );
+    assert.deepStrictEqual( aResult.vaUnassigned.specification_ids, [] );
+  });
+
+  // @proves s-7ad418
+  // @proves s-bae177
+  // @proves s-bb4aa3
+  /* {#ut-mvld04} */ test( "recomputes dependency edges and reports an ordered cycle", () => {
+    const sAToB = path.relative( path.join( sDirA, "src" ), path.join( sDirB, "src/b.js" )).replace( /\\/g, "/" );
+    const sBToA = path.relative( path.join( sDirB, "src" ), path.join( sDirA, "src/a.js" )).replace( /\\/g, "/" );
+    const aModel = fModel({ maCode: {
+      a: `import "${sAToB}";\n`, b: `import "${sBToA}";\n`
+    }});
+    const { sRoot, fClean } = faRootProject();
+    try {
+      const aResult = faValidateModuleMap( aModel, fMap(), { sRoot });
+      assert.strictEqual( aResult.bValid, false );
+      const aCycle = aResult.vaIssue.find(( aIssue ) => aIssue.code === "dependency-cycle" );
+      assert.deepStrictEqual( aCycle.cycle,
+        [ sModuleA, sModuleB, sModuleA ]);
+      assert.deepStrictEqual( aResult.vaDependency.map(( aEdge ) => [ aEdge.from, aEdge.to ]), [
+        [ sModuleA, sModuleB ], [ sModuleB, sModuleA ]
+      ]);
+      assert.ok( aCycle.vaEdge.every(( aEdge ) => aEdge.path && aEdge.line ));
+    }
+    finally { fClean(); }
+  });
+
+  // @proves s-f4w8n2
+  // @proves s-755698
+  /* {#ut-mvld05} */ test( "leaves integration-test identities unassigned", () => {
+    const aResult = faValidateModuleMap( fModel({ bIntegration: true }), fMap());
+    assert.strictEqual( aResult.bValid, true );
+    assert.deepStrictEqual( aResult.vaUnassigned.integration_test_ids, [ "#it-abcdef" ]);
+  });
+
+  // @proves s-b4559b
+  // @proves s-599976
+  /* {#ut-mvld06} */ test( "reads only the active map and distinguishes an absent map", () => {
+    const { sRoot, fClean } = faRootProject();
+    try {
+      const aMissing = faReadActiveModuleMap( sRoot );
+      assert.strictEqual( aMissing.bMissing, true );
+      assert.strictEqual( aMissing.sProblem, null );
+      fs.mkdirSync( path.dirname( aMissing.sPath ), { recursive: true });
+      fs.writeFileSync( aMissing.sPath, JSON.stringify({ ...fMap(), modules: [] }));
+      const aRead = faReadActiveModuleMap( sRoot );
+      assert.strictEqual( aRead.sProblem, null );
+      assert.deepStrictEqual( aRead.aMap.modules, []);
+    }
+    finally { fClean(); }
+  });
+
+  // @proves s-v7qc2x
+  // @proves s-c3r9vt
+  // @proves s-a9m6k3
+  /* {#ut-mvld13} */ test( "reports unknown dependency evidence and separates external packages", () => {
+    const aModel = fModel({ maCode: {
+      a: [ 'import "package-name";', 'import "node:fs";',
+        'import "./missing.js";', "require(makePath());" ].join( "\n" ) + "\n"
+    }});
+    const aResult = faValidateModuleMap( aModel, fMap());
+    assert.strictEqual( aResult.bValid, false );
+    assert.ok( aResult.vaUnexaminedDependency.some(( aItem ) => (
+      aItem.sSpecifier === "./missing.js" && aItem.path.endsWith( "/a.js" )
+    )));
+    assert.deepStrictEqual( aResult.vaExternalDependency.map(( aItem ) => [
+      aItem.sSpecifier, aItem.sExternalKind
+    ]), [[ "node:fs", "runtime built-in" ], [ "package-name", "external package" ]]);
+  });
+
+  // @proves s-r4v8n2
+  // @proves s-x6p3m9
+  // @proves s-b7k2w4
+  /* {#ut-mvld14} */ test( "accepts exact reviewed dependency evidence and rejects stale reviews", () => {
+    const aModel = fModel({ maCode: { a: "require(makePath());\n" }});
+    const aEvidence = require( "../scripts/modularization-dependencies.js" )
+      .faDependenciesByFile( aModel ).vaUnexamined[ 0 ];
+    const aReview = {
+      path: aEvidence.path, line: aEvidence.nLine,
+      kind: aEvidence.sKind || null, specifier: aEvidence.sSpecifier || null,
+      reason: aEvidence.sReason, rationale: "Reviewed extension boundary."
+    };
+    const aMap = fMap();
+    aMap.reviewed_external_dependencies = [ aReview ];
+    assert.strictEqual( faValidateModuleMap( aModel, aMap ).bValid, true );
+    aMap.reviewed_external_dependencies = [{ ...aReview, line: aReview.line + 1 }];
+    const aStale = faValidateModuleMap( aModel, aMap );
+    assert.strictEqual( aStale.bValid, false );
+    assert.ok( aStale.vaIssue.some(( aIssue ) => (
+      aIssue.code === "stale-reviewed-dependency"
+    )));
+  });
+
+  // @proves s-5a7c2e
+  // @proves s-6b1d9f
+  // @proves s-k6b2p8
+  // @proves s-n4r8v1
+  // @proves s-q8c4m6
+  /* {#ut-b7xbyw} */ test( "validates generated-file source ownership and copied tag inventory", () => {
+    const { sRoot, fClean } = faRootProject();
+    const sSource = `${sDirA}/src/a.js`;
+    try {
+      fs.mkdirSync( path.dirname( path.join( sRoot, sSource )), { recursive: true });
+      fs.writeFileSync( path.join( sRoot, sSource ), "// @implements s-a\n" );
+      const aModel = fModel();
+      aModel.vaGeneratedOutput = [{
+        path: "site/generated.js", source_paths: [ sSource ],
+        source_path: sSource, marker_lines: [ 1 ], tags_match: true,
+        bExcludeFromIndexes: true
+      }];
+      assert.strictEqual( faValidateModuleMap( aModel, fMap(), { sRoot }).bValid, true );
+
+      const aMissing = { ...aModel, vaGeneratedOutput: [{
+        ...aModel.vaGeneratedOutput[ 0 ], source_paths: [ "modules/missing/source.js" ],
+        source_path: "modules/missing/source.js"
+      }] };
+      assert.ok( faValidateModuleMap( aMissing, fMap(), { sRoot }).vaIssue.some(( aIssue ) => (
+        aIssue.code === "generated-source-reference"
+          && aIssue.message.includes( "missing source file" )
+      )));
+
+      fs.writeFileSync( path.join( sRoot, "outside.js" ), "// @implements s-a\n" );
+      const aOutside = { ...aModel, vaGeneratedOutput: [{
+        ...aModel.vaGeneratedOutput[ 0 ], source_paths: [ "outside.js" ],
+        source_path: "outside.js"
+      }] };
+      assert.ok( faValidateModuleMap( aOutside, fMap(), { sRoot }).vaIssue.some(( aIssue ) => (
+        aIssue.code === "generated-source-reference"
+          && aIssue.message.includes( "does not belong to exactly one module" )
+      )));
+
+      const aMismatch = { ...aModel, vaGeneratedOutput: [{
+        ...aModel.vaGeneratedOutput[ 0 ], tags_match: false
+      }] };
+      assert.ok( faValidateModuleMap( aMismatch, fMap(), { sRoot }).vaIssue.some(( aIssue ) => (
+        aIssue.code === "generated-tags-mismatch"
+          && aIssue.path === "site/generated.js"
+      )));
+    }
+    finally { fClean(); }
+  });
+});
+
+describe( "validate-modules command", () => {
+  // @proves s-5ad7c1
+  // @proves s-q3w7kp
+  // @proves s-599976
+  /* {#ut-mvld07} */ test( "reports a missing module map and directs setup", () => {
+    const sTmp = path.join( __dirname, "../../../tmp" );
+    fs.mkdirSync( sTmp, { recursive: true });
+    const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-validate-modules-" ));
+    try {
+      let sOutput = "";
+      assert.strictEqual( fzMain( [], sRoot, ( sText ) => { sOutput += sText; }), 2 );
+      assert.match( sOutput, /No accepted module map/ );
+      assert.match( sOutput, /concord propose-modules --prompt/ );
+    }
+    finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+  });
+});

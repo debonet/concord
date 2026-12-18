@@ -7,19 +7,19 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { promisify } = require( "util" );
 const execFile = promisify( require( "child_process" ).execFile );
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
-const { fzMain } = require( "../scripts/find-conflicts.js" );
+const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js" );
+const { fzMain } = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts.js" );
 const {
   faCandidatePairs, fvsToken, fsConflictId
-} = require( "../scripts/find-conflicts-scoring.js" );
+} = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts-scoring.js" );
 const { faMergeCandidates, fzClaimNext }
-  = require( "../scripts/find-conflicts-workflow.js" );
+  = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts-workflow.js" );
 const { fsClaimStorePath }
-  = require( "../scripts/find-conflicts-claim-store.js" );
+  = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts-claim-store.js" );
 const { faReadReview }
-  = require( "../scripts/find-conflicts-review-store.js" );
+  = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts-review-store.js" );
 const { fsReportHuman }
-  = require( "../scripts/find-conflicts-report.js" );
+  = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts-report.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "spec-conflicts-" + process.pid );
@@ -603,7 +603,8 @@ const faClaims = () => [
   fs.unlinkSync( path.join( sDirFixture, "concord.json" ));
   const sReviewBeforeHandout = fs.readFileSync( sReviewPath, "utf8" );
   const maProjectBeforeHandout = faProjectSnapshot();
-  const sModule = path.join( sDirRepo, "scripts", "find-conflicts.js" );
+  const sModule = path.join( sDirRepo, "modules", "module-cce193eb9bd6091d",
+    "scripts", "find-conflicts.js" );
   const sClaimScript = `const { fzMain } = require(${JSON.stringify( sModule )}); fzMain(["--nextreview"], process.cwd(), process.stdout.write.bind(process.stdout), process.stderr.write.bind(process.stderr));`;
   const [ aClaimOne, aClaimTwo ] = await Promise.all([
     execFile( process.execPath, [ "-e", sClaimScript ], { cwd: sDirFixture }),

@@ -1,13 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzMain } = require( "../scripts/test-refine.js" );
-
-// @implements s-4pq89a
-// #im-6dd23838
-// @tested-by #ut-d79q2m
-process.exitCode = fzMain(
-  process.argv.slice( 2 ), process.cwd(),
-  ( s ) => process.stdout.write( s ),
-  ( s ) => process.stderr.write( s )
-);
+require( "../modules/module-df1928771e9f36ba/bin/test-refine" );

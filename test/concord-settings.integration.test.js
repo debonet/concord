@@ -14,7 +14,7 @@ const {
 } = require( "./concord-fixture.js" );
 const {
   ConfigReader, faConfigForText, fnPrefixMatched
-} = require( "../scripts/concord-config.js" );
+} = require( "../modules/module-df1928771e9f36ba/scripts/concord-config.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -1763,12 +1763,20 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
   + "suite, language, directories, record file and coverage", () => {
   expect( JSON.parse( fs.readFileSync( sPathConcord, "utf8" ))).toEqual({
     name: "Concord",
-    spec_directories: [ "specs" ],
+    spec_directories: [ "specs", "modules" ],
     intent_directories: [ "intent" ],
     guidance_directories: [ "guidance" ],
-    suites: [{ name: "root", directories: [ "test" ]}],
+    suites: [{ name: "root", directories: [
+      "modules/module-4a54c738331d3656/test",
+      "modules/module-a8976e5bcf0afaf4/test",
+      "modules/module-cce193eb9bd6091d/test",
+      "modules/module-df1928771e9f36ba/test",
+      "modules/module-eda7f67fd878cf6f/test",
+      "modules/module-f2ed34cd721f0baa/test",
+      "test"
+    ]}],
     languages: [ "javascript", "html", "bash" ],
-    read_directories: [ ".", "bin", "scripts", "test" ],
+    read_directories: [ ".", "bin", "modules" ],
     ignored_directories: [ ".concord", ".git", "coverage", "node_modules", "tmp" ],
     record_file: "test/interactive-passes.jsonl",
     observations_file: "observations.md",
@@ -1779,7 +1787,7 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
     coverage: {
       runs: [{ name: "root", directory: "." }],
       commands_before: [],
-      source_directories: [ "bin", "scripts" ],
+      source_directories: [ "modules" ],
       review_file: "spec-coverage-review.md"
     },
     file_wide_relationship_exceptions: [ "site/CNAME", ".githooks/pre-commit" ],
@@ -1811,10 +1819,11 @@ const sDirBin = path.join( sDirRepo, "bin" );
     .filter(( sName ) => !sName.endsWith( ".concord" )).sort();
   expect( vsName ).toEqual([
     "agents-sync", "clean", "concord", "concord-hook", "concord-init",
-    "concord-migrate", "context", "diagnostics", "find-conflicts",
-    "link-propose", "link-refine", "modularize", "query", "remap", "review-content",
+    "concord-migrate", "concord-move", "context", "diagnostics", "find-conflicts",
+    "link-propose", "link-refine", "propose-modules", "query",
+    "remap", "review-content",
     "spec-coverage",
-    "test-refine", "tree", "validate"
+    "test-refine", "tree", "validate", "validate-modules"
   ]);
   vsName.forEach(( sName ) => {
     const sPath = path.join( sDirBin, sName );

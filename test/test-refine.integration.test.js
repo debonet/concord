@@ -13,7 +13,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
+const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -98,7 +98,7 @@ afterAll(() => {
   fs.cpSync( sDirFixture, sDirAdopting, { recursive: true });
   fs.writeFileSync( path.join( sDirAdopting, "package.json" ),
     JSON.stringify({ name: "an-adopting-project" }) );
-  const { fzMain } = require( "../scripts/test-refine.js" );
+  const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/test-refine.js" );
   let sDirectOut = "";
   const nDirectExit = fzMain([ "--next" ], sDirAdopting,
     ( s ) => { sDirectOut += s; }, () => {} );

@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

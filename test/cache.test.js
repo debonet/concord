@@ -5,7 +5,7 @@ const crypto = require( "crypto" );
 const path = require( "path" );
 const v8 = require( "v8" );
 const { spawn } = require( "child_process" );
-const { ParseCache, fClearCache } = require( "../scripts/parse-cache.js" );
+const { ParseCache, fClearCache } = require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" );
 const { fWriteConcord } = require(
   "./concord-fixture.js"
 );
@@ -386,26 +386,19 @@ describe( "concord's persistent parse cache", () => {
   // @proves s-xo02s8
   // @proves s-itrb42
   // @proves s-nl7dsj
-  // @proves s-w3tkc0
-  /* {#it-ce4f0q} */ test( "clean clears an empty cache but preserves modularization decisions", () => {
+  /* {#it-ce4f0q} */ test( "clean clears an empty cache", () => {
     fWriteTree({});
-    const sPathDecision = path.join(
-      sDirFixture, ".concord", "modularization-decisions", "example.json"
-    );
-    fs.mkdirSync( path.dirname( sPathDecision ), { recursive: true });
-    fs.writeFileSync( sPathDecision, "decision\n" );
     expect( faRunConcord([ "clean" ])).toEqual({
       cExit: 0,
       sOut: "concord clean: cache cleared\n",
       sErr: ""
     });
-    expect( fs.readFileSync( sPathDecision, "utf8" )).toBe( "decision\n" );
   });
 
   // @proves s-7wb5lg
   /* {#it-a8etr7} */ test( "reports cache filesystem errors", () => {
     fWriteTree({});
-    const { fzMain: fzClean } = require( "../scripts/clean.js" );
+    const { fzMain: fzClean } = require( "../modules/module-df1928771e9f36ba/scripts/clean.js" );
     let sOut = "";
     let sErr = "";
     const cExit = fzClean(

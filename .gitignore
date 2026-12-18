@@ -7,3 +7,7 @@ tmp/
 /tmp/head-before-refactor/.tuicolors
 /tmp/head-before-refactor/.tuicolors.lock
 .tuicolors.daemon.lock
+/tmp/diagnostics-repro/.tuicolors
+/tmp/diagnostics-repro/.tuicolors.lock
+/tmp/diagnostics-repro/.tuicolors.daemon.lock
+.tuicolors.daemon-*.lock

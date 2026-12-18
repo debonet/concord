@@ -6,10 +6,8 @@ const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { JSDOM } = require( "jsdom" );
-const { faTreeData, fsTreePage, fzTree } = require( "../scripts/tree.js" );
-const { faModuleReport, faReadModuleReport, faRecommendations } = require(
-  "../scripts/modularization.js"
-);
+const { faTreeData, fsTreePage, fzTree } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree.js" );
+const { faModulesFromAcceptedMap } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree-accepted-map.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 
@@ -137,10 +135,6 @@ const fModel = ( sMotiveText = "Human intent for a tree browser" ) => {
 
 const fTempRoot = () => fs.mkdtempSync(
   path.join( sDirRepo, "tmp", "concord-tree-" )
-);
-
-const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
-  faTreeData( aModel ).vaModule.map(( aModule ) => [ aModule.id, sName ])
 );
 
 /* {#it-e0bjdi} */ test( "tree implementation node identity survives a path and range change", () => {
@@ -541,7 +535,6 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
   const aModel = fModel();
   const aDeps = {
     faTreeModel: () => ({ sProblem: null, aModel }),
-    faReadModuleNames: () => ({ sProblem: null, aNames: faNamesFor( aModel ) })
   };
   let sOut = "";
   let sErr = "";
@@ -563,126 +556,6 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
   assert.ok( fs.statSync( path.join( sRoot, sSelected )).isFile());
 });
 
-// @proves s-jgwtzn
-// @proves s-pan26u
-// @proves s-f3680t
-/* {#it-r8cx4m} */ test( "the tree uses only a report with a matching module graph fingerprint", () => {
-  const sRoot = fTempRoot();
-  const aModel = fModel();
-  const aReport = faModuleReport( aModel, faRecommendations( aModel ));
-  const fRun = ( aSaved ) => {
-    const sPath = "tmp/preview.html";
-    const nExit = fzTree(
-      [ "--output", sPath ], sRoot, () => {}, () => {}, {
-        faTreeModel: () => ({ sProblem: null, aModel }),
-        faReadModuleNames: () => ({
-          sProblem: null, aNames: faNamesFor( aModel )
-        }),
-        faReadModuleReport: () => aSaved
-      }
-    );
-    assert.strictEqual( nExit, 0 );
-    return fs.readFileSync( path.join( sRoot, sPath ), "utf8" );
-  };
-  const sCurrent = fRun({ sProblem: null, aReport });
-  assert.match( sCurrent, /id="tab-suggested"/ );
-  const sStale = fRun({
-    sProblem: null, aReport: { ...aReport, graph_fingerprint: "stale" }
-  });
-  assert.doesNotMatch( sStale, /id="tab-suggested"/ );
-  assert.match( sStale, /report is out of date/ );
-});
-
-// @proves s-a3a9d6
-/* {#it-eesqkv} */ test( "the tree refuses to write when module names are unreadable", () => {
-  const sRoot = fTempRoot();
-  const sPath = "tmp/preview.html";
-  const sNamesPath = path.join( sRoot, ".concord/module-names.json" );
-  fs.mkdirSync( path.dirname( sNamesPath ), { recursive: true });
-  fs.writeFileSync( sNamesPath, JSON.stringify({ version: 99, names: {} }));
-  let sErr = "";
-  const nExit = fzTree(
-    [ "--output", sPath ], sRoot, () => {}, ( sText ) => { sErr += sText; }, {
-      faTreeModel: () => ({ sProblem: null, aModel: fModel() })
-    }
-  );
-  assert.strictEqual( nExit, 2 );
-  assert.match( sErr, /module-name store could not be verified/ );
-  assert.match( sErr, /invalid module names file/ );
-  assert.match( sErr, /concord modularize --name module-/ );
-  assert.strictEqual( fs.existsSync( path.join( sRoot, sPath )), false );
-});
-
-// @proves s-kgnw53
-// @proves s-bsz0yt
-// @proves s-pan26u
-// @proves s-f3680t
-/* {#it-mcswrt} */ test( "the tree reports unreadable names and omits missing, invalid, or stale reports", () => {
-  const sRoot = fTempRoot();
-  const sPath = "reports/nested/preview.html";
-  const aModel = fModel();
-  aModel.aLines.vaImplements = [];
-  const sProblem = ".concord/module-names.json: unreadable";
-  const fRun = ( aDeps = {}) => {
-    let sOut = "";
-    let sErr = "";
-    const nExit = fzTree(
-      [ "--output", sPath ], sRoot,
-      ( sText ) => { sOut += sText; },
-      ( sText ) => { sErr += sText; },
-      {
-        faTreeModel: () => ({ sProblem: null, aModel }),
-        faReadModuleNames: () => ({ sProblem: null, aNames: {} }),
-        ...aDeps
-      }
-    );
-    assert.strictEqual( nExit, 0, sErr );
-    assert.strictEqual( sOut, sPath + "\n" );
-    const sHtml = fs.readFileSync( path.join( sRoot, sPath ), "utf8" );
-    assert.match( sHtml, /Concord graph browser/ );
-    return sHtml;
-  };
-
-  fs.mkdirSync( path.join( sRoot, path.dirname( sPath )), { recursive: true });
-  fs.writeFileSync( path.join( sRoot, sPath ), "old page\n" );
-  const sNamesError = fRun({
-    faReadModuleNames: () => ({ sProblem, aNames: {} })
-  });
-  assert.match( sNamesError, /Module names could not be read/ );
-  assert.match( sNamesError, /module-names\.json: unreadable/ );
-  assert.doesNotMatch( sNamesError, /id="tab-suggested"/ );
-
-  const sReportPath = path.join( sRoot, ".concord/modularization-report.json" );
-  fs.mkdirSync( path.dirname( sReportPath ), { recursive: true });
-  const aReport = faModuleReport( aModel, faRecommendations( aModel ));
-  fs.writeFileSync( sReportPath, JSON.stringify( aReport ));
-  assert.strictEqual( faReadModuleReport( sRoot ).sProblem, null );
-  assert.match( fRun(), /id="tab-suggested"/ );
-
-  fs.rmSync( sReportPath );
-  const sMissing = fRun();
-  assert.doesNotMatch( sMissing, /id="tab-suggested"/ );
-  assert.match( sMissing, /Run concord modularize to create a Suggested changes report/ );
-
-  fs.writeFileSync( sReportPath, "{ invalid json" );
-  const sMalformed = fRun();
-  assert.doesNotMatch( sMalformed, /id="tab-suggested"/ );
-  assert.match( sMalformed, /Suggested changes report is invalid/ );
-
-  const aWrongSchema = { ...aReport, schema_version: 1 };
-  fs.writeFileSync( sReportPath, JSON.stringify( aWrongSchema ));
-  const sInvalid = fRun();
-  assert.doesNotMatch( sInvalid, /id="tab-suggested"/ );
-  assert.match( sInvalid, /Suggested changes report is invalid/ );
-
-  fs.writeFileSync( sReportPath, JSON.stringify({
-    ...aReport, graph_fingerprint: "stale"
-  }));
-  const sStale = fRun();
-  assert.doesNotMatch( sStale, /id="tab-suggested"/ );
-  assert.match( sStale, /report is out of date/ );
-});
-
 // @proves s-wlm9lb
 // @proves s-ss3jyn
 // @proves s-nkhd6o
@@ -695,9 +568,7 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
     [ "--output", "nested/tree.html" ], ".",
     ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
       faTreeModel: () => ({ sProblem: null, aModel }),
-      faReadModuleNames: () => ({
-        sProblem: null, aNames: faNamesFor( aModel )
-      }),
+      faReadModuleMap: () => ({ sProblem: null, bStale: false, aMap: null }),
       fs: {
         mkdirSync: ( sPath, aOptions ) => vaWrite.push([ sPath, aOptions ]),
         writeFileSync: ( ...vaArgs ) => vaWrite.push( vaArgs )
@@ -736,9 +607,7 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
     [], ".", () => {}, ( s ) => { sErr += s; },
     {
       faTreeModel: () => ({ sProblem: null, aModel }),
-      faReadModuleNames: () => ({
-        sProblem: null, aNames: faNamesFor( aModel )
-      }),
+      faReadModuleMap: () => ({ sProblem: null, bStale: false, aMap: null }),
       fs: { mkdirSync: () => { throw new Error( "disk full" ); } }
     }
   );
@@ -1116,27 +985,26 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
 // @proves s-m9y3o3
 // @proves s-9b815b
 // @proves s-af9xzw
-// @proves s-y33kl5
 // @proves s-gq2i9j
-// @proves s-jgwtzn
-// @proves s-uohuko
 // @proves s-z172jj
 // @proves s-0nmc5q
 // @proves s-bsatl8
 // @proves s-nhjd7w
-// @proves s-lbkj7p
+// @proves s-f3f0nv
 // @proves s-gzi0o2
 // @proves s-hb9lk5
 // @proves s-128xqn
 // @proves s-gafito
 // @proves s-0adtt0
-// @proves s-zlkapo
 /* {#it-uwklao} */ test( "the tree lists module specifications and previews proposed paired colors", () => {
   const aModel = fModel();
-  const aInitial = faTreeData( aModel );
-  const aCurrent = faTreeData( aModel, {
-    aNames: { [ aInitial.vaModule[ 0 ].id ]: "Tree Browser" }
-  });
+  const aModules = faModulesFromAcceptedMap( aModel, { modules: [{
+    id: "module-1234567890abcdef", name: "Tree Browser",
+    purpose: "Browse source relationships.", directory: "modules/tree-browser",
+    source_files: [ "specs/tree.md", "src/tree.js", "test/tree.test.js" ],
+    dependencies: []
+  }] });
+  const aCurrent = faTreeData( aModel, { aModules });
   const aModule = aCurrent.vaModule[ 0 ];
   const aReport = {
     modules: aCurrent.vaModule,
@@ -1203,7 +1071,7 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
       evidence: {}
     }]
   };
-  const aData = faTreeData( aModel, { aModuleReport: aReport });
+  const aData = faTreeData( aModel, { aModules, aModuleReport: aReport });
   const vaAnimation = [];
   const vaFrame = [];
   const aDom = new JSDOM( fsTreePage( aData ), {
@@ -1366,18 +1234,15 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
 // @proves s-gafito
 // @proves s-ic5kke
 /* {#it-8hc1tm} */ test( "module tag colors render with contrast and shared memberships", () => {
-  const aData = faTreeData( fModel());
-  const aModule = aData.vaModule.find(( aEntry ) => (
-    aEntry.specification_ids.includes( "s-bbbbbb" )
-  ));
-  aModule.color = "hsl(0 0% 40%)";
-  aData.vaModule.push({ ...aModule, id: "module-1234567890abcdef",
-    color: "hsl(0 0% 100%)", implementation_groups: [] });
-  aData.vaModule.push({
-    id: "module-test-file-only", name: "Other file tests",
-    color: "hsl(120 58% 43%)", specification_ids: [], files: [],
-    implementation_groups: [{ test_paths: [ "test/tree.test.js" ] }]
-  });
+  const aModel = fModel();
+  const aModules = faModulesFromAcceptedMap( aModel, { modules: [{
+    id: "module-1234567890abcdef", name: "Tree Browser",
+    purpose: "Browse source relationships.", directory: "modules/tree-browser",
+    source_files: [ "specs/tree.md", "src/tree.js", "test/tree.test.js" ],
+    dependencies: []
+  }] });
+  const aData = faTreeData( aModel, { aModules });
+  aData.vaModule[ 0 ].color = "rgb(32, 32, 32)";
   const aDom = new JSDOM( fsTreePage( aData ), { runScripts: "dangerously" });
   const aDoc = aDom.window.document;
   aDoc.querySelector( "#tab-s" ).click();
@@ -1386,11 +1251,10 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
     eTag.textContent === "#s-bbbbbb"
   ));
   assert.ok( eSpec.classList.contains( "module-tag-chip" ));
-  assert.match( eSpec.style.getPropertyValue( "--module-tag-background" ),
-    /^linear-gradient\(/,
-    "tags shared by modules display segmented backgrounds" );
-  assert.strictEqual( eSpec.style.getPropertyValue( "--module-tag-foreground" ), "#000",
-    "foreground contrast uses the mean RGB component sum" );
+  assert.strictEqual( eSpec.style.getPropertyValue( "--module-tag-background" ),
+    "rgb(32, 32, 32)", "the tag uses its owning module's color" );
+  assert.strictEqual( eSpec.style.getPropertyValue( "--module-tag-foreground" ), "#fff",
+    "dark module colors use white foreground text" );
   aDoc.querySelector( "#tab-t" ).click();
   aDoc.querySelector( '[data-file-path="test/tree.test.js"]' ).click();
   const eTestTag = Array.from( aDoc.querySelectorAll( ".tag-button" )).find(( eTag ) => (
@@ -1458,19 +1322,6 @@ const faNamesFor = ( aModel, sName = "Concord Tree" ) => Object.fromEntries(
   fTag( "#s-cccccc" ).click();
   assert.strictEqual( fTag( "#s-cccccc" ).tagName, "SPAN" );
   assert.strictEqual( fTag( "#s-bbbbbb" ).tagName, "BUTTON" );
-  aDom.window.close();
-});
-
-// @proves s-jgwtzn
-// @proves s-f3680t
-/* {#it-o5i0w3} */ test( "the tree explains when no current modularization report is available", () => {
-  const aDom = new JSDOM( fsTreePage( faTreeData( fModel())), {
-    runScripts: "dangerously"
-  });
-  const aDoc = aDom.window.document;
-  assert.strictEqual( aDoc.querySelector( "#tab-suggested" ), null );
-  assert.match( aDoc.querySelector( "#file-tree" ).textContent,
-    /Run concord modularize to create a Suggested changes report/ );
   aDom.window.close();
 });
 

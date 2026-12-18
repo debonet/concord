@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzMain } = require( "../scripts/propose-modules.js" );
+
+// @implements s-4284d5
+// @tested-by #ut-1qua5w
+// #im-5f3bf1a2
+process.exitCode = fzMain(
+  process.argv.slice( 2 ), process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

@@ -1,14 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-// @implements s-jrxz5t
-// @tested-by #ut-881j2q
-// #im-35d44866
-const { fzMain } = require( "../scripts/diagnostics.js" );
-
-process.exitCode = fzMain(
-  process.argv.slice( 2 ),
-  process.cwd(),
-  ( s ) => process.stdout.write( s ),
-  ( s ) => process.stderr.write( s )
-);
+require( "../modules/module-df1928771e9f36ba/bin/diagnostics" );

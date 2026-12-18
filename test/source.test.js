@@ -1,28 +1,28 @@
 "use strict";
 
-const { faModel } = require( "../scripts/relationship-index.js" );
+const { faModel } = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
 const { fsReasonForTargetForm, fvsTargetForMarker } = require(
-  "../scripts/artifact-target-resolution.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-target-resolution.js"
 );
-const { TargetHasher } = require( "../scripts/artifact-target-hashing.js" );
+const { TargetHasher } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-target-hashing.js" );
 const { faCreateLanguageRegistry } = require(
-  "../scripts/language-registry.js"
+  "../modules/module-4a54c738331d3656/scripts/language-registry.js"
 );
-const { faProgramForPath, ftMaskRust } = require( "../scripts/languages" );
+const { faProgramForPath, ftMaskRust } = require( "../modules/module-4a54c738331d3656/scripts/languages" );
 const { fsCodeNormal } = require(
-  "../scripts/code-text-normalization.js"
+  "../modules/module-df1928771e9f36ba/scripts/code-text-normalization.js"
 );
 const { fsNormal } = require(
-  "../scripts/source-text-normalization.js"
+  "../modules/module-df1928771e9f36ba/scripts/source-text-normalization.js"
 );
 const { fvnLineStart, fnLineAt } = require(
-  "../scripts/source-text-utilities.js"
+  "../modules/module-df1928771e9f36ba/scripts/source-text-utilities.js"
 );
 const { aFormImplements, aFormTestedBy, aFormChecks } = require(
-  "../scripts/implementation-directive-syntax.js"
+  "../modules/module-df1928771e9f36ba/scripts/implementation-directive-syntax.js"
 );
 const { aFormLink, aFormGuard } = require(
-  "../scripts/test-directive-syntax.js"
+  "../modules/module-df1928771e9f36ba/scripts/test-directive-syntax.js"
 );
 const fRegexesFor = ( aForm, sPrefix ) => ({
   [ sPrefix + "Text" ]: aForm.reText,

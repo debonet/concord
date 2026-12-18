@@ -1,0 +1,37 @@
+# Module Proposals
+
+Statement ids: complete
+
+{#s-065855 <m-220f5e} If no modularization worklist has pending or in-progress modules, `--next` retains its proposal-review behavior and returns the next open proposal.
+* {#s-12f93c <m-z2mod1} `concord propose-modules --preview <proposal.json>` displays the complete proposed partition, remediation tasks, dependency paths, and proposal completeness without changing files or proposal decisions.
+* {#s-18b1c6 <m-220f5e} `concord propose-modules --next [proposal-id]` selects the oldest worklist with pending work when no id is given and requires a proposal id when more than one worklist is eligible.
+* {#s-1df490 <m-220f5e} Repeated `--select` calls for the same worklist add selected modules without resetting completed, in-progress, or blocked statuses; `--all` adds every module from the saved proposal snapshot.
+* {#s-220379 <m-220f5e} Every worklist response reports selected, pending, in-progress, completed, and blocked module counts and states whether the caller should request another module or choose more modules.
+* {#s-317e77 <m-220f5e} `concord propose-modules --complete <proposal-id> <module-id> --note <result>` marks the in-progress module complete, records the result, and directs the agent to request the next module with `concord propose-modules --next`.
+* {#s-390343 <m-220f5e} Module worklist initialization reads cycle-resolution plans from the saved proposal record even when source changes have made that proposal stale.
+* {#s-3a57ef <m-220f5e} `concord propose-modules --next` returns the current in-progress module again for context recovery, or marks and returns the next pending module when none is in progress; the output includes a focused agent prompt, module ownership, related remediation tasks, dependency context, progress counts, and the command to record completion.
+* {#s-3fd4a2 <m-1eac59} A proposal records concrete work to resolve every current shared specification, implementation, or unit-test identity, every cross-module unit-test relationship, and every file that must be split or moved.
+* {#s-511430 <m-220f5e} The module worklist stores the full accepted proposal snapshot so later `--select` calls can add previously unselected modules without rebuilding the proposal from a changed source tree.
+* {#s-550f5d <m-220f5e} A module prompt includes only the dependency-cycle plans that involve that module, along with the relevant cycle path and edge changes.
+* {#s-55d0e3 <m-220f5e} Initial worklist selection requires the proposal's id to match the accepted proposal id in `.concord/module-map.json`; later selections for that worklist use its saved proposal snapshot even after source changes.
+* {#s-5cc766 <m-220f5e} `concord propose-modules --block <proposal-id> <module-id> --note <reason>` records a blocked module and lets `--next` continue to another pending selected module.
+* {#s-640095 <m-z2mod1} Proposal intake checks the response schema, project fingerprint, referenced artifact identities, and required remediation descriptions without running `concord validate-modules`.
+* {#s-6cb8fa <m-220f5e} The work checklist is independent of the proposal's source fingerprint and remains readable while implementation changes make the original proposal stale.
+* {#s-70d9ed <m-z2mod1} Applying an accepted proposal performs only unambiguous mechanical moves and gives the fixer precise instructions for required source, test, or specification changes.
+* {#s-720784 <m-1eac59} A proposal with incomplete remediation or a cycle without a resolution plan is displayed as incomplete and names the missing work; it is not described as a valid module map.
+* {#s-7616ce <m-220f5e} The durable module worklist snapshots the applied proposal's dependency-cycle resolution plans as well as its module records and remediation tasks.
+* {#s-76a4aa <m-1eac59} `concord propose-modules --apply` writes the human-approved target module map before unresolved manual remediation is complete, so validation can guide the fixer through each change.
+* {#s-78f9e4 <m-220f5e} After a proposal has been approved and applied, `concord propose-modules --select <proposal-id> --all` queues every proposed module for implementation, while repeated `--module <module-id>` options queue only the selected proposed modules.
+* {#s-89eb82 <m-z2mod1} A human decision on a proposal is recorded with its analysis note and a motive containing the human's wording; an unaccepted proposal changes no project files or accepted module map.
+* {#s-8orqhq <m-g3e2og} A module-scoped prompt identifies the selected module through `scope` and its record in `current_modules`; it does not duplicate that module's record, dependents, or boundary evidence elsewhere in the output.
+* {#s-9bc47b <m-z2mod1} `concord propose-modules --submit <proposal.json>` records the proposal and its remediation state without applying module ownership or changing source files.
+* {#s-a2d141 <m-z2mod1} Each proposed module has a stable id, human-readable name, purpose, specification ids, implementation ids and files, unit-test ids and files, and direct dependency ids.
+* {#s-a4f4b9 <m-220f5e} Selecting modules records a durable work checklist under `.concord/modularization-worklists/` that snapshots the selected module records, their dependencies, and the proposal remediation tasks needed to implement them.
+* {#s-af135d <m-1eac59} The model should propose an acyclic dependency graph; for every proposed cycle it retains, the proposal gives the ordered cycle path and a concrete set of dependency changes that breaks that cycle.
+* {#s-b6c50a <m-z2mod1} A module proposal identifies its project fingerprint, optional refinement scope, proposed modules, integration tests, unclassified tests, unexamined dependencies, and actionable remediation tasks.
+* {#s-b6ebd2 <m-220f5e} The work checklist stores module status and completion notes outside the agent conversation so a new model context can resume by running `concord propose-modules --next`.
+* {#s-cb2e28 <m-1eac59} The proposal prompt applies the three modularity principles as module-boundary criteria and asks the model to minimize change impact and expected lifetime safe-change cost.
+* {#s-da05f1 <m-220f5e} `concord propose-modules --reopen <proposal-id> <module-id> --note <reason>` returns a blocked or completed module to pending status without erasing its prior status history.
+* {#s-kt4e0l <m-g3e2og} `concord propose-modules --prompt` prints its instructions, proposal schema version, stale-map flag, compact context metadata, and `current_modules`; it does not print expanded per-artifact, relationship, dependency, or remediation inventories.
+* {#s-mbjt9c <m-g3e2og} The proposal prompt directs the model to retrieve any needed specification, implementation, test, relationship, or dependency evidence with existing Concord commands instead of relying on duplicated inventories in the prompt output.
+* {#s-v2k9fj <m-z2mod1,arch} `concord propose-modules --prompt --module <module-id>` asks the model to refine only the named current module and to preserve every other module's id, artifact ownership, files, and dependencies in its complete proposed map; it may assign an initial name only to an unscoped module that has no saved name.

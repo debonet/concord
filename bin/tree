@@ -1,14 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzTree } = require( "../scripts/tree.js" );
-// @implements s-c744tt
-// @tested-by #ut-tmjddv
-// #im-21fae0a0
-const cExit = fzTree(
-  process.argv.slice( 2 ),
-  process.cwd(),
-  ( s ) => process.stdout.write( s ),
-  ( s ) => process.stderr.write( s )
-);
-process.exitCode = cExit;
+require( "../modules/module-eda7f67fd878cf6f/bin/tree" );

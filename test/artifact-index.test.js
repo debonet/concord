@@ -12,14 +12,14 @@ const {
 } = require(
   "./concord-fixture.js"
 );
-const { faModel } = require( "../scripts/relationship-index.js" );
+const { faModel } = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
 const { faContextModel } = require(
-  "../scripts/project-relationship-context.js"
+  "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js"
 );
-const { IdMinter } = require( "../scripts/artifact-id-minting.js" );
-const { fvaTestIdentityBad } = require( "../scripts/test-identity-analysis.js" );
-const { fvaNoUnitCoverage } = require( "../scripts/unit-coverage-analysis.js" );
-const { fsCompletenessLine } = require( "../scripts/diagnostic-completeness.js" );
+const { IdMinter } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-id-minting.js" );
+const { fvaTestIdentityBad } = require( "../modules/module-df1928771e9f36ba/scripts/test-identity-analysis.js" );
+const { fvaNoUnitCoverage } = require( "../modules/module-df1928771e9f36ba/scripts/unit-coverage-analysis.js" );
+const { fsCompletenessLine } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-completeness.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -4603,11 +4603,8 @@ describe( "stable test-unit identities", () => {
       .toContain( "malformed test identity marker {#t-abc123 kind=unit kind=integration}" );
   });
 
-  // @proves s-ndiby3
   // @proves s-xx7u73
-  // @proves s-3jeh04
   // @proves s-zujel9
-  // @proves s-28bef2
   // @proves s-6rxsc2
   // @proves s-qsqazd
   // @proves s-yq1da9
@@ -4707,8 +4704,6 @@ describe( "stable test-unit identities", () => {
     );
   });
 
-  // @proves s-r7jx8p
-  // @proves s-w1c1et
   /* {#it-c2q3wz} */ test( "remap infers a legacy unit only from one resolving implementation region", () => {
     fWriteStable( fsTest( "t-abc123" ), "#t-abc123" );
     const aAssign = spawnSync(
@@ -4725,7 +4720,6 @@ describe( "stable test-unit identities", () => {
   });
 
   // @proves s-3s9zlj
-  // @proves s-w1c1et
   /* {#it-d3q4xr} */ test( "remap infers a legacy integration from multiple resolved implementation regions", () => {
     const sOne = "The first linked behavior holds.";
     const sTwo = "The second linked behavior holds.";

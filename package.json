@@ -15,8 +15,8 @@
     "guidance/",
     "roles/",
     "skills/concord/SKILL.md",
-    "scripts/",
-    "specs/"
+    "specs/",
+    "modules/"
   ],
   "scripts": {
     "test": "jest",
@@ -58,7 +58,11 @@
   },
   "jest": {
     "roots": [
+      "<rootDir>/modules",
       "<rootDir>/test"
+    ],
+    "testPathIgnorePatterns": [
+      "<rootDir>/tmp/"
     ]
   }
 }

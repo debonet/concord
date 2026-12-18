@@ -2,16 +2,16 @@
 
 const assert = require( "assert" );
 const { TargetHasher } = require(
-  "../scripts/artifact-target-hashing.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-target-hashing.js"
 );
-const { fsHashForBytes } = require( "../scripts/artifact-byte-identity.js" );
+const { fsHashForBytes } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-byte-identity.js" );
 const { fsHashForText, fsNormal } = require(
-  "../scripts/artifact-text-identity.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js"
 );
 const { fsCodeNormal } = require(
-  "../scripts/code-text-normalization.js"
+  "../modules/module-df1928771e9f36ba/scripts/code-text-normalization.js"
 );
-const fCreateJavaScript = require( "../scripts/languages/javascript.js" );
+const fCreateJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript.js" );
 
 const aJavaScript = fCreateJavaScript({ fsCodeNormal });
 const fsNormalForFile = ( sPath, sText ) => sPath.endsWith( ".js" )

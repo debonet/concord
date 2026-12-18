@@ -4,17 +4,17 @@
 const assert = require( "assert" );
 const path = require( "path" );
 const fs = require( "fs" );
-const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require(
-  "../scripts/specification-integrity.js"
+  "../modules/module-df1928771e9f36ba/scripts/specification-integrity.js"
 );
 const { fzWriteSpecificationIntegrity } = require(
-  "../scripts/specification-integrity-writer.js"
+  "../modules/module-df1928771e9f36ba/scripts/specification-integrity-writer.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
-// @proves s-v7eqhv
+// @proves s-ebe9ee
 /* {#it-z2s42o} */ test( "diagnostics reports test-unit counts", () => {
   const sDirRoot = path.join(
     __dirname, "..", "tmp", `diagnostics-counts-${ process.pid }`

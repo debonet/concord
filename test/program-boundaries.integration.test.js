@@ -4,18 +4,31 @@ const fs = require( "fs" );
 const path = require( "path" );
 
 const sDirRepo = path.join( __dirname, ".." );
-const fsScript = ( sName ) => fs.readFileSync(
-  path.join( sDirRepo, "scripts", sName ), "utf8"
-);
+const sDirModules = path.join( sDirRepo, "modules" );
+const fsModuleScriptPath = ( sName ) => {
+  const vaPath = fs.readdirSync( sDirModules )
+    .filter(( sNameModule ) => sNameModule.startsWith( "module-" ))
+    .map(( sNameModule ) => path.join( sDirModules, sNameModule, "scripts", sName ))
+    .filter(( sPath ) => fs.existsSync( sPath ));
+  if( vaPath.length !== 1 ){
+    throw new Error( `expected one module script ${sName}, found ${vaPath.length}` );
+  }
+  return vaPath[ 0 ];
+};
+const fsScript = ( sName ) => fs.readFileSync( fsModuleScriptPath( sName ), "utf8" );
+const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
 
 // @spec specs/command-architecture.md
 // @spec specs/build.md
 // @proves s-6o60ol
 // @proves s-ssquhw
+// @proves s-bf118e
+// @proves s-887d80
 /* {#it-cmmytj} */ test( "canonical map commands expose their own entry handlers", () => {
-  [ "diagnostics", "query", "validate", "remap", "clean", "concord-migrate" ]
+  [ "diagnostics", "query", "validate", "remap", "clean", "concord-migrate",
+    "propose-modules", "validate-modules" ]
     .forEach(( sName ) => {
-      const aCommand = require( `../scripts/${sName}.js` );
+      const aCommand = faScript( `${sName}.js` );
       const sSource = fsScript( `${sName}.js` );
       expect( typeof aCommand.fzMain ).toBe( "function" );
       expect( sSource ).toMatch( /usage: concord / );
@@ -26,8 +39,8 @@ const fsScript = ( sName ) => fs.readFileSync(
 // @proves s-k4md8p
 // @proves s-v7n4cz
 /* {#it-lwls1o} */ test( "relationship indexing exposes only its model and no reader or report renderer", () => {
-  const aIndex = require( "../scripts/relationship-index.js" );
-  const aContext = require( "../scripts/project-relationship-context.js" );
+  const aIndex = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
+  const aContext = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
   const sSource = fsScript( "relationship-index.js" );
   expect( typeof aIndex.faModel ).toBe( "function" );
   expect( Object.keys( aIndex )).toEqual([ "faModel" ]);
@@ -43,11 +56,11 @@ const fsScript = ( sName ) => fs.readFileSync(
 });
 
 /* {#it-37ciq8} */ test( "analysis, report, query, and validation responsibilities have distinct modules", () => {
-  const aAnalysis = require( "../scripts/relationship-analysis.js" );
-  const aReportSections = require( "../scripts/diagnostic-sections.js" );
-  const aReport = require( "../scripts/diagnostic-rendering.js" );
-  const aQuery = require( "../scripts/query-operations.js" );
-  const aValidation = require( "../scripts/validation-policy.js" );
+  const aAnalysis = require( "../modules/module-df1928771e9f36ba/scripts/relationship-analysis.js" );
+  const aReportSections = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-sections.js" );
+  const aReport = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-rendering.js" );
+  const aQuery = require( "../modules/module-df1928771e9f36ba/scripts/query-operations.js" );
+  const aValidation = require( "../modules/module-df1928771e9f36ba/scripts/validation-policy.js" );
   expect( typeof aAnalysis.faCreateAnalysis ).toBe( "function" );
   expect( typeof aReportSections.faReportSections ).toBe( "function" );
   expect( typeof aReport.fsReport ).toBe( "function" );
@@ -77,25 +90,30 @@ const fsScript = ( sName ) => fs.readFileSync(
 
 // @proves s-5b7d2a
 /* {#it-o9xk5p} */ test( "only the clean command imports the project-cache removal operation", () => {
-  const vsScript = fs.readdirSync( path.join( sDirRepo, "scripts" ))
-    .filter(( sName ) => sName.endsWith( ".js" ));
-  const vsClearImporter = vsScript.filter(( sName ) => (
-    /\{\s*fClearCache\s*\}\s*=\s*require\(\s*["']\.\/parse-cache\.js/
-      .test( fsScript( sName ))
+  const vaScript = fs.readdirSync( sDirModules )
+    .filter(( sName ) => sName.startsWith( "module-" ))
+    .flatMap(( sName ) => fs.readdirSync( path.join( sDirModules, sName, "scripts" ))
+      .filter(( sFile ) => sFile.endsWith( ".js" ))
+      .map(( sFile ) => ({ sName: sFile, sSource: fs.readFileSync(
+        path.join( sDirModules, sName, "scripts", sFile ), "utf8"
+      )})));
+  const vsClearImporter = vaScript.filter(( aScript ) => (
+    /\{\s*fClearCache\s*\}\s*=\s*require\(\s*["'][^"']*parse-cache\.js/
+      .test( aScript.sSource )
   ));
-  expect( vsClearImporter ).toEqual([ "clean.js" ]);
-  expect( typeof require( "../scripts/parse-cache.js" ).fClearCache )
+  expect( vsClearImporter.map(( aScript ) => aScript.sName )).toEqual([ "clean.js" ]);
+  expect( typeof require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" ).fClearCache )
     .toBe( "function" );
 });
 
 /* {#it-t5y7lt} */ test( "supporting libraries expose behavior through explicit functions", () => {
-  const aObservations = require( "../scripts/observations.js" );
-  const aModularization = require( "../scripts/modularization.js" );
-  const aWorklist = require( "../scripts/worklist-page-rendering.js" );
-  const aOverlay = require( "../scripts/concord-overlay.js" );
-  const aLanguages = require( "../scripts/languages" );
+  const aObservations = require( "../modules/module-a8976e5bcf0afaf4/scripts/observations.js" );
+  const aModuleValidation = require( "../modules/module-df1928771e9f36ba/scripts/module-validation.js" );
+  const aWorklist = require( "../modules/module-df1928771e9f36ba/scripts/worklist-page-rendering.js" );
+  const aOverlay = require( "../modules/module-df1928771e9f36ba/scripts/concord-overlay.js" );
+  const aLanguages = require( "../modules/module-4a54c738331d3656/scripts/languages" );
   expect( typeof aObservations.faObservations ).toBe( "function" );
-  expect( typeof aModularization.faModules ).toBe( "function" );
+  expect( typeof aModuleValidation.faValidateModuleMap ).toBe( "function" );
   expect( typeof aWorklist.faWorklistPageRenderers ).toBe( "function" );
   expect( typeof aOverlay.faOverlay ).toBe( "function" );
   expect( typeof aLanguages.faReaders ).toBe( "function" );

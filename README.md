@@ -97,7 +97,7 @@ If the project needs Concord pinned as a local development dependency instead of
 npm install --save-dev @debonet/concord --cache ./tmp/npm-cache
 ```
 
-`concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, adds any missing packaged default motives under `intent/concord-defaults/`, and adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
+`concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, installs packaged default guidance under `guidance/concord-defaults/`, and leaves all existing project motives under `intent/` untouched. It adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
 
 ### Optional agent skill
 
@@ -138,6 +138,8 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-12 | [Keep each specification and test file within one module; remove hashes from specification links](docs/migration-20261212.md) |
 | 2026-12-13 | [Remove the former spec-map command and rename the shared model libraries](docs/migration-20261213.md) |
 | 2026-12-14 | [Require saved module names and migrate legacy motive hashes](docs/migration-20261214.md) |
+| 2026-12-15 | [Install default modularity guidance and separate proposal from validation](docs/migration-20261215.md) |
+| 2026-12-16 | [Define modules by exclusive directories](docs/migration-20261216.md) |
 
 ## Instructions for agents
 
@@ -164,18 +166,26 @@ Run commands from the adopting project root:
 | `concord validate` | Runs the commit gate and reports completeness separately: a passing gate means no blocking findings, not that every spec is complete or fully evidenced. |
 | `concord validate --allow-file-wide` | Temporarily allows otherwise valid file-wide code relationships. |
 | `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without a unit-kind test link. |
+| `concord move <tag> [<tag> ...] <destination-file> [...]` | Moves one or more parsed tags and their exact associated source spans in a batch. A destination ends each group; all paths and spans are checked before writing. Sidecar-backed tags are refused safely. |
+| `concord validate-modules` | Checks complete, disjoint ownership of specification, implementation, and unit-test IDs; file ownership; dependency cycles; and unresolved project dependencies. With no accepted map, reports that validation is unconfigured. |
 
 Validation prints a non-blocking completeness summary before its final gate
 result. It counts incomplete spec files, placeholder IDs, statements without
 test proof or implementation evidence, and implementation regions without a
 unit-test link. These counts include findings from incomplete specs;
 the gate result still reports only blocking findings.
-| `concord modularize` | Refreshes the module/proposal report and returns the module-naming worklist plus the open recommendation count. |
-| `concord modularize --count` | Prints only the current open recommendation count. |
-| `concord modularize --name <module-id> "<1-4 words>"` | Saves a short model-supplied display name for an inferred module. |
-| `concord modularize --next` | Gives the calling agent specific inspection steps and the evidence for one recommendation. |
-| `concord modularize --view <id>` | Shows a chosen open recommendation without changing its place in the queue or its disposition. |
-| `concord modularize --mark <id> <disposition> --note "..." --intent <m-id>` | Records the analysis and links the human's disposition to a motive. |
+| `concord propose-modules --prompt [--module <id>]` | Prints a compact model prompt ending with the current module list; use `concord get`, `find`, and `query` to retrieve other evidence. |
+| `concord propose-modules --preview <proposal.json>` | Displays a proposed partition, cycle-resolution plans, and remediation tasks without checking current module validity. |
+| `concord propose-modules --submit <proposal.json>` | Stores a proposal and its remediation state for human review without changing current module ownership. |
+| `concord propose-modules --select <proposal-id> --module <module-id> [...]` | Adds chosen modules from an applied proposal to the durable fixer worklist. |
+| `concord propose-modules --select <proposal-id> --all` | Adds every module from the applied proposal to the durable fixer worklist. |
+| `concord propose-modules --next [proposal-id]` | Resumes the in-progress module or returns the next selected module; with no active worklist, returns the next proposal for human review. |
+| `concord propose-modules --stage <proposal-id> <module-id> <concord|behavior> --note "..."` | Records the current required validation stage in order; module completion is refused until both stages are recorded. |
+| `concord propose-modules --complete <proposal-id> <module-id> --note "..."` | Records completed module work and directs the agent back to `--next`. |
+| `concord propose-modules --block <proposal-id> <module-id> --note "..."` | Records a blocker and lets the queue continue to another selected module. |
+| `concord propose-modules --reopen <proposal-id> <module-id> --note "..."` | Reopens blocked or completed module work while retaining its status history. |
+| `concord propose-modules --mark <id> <disposition> --note "..." --intent <m-id>` | Records the reviewed proposal disposition, analysis, and linked human motive. |
+| `concord propose-modules --apply <id>` | Applies an explicitly accepted proposal by moving all declared artifact tags in one atomic `concord move` batch, then activates the accepted map. |
 | `concord remap` | Records hashes for new specification ids, retires deleted ids, strips legacy specification-link hashes, and handles legacy semantic-id assignments and retyped references. |
 | `concord remap --restore-retired <s-id>...` | Restores exact unchanged retired specification statements; it only reactivates matching integrity records and never edits specifications or retargets links. |
 | `concord clean` | Clears the current project's persistent Concord cache. |
@@ -205,6 +215,17 @@ changes, Concord refreshes that file's index entries and keeps entries for
 unchanged files. `concord clean` clears the index along with the rest of the
 project cache. For example:
 
+`concord move` accepts repeated tag groups, with each destination filename
+ending its group. For example, `concord move #s-123 #p-456 spec/part.md
+#im-345 #im-789 src/part.js` moves the first two tags to the Markdown file and
+the implementation groups to the JavaScript file. The command preserves the
+parsed payload bytes and identities, creates destination directories, and
+reports original and resulting line ranges. It does not update links or imports;
+the caller handles those as a separate change. If any tag or path is invalid,
+or any span is ambiguous, the complete batch is left unchanged. Moves involving
+`.concord` sidecars currently fail safely without editing either the sidecar or
+its target.
+
 ```sh
 concord get '#s-abc123'
 concord find m-abc123
@@ -214,97 +235,43 @@ concord get s-abc123 m-def456 im-010203
 `find` prints locations as `<path>:L<start>-L<end>`. An unknown or ambiguous
 tag produces a diagnostic and a nonzero exit status.
 
-### Modularization review gate
+### Module proposals and validation
 
-`concord modularize` returns the module inventory, each module's specification
-ids and saved name, and instructions for the model to name every unnamed
-module. Ask the model for a concise 1-to-4-word name based on each module's
-listed spec statements, then save it with
-`concord modularize --name <module-id> "<name>"`. After naming the modules,
-run `concord modularize --next` and follow its instructions. Use
-`concord modularize --count` when a numeric-only count is needed. To inspect a
-particular open recommendation
-without advancing or clearing earlier queue items, run
-`concord modularize --view <id>`; viewing leaves the queue unchanged. Inspect
-the cited statements, motives, code
-regions and test units; work out the specific boundary change being suggested;
-and check for shared responsibilities, dependencies and counterevidence. Then
-explain to the human in plain language what Concord flagged, why, what change
-it would mean, and what the static evidence cannot establish. Wait for the
-human's decision. Record that decision and rationale verbatim as a new motive
-in a configured `intent/` directory, run `concord remap`, and link the motive
-when recording the disposition:
+Concord keeps semantic module proposals separate from module validation.
+`concord propose-modules --prompt` prepares compact context for a model to
+propose named modules, their directory roots, dependencies, and concrete
+remediation tasks. Review the structured proposal with `--preview`, store it
+with `--submit`, and discuss it with the human using `--next`. Record the
+human's verbatim decision as a motive before using `--mark`. An accepted
+proposal is applied with `--apply`; Concord moves declared tagged spans in one
+atomic `concord move` batch before activating the accepted directory map.
 
-```sh
-concord modularize --mark <id> acted-upon --note "Summarize the reviewed evidence." --intent m-xxxxxx
-concord modularize --mark <id> will-not-act-upon --note "Summarize the reviewed evidence." --intent m-xxxxxx
-concord modularize --mark <id> defer-and-ask-later --note "Summarize the reviewed evidence." --intent m-xxxxxx
-```
+A module is a directory of files. All module-owned specifications, code, unit
+tests, and helpers live beneath its exclusive root; roots cannot overlap or
+nest. Module ownership is derived from paths. Integration tests may remain
+outside roots and do not satisfy unit-test coverage. After applying a proposal,
+complete whole-file moves and file splits, repair imports and test setup, then
+run `concord validate-modules` and the full test suite.
 
-`acted-upon` satisfies the gate while its recommendation evidence stays
-current. `will-not-act-upon` suppresses future recommendations with the same
-kind and affected paths while its motive remains current; superseding that
-motive makes the recommendation eligible for review again. A deferral lets
-this commit proceed and becomes open again after the next commit. The reviewed
-dispositions are stored in
-`.concord/modularization-decisions/`; commit those records with the project.
-When an expired deferral reopens, `--next` shows its prior note and tells the
-agent to ask the human whether to act, keep the boundary, or defer again.
-`concord clean` leaves them intact. `concord validate` refuses to commit while
-any current recommendation has no effective disposition. Read
-[`specs/modularization.md`](specs/modularization.md) for candidate signals and
-record semantics. Names are saved by a stable module id anchored to the
-lexicographically smallest persistent implementation-group identity. Spec
-changes, other implementation-group membership changes, and file moves keep
-the name while that anchor remains in the module. If a module splits, the
-result containing its old anchor keeps the name; a result with a new anchor
-needs one.
+Use `concord propose-modules --select <proposal-id> --module <module-id> [...]`
+or `--select <proposal-id> --all` to create the durable fixer checklist.
+`--next` returns the current module and its required stage. Record passing
+Concord validation and behavior review with `--stage`; `--complete` refuses
+until both stages pass. The checklist persists in
+`.concord/modularization-worklists/` so another context can resume it.
 
-The tree's first tab, **Modules**, lists inferred modules and their defining
-specifications. Concord assigns stable module ids and colors, but does not
-invent names. The `concord modularize` worklist gives the model each module's
-spec ids and asks it to name every unnamed module. Selecting a spec from the
-Modules tab keeps Modules active. Selecting a spec from Specs keeps Specs
-active; the preference changes when the user directly selects one of those
-tabs and browser history restores the saved view. The report generated by
-`concord modularize` supplies the current module inventory and open proposals;
-the tree adds a **Suggested changes** tab when that report matches the current
-project. Selecting a proposal previews the resulting memberships without
-changing current ones. A split pairs the source module color with a distinct
-color for each result; a merge uses a shared pair of its source colors.
+`concord validate` checks only an accepted module map; it does not evaluate
+pending proposals. `concord validate-modules`
+checks directory ownership, relationship closure, and dependency cycles. The
+tree's Modules tab displays only the accepted map, and Suggested changes shows
+current model proposals directly from proposal records. If no accepted map
+exists, the tree directs the agent to `concord propose-modules --prompt`.
 
-Module rows expand and collapse their spec lists, one at a time, with the same
-roll-down and roll-up behavior as file rows. The activated row stays anchored
-when possible, and reduced-motion preferences disable the animation. The selected
-spec remains highlighted in its module. Re-selecting the current spec leaves
-the view and browser history unchanged. Tags for module specs, code, tests and
-other mapped artifacts carry their module color in a rounded background; the
-viewer chooses white text for colors whose RGB sum is below 381 and black text
-for lighter colors.
-
-concord clean clears parse caches and keeps the report, saved module names,
-and review decisions. Running concord modularize refreshes the report; the
-tree hides it when its graph fingerprint is stale and explains how to refresh.
-The [2026-12-08 migration guide](docs/migration-20261208.md) describes the
-optional naming and visualization workflow.
-
-A `specification-split` identifies a specification statement whose removal
-disconnects implementation groups in Concord's global graph. The graph links
-each `@implements` group to its specifications and joins groups whose source
-regions overlap or whose files have direct, statically detected local
-dependencies. Test overlap is reported as evidence, not treated as a code
-dependency. It uses biconnected components to distinguish a cohesive cluster
-from a chain of bridge-only links: a spec-split candidate must leave at least
-two file-disjoint partitions with multiple implementation groups, and at
-least one partition must contain a cohesive biconnected component. It examines
-articulation specs throughout the block-cut decomposition, so nested candidate
-boundaries are considered without a global pair-separation score. The report
-shows the candidate statement, cohesive components, and code-file partitions
-that could become independent if the statement were replaced with separate
-obligations. Concord does not invent that replacement wording; the reviewing
-agent inspects the contract and code, proposes statements such as X and Y, and
-names which files each would cover. The agent should check for indirect or
-runtime coupling and retain any necessary integration obligation.
+Read [`specs/module-proposals.md`](specs/module-proposals.md) and
+[`specs/module-validation.md`](specs/module-validation.md) for the complete
+workflow. The [2026-12-16 migration guide](docs/migration-20261216.md) retires
+the former static `concord modularize` workflow and identifies obsolete local
+state to remove. Earlier migration guides retain historical references only.
 
 ### Human checks
 
@@ -362,7 +329,7 @@ For Bash projects, `concord init` configures source-line measurement when it can
 
 Run `concord find-conflicts` first. While `concord find-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord find-conflicts --nextreview`; the coordinator records returned verdicts with `concord find-conflicts --mark <id> <status>`.
 
-**Never inspect or edit `spec-conflicts.json` manually.** `find-conflicts` owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/spec-conflicts.md).
+**Never inspect or edit `spec-conflicts.json` manually.** `find-conflicts` owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/conflict-detection/spec-conflicts.md).
 
 ### Reviewing statement granularity and motive context
 
@@ -396,7 +363,7 @@ under the project's ignored `tmp/` directory.
 - [Validation policy](specs/validation-policy.md) · [gate footer](specs/gate-footer-rendering.md) · [remapping](specs/artifact-remapping.md) · [identity remapping](specs/implementation-identity-remapping.md) · [test identity remapping](specs/test-identity-remapping.md) · [reference remapping](specs/artifact-reference-remapping.md) · [observation remapping](specs/observation-remapping.md) · [specification integrity](specs/specification-integrity.md) · [cache](specs/parse-cache.md) · [artifact migrations](specs/artifact-migrations.md)
 - [Tag retrieval](specs/tag-retrieval.md)
 - [Test coverage](specs/spec-coverage.md)
-- [Conflict detection](specs/spec-conflicts.md)
+- [Conflict detection](specs/conflict-detection/spec-conflicts.md)
 - [Migration guides](docs/)
 - [Migration guide for projects before 2026-11-23](docs/migration-20261123.md)
 - [Migration guide for separate intent and guidance files](docs/migration-20261125.md)

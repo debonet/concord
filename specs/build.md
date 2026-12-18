@@ -25,7 +25,7 @@ outside these.
   concord.json               Concord's own declared values: Concord is
                              linked by itself (specs/concord-process.md)
   observations.md            Concord's observations
-                             (specs/observations.md)
+                             (specs/observations/observations.md)
   spec-coverage-review.md    classified uncovered code of Concord's own
                              (specs/spec-coverage.md)
   bin/                       the concord entry point and utility commands:
@@ -34,7 +34,7 @@ outside these.
                              review-content,
                              agents-sync, concord-hook, context, tree,
                              link-propose, link-refine,
-                             concord-init, concord-migrate
+                             concord-init, concord-migrate, concord-move
   scripts/                   the modules behind the commands, and the
                              worklist page template
   specs/                     Concord's specs
@@ -45,63 +45,11 @@ outside these.
 
 ## The commands
 
-* {#s-4pyvbb <arch,m-f9xsif} The `concord` entry point dispatches utility names and arguments
-  to their respective commands, preserving the caller's working directory
-  and exit status. Users invoke utilities as `concord <utility> <arguments>`.
-* {#s-v3qk8m <m-97esna,m-xaxdow} The `concord` entry point dispatches `validate`, `remap`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations.
-* {#s-jrxz5t <m-3xe0af} The `concord diagnostics` command prints the complete project-wide relationship and checker report, or a report for one spec path; it does not accept query or gate options.
-* {#s-0scrxa <arch,m-la578k} `concord migrate` dispatches to the project-name migration
-  utility specified in `specs/concord-process.md`, preserving its working
-  directory, standard streams and exit status.
-* {#s-xrmdr0 <arch,m-count1} With no mode option, `concord find-conflicts` reports the eligible candidate count.
-* {#s-4we0bz <arch,m-count1} Candidate details in the report are printed only in `--human` mode.
-* {#s-0e4cgz <arch,m-count1} `concord find-conflicts --count` prints the eligible candidate count.
-* {#s-l6tk8o <arch,m-count1} `concord find-conflicts --nextreview` atomically timestamps and returns one candidate with `remaining_count`.
-* {#s-ij58ip <arch,m-count1} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
-* {#s-xno68n <arch,m-count1} `concord find-conflicts --nextopen` returns an open candidate.
-* {#s-58tw54 <arch,m-count1} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/spec-conflicts.md`.
-* {#s-d7r8mf <m-fs0ztp} The `concord` entry point dispatches `review-content` to the content-review queue specified in `specs/content-review.md`.
-* {#s-wq42my <m-yzk3ge} `concord context` dispatches to the context builder specified in `specs/context.md`, preserving its working directory, standard streams and exit status.
-* {#s-nur3h4 <arch,m-f9xsif} The published npm package exposes only the `concord`
-  executable; utility files in `bin/` are implementation entry points, not
-  separately installed npm commands.
-  {#s-3y9yt4 <arch} The worklist-page template uses the companion JavaScript source
-  `scripts/worklist-page-script.js`; Concord embeds that source when it writes
-  the self-contained HTML page.
-* {#s-zrgt7e <arch} A command resolves every npm module it loads from Concord's
-  own dependencies, except that `spec-coverage` starts each declared jest
-  run with the `jest` its run directory resolves, so the adopting project's
-  jest version runs its suite.
-* {#s-s6e3j6 <arch,m-f9xsif} The package includes `AGENTS.md`, `README.md`,
-  `observations.md`, `orchestration.md`, `docs/`, `roles/`, `skills/`, `specs/`,
-  `bin/` and `scripts/` so installed commands can print setup guidance and
-  agents can read the shared process resources.
-
-
-
-## Packages and Dependencies
-
-`package.json`:
-
-* {#s-e2k4p9 <m-97esna,m-xaxdow} npm scripts expose `validate`, `remap`, `clean`, `diagnostics`, `query` and `find-conflicts` through `bin/concord`; former checker commands are not exposed as canonical npm scripts.
-
-## Build and Test
-
-* {#s-wkn4ht <arch} `npm test` runs the complete Jest suite, including the browser-based website test.
-* {#s-p5xc9h <arch} On a fresh checkout without Playwright Chromium installed, run `npm run install:website-browser` once before `npm test`.
-
-
-
-
-## Error Handling
-
-* {#s-pa182t <arch} The `concord` entry point forwards a dispatched utility's
-  stderr lines unchanged.
-* {#s-al3hui <arch} If starting a dispatched utility fails, `concord` writes one
-  stderr line naming the utility and the start error, then exits 1.
-
-## Concord's own link coverage
-
-* {#s-cvcvj4 <m-bvlr0p} `concord validate` refuses an implementation region that lacks an
-  overlapping resolving stable `@tested-by #ut-…` reference to a unit test
-  unit that proves a statement implemented by that region.
+* {#p-38dc0a >s-xrmdr0} With no mode option, `concord find-conflicts` reports the eligible candidate count.
+* {#p-1cc8a5 >s-4we0bz} Candidate details in the report are printed only in `--human` mode.
+* {#p-533b66 >s-0e4cgz} `concord find-conflicts --count` prints the eligible candidate count.
+* {#p-c8271d >s-l6tk8o} `concord find-conflicts --nextreview` atomically timestamps and returns one candidate with `remaining_count`.
+* {#p-830e31 >s-ij58ip} `--since <duration>` selects the cooldown for `--count` and `--nextreview`.
+* {#p-5091cd >s-xno68n} `concord find-conflicts --nextopen` returns an open candidate.
+* {#p-337e2e >s-58tw54} `concord find-conflicts --mark <id> <status>` updates a candidate's review status and timestamp as specified by `specs/conflict-detection/spec-conflicts.md`.
+* 

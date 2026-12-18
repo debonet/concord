@@ -15,7 +15,14 @@ const fzCommandInProcess = (
     throw new Error( "fzCommandInProcess requires a canonical command" );
   }
   const sModule = sCommand === "migrate" ? "concord-migrate" : sCommand;
-  const { fzMain } = require( `../scripts/${sModule}.js` );
+  const sOwner = ({
+    "find-conflicts": "module-cce193eb9bd6091d",
+    tree: "module-eda7f67fd878cf6f",
+    context: "module-eda7f67fd878cf6f",
+    "propose-modules": "module-f2ed34cd721f0baa",
+    "validate-modules": "module-f2ed34cd721f0baa"
+  })[ sModule ] || "module-df1928771e9f36ba";
+  const { fzMain } = require( `../modules/${sOwner}/scripts/${sModule}.js` );
   return fzMain( vsCommandArg, sDirRoot, fWrite, fWriteErr );
 };
 

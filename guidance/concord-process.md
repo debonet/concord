@@ -180,7 +180,7 @@
   targets, and the directories never read (generated and vendored ones such
   as `node_modules` and `target`); the record file for hand-check
   verdicts; and the path of its observations file and the paths of its
-  rules files (`specs/observations.md`). Its build spec declares its Concord targets and its pre-commit
+  rules files (`specs/observations/observations.md`). Its build spec declares its Concord targets and its pre-commit
   hook (Where Concord lives, What stops a commit).
 
 * {#g-uz9eg6 <m-2794qp,m-f9xsif for=architect via=prompt} An adopting project's build spec

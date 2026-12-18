@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+
+// @implements s-c744tt
+// @implements s-4pq89a
+// @implements s-92u5vq
+// @tested-by #ut-z4r8mc
+// #im-56a73a45
+"use strict";
+
+const { fzMain } = require( "../scripts/spec-coverage.js" );
+
+process.exitCode = fzMain(
+  process.argv.slice( 2 ),
+  process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

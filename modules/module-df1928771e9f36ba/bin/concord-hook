@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+
+// @implements s-c744tt
+// @tested-by #ut-eiczml
+// #im-9decefd8
+"use strict";
+
+const { fzRunEntry } = require( "../scripts/concord-hook-entry.js" );
+fzRunEntry();

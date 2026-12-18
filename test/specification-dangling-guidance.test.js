@@ -3,24 +3,24 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const assert = require( "assert" );
-const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
-const { fzMain: fzValidate } = require( "../scripts/validate.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
+const { fzMain: fzValidate } = require( "../modules/module-df1928771e9f36ba/scripts/validate.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require(
-  "../scripts/specification-integrity.js"
+  "../modules/module-df1928771e9f36ba/scripts/specification-integrity.js"
 );
 const { fzWriteSpecificationIntegrity } = require(
-  "../scripts/specification-integrity-writer.js"
+  "../modules/module-df1928771e9f36ba/scripts/specification-integrity-writer.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
-// @spec specs/specification-immutability.md
+// @spec modules/module-df1928771e9f36ba/specs/specification-immutability.md
 // @proves s-d2n4qy
 // @proves s-l8v5cx
 // @proves s-r3w7mp
 /* {#it-y09cy2} */ test( "dangling specification links name their source and recovery", () => {
   const sDirRoot = fs.mkdtempSync(
-    path.join( __dirname, "..", "tmp", "specification-dangling-guidance-" )
+    path.join( __dirname, "../tmp/specification-dangling-guidance-" )
   );
   try{
     fWriteConcord( sDirRoot, {

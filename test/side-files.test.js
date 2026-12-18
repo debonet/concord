@@ -4,10 +4,10 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
-const { faGraph } = require( "../scripts/context.js" );
-const { faTreeData } = require( "../scripts/tree.js" );
-const { faOverlay, fsDiffForOverlay } = require( "../scripts/concord-overlay.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faGraph } = require( "../modules/module-df1928771e9f36ba/scripts/context.js" );
+const { faTreeData } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree.js" );
+const { faOverlay, fsDiffForOverlay } = require( "../modules/module-df1928771e9f36ba/scripts/concord-overlay.js" );
 const {
   sPathConcord, fzCleanCache, fsConcordJson
 } = require( "./concord-fixture.js" );

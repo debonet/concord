@@ -2,11 +2,11 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { LinkWriter } = require( "../scripts/link-propose-apply.js" );
+const { LinkWriter } = require( "../modules/module-df1928771e9f36ba/scripts/link-propose-apply.js" );
 
 const fApplyFixture = ( aTestExecution ) => {
   const sRoot = fs.mkdtempSync(
-    path.join( __dirname, "..", "tmp", "link-apply-unit-integration-" )
+    path.join( __dirname, "../tmp/link-apply-unit-integration-" )
   );
   fs.mkdirSync( path.join( sRoot, "src" ), { recursive: true });
   const sSource = "module.exports = 1;\n";
@@ -84,7 +84,7 @@ const fApplyFixture = ( aTestExecution ) => {
   ].join( "\n" );
   const sTestSentinel = "test file stays untouched\n";
   const sRoot = fs.mkdtempSync( path.join(
-    __dirname, "..", "tmp", "link-apply-tested-by-unit-"
+    __dirname, "../tmp/link-apply-tested-by-unit-"
   ));
   fs.mkdirSync( path.join( sRoot, "src" ), { recursive: true });
   fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });

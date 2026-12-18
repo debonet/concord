@@ -31,7 +31,7 @@ const faRun = ( sDirRoot, vsArg ) => {
   return { cExit: aRun.status, sOut: aRun.stdout, sErr: aRun.stderr };
 };
 
-// @spec specs/parse-cache.md
+// @spec modules/module-df1928771e9f36ba/specs/parse-cache.md
 // @proves s-akhzjv
 /* {#it-qrif9a} */ test( "a cached query matches a fresh query without changing project files", () => {
   const sText = "# Cache\n\n## Rule\n\n* {#s-stabl1} A stable rule.\n";
@@ -62,7 +62,6 @@ const faRun = ( sDirRoot, vsArg ) => {
 });
 
 // @proves s-9cq3pa
-// @proves s-w1c1et
 /* {#it-7eoxwo} */ test( "the canonical remap command assigns test-unit kinds", () => {
   const sDirRoot = fProject(
     "assign-compatibility-",

@@ -1,6 +1,6 @@
 "use strict";
 
-const { aFormLink } = require( "../scripts/test-directive-syntax.js" );
+const { aFormLink } = require( "../modules/module-df1928771e9f36ba/scripts/test-directive-syntax.js" );
 const { reText: reLinkText, reLine: reLinkLine, reLoose: reLinkLoose } = aFormLink;
 
 // @proves s-eawgvu

@@ -1,0 +1,14 @@
+--- a/docs/migration-20261216.md
++++ b/docs/migration-20261216.md
+@@ -6,0 +7,3 @@
++@implements s-3fa0v2
++@tested-by #ut-m16s3q
++#im-580f4629
+@@ -15,0 +19,3 @@
++@implements s-pavaf1
++@tested-by #ut-m16p4v
++#im-eac43d8b
+@@ -19,0 +26,3 @@
++@implements s-r4m9tx
++@tested-by #ut-m16r4a
++#im-6383e227

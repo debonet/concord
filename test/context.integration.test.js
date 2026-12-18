@@ -4,11 +4,11 @@ const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { faGraph, faSelectDetails, fzContext, fnEstimateTokens } = require(
-  "../scripts/context.js"
+  "../modules/module-df1928771e9f36ba/scripts/context.js"
 );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
 const { fsHashForText, fsNormal } = require(
-  "../scripts/artifact-text-identity.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );

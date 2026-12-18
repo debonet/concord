@@ -580,109 +580,6 @@ describe( "gate — a tree whose entries all only report", () => {
   expect( aResult.sStdout.endsWith( "Gate: pass\n" )).toBe( true );
 });
 
-// @proves s-4988vs
-// @proves s-o7qdha
-// @proves s-vbfb1e
-/* {#it-rcbepc} */ test( "validate requires a recorded disposition for current modularization recommendations", () => {
-  const sTextA = "The first independent behavior is available.";
-  const sTextB = "The second independent behavior is available.";
-  const sTextC = "The third independent behavior is available.";
-  const sTextD = "The fourth independent behavior is available.";
-  const sTextBridge = "The shared integration behavior is available.";
-  const sHashA = fsHash( sTextA ), sHashB = fsHash( sTextB );
-  const sHashC = fsHash( sTextC ), sHashD = fsHash( sTextD );
-  const sHashBridge = fsHash( sTextBridge );
-  const sUnitA = "it-" + crypto.createHash( "sha1" ).update( "test/a.test.js" )
-    .digest( "hex" ).slice( 0, 3 ) + "001";
-  const sUnitB = "it-" + crypto.createHash( "sha1" ).update( "test/b.test.js" )
-    .digest( "hex" ).slice( 0, 3 ) + "001";
-  fWriteTree({
-    "intent/goals.md": [
-      "# Goals", "", "* {#m-gatv01} USER: first goal.",
-      "* {#m-gatv02} USER: second goal.", ""
-    ].join( "\n" ),
-    "specs/a.md": [
-      "# A", "", "Statement ids: complete", "", "## API", "",
-      `* {#s-gatv03} ${sTextA}`,
-      `* {#s-gatv04} ${sTextB}`,
-      `* {#s-gatv05} ${sTextBridge}`,
-      `* {#s-gatv06} ${sTextC}`,
-      `* {#s-gatv07} ${sTextD}`, ""
-    ].join( "\n" ),
-    "test/a.test.js": [
-      `// @proves s-gatv03@${sHashA}`,
-      `// @proves s-gatv04@${sHashB}`,
-      `// @proves s-gatv05@${sHashBridge}`,
-      "test( \"proves first behavior\", () => {} );", ""
-    ].join( "\n" ),
-    "test/b.test.js": [
-      `// @proves s-gatv06@${sHashC}`,
-      `// @proves s-gatv07@${sHashD}`,
-      `// @proves s-gatv05@${sHashBridge}`,
-      "test( \"proves third and fourth behaviors\", () => {} );", ""
-    ].join( "\n" ),
-    "src/a-one.js": [
-      "\"use strict\";", "",
-      `// @implements s-gatv03@${sHashA}`,
-      `// @implements s-gatv04@${sHashB}`,
-      `// @implements s-gatv05@${sHashBridge}`,
-      `// @tested-by #${sUnitA}`,
-      "const first = () => true;", ""
-    ].join( "\n" ),
-    "src/a-two.js": [
-      "\"use strict\";", "",
-      `// @implements s-gatv03@${sHashA}`,
-      `// @implements s-gatv04@${sHashB}`,
-      `// @tested-by #${sUnitA}`,
-      "const second = () => true;", ""
-    ].join( "\n" ),
-    "src/b-one.js": [
-      "\"use strict\";", "",
-      `// @implements s-gatv06@${sHashC}`,
-      `// @implements s-gatv07@${sHashD}`,
-      `// @implements s-gatv05@${sHashBridge}`,
-      `// @tested-by #${sUnitB}`,
-      "const third = () => true;", ""
-    ].join( "\n" ),
-    "src/b-two.js": [
-      "\"use strict\";", "",
-      `// @implements s-gatv06@${sHashC}`,
-      `// @implements s-gatv07@${sHashD}`,
-      `// @tested-by #${sUnitB}`,
-      "const fourth = () => true;", ""
-    ].join( "\n" ),
-    "intent/modularization.md": "{#m-keep01} Keep these contracts separate because their behavior differs.\n"
-  }, { intent_directories: [ "intent" ] });
-  const aBlocked = faRunConcord([ "validate", "--allow-uncovered-code" ]);
-  expect( aBlocked.cExit ).toBe( 1 );
-  expect( aBlocked.sStdout ).toMatch( /\(45\) mod-[a-f0-9]{16} specification-split: specs\/a\.md/ );
-  expect( aBlocked.sStdout ).toContain( "concord modularize --next" );
-  expect( faRunConcord([ "diagnostics" ]).sStdout )
-    .toContain( "Open modularization recommendations (1)" );
-
-  const aNext = faRunConcord([ "modularize", "--next" ]);
-  expect( aNext.cExit ).toBe( 0 );
-  const aRecommendation = JSON.parse( aNext.sStdout ).candidate;
-  const aMarked = faRunConcord([
-    "modularize", "--mark", aRecommendation.id, "will-not-act-upon",
-    "--note", "The project deliberately keeps these contracts separate.",
-    "--intent", "m-keep01"
-  ]);
-  expect( aMarked.cExit ).toBe( 0 );
-  fzCleanCache( sDirFixture );
-  expect( faRunConcord([ "validate", "--allow-uncovered-code" ])).toMatchObject({
-    cExit: 0, sStdout: expect.stringContaining( "Gate: pass" )
-  });
-  fs.writeFileSync(
-    path.join( sDirFixture, ".concord", "modularization-decisions", aRecommendation.id + ".json" ),
-    "not-json\n"
-  );
-  const aBadRecord = faRunConcord([ "validate", "--allow-uncovered-code" ]);
-  expect( aBadRecord.cExit ).toBe( 1 );
-  expect( aBadRecord.sStdout ).toContain( "(45) modularization decision records:" );
-  expect( aBadRecord.sStdout ).toContain( "invalid or unreadable JSON" );
-});
-
 // @proves s-dawgi9
 // @proves s-91be28
 // @proves s-ofpack
@@ -898,9 +795,6 @@ describe( "gate — guard lines", () => {
   });
 });
 
-// @proves s-ndiby3
-// @proves s-x8xwmn
-// @proves s-3jeh04
 // @proves s-xx7u73
   // @proves s-a6m648
 // @proves s-zujel9
@@ -937,6 +831,7 @@ describe( "gate — unit and integration test kinds", () => {
     return { sTestId };
   };
 
+  // @proves s-3jeh04
   /* {#it-rqraxm} */ test( "unit and integration test kinds enforce module-specific evidence", () => {
     fsKindFixture( "integration", true );
     const aIntegrationRun = faRunValidate([ "--allow-file-wide" ]);

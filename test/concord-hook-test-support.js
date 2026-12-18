@@ -8,7 +8,7 @@ const {
   Git, HookFile, fzMain, fzInstall, fsRefusalForInstall,
   fvsFailureForCheck, fzCheck, fsProgramGit, fWriteHookFile,
   sLineGate: sLineGateActual
-} = require( "../scripts/concord-hook.js" );
+} = require( "../modules/module-df1928771e9f36ba/scripts/concord-hook.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sPathHookCommand = path.join( sDirRepo, "bin", "concord-hook" );

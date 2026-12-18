@@ -4,11 +4,11 @@ const assert = require( "assert" );
 const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain: fzConcord } = require( "../scripts/concord.js" );
+const { fzMain: fzConcord } = require( "../modules/module-df1928771e9f36ba/scripts/concord.js" );
 const {
   fzMain: fzInit, faBashCoverageForProject
-} = require( "../scripts/concord-init.js" );
-const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
+} = require( "../modules/module-df1928771e9f36ba/scripts/concord-init.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
 const sDirRepo = path.join( __dirname, ".." );
 
 const fRunBinary = ( sName, vsArg, sDirCwd = sDirRepo ) => spawnSync(
@@ -31,10 +31,10 @@ const fInit = (
   let sErr = "";
   const sPackageRoot = path.join( sDirRepo, "tmp", "installed-concord" );
   const sDefaultSource = path.join(
-    sDirRepo, "intent", "concord-defaults", "modularity.md"
+    sDirRepo, "guidance", "concord-defaults", "modularity.md"
   );
   const sDefaultPackage = path.join(
-    sPackageRoot, "intent", "concord-defaults", "modularity.md"
+    sPackageRoot, "guidance", "concord-defaults", "modularity.md"
   );
   fs.mkdirSync( path.dirname( sDefaultPackage ), { recursive: true });
   fs.copyFileSync( sDefaultSource, sDefaultPackage );
@@ -62,7 +62,7 @@ const fInit = (
     );
     assert.strictEqual( nExit, 0 );
     assert.deepStrictEqual( aSpawn, [
-      "/node", [ "/package/scripts/tag-retrieval.js", sCommand,
+      "/node", [ "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js", sCommand,
         "#s-abc123", "#m-def456" ],
       { cwd: "/project", stdio: "inherit" }
     ]);
@@ -265,6 +265,7 @@ const fInit = (
 // @proves s-qwhv92
 // @proves s-4pq89a
 // @proves s-d7r8mf
+// @proves s-r4h8n2
 /* {#it-nkjidj} */ test( "concord dispatches canonical commands and compatibility aliases", () => {
   const vaDispatch = [
     [ "agents-sync", [ "--help" ], "agents-sync", [ "--help" ] ],
@@ -273,16 +274,19 @@ const fInit = (
     [ "context", [ "--intent", "new feature" ], "context", [ "--intent", "new feature" ] ],
     [ "find-conflicts", [ "--count" ], "find-conflicts", [ "--count" ] ],
     [ "review-content", [ "--count" ], "review-content", [ "--count" ] ],
-    [ "modularize", [ "--next" ], "modularize", [ "--next" ] ],
     [ "query", [ "--guidance", "--for", "fixer" ], "query",
       [ "--guidance", "--for", "fixer" ] ],
     [ "query", [ "--pass", "i-123456" ], "query", [ "--pass", "i-123456" ] ],
     [ "get", [ "#s-123456", "#m-234567" ], "tag-retrieval",
-      [ "get", "#s-123456", "#m-234567" ], "/package/scripts/tag-retrieval.js" ],
+      [ "get", "#s-123456", "#m-234567" ],
+      "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" ],
     [ "find", [ "#s-123456" ], "tag-retrieval",
-      [ "find", "#s-123456" ], "/package/scripts/tag-retrieval.js" ],
+      [ "find", "#s-123456" ],
+      "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" ],
     [ "diagnostics", [], "diagnostics", [] ],
     [ "diagnostics", [ "specs/build.md" ], "diagnostics", [ "specs/build.md" ] ],
+    [ "move", [ "#s-123456", "specs/new.md" ], "concord-move",
+      [ "#s-123456", "specs/new.md" ] ],
     [ "validate", [], "validate", [] ],
     [ "remap", [ "--check" ], "remap", [ "--check" ] ],
     [ "spec-coverage", [ "--report" ], "spec-coverage", [ "--report" ] ],
@@ -367,9 +371,13 @@ const fInit = (
 // @proves s-dsbbn8
 // @proves s-we8aly
 // @proves s-4pq89a
+// @proves s-bf118e
+// @proves s-887d80
 /* {#it-4o3hxj} */ test( "concord dispatches the canonical validation and maintenance commands", () => {
   [
     [ "validate", [ "--allow-file-wide" ] ],
+    [ "propose-modules", [ "--prompt" ] ],
+    [ "validate-modules", [] ],
     [ "remap", [] ],
     [ "clean", [] ],
     [ "find-conflicts", [ "--count" ] ]
@@ -393,7 +401,6 @@ const fInit = (
 
 // @proves s-4pq89a
 // @proves s-y7klju
-// @proves s-zu8917
 // @proves s-9r4b2q
 /* {#it-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {
   [
@@ -404,7 +411,6 @@ const fInit = (
     [ "find-conflicts", "find-conflicts" ],
     [ "diagnostics", "diagnostics" ],
     [ "migrate", "concord-migrate" ],
-    [ "modularize", "modularize" ],
     [ "query", "query" ],
     [ "remap", "remap" ],
     [ "spec-coverage", "spec-coverage" ],
@@ -535,7 +541,7 @@ const fInit = (
 // @proves s-4ebxr3
 /* {#it-izv4ut} */ test( "the npm package exposes concord and routes helper scripts through it", () => {
   const aPackage = JSON.parse( fs.readFileSync(
-    path.join( __dirname, "..", "package.json" ), "utf8"
+    path.join( __dirname, "../package.json" ), "utf8"
   ));
   assert.strictEqual( aPackage.name, "@debonet/concord" );
   assert.deepStrictEqual( aPackage.bin, { concord: "bin/concord" });
@@ -549,7 +555,7 @@ const fInit = (
   for( const sPath of [
     "AGENTS.md", "README.md", "observations.md", "orchestration.md",
     "bin/", "docs/", "guidance/", "intent/", "roles/",
-    "skills/concord/SKILL.md", "scripts/",
+    "skills/concord/SKILL.md", "modules/",
     "specs/"
   ]){
     assert.ok( aPackage.files.includes( sPath ));
@@ -570,6 +576,9 @@ const fInit = (
   assert.ok( vaPackedFile.includes(
     "intent/concord-defaults/modularity.md"
   ));
+  assert.ok( vaPackedFile.includes(
+    "guidance/concord-defaults/modularity.md"
+  ));
   const sSkill = fs.readFileSync(
     path.join( sDirRepo, "skills", "concord", "SKILL.md" ), "utf8"
   );
@@ -587,16 +596,19 @@ const fInit = (
 
 // @proves s-veo7z2
 // @proves s-ualukl
-// @proves s-zu8917
 // @proves s-qfk1yl
 // @proves s-jkgs4z
 // @proves s-9bq50s
 // @proves s-s3xpz5
 // @proves s-tyykqo
-// @proves s-6uzdfj
-// @proves s-1hu0gu
-// @proves s-k92rq5
-// @proves s-pczzx1
+// @proves s-770aa4
+// @proves s-f82694
+// @proves s-41fe18
+// @proves s-78d0d7
+// @proves s-fb2be8
+// @proves s-53bba1
+// @proves s-79c54d
+// @proves s-2dc54f
 /* {#it-do4s5n} */ test( "concord init creates project settings, npm targets and adoption line, then installs the gate",
 () => {
   const sRoot = fInitFixture();
@@ -615,7 +627,7 @@ const fInit = (
     assert.match( sOut, /created concord\.json/ );
     assert.match( sOut, /created intent\// );
     assert.match( sOut,
-      /installed default motives: intent\/concord-defaults\/modularity\.md/
+      /installed default guidance: guidance\/concord-defaults\/modularity\.md/
     );
     assert.match( sOut, /created guidance\// );
     assert.match( sOut, /added npm script validate/ );
@@ -632,10 +644,13 @@ const fInit = (
     assert.deepStrictEqual( aConfig.intent_directories, [ "intent" ] );
     assert.deepStrictEqual( aConfig.guidance_directories, [ "guidance" ] );
     assert.strictEqual( fs.statSync( path.join( sRoot, "intent" )).isDirectory(), true );
+    assert.strictEqual( fs.existsSync(
+      path.join( sRoot, "intent", "concord-defaults", "modularity.md" )
+    ), false, "initialization must not install the packaged motive file" );
     assert.strictEqual( fs.readFileSync(
-      path.join( sRoot, "intent", "concord-defaults", "modularity.md" ), "utf8"
+      path.join( sRoot, "guidance", "concord-defaults", "modularity.md" ), "utf8"
     ), fs.readFileSync(
-      path.join( sDirRepo, "intent", "concord-defaults", "modularity.md" ), "utf8"
+      path.join( sDirRepo, "guidance", "concord-defaults", "modularity.md" ), "utf8"
     ));
     assert.strictEqual( fs.statSync( path.join( sRoot, "guidance" )).isDirectory(), true );
     assert.deepStrictEqual( aConfig.read_directories, [ "." ] );
@@ -659,7 +674,7 @@ const fInit = (
 // @proves s-s3xpz5
 // @proves s-3kekog
 // @proves s-hbihgz
-// @proves s-pczzx1
+// @proves s-78d0d7
 /* {#it-5pi631} */ test( "concord init handles existing manifests, unavailable files and repeated setup",
 () => {
   const sRoot = fInitFixture();
@@ -672,14 +687,14 @@ const fInit = (
     assert.strictEqual( aSecond.cExit, 0 );
     assert.match( aSecond.sOut, /setup files already present/ );
     assert.match( aSecond.sOut, /already installed/ );
-    assert.doesNotMatch( aSecond.sOut, /installed default motives/ );
+    assert.doesNotMatch( aSecond.sOut, /installed default guidance/ );
     fs.rmSync( path.join(
-      sRoot, "intent", "concord-defaults", "modularity.md"
+      sRoot, "guidance", "concord-defaults", "modularity.md"
     ));
     const aRestored = fInit( sRoot, undefined, { bSkipHookInstall: true });
     assert.strictEqual( aRestored.cExit, 0 );
     assert.match( aRestored.sOut,
-      /installed default motives: intent\/concord-defaults\/modularity\.md/
+      /installed default guidance: guidance\/concord-defaults\/modularity\.md/
     );
   } finally {
     fs.rmSync( sRoot, { recursive: true, force: true });
@@ -916,8 +931,10 @@ const fInit = (
   );
 });
 
-// @proves s-rrvq5v
-/* {#it-ofpd7p} */ test( "concord init adds the default intent directory without replacing configured directories", () => {
+// @proves s-2dc54f
+// @proves s-79c54d
+// @proves s-5hdp8m
+/* {#it-ofpd7p} */ test( "concord init indexes default intent and guidance directories without replacing configured directories", () => {
   const sRoot = fInitFixture();
   try{
     fs.writeFileSync( path.join( sRoot, "concord.json" ), JSON.stringify({
@@ -935,22 +952,27 @@ const fInit = (
       path.join( sRoot, "concord.json" ), "utf8"
     ));
     assert.deepStrictEqual( aConfig.intent_directories, [ "project-intent", "intent" ] );
+    assert.deepStrictEqual( aConfig.guidance_directories, [ "guidance" ] );
+    assert.strictEqual( fs.statSync( path.join( sRoot, "intent" )).isDirectory(), true );
     assert.strictEqual( fs.existsSync( path.join(
       sRoot, "intent", "concord-defaults", "modularity.md"
+    )), false );
+    assert.strictEqual( fs.existsSync( path.join(
+      sRoot, "guidance", "concord-defaults", "modularity.md"
     )), true );
   } finally {
     fs.rmSync( sRoot, { recursive: true, force: true });
   }
 });
 
-// @proves s-etl4ia
-// @proves s-8q5icb
-// @proves s-90qfgf
-// @proves s-5ejslv
-// @proves s-o368e8
-/* {#it-4w0tci} */ test( "concord init preserves and reports a conflicting packaged default motive", () => {
+// @proves s-1c92e8
+// @proves s-78a219
+// @proves s-1a27ed
+// @proves s-00de8c
+// @proves s-ab7cb4
+/* {#it-4w0tci} */ test( "concord init preserves and reports a conflicting packaged default guidance file", () => {
   const sRoot = fInitFixture();
-  const sTarget = path.join( sRoot, "intent", "concord-defaults", "modularity.md" );
+  const sTarget = path.join( sRoot, "guidance", "concord-defaults", "modularity.md" );
   const sExisting = "A project-specific file that must not be overwritten.\n";
   fs.mkdirSync( path.dirname( sTarget ), { recursive: true });
   fs.writeFileSync( sTarget, sExisting );
@@ -961,7 +983,7 @@ const fInit = (
     });
     assert.strictEqual( aResult.cExit, 1 );
     assert.match( aResult.sErr,
-      /intent\/concord-defaults\/modularity\.md conflicts with a packaged default motive file/
+      /guidance\/concord-defaults\/modularity\.md conflicts with a packaged default guidance file/
     );
     assert.strictEqual( fs.readFileSync( sTarget, "utf8" ), sExisting );
     assert.strictEqual( bHookInstallAttempted, false );
@@ -973,6 +995,7 @@ const fInit = (
 
 // @proves s-hbihgz
 // @proves s-fm77yc
+// @proves s-79c54d
 /* {#it-hfubba} */ test( "concord init adds inferred Bash coverage to existing project settings", () => {
   const sRoot = fInitFixture();
   try{
@@ -985,6 +1008,7 @@ const fInit = (
       languages: [ "bash" ],
       read_directories: [ "." ],
       intent_directories: [ "intent" ],
+      guidance_directories: [ "guidance" ],
       ignored_directories: [ ".git", "node_modules" ],
       record_file: "test/passes.jsonl"
     };
@@ -1231,7 +1255,7 @@ const fInit = (
     [ "context", [ "--help" ], 0, /usage: concord context/, /^$/ ],
     [ "diagnostics", [ "--help" ], 0, /usage: concord diagnostics/, /^$/ ],
     [ "link-propose", [ "--bogus" ], 2, /^$/, /usage: concord link-propose/ ],
-    [ "modularize", [ "--bogus" ], 2, /^$/, /usage: concord modularize/ ],
+    [ "propose-modules", [ "--bogus" ], 2, /^$/, /usage: concord propose-modules/ ],
     [ "query", [ "--help" ], 0, /usage: concord query/, /^$/ ],
     [ "remap", [ "--bogus" ], 2, /^$/, /usage: concord remap/ ],
     [ "concord", [ "reamp", "--bogus" ], 2, /^$/, /usage: concord <utility>/ ],

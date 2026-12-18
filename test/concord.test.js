@@ -1606,7 +1606,6 @@ describe( "concord-no-code-target-flagged — a check without code", () => {
 describe( "concord-implementation-links — code references", () => {
   // @proves s-5i9gec
   // @proves s-50dzy6
-  // @proves s-x8xwmn
   /* {#it-urq0ev} */ test( "resolves a stamped implementation reference and its tested-by link", () => {
     const sHash = fsHash( "A code rule." );
     fWriteTree({

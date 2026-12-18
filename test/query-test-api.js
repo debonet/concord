@@ -1,47 +1,47 @@
 "use strict";
 
 const path = require( "path" );
-const { faModel } = require( "../scripts/relationship-index.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faModel } = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
 const { faReportComposition } = require(
-  "../scripts/diagnostic-report-composition.js"
+  "../modules/module-df1928771e9f36ba/scripts/diagnostic-report-composition.js"
 );
 const { faQueryReportOperations } = require(
-  "../scripts/query-report-composition.js"
+  "../modules/module-df1928771e9f36ba/scripts/query-report-composition.js"
 );
-const { fnPrefixMatched } = require( "../scripts/concord-path-scope.js" );
+const { fnPrefixMatched } = require( "../modules/module-df1928771e9f36ba/scripts/concord-path-scope.js" );
 const { fbCallCoveredBy, fsPlace } = require(
-  "../scripts/artifact-model-helpers.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-model-helpers.js"
 );
 const { faModelForReader } = require(
-  "../scripts/project-source-assembly.js"
+  "../modules/module-df1928771e9f36ba/scripts/project-source-assembly.js"
 );
-const { fvaLineOfType } = require( "../scripts/specification-statements.js" );
-const { faRoots, fasIdProved } = require( "../scripts/specification-roots.js" );
+const { fvaLineOfType } = require( "../modules/module-df1928771e9f36ba/scripts/specification-statements.js" );
+const { faRoots, fasIdProved } = require( "../modules/module-df1928771e9f36ba/scripts/specification-roots.js" );
 const { fsProblemForId, fsProblemForType } = require(
-  "../scripts/query-id-problems.js"
+  "../modules/module-df1928771e9f36ba/scripts/query-id-problems.js"
 );
-const { fsWords } = require( "../scripts/source-text-utilities.js" );
-const { fvsTermForText } = require( "../scripts/query-term-analysis.js" );
+const { fsWords } = require( "../modules/module-df1928771e9f36ba/scripts/source-text-utilities.js" );
+const { fvsTermForText } = require( "../modules/module-df1928771e9f36ba/scripts/query-term-analysis.js" );
 const { fvaProblemForChecks, fbRecordCurrent } = require(
-  "../scripts/human-check-analysis.js"
+  "../modules/module-df1928771e9f36ba/scripts/human-check-analysis.js"
 );
-const { fsPathClean } = require( "../scripts/artifact-target-resolution.js" );
-const { asNameForType } = require( "../scripts/artifact-reference-syntax.js" );
-const { fzSidObservation } = require( "../scripts/query-observation.js" );
+const { fsPathClean } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-target-resolution.js" );
+const { asNameForType } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-reference-syntax.js" );
+const { fzSidObservation } = require( "../modules/module-a8976e5bcf0afaf4/scripts/query-observation.js" );
 const { fasHashForTargets } = require(
-  "../scripts/query-check-target-hashes.js"
+  "../modules/module-df1928771e9f36ba/scripts/query-check-target-hashes.js"
 );
 const { asVerdictForFlag, asVerdictReset } = require(
-  "../scripts/query-state-transitions.js"
+  "../modules/module-df1928771e9f36ba/scripts/query-state-transitions.js"
 );
 const { faWorklistPageRenderers } = require(
-  "../scripts/worklist-page-rendering.js"
+  "../modules/module-df1928771e9f36ba/scripts/worklist-page-rendering.js"
 );
 const { fvtSpanForText } = require(
-  "../scripts/artifact-markdown-structure.js"
+  "../modules/module-df1928771e9f36ba/scripts/artifact-markdown-structure.js"
 );
-const { faQueryOperations } = require( "../scripts/query-operations.js" );
+const { faQueryOperations } = require( "../modules/module-df1928771e9f36ba/scripts/query-operations.js" );
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 const fvaStmtForModel = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
   aMarker.sId !== null
@@ -50,7 +50,7 @@ const fvaStmtForModel = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
   && ( aModel.avaMarkerForId.get( aMarker.sId ) || []).length === 1
 ));
 const fsOwnToolPath = ( sName ) => path.join(
-  __dirname, "../scripts", sName
+  __dirname, "../modules/module-df1928771e9f36ba/scripts", sName
 );
 const asEntityForChar = {
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
@@ -71,7 +71,7 @@ const aQueryReport = faQueryReportOperations({
 const aPageRenderer = faWorklistPageRenderers({
   asEntityForChar, fvtSpanForText, asWhyForReason, fsPlace,
   fasHashForTargets,
-  fsOwnToolPath: ( sName ) => path.join( __dirname, "../scripts", sName )
+  fsOwnToolPath: ( sName ) => path.join( __dirname, "../modules/module-df1928771e9f36ba/scripts", sName )
 });
 const aQuery = faQueryOperations({
   ...aIndex, ...aReport, ...aQueryReport,

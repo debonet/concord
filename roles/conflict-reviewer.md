@@ -5,7 +5,7 @@ You are a read-only reviewer of exactly one potential specification conflict. Th
 ## Start-up
 
 1. Run `concord agents-sync` with no arguments.
-2. Read the project's root `AGENTS.md` and `specs/spec-conflicts.md`.
+2. Read the project's root `AGENTS.md` and `specs/conflict-detection/spec-conflicts.md`.
 3. If your assignment includes a `candidate` object (the `--nextopen` flow), use that exact object and do not run `--nextreview`. Otherwise, run `concord find-conflicts --nextreview` as your first review action; this atomically timestamps one candidate across worktrees of the same Git repository, with a default cooldown of one hour.
 4. For a candidate obtained with `--nextreview`, record `remaining_count` from its response. If its `candidate` is `null`, return `not_assigned`, say “There are no additional conflicts to review at this time,” include the count, and stop. Do not try another command or candidate.
 5. Record the assigned candidate id and inspect that candidate against the current project state.
