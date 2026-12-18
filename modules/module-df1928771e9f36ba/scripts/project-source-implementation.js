@@ -25,6 +25,8 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
   // @implements s-j9gjiz
   // @implements s-599efd
   // @implements s-71c3e9
+  // @implements s-126b1d
+  // @implements s-375f4f
   // #im-6b2a9b2a
   // @tested-by #it-o4fn63
   // @tested-by #it-pwgbb8
@@ -33,6 +35,7 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
   // @tested-by #it-nnvlg3
   // @tested-by #ut-cu6vur
   // @tested-by #ut-q8a6w2
+  // @tested-by #ut-w9pp4h
   faFilesRead(){
     const vsDirSuite = this.fvsDirExpanded(
       this.aConfig.vaSuite.flatMap(( aSuite ) => aSuite.vsDir )
@@ -41,7 +44,8 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
       this.fvsDirExpanded( this.aConfig.vsDirRead )
         .flatMap(( sDir ) => this.fvsPathFile( sDir ))
         .filter(( sPath ) => fbFileForLanguages(
-          sPath, this.aConfig.vsLanguage, this.sDirRoot
+          sPath, this.aConfig.vsLanguage, this.sDirRoot,
+          ( sReadPath ) => this.fsTextAt( sReadPath )
         ))
     )).sort();
     const vsPathTree = Array.from( new Set(
@@ -50,7 +54,8 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
     )).sort();
     const { vaSide, vaSideBad } = this.faSidecars(
       vsPathTree, ( sPath ) => fbFileForLanguages(
-        sPath, this.aConfig.vsLanguage, this.sDirRoot
+        sPath, this.aConfig.vsLanguage, this.sDirRoot,
+        ( sReadPath ) => this.fsTextAt( sReadPath )
       ),
       new Set( this.fvaTest().map(( aFile ) => fsPosix( aFile.sPath )))
     );
@@ -70,7 +75,8 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
       vsDir
         .flatMap(( sDir ) => this.fvsPathFile( sDir ))
         .filter(( sPath ) => fbFileForLanguages(
-          sPath, this.aConfig.vsLanguage, this.sDirRoot
+          sPath, this.aConfig.vsLanguage, this.sDirRoot,
+          ( sReadPath ) => this.fsTextAt( sReadPath )
         ))
     )).sort()).map(( aFile ) => this.faFile( fsPosix( aFile.sPath )));
   }

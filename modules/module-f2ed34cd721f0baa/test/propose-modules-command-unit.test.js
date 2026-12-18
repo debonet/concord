@@ -39,6 +39,7 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-40e981
 // @proves s-v96rar
 // @proves s-b33d9c
+// @proves s-g3k6wp
 /* {#ut-u6ekul} */ test( "propose-modules prompt uses its own semantic proposal command without activating a map", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-propose-command-" ));
   const aModel = {
@@ -118,6 +119,7 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-t6b9c3
 // @proves s-631ee6
 // @proves s-8c3f22
+// @proves s-bazdbr
 /* {#ut-518f52} */ test( "next retains proposal-review behavior when no module worklist exists", () => {
   assert.deepStrictEqual( faOptions([ "--stage", "mod-2222222222222222",
     "module-1111111111111111", "concord", "--note", "gate passed" ]), {

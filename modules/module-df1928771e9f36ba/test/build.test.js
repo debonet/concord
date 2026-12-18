@@ -11,10 +11,12 @@ const sRoot = path.resolve( __dirname, "../../.." );
 const sPathConcord = path.join( sRoot, "bin", "concord" );
 
 // @proves s-wkn4ht
+// @proves s-ielv20
+// @proves s-n5x9d1
 /* {#ut-nx07q4} */ test( "npm test includes the website test in the suite", () => {
-  expect( aPackage.scripts.test ).toBe( "jest" );
-  expect( aPackage.jest.roots ).toContain( "<rootDir>/modules" );
-  expect( aPackage.jest.roots ).toContain( "<rootDir>/test" );
+  expect( aPackage.scripts.test ).toContain( "run-jest.js" );
+  expect( aPackage.scripts[ "test:website" ] ).toContain( "run-jest.js" );
+  expect( aPackage.scripts[ "test:website" ] ).toContain( "test/website.test.js" );
   expect( fs.existsSync( path.join(
     sRoot, "modules/module-df1928771e9f36ba/test/website.test.js"
   ))).toBe( true );

@@ -36,6 +36,8 @@ afterEach(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-ckdovv
 // @proves s-rrsxdk
 // @proves s-k91bzm
+// @proves s-9lpx7a
+// @proves s-84263e
 /* {#ut-o5k4p4} */ test( "validate dispatch applies both opt-outs without disabling ordinary checks", () => {
   fWriteConcord( sDirRoot );
   const sText = "The operation returns its result.";

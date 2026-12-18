@@ -7,6 +7,7 @@ const { faProposedChanges } = require( "./tree-proposal-preview.js" );
 const { faReadModuleMap, faReadProposals } =
   require( "../../module-f2ed34cd721f0baa/scripts/modularization-proposal-store.js" );
 const { faModulesFromAcceptedMap } = require( "./tree-accepted-map.js" );
+const { faValidateModuleMap } = require( "../../module-df1928771e9f36ba/scripts/module-validation.js" );
 const { fsJsonForHtml, fsTreePage } = require( "./tree-render.js" );
 const { fsHash } = require( "../../module-df1928771e9f36ba/scripts/modularization-common.js" );
 const { fsNodeId, faSnippetForGroup, faTreeSources,
@@ -18,7 +19,9 @@ const sUsage = "usage: concord tree [--output <path>]\n";
 
 // @implements s-e4hinp
 // @implements s-nkhd6o
+// @implements s-74c6d4
 // @tested-by #ut-2cf7ze
+// @tested-by #ut-b2ky1h
 // #im-a2248016
 const faTreeRequest = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const aArgs = faArgs( vsArg );
@@ -55,6 +58,7 @@ const faTreeRequest = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
 // @implements s-agwj07
 // @implements s-ds32tf
 // @implements s-p3h2fz
+// @implements s-d9v2hp
 // @tested-by #it-9ochbo
 // @tested-by #ut-ef2681
 // @tested-by #ut-l86qx9
@@ -62,6 +66,7 @@ const faTreeRequest = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
 // @tested-by #ut-b014go
 // @tested-by #ut-j8mrl4
 // @tested-by #ut-odbwvt
+// @tested-by #ut-dqe8yl
 // #im-fb412aca
 const fzWriteTreePage = ( aRequest, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   const { aArgs, aProject, aFs } = aRequest;
@@ -84,12 +89,25 @@ const fzWriteTreePage = ( aRequest, sDirRoot, fWrite, fWriteErr, aDeps = {} ) =>
     const aCurrentModules = bHasAcceptedMap
       ? faModulesFromAcceptedMap( aProject.aModel, aModuleMapRead.aMap )
       : { modules: [], unassigned_specification_ids: vaAllSpec };
+    const vaCrossModuleFinding = bHasAcceptedMap
+      ? faValidateModuleMap( aProject.aModel, aModuleMapRead.aMap, { sRoot: sDirRoot })
+        .vaIssue.filter(( aIssue ) => aIssue.code === "cross-module-relationship")
+      : [];
+    const maModuleName = new Map(( aModuleMapRead.aMap?.modules || []).map(( aModule ) => (
+      [ aModule.id, aModule.name ]
+    )));
+    const vsCrossModuleFinding = vaCrossModuleFinding.map(( aIssue ) => (
+      `Validation finding: ${aIssue.module_ids.map(( sId ) => (
+        maModuleName.get( sId ) || sId
+      )).join( " / " )}: ${aIssue.message}`
+    ));
     const aProposalRead = ( aDeps.faReadProposals || faReadProposals )(
       sDirRoot, aProject.aModel, { aModuleMap: aModuleMapRead.aMap }
     );
     const sModuleReportStatus = aProposalRead.sProblem
       ? "Suggested changes unavailable: " + aProposalRead.sProblem
-      : bHasAcceptedMap ? "" : "No accepted module map; run concord propose-modules --prompt to propose modules.";
+      : [ bHasAcceptedMap ? "" : "No accepted module map; run concord propose-modules --prompt to propose modules.",
+        ...vsCrossModuleFinding ].filter( Boolean ).join( " " );
     const aModuleReport = aProposalRead.sProblem ? null : {
       ownership_source: bHasAcceptedMap ? "accepted directory-root module map" : "unassigned",
       accepted_map_fingerprint: bHasAcceptedMap ? fsHash( aModuleMapRead.aMap ) : null,

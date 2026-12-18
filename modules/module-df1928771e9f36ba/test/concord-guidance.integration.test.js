@@ -8,7 +8,7 @@ const {
   sPathConcord,
   fzCleanCache,
   fsConcordJson,
-  fWriteConcord
+  fWriteConcord, fsWithoutConcordTiming
 } = require( "../../../test/concord-fixture.js" );
 
 const sDirRepo = path.join( require("path").resolve(__dirname, "../../../test"), ".." );
@@ -44,9 +44,9 @@ const faRun = ( vsArg ) => {
   );
   return {
     cExit: aRun.status,
-    sOut: aRun.stdout + aRun.stderr,
+    sOut: aRun.stdout + fsWithoutConcordTiming( aRun.stderr ),
     sStdout: aRun.stdout,
-    sStderr: aRun.stderr
+    sStderr: fsWithoutConcordTiming( aRun.stderr )
   };
 };
 

@@ -164,16 +164,12 @@ Run commands from the adopting project root:
 | `concord migrate` | Updates a former adoption or opt-out marker in the root `AGENTS.md`. |
 | `concord agents-sync` | Generates the supported agent-tool files from Concord roles. |
 | `concord validate` | Runs the commit gate and reports completeness separately: a passing gate means no blocking findings, not that every spec is complete or fully evidenced. |
+| `concord validate --changed <tag-or-file> [...]` | Validates the indexed relationship neighborhood of changed artifacts and runs project-wide invariants; it reuses the parsed-source cache and reports when it had to rebuild the index. Use ordinary `concord validate` for the full gate. |
 | `concord validate --allow-file-wide` | Temporarily allows otherwise valid file-wide code relationships. |
 | `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without a unit-kind test link. |
 | `concord move <tag> [<tag> ...] <destination-file> [...]` | Moves one or more parsed tags and their exact associated source spans in a batch. A destination ends each group; all paths and spans are checked before writing. Sidecar-backed tags are refused safely. |
+| `concord remove <tag> [<tag> ...]` | Removes one or more parsed tags only after every outside reference is detached; references among tags in the same removal batch are allowed. The batch is atomic. |
 | `concord validate-modules` | Checks complete, disjoint ownership of specification, implementation, and unit-test IDs; file ownership; dependency cycles; and unresolved project dependencies. With no accepted map, reports that validation is unconfigured. |
-
-Validation prints a non-blocking completeness summary before its final gate
-result. It counts incomplete spec files, placeholder IDs, statements without
-test proof or implementation evidence, and implementation regions without a
-unit-test link. These counts include findings from incomplete specs;
-the gate result still reports only blocking findings.
 | `concord propose-modules --prompt [--module <id>]` | Prints a compact model prompt ending with the current module list; use `concord get`, `find`, and `query` to retrieve other evidence. |
 | `concord propose-modules --preview <proposal.json>` | Displays a proposed partition, cycle-resolution plans, and remediation tasks without checking current module validity. |
 | `concord propose-modules --submit <proposal.json>` | Stores a proposal and its remediation state for human review without changing current module ownership. |
@@ -201,7 +197,6 @@ the gate result still reports only blocking findings.
 | `concord review-content --mark <id> <verdict> --note "..."` | Records the reviewer's finding; reviewers do not edit source files or review records. |
 | `concord context --for <role> --intent "<description>" --budget <tokens>` | Finds related recorded motives from new intent text, then builds a role-specific context pack with details and pointers within the budget. |
 | `concord tree [--output <path>]` | Writes a self-contained, searchable HTML browser for the project's Concord graph, modules, and current proposed changes to `tmp/concord-tree.html` or the selected path. |
-
 | `concord migrate link-propose ...` | Suggests likely implementation or test links for migration review. |
 | `concord migrate link-refine --count [--shard <index>/<fanout>]` | Counts file-wide code links and invalid `@tested-by` links awaiting review. |
 | `concord migrate link-refine --next [--shard <index>/<fanout>]` | Gives the generated agent its next link candidate and says when the source file is complete. |
@@ -209,22 +204,136 @@ the gate result still reports only blocking findings.
 | `concord migrate test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
 | `concord migrate --split-parts` | Converts legacy multi-part statements into separate derived statements. |
 
-`get` and `find` use Concord's cached tag index. Repeated lookups reuse the
-indexed content and locations; when a source file's size or modification time
-changes, Concord refreshes that file's index entries and keeps entries for
-unchanged files. `concord clean` clears the index along with the rest of the
-project cache. For example:
+Validation prints a non-blocking completeness summary before its final gate
+result. It counts incomplete spec files, placeholder IDs, statements without
+test proof or implementation evidence, and implementation regions without a
+unit-test link. These counts include findings from incomplete specs; the gate
+result still reports only blocking findings.
 
-`concord move` accepts repeated tag groups, with each destination filename
-ending its group. For example, `concord move #s-123 #p-456 spec/part.md
-#im-345 #im-789 src/part.js` moves the first two tags to the Markdown file and
-the implementation groups to the JavaScript file. The command preserves the
-parsed payload bytes and identities, creates destination directories, and
-reports original and resulting line ranges. It does not update links or imports;
-the caller handles those as a separate change. If any tag or path is invalid,
-or any span is ambiguous, the complete batch is left unchanged. Moves involving
-`.concord` sidecars currently fail safely without editing either the sidecar or
-its target.
+For an incremental check, supply one or more stable Concord tags and/or
+project-relative file paths, for example:
+
+```sh
+concord validate --changed '#s-abc123' src/parser.js test/parser.test.js
+```
+
+The first run builds a relationship snapshot and reports a full-validation
+fallback; until that baseline exists, tag deltas are reported as unavailable.
+Later runs use the same size, modification-time, and sidecar
+fast-check as Concord's parsed-source cache, report changed and deleted tags
+plus the affected relationship neighborhood, and evaluate project-wide
+invariants against the complete updated index. If the snapshot or any
+unrequested input is stale, Concord rebuilds the index and reports the reason.
+This mode does not edit source relationships and is not a substitute for
+ordinary `concord validate` when you need a full project-wide validation run.
+
+## Index construction, freshness, and queries
+
+Project-model commands use the shared parsed-source index. On each run,
+Concord enumerates configured directories and checks file metadata, settings,
+sidecars, and parser fingerprints for freshness. It reads and parses only new
+or changed source files; unchanged source text and parsed records come from the
+persistent cache. It then rebuilds cross-file relationships and project-wide
+aggregates from the complete set of current per-file records, which also drops
+records for files that have been deleted. The project-wide checks query that
+current model rather than opening unchanged source files themselves.
+
+`diagnostics`, `validate`, `query`, `tree`, `find-conflicts`, `review-content`,
+`migrate link-refine`, `migrate test-refine`, `validate-modules`, and
+`migrate link-propose` build or refresh this model and then query its indexed
+records. `get` and `find` use a separate persistent tag-location index; they
+check file and directory metadata and refresh only changed or newly discovered
+entries. `spec-coverage` uses the shared model for relationship attribution,
+but a fresh coverage measurement must read and execute the source and test
+inputs needed to collect current runtime evidence.
+
+`concord clean` clears both persistent indexes and the parsed-source cache.
+The next command rebuilds the required index from current project files. To
+compare a cached result with a full rebuild, save the command output, run
+`concord clean`, run the same command again, then compare output and exit status.
+Directory enumeration and metadata checks still run on each invocation so
+Concord can detect additions, removals, and renames without reading unchanged
+file contents.
+
+For example, after a warm diagnostics run, this forces a full rebuild before
+the next diagnostics report:
+
+```sh
+concord clean
+concord diagnostics
+```
+
+### Moving tagged content with `concord move`
+
+Each group contains one or more tags followed by a destination path; that
+destination ends the group. A later tag starts the next group:
+
+```sh
+concord move #s-123 #p-456 spec/part.md #im-345 #im-789 src/part.js
+```
+
+Concord resolves tags and spans through its parsed index, preserves the
+selected payload bytes and identities, and validates the whole batch before
+writing. A missing tag, ambiguous or overlapping span, invalid path, same-file
+move, or sidecar-backed tag leaves the entire batch unchanged. Successful
+moves create missing destination directories and report old and new locations.
+They do not rewrite links, imports, or behavior; the caller handles that work
+separately. See the [complete move contract](specs/concord-move.md).
+
+### Removing tagged content with `concord remove`
+
+```sh
+concord remove '#s-old123' '#im-abcdef12' '#ut-test12'
+```
+
+Concord refuses the entire batch if any surviving tag or source file still
+references a requested tag. Detach or retarget those relationships first;
+then include mutually dependent artifacts together when removing them. This
+supports replacing an immutable specification statement: retarget its code
+and tests to the replacement, then remove the old statement. Concord preserves
+unrelated file content, validates every span and reference before writing, and
+clears its parsed-source and relationship caches after success. See the
+[complete remove contract](specs/concord-remove.md).
+
+### Implementation header separator
+
+At the top of an implementation file, the first contiguous group of
+`@implements`, `@tested-by`, and `@checks` directives is file-wide. To make a
+following group source-region scoped, put a standalone comment containing
+`@------` before it. The separator is an ordinary non-directive comment: it
+ends header recognition and does not create a link or an implementation
+identity.
+
+```js
+// @------
+// @implements s-abc123
+// #im-abcdef12
+foo();
+
+// @implements s-def456
+// #im-cdef0123
+bar();
+```
+
+Each `#im-` marker remains attached to its preceding `@implements` group. The
+first group above owns the `foo` region up to the next group; the second owns
+the `bar` region. For a file without a comment syntax, use the same exact line
+as an addition in an insertion-only implementation sidecar:
+
+```diff
+--- a/site/CNAME
++++ b/site/CNAME
+@@ -0,0 +1,4 @@
++@------
++@implements s-kscpcg
++@tested-by #ut-3zb1da
++#im-05494108
+```
+
+The sidecar separator exists only in Concord's virtual view and maps to no
+target line. Test-target sidecars reject it; legacy directive-list sidecars
+keep their former file-wide interpretation. See the
+[sidecar overlay contract](specs/sidecar-overlay.md).
 
 ```sh
 concord get '#s-abc123'
@@ -235,7 +344,7 @@ concord get s-abc123 m-def456 im-010203
 `find` prints locations as `<path>:L<start>-L<end>`. An unknown or ambiguous
 tag produces a diagnostic and a nonzero exit status.
 
-### Module proposals and validation
+### Modularization v2: model proposals and directory validation
 
 Concord keeps semantic module proposals separate from module validation.
 `concord propose-modules --prompt` prepares compact context for a model to
@@ -267,9 +376,11 @@ tree's Modules tab displays only the accepted map, and Suggested changes shows
 current model proposals directly from proposal records. If no accepted map
 exists, the tree directs the agent to `concord propose-modules --prompt`.
 
-Read [`specs/module-proposals.md`](specs/module-proposals.md) and
-[`specs/module-validation.md`](specs/module-validation.md) for the complete
-workflow. The [2026-12-16 migration guide](docs/migration-20261216.md) retires
+Read [`specs/model-assisted-modularization.md`](specs/model-assisted-modularization.md),
+[`specs/module-proposals.md`](specs/module-proposals.md), and
+[`specs/module-validation.md`](specs/module-validation.md) for the prompt,
+proposal lifecycle, fixer worklist, and accepted-map gate. The
+[2026-12-16 migration guide](docs/migration-20261216.md) retires
 the former static `concord modularize` workflow and identifies obsolete local
 state to remove. Earlier migration guides retain historical references only.
 
@@ -341,10 +452,26 @@ Concord enforces traceability and coverage rules; people still decide whether a 
 
 ## Running Concord's tests
 
-Run the full test suite with `npm test`. It includes a browser-based website
-test. On a fresh checkout without Playwright Chromium, run
+Run the full test suite with `npm test`; run the targeted browser suite with
+`npm run test:website`. Both commands show each Jest suite's runtime, followed
+by the summed suite duration and total wall time. The sum can exceed wall time
+when Jest runs suites in parallel. Their timing reports go to stderr, so JSON
+and other machine-readable test output on stdout remains intact. Test failures
+and the runner's exit status are preserved, and the wall-time line appears even
+when Jest cannot start. You can pass normal Jest filters to either command,
+for example `npm test -- --runInBand modules/module-df1928771e9f36ba/test/command-timing-unit.test.js`.
+
+On a fresh checkout without Playwright Chromium, run
 `npm run install:website-browser` once before `npm test`; the browser is stored
 under the project's ignored `tmp/` directory.
+
+Every `concord <subcommand>` invocation also writes one line to stderr in the
+form `Concord elapsed [<subcommand>]: 1.234s (1234 ms)`. Long-running commands
+that build the project model report measured phases separately, such as
+configuration/cache setup, source discovery and parsing, relationship
+indexing, analysis, and validation. Timing uses a monotonic clock; it never
+changes command stdout or exit status. The master command reports once even
+when a utility returns an error or exits early.
 
 ## Learn more
 
@@ -358,6 +485,7 @@ under the project's ignored `tmp/` directory.
 - [Query ID errors](specs/query-id-problems.md) · [query observations](specs/query-observation.md) · [query verdict transitions](specs/query-state-transitions.md) · [query check-target hashes](specs/query-check-target-hashes.md) · [worklist page rendering](specs/worklist-page-rendering.md)
 - [Artifact ID minting](specs/artifact-id-minting.md)
 - [Relationship model](specs/relationship-index.md) · [project relationship context](specs/project-relationship-context.md) · [root analysis](specs/specification-roots.md) · [specification analysis](specs/specification-analysis.md) · [unit coverage analysis](specs/unit-coverage-analysis.md) · [implementation-reference parsing](specs/implementation-reference-parsing.md) · [artifact model helpers](specs/artifact-model-helpers.md)
+- [Project-wide source indexes](modules/module-df1928771e9f36ba/specs/concord-core/project-wide-indexes.md)
 - [Definitions](specs/specification-definitions.md) · [marker validation](specs/artifact-marker-validation.md) · [observation analysis](specs/observation-analysis.md)
 - [Guidance reference analysis](specs/guidance-reference-analysis.md) · [motive ruling analysis](specs/motive-ruling-analysis.md) · [relationship analysis](specs/relationship-analysis.md) · [diagnostic rendering](specs/diagnostic-rendering.md)
 - [Validation policy](specs/validation-policy.md) · [gate footer](specs/gate-footer-rendering.md) · [remapping](specs/artifact-remapping.md) · [identity remapping](specs/implementation-identity-remapping.md) · [test identity remapping](specs/test-identity-remapping.md) · [reference remapping](specs/artifact-reference-remapping.md) · [observation remapping](specs/observation-remapping.md) · [specification integrity](specs/specification-integrity.md) · [cache](specs/parse-cache.md) · [artifact migrations](specs/artifact-migrations.md)

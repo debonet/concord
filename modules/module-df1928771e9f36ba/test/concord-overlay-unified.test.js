@@ -6,6 +6,8 @@ const { faUnified, fnTargetLineForVirtual } = require(
 
 // @proves s-n6yjkn
 // @proves s-wt7bpq
+// @proves s-n8f4qx
+// @proves s-t5x4n8
 /* {#ut-fqcnf8} */ test( "unified sidecar additions retain target line identity", () => {
   const sTarget = "alpha\nbeta\n";
   const sPatch = [
@@ -79,6 +81,45 @@ const { faUnified, fnTargetLineForVirtual } = require(
     ]
   });
   expect( sTarget ).toBe( "alpha\nbeta\n" );
+
+  const aSeparated = faUnified(
+    "inconcord.dev\n", "site/CNAME", "site/CNAME.concord", [
+      "--- a/site/CNAME",
+      "+++ b/site/CNAME",
+      "@@ -0,0 +1,4 @@",
+      "+@------",
+      "+@implements s-abcdef@1234567",
+      "+@tested-by #ut-bbb222",
+      "+#im-12345678",
+      ""
+    ].join( "\n" )
+  );
+  expect( aSeparated ).toMatchObject({
+    bOk: true,
+    sText: "@------\n@implements s-abcdef@1234567\n"
+      + "@tested-by #ut-bbb222\n#im-12345678\ninconcord.dev\n",
+    vnLineMap: [ null, null, null, null, 1 ],
+    vaScopeSeparator: [
+      { sText: "@------", nSidecarLine: 4, nVirtualLine: 1 }
+    ],
+    vaDirective: [
+      { sText: "@implements s-abcdef@1234567", nSidecarLine: 5,
+        nVirtualLine: 2 },
+      { sText: "@tested-by #ut-bbb222", nSidecarLine: 6,
+        nVirtualLine: 3 },
+      { sText: "#im-12345678", nSidecarLine: 7, nVirtualLine: 4 }
+    ]
+  });
+  expect( faUnified(
+    "inconcord.dev\n", "site/CNAME", "site/CNAME.concord", [
+      "--- a/site/CNAME",
+      "+++ b/site/CNAME",
+      "@@ -0,0 +1,1 @@",
+      "+@------",
+      ""
+    ].join( "\n" )
+  )).toMatchObject({ bOk: false,
+    sReason: "diff sidecar adds no Concord directives" });
 });
 
 // @proves s-c6h3r9

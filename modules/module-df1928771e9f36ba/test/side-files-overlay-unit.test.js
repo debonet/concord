@@ -6,7 +6,7 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const { faOverlay, fsDiffForOverlay } = require( "../scripts/concord-overlay.js" );
 const {
-  sPathConcord, fzCleanCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson, fsWithoutConcordTiming
 } = require( "../../../test/concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, "../../.." );
@@ -88,7 +88,10 @@ const faRun = ( vsArg ) => {
     [ sPathConcord ].concat( vsCommandArg ),
     { cwd: sDirFixture, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
-  return { cExit: aResult.status, sOut: aResult.stdout + aResult.stderr };
+  return {
+    cExit: aResult.status,
+    sOut: aResult.stdout + fsWithoutConcordTiming( aResult.stderr )
+  };
 };
 
 const fSection = ( sOut, sTitle ) => {

@@ -12,7 +12,9 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 
 // @spec specs/concord-process.md
 // @proves s-nl7dsj
-// @proves s-97l5m5
+// @proves s-rm0019
+// @proves s-55c4ab
+// @proves s-b80636
 /* {#ut-svb891} */ test( "clean removes both cache locations and is idempotent", () => {
   const sPathGitCache = path.join( sRoot, ".git", "concord", "cache" );
   const sPathTempCache = path.join( sRoot, "tmp", "concord", "cache" );

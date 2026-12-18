@@ -63,6 +63,7 @@ Statement ids: complete
   no spaces, before the closing `}`, as in
   `{#p-xxxxxx >specs/build.md#build-and-test,s-aaaaaa}`.
 * {#s-7tlfzo <arch,m-r3llz8,m-s984lp,m-2xr2e6} **Header groups.** An initial contiguous group of one or more `@implements`, `@tested-by` or `@checks` directives at the top of an implementation file applies file-wide. A blank line or intervening non-directive comment ends the header group; subsequent directive groups are body groups, including before the first source statement. Once a body group starts, later groups remain body groups.
+* {#s-p3w9kd <m-s9q4bc} A standalone recognized source comment whose content, after comment delimiters and surrounding whitespace are removed, is exactly `@------` is a header separator. It is an ordinary non-directive comment: it ends initial header-group recognition and separates adjacent directive groups, while later relationships use the ordinary indentation and source-region rules.
 * {#s-8p4n1c <arch} A probe or `not-yet-implemented` flag on a marker of any type other than `s` is malformed and reported in (6).
   {#s-8yqeh5 <m-c7c59d} Test names, source location and file names never determine the kind of a legacy test identity.
 

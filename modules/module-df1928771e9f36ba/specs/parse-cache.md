@@ -24,7 +24,7 @@ Reuse parsed project-source data while invalidating entries when their recognize
 * {#s-itrb42 <m-x6ducn} `concord clean` removes all cached data for the current project, including entries from older checker fingerprints, and leaves all project data outside that cache unchanged.
 * {#s-5fqoo5 <m-x6ducn} `new ParseCache(sDirRoot, sFingerprint)` creates a project-scoped parse cache exposing `fxParse`, `fSave`, and `fInvalidateFile` operations.
 * {#s-3x7v9p <arch} `fsFingerprintParser(aConfig)` returns a SHA-256 hexadecimal digest over the Node version, JSON-serialized configuration, and ordered parser-module source bytes; it uses `aConfig.aParserModuleBytes` when supplied, otherwise obtains current bytes from `faParserModuleBytes(aConfig.sDirRoot)`, and any included byte change changes the fingerprint.
-* {#s-97l5m5 <m-x6ducn} `fClearCache(sDirRoot)` clears all configured parsed-source cache data for that project, and `clean` is the only command that invokes this clearing operation.
+* {#s-rm0019 <m-x6ducn} `fClearCache(sDirRoot)` clears all configured parsed-source cache data for that project.
 * {#s-ies8q2 <m-x6ducn} Cache entries are an optimization: read, write, missing, corrupt, or incompatible cache data cannot change the project result relative to recomputing from the current recognized inputs.
 * {#s-69o630 <m-sjv9gw} `concord clean` can run when the project's settings file is malformed.
 * {#s-xo02s8 <arch,m-sjv9gw} `concord clean` writes `concord clean: cache cleared\n` to standard output and exits 0 whether or not the project already has cached data.

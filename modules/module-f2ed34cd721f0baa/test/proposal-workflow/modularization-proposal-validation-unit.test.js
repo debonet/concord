@@ -458,6 +458,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 
   // @proves s-8a998f
   // @proves s-7j7fsr
+  // @proves s-p3m8yz
   /* {#ut-8g4n2c} */ test( "rejects an integration test assigned as a unit test", () => {
     const aModel = fModel();
     aModel.vaCallTest.push({
@@ -506,6 +507,9 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-xc16s7
   // @proves s-gy3324
   // @proves s-rsopgh
+  // @proves s-c5b8qd
+  // @proves s-h4j8qp
+  // @proves s-y3c7mn
   /* {#ut-fxy4ba} */ test( "module-map writes keep names and ids when ownership composition changes", () => {
     const sTmp = path.join( __dirname, "../../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
@@ -544,6 +548,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   });
 
   // @proves s-af135d
+  // @proves s-f6q2ra
   /* {#ut-g4z2mp} */ test( "requires an ordered cycle path and concrete edge-removal plan", () => {
     const aModel = fModel({ vaId: [ "A", "B" ] });
     aModel.vaCode[ 0 ].sText = 'import "./b.js";\n';
@@ -1186,6 +1191,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 
   // @proves s-3kzmb4
   // @proves s-54432f
+  // @proves s-d3w9cx
   /* {#ut-rd8p1x} */ test( "proposal reads return only current validated proposals and surface stale ones", () => {
     const sTmp = path.join( __dirname, "../../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
@@ -1316,6 +1322,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-c2x27z
   // @proves s-1j1f2g
   // @proves s-5e58k8
+  // @proves s-h4j8qp
+  // @proves s-j6t3wv
   /* {#ut-vp8k2d} */ test( "accepts complete, disjoint ownership with a single-module unit test", () => {
     const aModel = fModel();
     const aProposal = fProposal( aModel );

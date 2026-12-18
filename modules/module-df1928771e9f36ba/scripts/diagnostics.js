@@ -66,6 +66,7 @@ const fsReport = fCreateReport( aReport );
 const { fsCompletenessLine } = require( "./diagnostic-completeness.js" );
 const { faSpecificationIntegrity, sFile: sIntegrityFile } = require( "./specification-integrity.js" );
 const { faMotiveIntegrity, sFile: sMotiveIntegrityFile } = require( "./motive-integrity.js" );
+const { fRunPhase } = require( "./command-timing.js" );
 
 const sUsage = "usage: concord diagnostics [<spec path>]\n";
 
@@ -92,6 +93,7 @@ const sUsage = "usage: concord diagnostics [<spec path>]\n";
 // @tested-by #it-y4bnx6
 // @tested-by #it-t8jrlw
 // @tested-by #it-ti5uob
+// @tested-by #it-jiqdyx
 // @tested-by #ut-4pwc3h
 // @tested-by #ut-d6856n
 // @tested-by #ut-3dwnep
@@ -101,6 +103,11 @@ const sUsage = "usage: concord diagnostics [<spec path>]\n";
 // @tested-by #ut-3453iz
 // @tested-by #ut-qi5i22
 // @tested-by #ut-krs5h8
+// @implements s-xcy77w
+// @implements s-1wdy1l
+// @implements s-84263e
+// @tested-by #it-21yfl8
+// @tested-by #ut-f5i3l4
 // #im-e1079e6b
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
@@ -129,8 +136,10 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
     fWrite( `diagnostics: no spec at ${vsArg[ 0 ]}\n` );
     return 2;
   }
-  const aAnalysis = faAnalysis( aModel );
-  const aMap = faMapForModel( aModel, aAnalysis, sPathSpec );
+  const aAnalysis = fRunPhase( "analysis", () => faAnalysis( aModel ));
+  const aMap = fRunPhase( "analysis", () =>
+    faMapForModel( aModel, aAnalysis, sPathSpec )
+  );
   const aIntegrity = faSpecificationIntegrity( sDirRoot, aModel );
   const aMotiveIntegrity = faMotiveIntegrity( sDirRoot, aModel );
   const vaIntegrityProblem = aIntegrity.sProblem === null

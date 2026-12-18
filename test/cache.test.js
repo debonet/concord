@@ -6,7 +6,7 @@ const path = require( "path" );
 const v8 = require( "v8" );
 const { spawn } = require( "child_process" );
 const { ParseCache, fClearCache } = require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" );
-const { fWriteConcord } = require(
+const { fWriteConcord, fsWithoutConcordTiming } = require(
   "./concord-fixture.js"
 );
 
@@ -37,7 +37,10 @@ const faRun = ( vsArg ) => {
       maxBuffer: 64 * 1024 * 1024
     }
   );
-  return { cExit: aRun.status, sOut: aRun.stdout, sErr: aRun.stderr };
+  return {
+    cExit: aRun.status, sOut: aRun.stdout,
+    sErr: fsWithoutConcordTiming( aRun.stderr )
+  };
 };
 
 const faRunConcord = ( vsArg ) => {
@@ -49,7 +52,10 @@ const faRunConcord = ( vsArg ) => {
       maxBuffer: 64 * 1024 * 1024
     }
   );
-  return { cExit: aRun.status, sOut: aRun.stdout, sErr: aRun.stderr };
+  return {
+    cExit: aRun.status, sOut: aRun.stdout,
+    sErr: fsWithoutConcordTiming( aRun.stderr )
+  };
 };
 
 const faCacheInput = ( sPath, sText, nMtimeMs = 1 ) => ({
@@ -74,7 +80,9 @@ const fRunConcurrent = ( vsArg ) => new Promise(( fResolve, fReject ) => {
     sErr += sChunk;
   });
   aChild.on( "error", fReject );
-  aChild.on( "close", ( cExit ) => fResolve({ cExit, sOut, sErr }));
+  aChild.on( "close", ( cExit ) => fResolve({
+    cExit, sOut, sErr: fsWithoutConcordTiming( sErr )
+  }));
 });
 
 afterAll(() => {
@@ -237,21 +245,28 @@ describe( "concord's persistent parse cache", () => {
     const asCacheEntry = fs.readdirSync( sPathCacheDir, { recursive: true })
       .map(( sEntry ) => path.join( sPathCacheDir, sEntry ))
       .filter(( sEntry ) => sEntry.endsWith( ".bin" ));
-    expect( asCacheEntry ).toHaveLength( 1 );
-    const aEntry = fs.readFileSync( asCacheEntry[ 0 ] );
+    expect( asCacheEntry ).toHaveLength( 2 );
+    const sPathSpecEntry = asCacheEntry.find(( sPathEntry ) => {
+      const aEntry = fs.readFileSync( sPathEntry );
+      const nHeader = aEntry.indexOf( 10 );
+      return aEntry.toString( "utf8", 0, nHeader ).split( ":" )[ 2 ]
+        === "spec";
+    });
+    expect( sPathSpecEntry ).toBeDefined();
+    const aEntry = fs.readFileSync( sPathSpecEntry );
     const nHeader = aEntry.indexOf( 10 );
     const asHeader = aEntry.toString( "utf8", 0, nHeader ).split( ":" );
     asHeader[ 3 ] = "invalid-digest";
-    fs.writeFileSync( asCacheEntry[ 0 ], Buffer.concat([
+    fs.writeFileSync( sPathSpecEntry, Buffer.concat([
       Buffer.from( asHeader.join( ":" ) + "\n" ),
       aEntry.subarray( nHeader + 1 )
     ]));
     expect( faRun([ "diagnostics" ])).toEqual( aCold );
 
-    fs.writeFileSync( asCacheEntry[ 0 ], "corrupt entry without a header" );
+    fs.writeFileSync( sPathSpecEntry, "corrupt entry without a header" );
     expect( faRun([ "diagnostics" ])).toEqual( aCold );
 
-    const aRepairedEntry = fs.readFileSync( asCacheEntry[ 0 ] );
+    const aRepairedEntry = fs.readFileSync( sPathSpecEntry );
     const nRepairedHeader = aRepairedEntry.indexOf( 10 );
     const asRepairedHeader = aRepairedEntry.toString(
       "utf8", 0, nRepairedHeader
@@ -269,7 +284,7 @@ describe( "concord's persistent parse cache", () => {
     });
     asRepairedHeader[ 3 ] = crypto.createHash( "sha256" )
       .update( yWrongKey ).digest( "hex" );
-    fs.writeFileSync( asCacheEntry[ 0 ], Buffer.concat([
+    fs.writeFileSync( sPathSpecEntry, Buffer.concat([
       Buffer.from( asRepairedHeader.join( ":" ) + "\n" ), yWrongKey
     ]));
     expect( faRun([ "diagnostics" ])).toEqual( aCold );

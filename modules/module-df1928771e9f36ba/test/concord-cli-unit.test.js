@@ -11,6 +11,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
 // @proves s-7xbrt6
 // @proves s-yk5sse
 // @proves s-6v1maj
+// @proves s-rm0011
 // @proves s-887d80
 /* {#ut-bfkqcp} */ test( "concord prints help and rejects unknown utilities", () => {
   let sOut = "";
@@ -28,6 +29,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
   assert.match( sOut, /diagnostics/ );
   assert.match( sOut, /propose-modules/ );
   assert.match( sOut, /validate-modules/ );
+  assert.match( sOut, /remove/ );
   assert.doesNotMatch( sOut, /spec-map/ );
   assert.match( sOut, /migrate/ );
   assert.doesNotMatch( sOut, /spec-conflicts/ );
@@ -62,6 +64,8 @@ const sDirRepo = path.join( __dirname, "../../.." );
 });
 
 // @proves s-7xbrt6
+// @proves s-rm0011
+// @proves s-rm0008
 /* {#ut-s7cl12} */ test( "find-conflicts dispatch resolves to the public utility binary", () => {
   expect( faDispatchPlan(
     [ "find-conflicts", "--limit", "5" ], "/package/bin"
@@ -69,6 +73,11 @@ const sDirRepo = path.join( __dirname, "../../.." );
     sCommandPath: "/package/bin/find-conflicts",
     vsForward: [ "--limit", "5" ]
   });
+  expect( faDispatchPlan([ "remove", "#s-abcdef" ], "/package/bin"))
+    .toEqual({
+      sCommandPath: "/package/bin/concord-remove",
+      vsForward: [ "#s-abcdef" ]
+    });
 });
 
 // @proves s-ct2say
@@ -90,6 +99,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
 
 // @proves s-pa182t
 // @proves s-al3hui
+// @proves s-xcy77w
 /* {#ut-637cwd} */ test( "concord inherits dispatched utility stderr", () => {
   let aSpawn = null;
   const nExit = fzConcord(
@@ -102,6 +112,8 @@ const sDirRepo = path.join( __dirname, "../../.." );
   );
   assert.strictEqual( nExit, 0 );
   assert.strictEqual( aSpawn[ 2 ].stdio, "inherit" );
+  assert.strictEqual( aSpawn[ 2 ].env.CONCORD_TIMING_COMMAND, "validate" );
+  assert.strictEqual( aSpawn[ 2 ].env.CONCORD_TIMING_ENTRY, "/package/bin/validate" );
 
   let sError = "";
   const nErrorExit = fzConcord(

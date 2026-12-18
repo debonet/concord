@@ -1,3 +1,7 @@
+# Reconciled core contracts
+
+Statement ids: complete
+
 {#s-0b19fe <m-go6er4} The `concord propose-modules --prompt` output includes this text verbatim: Define a module: “A module should be the largest unit of functionality whose correctness can be established independently of its consumers, and the smallest unit whose further decomposition would expose internal complexity rather than conceal it.”
 * {#s-208f17 <m-z2mod1} After proposal remediation is applied, the calling agent runs `concord validate-modules` to check the materialized module map.
 * 

@@ -11,6 +11,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 // @proves s-ep4f5k
 // @proves s-t7f2gm
+// @proves s-55c4ab
 /* {#ut-n50ivx} */ test( "clean accepts no arguments and rejects any supplied argument", () => {
   const vsOut = [];
   const vsErr = [];
@@ -33,11 +34,11 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( vsErr ).toEqual([ "usage: concord clean\n" ]);
 });
 
-// @proves s-5b7d2a
-/* {#ut-5q7w3n} */ test( "clean alone imports the cache removal operation", () => {
+// @proves s-rm0017
+/* {#ut-5q7w3n} */ test( "cache invalidation is limited to clean and source mutations", () => {
   const vsCommandFile = [
     "clean.js", "diagnostics.js", "query.js", "validate.js", "remap.js",
-    "concord-migrate.js"
+    "concord-migrate.js", "concord-move.js", "concord-remove.js"
   ];
   const sClearImport = /\{\s*fClearCache\s*\}\s*=\s*require\(/;
   const vsImporter = vsCommandFile.filter(( sName ) => (
@@ -45,5 +46,6 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
       path.join( __dirname, "..", "scripts", sName ), "utf8"
     ))
   ));
-  expect( vsImporter ).toEqual([ "clean.js" ]);
+  expect( vsImporter ).toEqual([ "clean.js", "concord-move.js",
+    "concord-remove.js" ]);
 });

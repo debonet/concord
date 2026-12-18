@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { sPathConcord, fWriteConcord } = require(
+const { sPathConcord, fWriteConcord, fsWithoutConcordTiming } = require(
   "./concord-fixture.js"
 );
 
@@ -28,7 +28,10 @@ const faRun = ( sDirRoot, vsArg ) => {
   const aRun = spawnSync( process.execPath, [
     sPathConcord, ...vsArg
   ], { cwd: sDirRoot, encoding: "utf8" });
-  return { cExit: aRun.status, sOut: aRun.stdout, sErr: aRun.stderr };
+  return {
+    cExit: aRun.status, sOut: aRun.stdout,
+    sErr: fsWithoutConcordTiming( aRun.stderr )
+  };
 };
 
 // @spec modules/module-df1928771e9f36ba/specs/parse-cache.md

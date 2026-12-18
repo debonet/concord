@@ -3,7 +3,9 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { fWriteConcord, sPathConcord } = require( "./concord-fixture.js" );
+const {
+  fWriteConcord, sPathConcord, fsWithoutConcordTiming
+} = require( "./concord-fixture.js" );
 const {
   Git, HookFile, fzMain, fzInstall, fsRefusalForInstall,
   fvsFailureForCheck, fzCheck, fsProgramGit, fWriteHookFile,
@@ -117,7 +119,7 @@ const faRun = ( vsArg, aEnv ) => {
   return {
     cExit: aResult.status,
     sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
   };
 };
 

@@ -74,9 +74,12 @@ const { fzMain } = require( "../scripts/concord.js" );
       fzMain( vsArg, "/project", () => {}, () => {}, aDeps ),
       7
     );
-    assert.deepStrictEqual( aSpawn, [
-      "/node", [ sCommandPath, ...vsForward ], { cwd: "/project", stdio: "inherit" }
-    ]);
+    assert.equal( aSpawn[ 0 ], "/node" );
+    assert.deepStrictEqual( aSpawn[ 1 ], [ sCommandPath, ...vsForward ] );
+    assert.equal( aSpawn[ 2 ].cwd, "/project" );
+    assert.equal( aSpawn[ 2 ].stdio, "inherit" );
+    assert.equal( aSpawn[ 2 ].env.CONCORD_TIMING_COMMAND, vsArg[ 0 ] );
+    assert.equal( aSpawn[ 2 ].env.CONCORD_TIMING_ENTRY, sCommandPath );
   });
 
   for( const vsArg of [
@@ -101,8 +104,11 @@ const { fzMain } = require( "../scripts/concord.js" );
       () => {}, aDeps ),
     7
   );
-  assert.deepStrictEqual( aSpawn, [
-    "/node", [ "/package/bin/find-conflicts", "--count" ],
-    { cwd: "/project", stdio: "inherit" }
-  ]);
+  assert.equal( aSpawn[ 0 ], "/node" );
+  assert.deepStrictEqual( aSpawn[ 1 ], [ "/package/bin/find-conflicts", "--count" ] );
+  assert.equal( aSpawn[ 2 ].cwd, "/project" );
+  assert.equal( aSpawn[ 2 ].stdio, "inherit" );
+  assert.equal( aSpawn[ 2 ].env.CONCORD_TIMING_COMMAND, "find-conflicts" );
+  assert.equal( aSpawn[ 2 ].env.CONCORD_TIMING_ENTRY,
+    "/package/bin/find-conflicts" );
 });

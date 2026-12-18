@@ -8,7 +8,7 @@ const { spawnSync } = require( "child_process" );
 
 const {
   sPathConcord: sPathScript, fzCleanCache,
-  fWriteConcord
+  fWriteConcord, fsWithoutConcordTiming
 } = require( "../../../test/concord-fixture.js" );
 const { faModel } = require( "../scripts/relationship-index.js" );
 const { faContextModel } = require( "../scripts/project-relationship-context.js" );
@@ -74,7 +74,7 @@ const faRun = ( vsArg, sDirCwd, aOptions = {}) => {
   );
   return {
     cExit: aResult.status,
-    sOut: aResult.stdout + aResult.stderr,
+    sOut: aResult.stdout + fsWithoutConcordTiming( aResult.stderr ),
     sStdout: aResult.stdout
   };
 };

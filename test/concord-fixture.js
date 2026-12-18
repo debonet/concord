@@ -60,6 +60,10 @@ const fsConcordJson = ( aOverride ) => JSON.stringify(
   { ...aConfigFixture, ...( aOverride || {}) }, null, 2
 ) + "\n";
 
+const fsWithoutConcordTiming = ( sText ) => sText.replace(
+  /^Concord (?:phase|elapsed) \[[^\]]+\]: .*\n/gm, ""
+);
+
 const fWriteConcord = ( sDir, aOverride ) => {
   fs.mkdirSync( sDir, { recursive: true });
   fs.writeFileSync(
@@ -75,5 +79,6 @@ module.exports = {
   aConfigFixture,
   aCoverageFixture,
   fsConcordJson,
+  fsWithoutConcordTiming,
   fWriteConcord
 };

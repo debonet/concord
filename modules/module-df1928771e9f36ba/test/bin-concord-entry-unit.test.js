@@ -21,6 +21,7 @@ const sBin = path.join( __dirname, "../bin/concord" );
     exitCode: 0
   };
   let aForwarded = null;
+  const fnTimedInvocation = ( sCommand, fRun ) => fRun();
   const fzMain = ( ...vaArg ) => {
     aForwarded = vaArg;
     vaArg[ 2 ]( "stdout line\n" );
@@ -30,8 +31,13 @@ const sBin = path.join( __dirname, "../bin/concord" );
 
   vm.runInNewContext( fs.readFileSync( sBin, "utf8" ), {
     require: ( sRequest ) => {
-      expect( sRequest ).toBe( "../scripts/concord.js" );
-      return { fzMain };
+      if( sRequest === "../scripts/concord.js" ){
+        return { fzMain };
+      }
+      if( sRequest === "../scripts/command-timing.js" ){
+        return { fnTimedInvocation };
+      }
+      throw new Error( `Unexpected module request ${sRequest}` );
     },
     process: aProcess
   }, { filename: sBin });

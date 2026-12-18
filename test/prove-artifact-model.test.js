@@ -6,7 +6,7 @@ const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 
 const { sPathConcord: sPathScript, fzCleanCache,
-  fWriteConcord, fzCommandInProcess } = require(
+  fWriteConcord, fzCommandInProcess, fsWithoutConcordTiming } = require(
   "./concord-fixture.js"
 );
 
@@ -34,7 +34,7 @@ const faRun = ( vsArg ) => {
   );
   return {
     cExit : aResult.status,
-    sOut : aResult.stdout + aResult.stderr,
+    sOut : aResult.stdout + fsWithoutConcordTiming( aResult.stderr ),
     sStdout : aResult.stdout
   };
 };

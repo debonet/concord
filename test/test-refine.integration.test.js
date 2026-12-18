@@ -14,6 +14,7 @@ const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
 const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js" );
+const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -23,10 +24,13 @@ const sDirAdopting = path.join(
   sDirRepo, "tmp", "test-refine-integration-adopting-" + process.pid
 );
 const sPathConcord = path.join( sDirRepo, "bin", "concord" );
-const fsRun = ( ...vsArg ) => spawnSync(
-  process.execPath, [ sPathConcord, "test-refine", ...vsArg ],
-  { cwd: sDirFixture, encoding: "utf8" }
-);
+const fsRun = ( ...vsArg ) => {
+  const aResult = spawnSync( process.execPath,
+    [ sPathConcord, "test-refine", ...vsArg ],
+    { cwd: sDirFixture, encoding: "utf8" }
+  );
+  return { ...aResult, stderr: fsWithoutConcordTiming( aResult.stderr || "" ) };
+};
 const fWrite = ( sRel, sText ) => {
   const sPath = path.join( sDirFixture, sRel );
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });

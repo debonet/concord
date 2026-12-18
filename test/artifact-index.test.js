@@ -8,7 +8,7 @@ const { spawnSync } = require( "child_process" );
 
 const {
   sPathConcord: sPathScript, fzCleanCache,
-  fWriteConcord
+  fWriteConcord, fsWithoutConcordTiming
 } = require(
   "./concord-fixture.js"
 );
@@ -138,7 +138,7 @@ const faRun = ( vsArg, sDirCwd, aOptions = {}) => {
   );
   return {
     cExit: aResult.status,
-    sOut: aResult.stdout + aResult.stderr,
+    sOut: aResult.stdout + fsWithoutConcordTiming( aResult.stderr ),
     sStdout: aResult.stdout
   };
 };

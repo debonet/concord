@@ -22,6 +22,7 @@ Statement ids: complete
 
 ## Command
 
+* {#s-74c6d4 <m-9cpj4x} `tree` renders source snippets and full source views from the current indexed source records; it reads module maps, proposal state, and its own page template as separate non-source inputs.
 * {#s-e4hinp <m-r665b1} `concord tree [--output <path>]` writes a self-contained HTML page to `tmp/concord-tree.html` by default or to the supplied path, resolved relative to the caller's working directory; `--help` prints usage and exits 0.
 * {#s-bsz0yt <arch} The command creates missing parent directories, replaces an existing output file, writes the chosen output path to standard output, and writes no HTML to standard output.
 * {#s-wlm9lb <arch} The command exits 0 after successfully writing the page.

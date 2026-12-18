@@ -87,6 +87,7 @@ Concord where it stands.
 * {#p-tl7w6g >specs/command-architecture.md} Canonical command ownership, retired command behavior, and the compatibility boundary.
 * {#m-vuxnnk} USER: "The location of tests should be specified in the concord config. So if you want to put your tests in the root, then add `test_directories : [\"./\"]`; if you want to support explicit listing of files, that would be a separate parameter, e.g. `test_files : [ \"./test.js\", \"foo/check_working.js\" ]`."
 * {#p-w3m8kv >specs/command-architecture.md} Public command ownership and the canonical command set.
+* {#p-rm0015 >specs/concord-remove.md} The `concord remove` command and its reference-safety contract.
 * {#p-v7e4l5 >modules/module-df1928771e9f36ba/specs/agents-sync.md#the-agent-file} `agents-sync` generates the
   supported tools' agent files from the role texts and their metadata.
 * {#p-gaewu5 >s-jlo94e,s-ab1xqm,s-jmhct4} **Tool agent files are generated.** The tool-specific renderers and output ordering are specified in `specs/agents-sync.md`.

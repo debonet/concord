@@ -58,6 +58,7 @@ const fzStoreProposal = ( sRoot, aValidation ) => {
 // @implements s-3kzmb4
 // @implements s-54432f
 // @implements s-743ad6
+// @implements s-d3w9cx
 // @tested-by #ut-rd8p1x
 // @tested-by #ut-9z4h8m
 // #im-9d5b04a6
@@ -103,6 +104,8 @@ const faReadProposals = ( sRoot, aModel, aOptions = {}) => {
 // @implements s-fxy4ba
 // @implements s-gy3324
 // @implements s-rsopgh
+// @implements s-c5b8qd
+// @implements s-y3c7mn
 // @tested-by #ut-fxy4ba
 // #im-74b045de
 const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,

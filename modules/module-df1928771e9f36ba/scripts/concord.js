@@ -13,7 +13,7 @@ const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
 const sUsage = (
   "usage: concord <utility> [arguments]\n"
   + "utilities: agents-sync, clean, concord-hook, context, diagnostics, "
-  + "find, find-conflicts, get, init, migrate, move, propose-modules, "
+  + "find, find-conflicts, get, init, migrate, move, remove, propose-modules, "
   + "query, remap, review-content, spec-coverage, tree, validate, validate-modules\n"
 );
 
@@ -28,6 +28,7 @@ const sUsage = (
 // @implements s-d7r8mf
 // @implements s-yk5sse
 // @implements s-6v1maj
+// @implements s-rm0011
 // #im-9d1b6fad
 // @tested-by #ut-bfkqcp
 // @tested-by #it-3orz1d

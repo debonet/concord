@@ -74,18 +74,29 @@ class TreeReader {
       });
   }
 
+  // @implements s-1222cf
+  // #im-96e46628
+  // @tested-by #ut-b8qq2j
   faFile( sPath ){
-    const sPathFull = path.join( this.sDirRoot, sPath );
+    const sPathRelative = path.isAbsolute( sPath )
+      ? path.relative( this.sDirRoot, sPath ) : sPath;
+    const sPathFull = path.join( this.sDirRoot, sPathRelative );
     const stat = fs.statSync( sPathFull, { bigint: true });
+    const aParseCache = this.aParseCache;
     let bRead = false;
     let sText;
     return {
-      sPath,
+      sPath: sPathRelative,
       nSize: stat.size.toString(),
       sMtimeNs: stat.mtimeNs.toString(),
       get sText(){
         if( !bRead ){
-          sText = fs.readFileSync( sPathFull, "utf8" );
+          sText = aParseCache == null
+            ? fs.readFileSync( sPathFull, "utf8" )
+            : aParseCache.fsText(
+              sPathRelative, stat.size.toString(), stat.mtimeNs.toString(),
+              () => fs.readFileSync( sPathFull, "utf8" )
+            );
           bRead = true;
         }
         return sText;
@@ -106,9 +117,10 @@ class TreeReader {
   }
 
   fsTextAt( sPath ){
-    return this.fsKind( sPath ) === "file"
-      ? fs.readFileSync( path.resolve( this.sDirRoot, sPath ), "utf8" )
-      : null;
+    if( this.fsKind( sPath ) !== "file" ){ return null;}
+    const sRelative = path.isAbsolute( sPath )
+      ? path.relative( this.sDirRoot, sPath ) : sPath;
+    return this.faFile( sRelative ).sText;
   }
 
   fyBytesAt( sPath ){

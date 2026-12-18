@@ -2,6 +2,7 @@
 
 // @implements s-pa182t
 // @implements s-al3hui
+// @implements s-xcy77w
 // #im-ea01c4e6
 // @tested-by #ut-637cwd
 const fnRunDispatch = (
@@ -12,7 +13,13 @@ const fnRunDispatch = (
   }
   const aResult = fSpawn(
     sNode, [ aDispatch.sCommandPath, ...aDispatch.vsForward ], {
-      cwd: sDirRoot, stdio: "inherit"
+      cwd: sDirRoot,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        CONCORD_TIMING_COMMAND: sCommand,
+        CONCORD_TIMING_ENTRY: aDispatch.sCommandPath
+      }
     }
   );
   if( aResult.error !== undefined ){

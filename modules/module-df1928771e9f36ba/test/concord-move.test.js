@@ -43,6 +43,24 @@ const faProject = () => {
 
 const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true });
 
+// @proves s-rm0012
+// @proves s-rm0013
+// @proves s-rm0017
+/* {#ut-rm2c4d} */ test( "invalidates Concord indexes after a successful move", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa} A statement.\n";
+    a.faAdd( "#s-aaaaaa", "spec/source.md", sText, 0, sText.length );
+    let cInvalidated = 0;
+    const aResult = a.fz([ "#s-aaaaaa", "spec/destination.md" ], {
+      fClearCache: () => { cInvalidated++; }
+    });
+    expect( aResult.nExit ).toBe( 0 );
+    expect( cInvalidated ).toBe( 1 );
+  }
+  finally{ fClean( a );}
+});
+
 // @proves s-v8m2qf
 // @proves s-m3b8qp
 /* {#ut-zz943h} */ test( "parses grouped tags and destination boundaries", () => {

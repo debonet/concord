@@ -3,6 +3,7 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
+const { fsWithoutConcordTiming } = require( "../../../test/concord-fixture.js" );
 const {
   fzMain, faCandidates, faContext, faRelationships, fsReviewId, faOptions,
   fsClaimStorePath, faReadClaims
@@ -104,7 +105,10 @@ const faJson = ( aRun ) => JSON.parse( aRun.sOut );
       [ path.join( sDirRepo, "bin", "concord" ), "validate" ],
       { cwd: sDirFixture, encoding: "utf8" }
     );
-    return { status: aResult.status, stdout: aResult.stdout, stderr: aResult.stderr };
+    return {
+      status: aResult.status, stdout: aResult.stdout,
+      stderr: fsWithoutConcordTiming( aResult.stderr )
+    };
   };
   const aValidationBefore = fValidate();
   assert.notStrictEqual( aFirst.candidate.id, aSecond.candidate.id );

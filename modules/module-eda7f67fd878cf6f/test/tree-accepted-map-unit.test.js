@@ -44,13 +44,13 @@ const fMap = () => ({
   accepted_proposal_id: "mod-accepted", retired_modules: []
 });
 
-const fRun = ( bAcceptedMap ) => {
+const fRun = ( bAcceptedMap, aModelOverride = null, aMapOverride = null ) => {
   const sTmp = path.join( __dirname, "../../../tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-tree-ownership-" ));
   try {
-    const aModel = fModel();
-    const aMap = bAcceptedMap ? fMap() : null;
+    const aModel = aModelOverride || fModel();
+    const aMap = bAcceptedMap ? ( aMapOverride || fMap()) : null;
     if( aMap ){
       fs.mkdirSync( path.join( sRoot, ".concord" ), { recursive: true });
       fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ),
@@ -73,6 +73,26 @@ const fRun = ( bAcceptedMap ) => {
 const faGraph = ( sHtml ) => JSON.parse(
   sHtml.match( /<script type="application\/json" id="graph-data">([\s\S]*?)<\/script>/ )[ 1 ]
 );
+
+// @proves s-d9v2hp
+/* {#ut-dqe8yl} */ test( "tree reports cross-module relationships without merging module ownership", () => {
+  const aModel = fModel();
+  aModel.vaCode[ 0 ].sPath = "modules/module-bbbbbbbbbbbbbbbb/src/a.js";
+  aModel.aLines.vaImplements[ 0 ].sPath = aModel.vaCode[ 0 ].sPath;
+  const aMap = fMap();
+  aMap.modules = [
+      { id: "module-aaaaaaaaaaaaaaaa", name: "Spec Module", purpose: "Owns specs.",
+        directory: "modules/module-aaaaaaaaaaaaaaaa", dependencies: [] },
+      { id: "module-bbbbbbbbbbbbbbbb", name: "Code Module", purpose: "Owns code.",
+        directory: "modules/module-bbbbbbbbbbbbbbbb", dependencies: [] }
+  ];
+  const sHtml = fRun( true, aModel, aMap );
+  assert.ok( sHtml.includes( "Spec Module / Code Module" ));
+  assert.ok( sHtml.includes( "across module directories" ));
+  const aGraph = faGraph( sHtml );
+  assert.strictEqual( aGraph.vaModule.length, 2 );
+  assert.ok( aGraph.vaModule[ 0 ].implementation_group_ids.length === 0 );
+});
 
 // @proves s-agwj07
 // @proves s-ykfg0k
@@ -103,6 +123,8 @@ const faGraph = ( sHtml ) => JSON.parse(
 
 // @proves s-hy74j6
 // @proves s-ykfg0k
+// @proves s-h2k6mv
+// @proves s-r7k2mc
 /* {#ut-r7cm2k} */ test( "accepted modules retain their persisted identity and name in the tree view", () => {
   const aModules = faModulesFromAcceptedMap( fModel(), fMap() );
   assert.strictEqual( aModules.modules.length, 1 );

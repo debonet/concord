@@ -9,13 +9,30 @@ const {
   fzMain: fzInit, faBashCoverageForProject
 } = require( "../modules/module-df1928771e9f36ba/scripts/concord-init.js" );
 const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
+const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );
 
-const fRunBinary = ( sName, vsArg, sDirCwd = sDirRepo ) => spawnSync(
-  process.execPath,
-  [ path.join( sDirRepo, "bin", sName ), ...vsArg ],
-  { cwd: sDirCwd, encoding: "utf8" }
-);
+const fRunBinary = ( sName, vsArg, sDirCwd = sDirRepo ) => {
+  const aResult = spawnSync(
+    process.execPath,
+    [ path.join( sDirRepo, "bin", sName ), ...vsArg ],
+    { cwd: sDirCwd, encoding: "utf8" }
+  );
+  return {
+    ...aResult,
+    stderr: fsWithoutConcordTiming( aResult.stderr || "" )
+  };
+};
+
+const faExpectedDispatchOptions = ( sCommand, sCommandPath ) => ({
+  cwd: "/project",
+  stdio: "inherit",
+  env: {
+    ...process.env,
+    CONCORD_TIMING_COMMAND: sCommand,
+    CONCORD_TIMING_ENTRY: sCommandPath
+  }
+});
 
 const fInitFixture = () => {
   const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "concord-init-" ));
@@ -64,7 +81,8 @@ const fInit = (
     assert.deepStrictEqual( aSpawn, [
       "/node", [ "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js", sCommand,
         "#s-abc123", "#m-def456" ],
-      { cwd: "/project", stdio: "inherit" }
+      faExpectedDispatchOptions( sCommand,
+        "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" )
     ]);
   }
 });
@@ -84,7 +102,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/test-refine", "--next", "--shard", "1/2" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "test-refine", "/package/bin/test-refine" )
   ]);
 });
 
@@ -116,7 +134,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/diagnostics", "specs/example.md" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "diagnostics", "/package/bin/diagnostics" )
   ]);
 });
 
@@ -201,7 +219,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/find-conflicts", "--limit", "5" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "find-conflicts", "/package/bin/find-conflicts" )
   ]);
 });
 
@@ -249,7 +267,7 @@ const fInit = (
     assert.strictEqual( nExit, 0 );
     assert.deepStrictEqual( aSpawn, [
       "/node", [ `/package/bin/${sBinary}`, ...vsForward ],
-      { cwd: "/project", stdio: "inherit" }
+      faExpectedDispatchOptions( sCommand, `/package/bin/${sBinary}` )
     ]);
   });
 });
@@ -315,7 +333,7 @@ const fInit = (
     assert.strictEqual( nExit, 7 );
     assert.deepStrictEqual( aSpawn, [
       "/node", [ sPath || `/package/bin/${sBinary}`, ...vsForward ],
-      { cwd: "/project", stdio: "inherit" }
+      faExpectedDispatchOptions( sCommand, sPath || `/package/bin/${sBinary}` )
     ]);
   });
 });
@@ -364,7 +382,7 @@ const fInit = (
   assert.strictEqual( nExit, 1 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/concord-init" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "init", "/package/bin/concord-init" )
   ]);
 });
 
@@ -394,7 +412,7 @@ const fInit = (
     assert.strictEqual( nExit, 0 );
     assert.deepStrictEqual( aSpawn, [
       "/node", [ `/package/bin/${sCommand}`, ...vsArg ],
-      { cwd: "/project", stdio: "inherit" }
+      faExpectedDispatchOptions( sCommand, `/package/bin/${sCommand}` )
     ]);
   });
 });
@@ -430,7 +448,7 @@ const fInit = (
     assert.strictEqual( nExit, 0 );
     assert.deepStrictEqual( aSpawn, [
       "/node", [ `/package/bin/${sBinary}` ],
-      { cwd: "/project", stdio: "inherit" }
+      faExpectedDispatchOptions( sCommand, `/package/bin/${sBinary}` )
     ]);
   });
 
@@ -463,7 +481,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/concord-init" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "init", "/package/bin/concord-init" )
   ]);
 });
 
@@ -486,7 +504,7 @@ const fInit = (
       "/package/bin/context", "--for", "architect", "--intent", "Improve Bash coverage",
       "--budget", "500"
     ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "context", "/package/bin/context" )
   ]);
 });
 
@@ -505,7 +523,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/tree", "--output", "tmp/tree.html" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "tree", "/package/bin/tree" )
   ]);
 });
 
@@ -523,7 +541,7 @@ const fInit = (
   assert.strictEqual( nExit, 0 );
   assert.deepStrictEqual( aSpawn, [
     "/node", [ "/package/bin/concord-migrate" ],
-    { cwd: "/project", stdio: "inherit" }
+    faExpectedDispatchOptions( "migrate", "/package/bin/concord-migrate" )
   ]);
 });
 

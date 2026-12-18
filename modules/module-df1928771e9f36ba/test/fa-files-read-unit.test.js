@@ -68,6 +68,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
 });
 
 // @proves s-71c3e9
+// @proves s-126b1d
 /* {#ut-q8a6w2} */ test( "source discovery includes extensionless scripts recognized by configured language readers", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( sDirRepo, "tmp", "concord-fa-files-shebang-" )

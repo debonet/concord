@@ -10,7 +10,7 @@ const {
   sPathSpecCoverage,
   aConfigFixture,
   aCoverageFixture,
-  fsConcordJson
+  fsConcordJson, fsWithoutConcordTiming
 } = require( "./concord-fixture.js" );
 const {
   ConfigReader, faConfigForText, fnPrefixMatched
@@ -72,7 +72,7 @@ const faRunCommand = ( sPathCommand, vsArg ) => {
   return {
     cExit: aResult.status,
     sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
   };
 };
 
@@ -1819,7 +1819,7 @@ const sDirBin = path.join( sDirRepo, "bin" );
     .filter(( sName ) => !sName.endsWith( ".concord" )).sort();
   expect( vsName ).toEqual([
     "agents-sync", "clean", "concord", "concord-hook", "concord-init",
-    "concord-migrate", "concord-move", "context", "diagnostics", "find-conflicts",
+    "concord-migrate", "concord-move", "concord-remove", "context", "diagnostics", "find-conflicts",
     "link-propose", "link-refine", "propose-modules", "query",
     "remap", "review-content",
     "spec-coverage",

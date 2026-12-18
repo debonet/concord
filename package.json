@@ -19,8 +19,8 @@
     "modules/"
   ],
   "scripts": {
-    "test": "jest",
-    "test:website": "jest --runInBand test/website.test.js",
+    "test": "node modules/module-df1928771e9f36ba/scripts/run-jest.js",
+    "test:website": "node modules/module-df1928771e9f36ba/scripts/run-jest.js --runInBand test/website.test.js",
     "install:website-browser": "PLAYWRIGHT_BROWSERS_PATH=./tmp/playwright-browsers playwright install chromium",
     "concord": "bin/concord",
     "validate": "bin/concord validate",

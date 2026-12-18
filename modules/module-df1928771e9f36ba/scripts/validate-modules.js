@@ -72,7 +72,7 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr ) => {
     fWrite( "No accepted module map is available; run concord propose-modules --prompt.\n" );
     return 2;
   }
-  const aContext = faContextModel( sRoot, { bUseParseCache: false });
+  const aContext = faContextModel( sRoot );
   if( aContext.sProblem !== null ){
     ( fWriteErr || fWrite )(
       "validate-modules: " + aContext.sProblem + "\n"

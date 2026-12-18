@@ -23,6 +23,7 @@ afterAll(() => {
 // @proves s-50dzy6
 // @proves s-5hx2m3
 // @proves s-04499s
+// @proves s-t5x4n8
 /* {#it-ku69v6} */ test( "a reader without inline identity markers parses and assigns identities through test sidecars", () => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
   fWriteConcord( sDirFixture, {
@@ -140,6 +141,20 @@ const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/
         sPath: "test/side.test.js",
         sProblem: "malformed test identity marker {#t-abc123 kind=unknown}"
       }));
+
+    fWrite( "test/side.test.js.concord", [
+      "--- a/test/side.test.js",
+      "+++ b/test/side.test.js",
+      "@@ -0,0 +1,2 @@",
+      "+@------",
+      "+{#ut-abc123}",
+      ""
+    ].join( "\n" ));
+    const aSeparatorInTestSidecar = reader.fvaTest().find(( aTest ) => (
+      aTest.sPath === "test/side.test.js"
+    ));
+    expect( aSeparatorInTestSidecar.sSideProblem )
+      .toBe( "test sidecars may contain only test identity markers" );
 
     fWrite( "test/side.test.js.concord", "" );
     expect( fRunAssign().cExit ).toBe( 0 );

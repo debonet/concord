@@ -6,7 +6,7 @@ const path = require( "path" );
 const v8 = require( "v8" );
 const { faParserModuleBytes } = require( "./parser-module-inventory.js" );
 
-const nCacheVersion = 5;
+const nCacheVersion = 6;
 
 const fsDigest = ( xData ) => crypto.createHash( "sha256" )
   .update( xData )
@@ -75,8 +75,11 @@ const fsPathCache = ( sDirRoot ) => {
 };
 
 // @implements s-nl7dsj
-// @implements s-97l5m5
+// @implements s-55c4ab
+// @implements s-b80636
+// @implements s-rm0019
 // @tested-by #it-ce4f0q
+// @tested-by #it-7l2qvc
 // @tested-by #ut-svb891
 // @tested-by #ut-m3rd2x
 // #im-4e333b32
@@ -219,6 +222,34 @@ class ParseCache {
     return xValue;
   }
 
+  // @implements s-5cd458
+  // @implements s-e9df70
+  // @implements s-3a22d5
+  // @implements s-2541a9
+  // #im-2e83307d
+  // @tested-by #ut-7fpanf
+  fsText( sPath, nSize, sMtimeNs, fxRead ){
+    const sKey = fsPosix( sPath );
+    const aCached = fxReadEntry(
+      fsPathEntry( this.sPath, this.sFingerprint, "source-text", sKey ),
+      this.sFingerprint, "source-text", sKey
+    );
+    if( aCached !== null
+      && aCached.nSize === String( nSize )
+      && aCached.sMtimeNs === String( sMtimeNs )
+      && typeof aCached.xValue === "string"
+    ){
+      return aCached.xValue;
+    }
+    const sText = fxRead();
+    fWriteEntry( this.sPath, this.sFingerprint, "source-text", sKey, {
+      nSize: String( nSize ),
+      sMtimeNs: String( sMtimeNs ),
+      xValue: sText
+    });
+    return sText;
+  }
+
 // @implements s-zhg7ac
 // #im-f08e1200
 // @tested-by #ut-y9byw1
@@ -251,7 +282,7 @@ class ParseCache {
       vsPath.push( fsPosix( sPath + ".concord" ));
     }
     for( const sPathInput of new Set( vsPath )){
-      for( const sKind of [ "spec", "test", "code" ]){
+      for( const sKind of [ "spec", "test", "code", "source-text" ]){
         const sPathEntry = fsPathEntry(
           this.sPath, this.sFingerprint, sKind, sPathInput
         );

@@ -242,6 +242,7 @@ const fRun = ( sCommand, vsTag, aProject ) => {
 // @proves s-u70hpl
 // @proves s-fby4i7
 // @proves s-s5zllo
+// @proves s-ca0ee9
 /* {#ut-r3my1z} */ test( "get and find reuse cached entries and refresh after a file changes", () => {
   const aProject = faProject();
   assert.strictEqual( fRun( "get", [ "s-abc123" ], aProject ).cExit, 0 );

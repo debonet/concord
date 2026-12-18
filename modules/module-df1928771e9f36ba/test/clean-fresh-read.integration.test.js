@@ -20,6 +20,8 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 // @spec specs/command-architecture.md
 // @proves s-etnggy
 // @proves s-itrb42
+// @proves s-55c4ab
+// @proves s-b80636
 /* {#it-7l2qvc} */ test( "clean forces a canonical query to reread a same-size same-mtime edit", () => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
   fWriteConcord( sDirFixture );

@@ -1,3 +1,7 @@
+# Module proposals
+
+Statement ids: complete
+
 * {#s-a7d2e5 <m-8q3k2v} A proposal that requires artifact relocation represents every relocation as a file-split `artifact_group` with a concrete destination path, so proposal application can execute all indicated moves in one batch without guessing destinations.
 * {#s-b3f0m9 <m-8q3k2v} Proposal application does not partially move artifacts or update the accepted module map when any planned tag, span, source, destination, or sidecar makes the `concord move` batch invalid; it reports the blocking item and leaves the batch unapplied for correction and retry.
 * {#s-c1f4p9 <m-8q3k2v} The worklist exposes an explicit stage-recording command that accepts only the current stage, records the agent's verification note, and advances from Concord validation to behavior validation or from behavior validation to module completion.
@@ -11,3 +15,5 @@
 * {#s-t6b9c3 <m-8q3k2v} The stage command syntax is `concord propose-modules --stage <proposal-id> <module-id> <concord|behavior> --note <evidence>`; it records only the module's current stage and rejects out-of-order or non-current stage claims.
 * {#s-u4k8n2 <arch,m-z2mod1} Proposal validation accepts `reviewed_external_dependencies` only when every entry matches exact current unexamined dependency evidence and includes a non-empty rationale; an omitted field means no dependencies have been reviewed.
 * {#s-v4h8c1 <m-8q3k2v} The proposal move batch includes every artifact identity listed for relocation, including specification, implementation, and test identities; it groups tags by their declared destination and does not move artifacts whose declared destination is already their current file.
+
+{#s-bazdbr <m-cef4cf} When `concord propose-modules --next` has no current valid model proposals, it reports a null candidate, a remaining count of zero, and that there are no current model proposals.

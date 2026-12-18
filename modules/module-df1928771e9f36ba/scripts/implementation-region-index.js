@@ -21,6 +21,8 @@ const faRegionIndent = ( aRef, vsLine ) => {
 
 // @implements s-fbqdbv
 // @implements s-lm68rf
+// @implements s-p3w9kd
+// @implements s-a6c2vz
 // @implements s-0hg5qn
 // @implements s-7tlfzo
 // @implements s-3m6dwj
@@ -39,6 +41,7 @@ const faRegionIndent = ( aRef, vsLine ) => {
 // @tested-by #it-fxm9f7
 // @tested-by #ut-urvldx
 // @tested-by #ut-u9c5o4
+// @tested-by #ut-q7m4xp
 // @tested-by #it-5jqrjz
 // @tested-by #it-gwlwsx
 // @tested-by #it-u2xynh

@@ -8,7 +8,7 @@ const { spawnSync } = require( "child_process" );
 const {
   sPathConcord,
   fzCommandInProcess, fzCleanCache,
-  fWriteConcord
+  fWriteConcord, fsWithoutConcordTiming
 } = require( "./concord-fixture.js" );
 const { fvnLineStart, fnLineAt } = require( "../modules/module-df1928771e9f36ba/scripts/source-text-utilities.js" );
 const {
@@ -90,7 +90,7 @@ const faRun = ( vsArg ) => {
   return {
     cExit: aResult.status,
     sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
   };
 };
 

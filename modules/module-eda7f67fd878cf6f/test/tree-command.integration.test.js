@@ -7,6 +7,7 @@ const { fzTree } = require( "../scripts/tree.js" );
 // @spec modules/module-eda7f67fd878cf6f/specs/concord-tree.md
 // @proves s-e4hinp
 // @proves s-wlm9lb
+// @proves s-74c6d4
 /* {#it-9ochbo} */ test( "writes the browser to the default or requested project-relative path", () => {
   const sRoot = fs.mkdtempSync( path.join( require("path").resolve(__dirname, "../../../test"), "../tmp/tree-command-" ));
   const aModel = {

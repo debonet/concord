@@ -39,6 +39,8 @@ const faLegacy = ( sTarget, sTargetPath, sSidecarPath, sSidecarText ) => {
 // @implements s-n6yjkn
 // @implements s-5hx2m3
 // @implements s-zby0sx
+// @implements s-n8f4qx
+// @implements s-t5x4n8
 // #im-61241e74
 // @tested-by #it-knl4op
 // @tested-by #ut-8jmugd
@@ -64,12 +66,13 @@ const faUnified = (
   const vsOutput = [];
   const vnLineMap = [];
   const vaDirective = [];
+  const vaScopeSeparator = [];
   let nTarget = 0;
   let nPatch = 2;
   let cDirective = 0;
   let nMarkedNoFinalNewline = null;
   const reHunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:.*)$/;
-  const reDirective = /^\s*(?:@(implements|tested-by|checks|follows)\b|#im-(?:[a-f0-9]{8}|\?)|\{#(?:ut|it|t)-(?:[a-z0-9]{6}|\?)(?:\s+[^}]+)?\})/;
+  const reDirective = /^(?:@------|\s*@(implements|tested-by|checks|follows)\b|\s*#im-(?:[a-f0-9]{8}|\?)|\s*\{#(?:ut|it|t)-(?:[a-z0-9]{6}|\?)(?:\s+[^}]+)?\})/;
   while( nPatch < vsPatch.length ){
     if( vsPatch[ nPatch ] === "" && nPatch === vsPatch.length - 1 ){ break; }
     const vsHunk = vsPatch[ nPatch ].match( reHunk );
@@ -122,8 +125,15 @@ const faUnified = (
           return { bOk: false, sReason: "diff additions must be Concord directives" };
         }
         vsOutput.push( sContent ); vnLineMap.push( null ); cNew++;
-        cDirective++;
-        vaDirective.push({ sText: sContent, nSidecarLine: nPatch, nVirtualLine: vsOutput.length });
+        if( !bLegacy && sContent === "@------" ){
+          vaScopeSeparator.push({
+            sText: sContent, nSidecarLine: nPatch,
+            nVirtualLine: vsOutput.length
+          });
+        } else {
+          cDirective++;
+          vaDirective.push({ sText: sContent, nSidecarLine: nPatch, nVirtualLine: vsOutput.length });
+        }
         bPreviousLineMayHaveNoNewline = true;
       } else if( ch === " " ){
         if( nTarget >= vsTarget.length || vsTarget[ nTarget ] !== sContent ){
@@ -156,6 +166,7 @@ const faUnified = (
     sDiff: sPatch,
     sText: vsOutput.join( "\n" ) + ( bFinalNewline ? "\n" : "" ),
     vaDirective,
+    vaScopeSeparator,
     vnLineMap,
     sPath: fsPosix( sSidecarPath )
   };

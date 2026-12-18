@@ -86,7 +86,7 @@ const faCreateLanguageRegistry = ( aDependencies ) => {
   // @implements s-7debe7
   // #im-0f1d9a82
   // @tested-by #ut-8z3eyc
-  const fbFileForLanguages = ( sPath, vsLanguage, sDirRoot ) => {
+  const fbFileForLanguages = ( sPath, vsLanguage, sDirRoot, fsTextAt ) => {
     const vaLanguage = vsLanguage.map(( sLanguage ) => maLanguage.get( sLanguage ))
       .filter( Boolean );
     if( vaLanguage.some(( aLanguage ) => aLanguage.vsExtension.some(( sExt ) => (
@@ -96,16 +96,26 @@ const faCreateLanguageRegistry = ( aDependencies ) => {
       typeof aLanguage.fbCanReadPath === "function"
     ))){ return false;}
     let sFirstLine = "";
-    let nFd;
     try{
-      const vBuffer = Buffer.alloc( 4096 );
-      nFd = fs.openSync( path.join( sDirRoot, sPath ), "r" );
-      const cRead = fs.readSync( nFd, vBuffer, 0, vBuffer.length, 0 );
-      sFirstLine = vBuffer.toString( "utf8", 0, cRead ).split( "\n", 1 )[ 0 ];
+      if( typeof fsTextAt === "function" ){
+        const sText = fsTextAt( sPath );
+        if( sText === null ){ return false;}
+        sFirstLine = sText.split( "\n", 1 )[ 0 ];
+      }
+      else{
+        let nFd;
+        try{
+          const vBuffer = Buffer.alloc( 4096 );
+          nFd = fs.openSync( path.join( sDirRoot, sPath ), "r" );
+          const cRead = fs.readSync( nFd, vBuffer, 0, vBuffer.length, 0 );
+          sFirstLine = vBuffer.toString( "utf8", 0, cRead )
+            .split( "\n", 1 )[ 0 ];
+        } finally {
+          if( nFd !== undefined ){ fs.closeSync( nFd );}
+        }
+      }
     } catch( xError ){
       return false;
-    } finally {
-      if( nFd !== undefined ){ fs.closeSync( nFd );}
     }
     return vaLanguage.some(( aLanguage ) => {
       if( typeof aLanguage.fbCanReadPath !== "function"

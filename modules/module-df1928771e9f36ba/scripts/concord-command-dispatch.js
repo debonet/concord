@@ -6,7 +6,7 @@ const asCommands = new Set([
   "agents-sync", "clean", "concord-hook", "context", "find-conflicts",
   "review-content", "get", "find",
   "propose-modules", "validate-modules",
-  "diagnostics", "migrate", "move", "query", "remap",
+  "diagnostics", "migrate", "move", "remove", "query", "remap",
   "spec-coverage", "test-refine", "tree", "validate"
 ]);
 
@@ -17,6 +17,8 @@ const asCommands = new Set([
 // @implements s-c3vnno
 // @implements s-dsbbn8
 // @implements s-7xbrt6
+// @implements s-rm0011
+// @implements s-rm0008
 // @implements s-t6k1p8
 // @implements s-6o60ol
 // @implements s-9r4b2q
@@ -54,7 +56,8 @@ const faDispatchPlan = ( vsArg, sDirBin ) => {
       : sCommand === "migrate" ? "concord-migrate"
         : sCommand === "find-conflicts" ? "find-conflicts"
         : sCommand === "diagnostics" ? "diagnostics"
-          : sCommand === "move" ? "concord-move" : sCommand;
+          : sCommand === "move" ? "concord-move"
+            : sCommand === "remove" ? "concord-remove" : sCommand;
   const nSkip = sCommand === "migrate" && aMigrationCommand !== undefined
     ? aMigrationCommand.nSkip : 1;
   const vsForward = [ "get", "find" ].includes( sCommand )

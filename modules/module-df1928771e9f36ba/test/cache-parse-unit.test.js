@@ -102,4 +102,27 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
   expect( new ParseCache( sDirFixture, "sidecar" )
     .fxParse( "test", aChangedSidecar, ( aInput ) => JSON.stringify( aInput )))
     .not.toBe( sSidecarValue );
+
+});
+
+// @proves s-5cd458
+// @proves s-e9df70
+// @proves s-3a22d5
+// @proves s-2541a9
+// @proves s-b80636
+/* {#ut-7fpanf} */ test( "ParseCache reuses source text until file metadata changes", () => {
+  const aTextCache = new ParseCache( sDirFixture, "source-text" );
+  const fxRead = jest.fn(() => "source contents");
+  expect( aTextCache.fsText( "src/file.js", 15, 1, fxRead ))
+    .toBe( "source contents" );
+  expect( new ParseCache( sDirFixture, "source-text" )
+    .fsText( "src/file.js", 15, 1, fxRead )).toBe( "source contents" );
+  expect( fxRead ).toHaveBeenCalledTimes( 1 );
+  expect( new ParseCache( sDirFixture, "source-text" )
+    .fsText( "src/file.js", 16, 2, fxRead )).toBe( "source contents" );
+  expect( fxRead ).toHaveBeenCalledTimes( 2 );
+  aTextCache.fInvalidateFile( "src/file.js" );
+  expect( new ParseCache( sDirFixture, "source-text" )
+    .fsText( "src/file.js", 16, 2, fxRead )).toBe( "source contents" );
+  expect( fxRead ).toHaveBeenCalledTimes( 3 );
 });

@@ -24,3 +24,4 @@ is marked, and how Concord checks that each is satisfied.
   spec.
 * {#p-mbhkb1 >specs/human-checks.md} `specs/human-checks.md`,
   the `i` lines and the CEO's worklist of hand checks.
+* {#p-q4m8s2 >modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md#code-references,s-p3w9kd} The exact `@------` comment separator and its effect on implementation header groups.

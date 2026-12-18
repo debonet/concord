@@ -9,7 +9,7 @@ const { faGraph } = require( "../modules/module-df1928771e9f36ba/scripts/context
 const { faTreeData } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree.js" );
 const { faOverlay, fsDiffForOverlay } = require( "../modules/module-df1928771e9f36ba/scripts/concord-overlay.js" );
 const {
-  sPathConcord, fzCleanCache, fsConcordJson
+  sPathConcord, fzCleanCache, fsConcordJson, fsWithoutConcordTiming
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -99,7 +99,7 @@ const faRun = ( vsArg ) => {
   );
   return {
     cExit: aResult.status,
-    sOut: aResult.stdout + aResult.stderr
+    sOut: aResult.stdout + fsWithoutConcordTiming( aResult.stderr )
   };
 };
 

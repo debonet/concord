@@ -1030,6 +1030,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
   // @proves s-pmq9t1
   // @proves s-6qaxu0
   // @proves s-c4ht17
+  // @proves s-4e2e49
   // @proves s-il6j8g
   // @proves s-sywry8
   // @proves s-vn5mcf

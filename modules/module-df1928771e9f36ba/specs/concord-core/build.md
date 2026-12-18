@@ -54,4 +54,13 @@ Statement ids: complete
   own dependencies, except that `spec-coverage` starts each declared jest
   run with the `jest` its run directory resolves, so the adopting project's
   jest version runs its suite.
-* 
+
+## Test command timing
+
+* {#s-ielv20 <arch,m-t1m1ng} The project's declared test commands are the full Jest suite `npm test` and the targeted website suite `npm run test:website`; the deployment workflow declares no test command.
+* {#s-n5x9d1 <arch,m-t1m1ng} Both declared Jest test commands run through the project's timing wrapper, which forwards Jest arguments, standard output, standard error, and its exit result without changing test selection or results.
+* {#s-qitads <arch,m-t1m1ng} Every declared Jest test command writes one `Test command wall time: <duration>; exit <status>` report to standard error after the runner completes or fails to start; the duration is measured monotonically around the complete runner process.
+* {#s-pusubv <arch,m-t1m1ng} Jest's ordinary suite report includes a duration for every completed suite when the runner provides suite timing, for both full and targeted test runs.
+* {#s-6bmxne <arch,m-t1m1ng} After a Jest run completes, its timing report includes the sum of completed-suite durations, labels that sum separately from wrapper wall time, and states that suite durations may overlap when Jest runs suites in parallel.
+* {#s-w8xj3a <arch,m-t1m1ng} Test timing diagnostics are written to standard error so Jest JSON and other machine-readable standard output remains unchanged.
+* {#s-5e00cr <arch,m-t1m1ng} If Jest fails before producing suite results, the wrapper still reports wall time and preserves the runner's failure details and nonzero exit status; no suite-duration sum is reported when no suite results exist.

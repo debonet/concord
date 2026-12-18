@@ -2,12 +2,24 @@
 "use strict";
 
 const { fzMain } = require( "../scripts/concord.js" );
+const { fnTimedInvocation } = require( "../scripts/command-timing.js" );
+
+const vsArg = process.argv.slice( 2 );
+const sCommand = vsArg[ 0 ] === "migrate" && vsArg[ 1 ]
+  ? `migrate ${vsArg[ 1 ]}`
+  : !vsArg[ 0 ] || vsArg[ 0 ] === "--help" ? "help" : vsArg[ 0 ];
 
 // @implements s-c744tt
+// @implements s-is13sj
+// @implements s-cql1ka
+// @implements s-x7yalr
+// @implements s-490nm3
 // @tested-by #ut-9x8zjd
+// @tested-by #ut-d8iksk
 // #im-9f56a91b
-process.exitCode = fzMain(
-  process.argv.slice( 2 ), process.cwd(),
+process.exitCode = fnTimedInvocation( sCommand, () => fzMain(
+  vsArg, process.cwd(),
   ( s ) => process.stdout.write( s ),
   ( s ) => process.stderr.write( s )
+), ( s ) => process.stderr.write( s )
 );

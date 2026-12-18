@@ -1,3 +1,7 @@
+# Concord move
+
+Statement ids: complete
+
 * {#s-b6f3k9 <arch,m-mv2b7q} When multiple marker payloads are appended to one destination, Concord preserves each payload's bytes and inserts a line separator only when needed to keep adjacent payloads on distinct lines.
 * {#s-b9v5cz <m-mv2b7q} A valid batch appends payloads to each destination in command-line order, creating missing parent directories and files. It adds only the line separation needed to keep appended payloads distinct; payload bytes themselves remain unchanged.
 * {#s-c7f3ab <m-mv2b7q} A move carries the selected tag marker and the complete byte span assigned to it by the existing parser or index; it does not regenerate marker text or normalize payload bytes. Specification, motive, guidance, interactive-check and pointer markers carry their marker through the byte immediately before the next parsed marker in the same source artifact, or the end of that artifact.
@@ -23,6 +27,7 @@
 ## Payload spans
 
 * {#s-r4h8n2 <m-mv2b7q} `move` is a canonical Concord command dispatched by the master `concord` program to one focused command handler.
+* {#s-rm0012 <m-c4n8zp} After a successful move, Concord clears its parsed-source, tag-location, and relationship-index caches before reporting success, so later commands rebuild locations and relationships from the moved files.
 
 ## Dependencies
 

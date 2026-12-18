@@ -8,7 +8,7 @@ const { spawnSync } = require( "child_process" );
 const {
   sPathConcord: sPathConcordBin,
   fzCleanCache,
-  fWriteConcord, fsConcordJson
+  fWriteConcord, fsConcordJson, fsWithoutConcordTiming
 } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -78,7 +78,7 @@ const faRun = ( vsArg ) => {
   return {
     cExit: aResult.status,
     sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
   };
 };
 
@@ -90,7 +90,7 @@ const faRunValidate = ( vsArg = [] ) => {
   return {
     cExit: aResult.status,
     sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
   };
 };
 
@@ -103,7 +103,11 @@ const faRunConcord = ( vsArg, sCwd = sDirFixture ) => {
     process.execPath, [ path.join( sDirRepo, "bin", "concord" ), ...vsArg ],
     { cwd: sCwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
-  return { cExit: aResult.status, sStdout: aResult.stdout, sStderr: aResult.stderr };
+  return {
+    cExit: aResult.status,
+    sStdout: aResult.stdout,
+    sStderr: fsWithoutConcordTiming( aResult.stderr )
+  };
 };
 
 const fvsLineInSection = ( sOut, sTitle ) => {

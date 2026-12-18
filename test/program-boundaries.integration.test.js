@@ -88,8 +88,8 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   });
 });
 
-// @proves s-5b7d2a
-/* {#it-o9xk5p} */ test( "only the clean command imports the project-cache removal operation", () => {
+// @proves s-rm0017
+/* {#it-o9xk5p} */ test( "only cache cleanup and source mutations clear project caches", () => {
   const vaScript = fs.readdirSync( sDirModules )
     .filter(( sName ) => sName.startsWith( "module-" ))
     .flatMap(( sName ) => fs.readdirSync( path.join( sDirModules, sName, "scripts" ))
@@ -101,7 +101,9 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
     /\{\s*fClearCache\s*\}\s*=\s*require\(\s*["'][^"']*parse-cache\.js/
       .test( aScript.sSource )
   ));
-  expect( vsClearImporter.map(( aScript ) => aScript.sName )).toEqual([ "clean.js" ]);
+  expect( vsClearImporter.map(( aScript ) => aScript.sName )).toEqual([
+    "clean.js", "concord-move.js", "concord-remove.js"
+  ]);
   expect( typeof require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" ).fClearCache )
     .toBe( "function" );
 });

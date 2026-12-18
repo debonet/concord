@@ -3,7 +3,9 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { sPathConcord, fWriteConcord } = require( "../../../test/concord-fixture.js" );
+const {
+  sPathConcord, fWriteConcord, fsWithoutConcordTiming
+} = require( "../../../test/concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, "../../.." );
 
@@ -29,7 +31,11 @@ const sDirRepo = path.join( __dirname, "../../.." );
       { cwd: sDirProject, encoding: "utf8" }
     );
 
-    expect({ status: aResult.status, stdout: aResult.stdout, stderr: aResult.stderr })
+    expect({
+      status: aResult.status,
+      stdout: aResult.stdout,
+      stderr: fsWithoutConcordTiming( aResult.stderr )
+    })
       .toEqual({
         status: 2,
         stdout: "",

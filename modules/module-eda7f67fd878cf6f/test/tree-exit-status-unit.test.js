@@ -9,6 +9,17 @@ const fModel = () => ({
   aRootRefs: {}, aLines: {}
 });
 
+// @proves s-74c6d4
+/* {#ut-b2ky1h} */ test( "tree request passes the shared indexed project model to its renderer", () => {
+  const aModel = { vaSpecParsed: [], vaCode: [], vaTestParsed: [] };
+  const faTreeModel = jest.fn(() => ({ sProblem: null, aModel }));
+  const aRequest = faTreeRequest(
+    [], ".", () => {}, () => {}, { faTreeModel }
+  );
+  expect( aRequest.aProject.aModel ).toBe( aModel );
+  expect( faTreeModel ).toHaveBeenCalledWith( "." );
+});
+
 // @spec modules/module-eda7f67fd878cf6f/specs/concord-tree.md
 // @spec specs/concord-tree-modules.md
 // @proves s-e4hinp

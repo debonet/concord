@@ -14,16 +14,9 @@ const {
 
 const nIndexVersion = 4;
 
-// @implements s-fby4i7
-// @implements s-s5zllo
-// @implements s-u70hpl
-// @implements s-ns244i
-// @implements s-21k5g0
-// @implements s-dbjmdg
 // @implements s-3p6t8k
 // @implements s-j9r2c4
 // #im-294e94eb
-// @tested-by #ut-r3my1z
 // @tested-by #ut-b8g21q
 const fsCacheDir = ( sRoot ) => {
   const sGit = path.join( sRoot, ".git" );
@@ -147,6 +140,16 @@ const fWriteCache = ( sPath, aCache ) => {
   }
 };
 
+// @implements s-ca0ee9
+// @implements s-fby4i7
+// @implements s-s5zllo
+// @implements s-u70hpl
+// @implements s-ns244i
+// @implements s-21k5g0
+// @implements s-dbjmdg
+// #im-f8a13d53
+// @tested-by #ut-r3my1z
+// @tested-by #it-ndz32w
 const faLookupIndex = ( sRoot, fModel = faContextModel, fTree ) => {
   const sPathCache = path.join( fsCacheDir( sRoot ), "tag-lookup.json" );
   const aCache = faReadCache( sPathCache );

@@ -34,7 +34,8 @@ outside these.
                              review-content,
                              agents-sync, concord-hook, context, tree,
                              link-propose, link-refine,
-                             concord-init, concord-migrate, concord-move
+                             concord-init, concord-migrate, concord-move,
+                             concord-remove
   scripts/                   the modules behind the commands, and the
                              worklist page template
   specs/                     Concord's specs

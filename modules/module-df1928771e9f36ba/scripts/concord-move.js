@@ -7,6 +7,7 @@ const { faLookupIndex } = require( "./tag-retrieval-cache.js" );
 const { faContextModel } = require( "./project-relationship-context.js" );
 const { faIndex } = require( "./tag-retrieval-index.js" );
 const { fsHash } = require( "./specification-integrity-hash.js" );
+const { fClearCache } = require( "./parse-cache.js" );
 
 const sUsage = "usage: concord move <tag> [<tag> ...] <destination-file> "
   + "[<tag> [<tag> ...] <destination-file> ...]\n";
@@ -246,15 +247,22 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
     const aIndex = faIndex( aProjected, {}, aDeps.faTreeData );
     const maProjected = new Map( aIndex.vaById );
     const maBefore = new Map( aBefore.vaById );
+    const asRemove = aDeps.asRemoveTag || new Set();
     const maMoved = new Map( vaMove.map(( aMove ) => [
       aMove.sTag, aMove.sDestination
     ]));
     const maMoveByTag = new Map( vaMove.map(( aMove ) => [ aMove.sTag, aMove ]));
-    if( maProjected.size !== maBefore.size ){
+    if( maProjected.size !== maBefore.size - asRemove.size ){
       return { sProblem: "projected files change the set of parsed tag identities" };
     }
     for( const [ sId, vaBefore ] of maBefore ){
       const vaAfter = maProjected.get( sId );
+      if( asRemove.has( sId )){
+        if( vaAfter !== undefined ){
+          return { sProblem: `projected files retain removed identity ${sId}` };
+        }
+        continue;
+      }
       if( !vaAfter || vaAfter.length !== vaBefore.length ){
         return { sProblem: `projected files change the parsed identity ${sId}` };
       }
@@ -307,6 +315,12 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
     });
     for( const [ sId, vaBefore ] of maBeforeMarker ){
       const vaAfter = maProjectedMarker.get( sId ) || [];
+      if( asRemove.has( `#${sId}` )){
+        if( vaAfter.length !== 0 ){
+          return { sProblem: `projected files retain removed marker ${sId}` };
+        }
+        continue;
+      }
       if( vaAfter.length !== vaBefore.length ){
         return { sProblem: `projected files change the parsed marker identity ${sId}` };
       }
@@ -603,6 +617,16 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
   );
   if( aIntegrity.sProblem !== null ){
     fWriteErr( `concord move: batch was not applied: ${aIntegrity.sProblem}\n` );
+    return 1;
+  }
+  // @implements s-rm0012
+  // @implements s-rm0013
+  // @implements s-rm0017
+  // @tested-by #ut-rm2c4d
+  // #im-c3482481
+  try{ ( aDeps.fClearCache || fClearCache )( sRoot );}
+  catch( xError ){
+    fWriteErr( `concord move: unable to invalidate cache: ${xError.message}\n` );
     return 1;
   }
   const aWrite = ( aDeps.fzAtomicReplace || fzAtomicReplace )( maOutput );

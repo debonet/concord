@@ -81,6 +81,8 @@ const faOptions = ( vsArg ) => {
 // @implements s-978af2
 // @implements s-3vt8p9
 // @implements s-v96rar
+// @implements s-g3k6wp
+// @implements s-bazdbr
 // @tested-by #ut-518f52
 // @tested-by #ut-pview1
 // @tested-by #ut-1jhwqg

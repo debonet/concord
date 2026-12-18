@@ -31,6 +31,29 @@ const { fvaRegionScope } = require(
   ]);
 });
 
+// @proves s-p3w9kd
+// @proves s-a6c2vz
+/* {#ut-q7m4xp} */ test( "header separators leave following links body-scoped", () => {
+  const sText = [
+    "// @implements s-header@1234567",
+    "// #im-11111111",
+    "// @------",
+    "// @implements s-first@1234567",
+    "// #im-22222222",
+    "foo();",
+    ""
+  ].join( "\n" );
+  const vaRef = [
+    { sKind: "implements", nLine: 1 },
+    { sKind: "implements", nLine: 4 }
+  ];
+
+  expect( fvaRegionScope( vaRef, sText, true )).toMatchObject([
+    { nSourceStartLine: 1, nSourceEndLine: 7, bFileWide: true },
+    { nSourceStartLine: 6, nSourceEndLine: 7, bFileWide: false }
+  ]);
+});
+
 // @proves s-fbqdbv
 // @proves s-lm68rf
 // @proves s-9ho983

@@ -16,6 +16,8 @@ fs.mkdirSync( sTemp, { recursive: true });
 // @proves s-k8m2vx
 // @proves s-d5w8ka
 // @proves s-8v2n6c
+// @proves s-rm0012
+// @proves s-rm0013
 /* {#it-rd0qei} */ test( "preserves parsed marker identities, hashes, and source locations", () => {
   const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-index-" ));
   try{
@@ -45,6 +47,9 @@ fs.mkdirSync( sTemp, { recursive: true });
     expect( nExit ).toBe( 0 );
     expect( sErr ).toBe( "" );
     expect( sOut ).toContain( "#s-a1b2c3 specs/source.md:L3-L3 -> specs/destination.md:L1-L1" );
+    expect( fs.existsSync( path.join(
+      sRoot, "tmp/concord/cache/tag-lookup.json"
+    ))).toBe( false );
     const aAfter = fLookup( sRoot ).aCache;
     const aAfterModel = faContextModel(
       sRoot, { bUseParseCache: false }

@@ -15,6 +15,7 @@ Concord keeps a project's specs and tests in step. Its specs are the authority o
 * `specs/relationship-analysis.md`, `specs/diagnostic-rendering.md` and `specs/validation-policy.md` — findings, diagnostics and gate behavior
 * `specs/command-architecture.md` and `specs/command-migration.md` — canonical command ownership and retired-command migration
 * `specs/concord-move.md` — batched movement of parsed tagged spans between files
+* `specs/concord-remove.md` — reference-safe batched deletion of parsed tagged spans
 * `specs/human-checks.md` and `specs/human-check-recording.md` — hand checks
 * `specs/link-refinement.md` — reviewing file-wide links and invalid test links
 * `specs/test-refinement.md` — reviewing implementation regions without specific test-unit links and the behavioral test checklist

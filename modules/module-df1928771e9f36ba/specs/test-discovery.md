@@ -1,3 +1,7 @@
+# Test discovery
+
+Statement ids: complete
+
 * {#s-3oxidy <arch,m-yy30zw} **Test files by suite.** In an adopting project a test
   file is a file that the reading of its language counts as one, under a
   directory of one of the project's declared suites; this replaces the

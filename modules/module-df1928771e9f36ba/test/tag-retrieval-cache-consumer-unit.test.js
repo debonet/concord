@@ -42,11 +42,11 @@ const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
   };
 
   try{
-    const aOut = faLookupIndex(
-      sRoot,
-      () => ({ sProblem: null, reader: aReader, aModel: { vaMarker: [] }}),
-      () => ({ vaNode: [] })
-    );
+    const fModel = jest.fn(() => ({
+      sProblem: null, reader: aReader, aModel: { vaMarker: [] }
+    }));
+    const fTree = () => ({ vaNode: [] });
+    const aOut = faLookupIndex( sRoot, fModel, fTree );
 
     expect( aOut.sProblem ).toBeNull();
     expect( faParserModuleBytes ).toHaveBeenCalledWith( sRoot );
@@ -56,6 +56,8 @@ const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
         sDirRoot: sRoot
       })
     );
+    expect( faLookupIndex( sRoot, fModel, fTree ).sProblem ).toBeNull();
+    expect( fModel ).toHaveBeenCalledTimes( 1 );
   }
   finally{
     fs.rmSync( sRoot, { recursive: true, force: true });

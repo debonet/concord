@@ -10,6 +10,7 @@ const faTestMethods = ({
   // @implements s-kp16mu
   // @implements s-5c8nup
   // @implements s-76vj6d
+  // @implements s-t5x4n8
   // #im-9bde4c8a
   // @tested-by #it-gm843l
   // @tested-by #it-byfloe
@@ -21,6 +22,8 @@ const faTestMethods = ({
   // @tested-by #it-ck5b46
   // @tested-by #it-lmsxuc
   // @tested-by #ut-d4zkwp
+  // @tested-by #it-ku69v6
+  // @tested-by #ut-w8d4p2
   fvaTest(){
     const bTestLanguage = this.aConfig.vsLanguage.some(( sLanguage ) => (
       ( maLanguage.get( sLanguage ) || { fbHasTestFiles: () => false })
@@ -58,7 +61,9 @@ const faTestMethods = ({
       const aOverlay = faOverlay(
         aFile.sText, aFile.sPath, sPathSidecar, aSide.sText
       );
-      const bIdentityOnly = aOverlay.bOk && aOverlay.vaDirective.every(( aEntry ) => (
+      const bIdentityOnly = aOverlay.bOk
+        && ( aOverlay.vaScopeSeparator || []).length === 0
+        && aOverlay.vaDirective.every(( aEntry ) => (
         /^\s*\{#(?:ut|it|t)-(?:[a-z0-9]{6}|\?)(?:\s+[^}]+)?\}\s*$/.test( aEntry.sText )
       ));
       if( !bIdentityOnly ){

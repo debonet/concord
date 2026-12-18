@@ -69,6 +69,7 @@ const fzBaselineMotives = ( sRoot ) => {
 // @spec modules/module-df1928771e9f36ba/specs/specification-immutability.md
 // @proves s-mig033
 // @proves s-mig034
+// @proves s-84263e
 /* {#ut-krs5h8} */ test( "diagnostics reports motive-ledger and identity violations", () => {
   const sMissing = faFixture([ "{#m-abc123} USER: Keep this exact intent." ]);
   try{

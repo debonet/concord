@@ -14,6 +14,8 @@ const fbInside = ( sPath, sDirectory ) => sPath === sDirectory
 
 // @implements s-hy74j6
 // @implements s-ykfg0k
+// @implements s-h2k6mv
+// @implements s-r7k2mc
 // @tested-by #ut-r7cm2k
 // #im-c6457856
 const faModulesFromAcceptedMap = ( aModel, aMap ) => {

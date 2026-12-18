@@ -96,6 +96,7 @@ const fRun = ( sCommand, vsTag, aProject ) => {
 // @proves s-682lab
 // @proves s-vgzlxu
 // @proves s-20r89c
+// @proves s-ca0ee9
 /* {#it-ndz32w} */ test( "get and find retrieve batches of marker and source-region tags", () => {
   const aProject = faProject();
   const aGet = fRun( "get", [ "s-abc123", "m-def456", "g-ghi789",

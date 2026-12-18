@@ -33,6 +33,7 @@ const { fvnLineStart, fnLineAt, fsWords } = require(
   "./source-text-utilities.js"
 );
 const { fsTypeLine } = require( "./artifact-reference-syntax.js" );
+const { fRunPhase } = require( "./command-timing.js" );
 const { faCreateLanguageRegistry } = require( "../../module-4a54c738331d3656/scripts/language-registry.js" );
 const { faAnalysis, faMapForModel } = faCreateAnalysis({
   faOwnership,
@@ -71,7 +72,8 @@ const { faReportComposition } = require(
 const aReport = faReportComposition();
 const { fbAlways, vaListFence, vtListRefusing } = aReport;
 const { fsPlace, fsRegion, fsLineForObsoleteSpec } = aReport;
-const sUsage = "usage: concord validate [--allow-file-wide] [--allow-uncovered-code]\n";
+const sUsage = "usage: concord validate [--allow-file-wide] [--allow-uncovered-code]\n"
+  + "       concord validate --changed <tag-or-file> [<tag-or-file> ...]\n";
 
 const { fvsLineGate, fvsLineStrictGate } = faValidationPolicy({
   fsPlace, fsRegion, fsLineForObsoleteSpec,
@@ -107,33 +109,48 @@ const { fvsLineGate, fvsLineStrictGate } = faValidationPolicy({
 // @tested-by #ut-4k3p9d
 // @tested-by #ut-86m1ki
 // @tested-by #ut-mantfy
+// @implements s-xcy77w
+// @implements s-1wdy1l
+// @tested-by #ut-j022ab
+// @tested-by #it-2xqbvl
 // #im-34e54882
 const fzGate = ( reader, fWrite, aOptions = {} ) => {
-  const aModel = faModel( faInputForReader( reader, reader.fvaSpec()));
-  const aAnalysis = faAnalysis( aModel );
-  const aMap = faMapForModel( aModel, aAnalysis, undefined );
-  const aIntegrity = faSpecificationIntegrity( reader.sDirRoot, aModel );
-  const aMotiveIntegrity = faMotiveIntegrity( reader.sDirRoot, aModel );
-  const aModuleMapRead = faReadActiveModuleMap( reader.sDirRoot );
-  const vaModuleIssue = aModuleMapRead.sProblem
-    ? [{ sProblem: aModuleMapRead.sProblem }]
-    : aModuleMapRead.aMap
-      ? faValidateModuleMap( aModel, aModuleMapRead.aMap ).vaIssue
-      : [];
-  const vaCompleteMap = aModel.vaSpecParsed
+  const aModel = aOptions.aModel
+    || faModel( faInputForReader( reader, reader.fvaSpec()));
+  const aAnalysis = fRunPhase( "analysis", () => faAnalysis( aModel ));
+  const aMap = fRunPhase( "analysis", () =>
+    faMapForModel( aModel, aAnalysis, undefined )
+  );
+  const { aIntegrity, aMotiveIntegrity, vaModuleIssue } = fRunPhase(
+    "integrity and module validation", () => {
+      const aSpecIntegrity = faSpecificationIntegrity( reader.sDirRoot, aModel );
+      const aMotiveHashIntegrity = faMotiveIntegrity( reader.sDirRoot, aModel );
+      const aModuleRead = faReadActiveModuleMap( reader.sDirRoot );
+      const vaModule = aModuleRead.sProblem
+        ? [{ sProblem: aModuleRead.sProblem }]
+        : aModuleRead.aMap
+          ? faValidateModuleMap( aModel, aModuleRead.aMap ).vaIssue
+          : [];
+      return {
+        aIntegrity: aSpecIntegrity,
+        aMotiveIntegrity: aMotiveHashIntegrity,
+        vaModuleIssue: vaModule
+      };
+    }
+  );
+  const vaCompleteMap = fRunPhase( "validation", () => aModel.vaSpecParsed
     .filter(( aSpec ) => aSpec.bComplete )
-    .map(( aSpec ) => faMapForModel( aModel, aAnalysis, aSpec.sPath ));
+    .map(( aSpec ) => faMapForModel( aModel, aAnalysis, aSpec.sPath ))
+  );
   // @implements s-nktt4y
   // @tested-by #it-h48st6
   // @tested-by #it-bc585l
   // @tested-by #ut-y6kb3t
   // #im-f1f8d1a0
-  const vsLineRefusing = fvsLineGate(
-    aMap,
-    vaCompleteMap
-  );
-  const vaStrict = aOptions.bStrict
-    ? fvsLineStrictGate( aMap, aOptions ) : [];
+  const { vsLineRefusing, vaStrict } = fRunPhase( "validation", () => ({
+    vsLineRefusing: fvsLineGate( aMap, vaCompleteMap ),
+    vaStrict: aOptions.bStrict ? fvsLineStrictGate( aMap, aOptions ) : []
+  }));
   const vaIntegrityProblem = aIntegrity.sProblem === null
     ? aIntegrity.vaProblem
     : [{ sProblem: aIntegrity.sProblem }];

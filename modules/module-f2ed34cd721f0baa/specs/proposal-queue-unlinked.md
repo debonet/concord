@@ -1,1 +1,4 @@
-{#s-bazdbr <m-cef4cf} When `concord propose-modules --next` has no current valid model proposals, it reports a null candidate, a remaining count of zero, and that there are no current model proposals.
+# Proposal queue (unlinked)
+
+Statement ids: complete
+

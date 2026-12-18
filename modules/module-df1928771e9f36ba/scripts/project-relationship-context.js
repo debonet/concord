@@ -25,6 +25,7 @@ const { fvaRegionScope } = require( "./implementation-region-index.js" );
 const { faInputForReader } = require( "./project-source-assembly.js" );
 const { faSourceReader } = require( "./project-source-reader.js" );
 const { faModel } = require( "./relationship-index.js" );
+const { fRunPhase } = require( "./command-timing.js" );
 
 const fsPosix = ( sPath ) => sPath.split( path.sep ).join( "/" );
 const reOwnerText = /^\s*@spec/;
@@ -116,8 +117,27 @@ const { TreeReader } = faSourceReader({
   maLanguage
 });
 
+// @implements s-xcy77w
+// @implements s-1wdy1l
+// @implements s-057fc5
+// @implements s-6cb339
+// @implements s-936y5v
+// @implements s-6q1v8x
+// @implements s-7m4q2p
+// @tested-by #ut-lxqscj
+// @tested-by #ut-m8a4pv
+// @tested-by #it-jiqdyx
+// @tested-by #it-2xqbvl
+// #im-40ac0b27
 const faModelForContext = ( reader, aParseCache ) => {
-  const aModel = faModel( faInputForReader( reader, reader.fvaSpec()));
+  const aInput = fRunPhase( "source discovery and parsing", () =>
+    faInputForReader( reader, reader.fvaSpec())
+  );
+  const aModel = fRunPhase( "relationship indexing", () => faModel( aInput ));
+  aModel.vaSourceFastCheck = [
+    ...( aInput.vaSpec || []), ...( aInput.vaTest || []),
+    ...( aInput.vaGuided || [])
+  ];
   const maTestText = new Map(
     reader.fvaTest().map(( aFile ) => [ fsPosix( aFile.sPath ), aFile.sText ])
   );
@@ -133,9 +153,8 @@ const faModelForContext = ( reader, aParseCache ) => {
 // @implements s-jrmhcf
 // @implements s-8d6t2c
 // @implements s-vqw2ei
-// @implements s-936y5v
-// @implements s-6q1v8x
-// @implements s-7m4q2p
+// @implements s-4be2d1
+// @implements s-b80636
 // #im-9791ad50
 // @tested-by #it-56co0i
 // @tested-by #ut-3eb84t
@@ -144,15 +163,30 @@ const faModelForContext = ( reader, aParseCache ) => {
 // @tested-by #ut-j6q0a3
 // @tested-by #ut-vxbq28
 // @tested-by #ut-9cb4m0
-// @tested-by #ut-m8a4pv
-const faContextModel = ( sDirRoot, { bUseParseCache = true } = {}) => {
-  const aRead = new ConfigReader( sDirRoot ).faConfig();
+// @tested-by #ut-f8nepu
+// @tested-by #it-21yfl8
+const faContextModel = (
+  sDirRoot,
+  { bUseParseCache = true, faModelForContext: fBuildModel = faModelForContext } = {}
+) => {
+  const { aRead, aParseCache, reader } = fRunPhase(
+    "configuration and cache setup", () => {
+      const aConfigRead = new ConfigReader( sDirRoot ).faConfig();
+      if( aConfigRead.sProblem !== null ){
+        return { aRead: aConfigRead, aParseCache: undefined, reader: undefined };
+      }
+      const aParse = bUseParseCache
+        ? new ParseCache( sDirRoot, fsFingerprintParser( aConfigRead.aConfig ))
+        : undefined;
+      return {
+        aRead: aConfigRead,
+        aParseCache: aParse,
+        reader: new TreeReader( sDirRoot, aConfigRead.aConfig, aParse )
+      };
+    }
+  );
   if( aRead.sProblem !== null ){ return { sProblem: aRead.sProblem };}
-  const aParseCache = bUseParseCache
-    ? new ParseCache( sDirRoot, fsFingerprintParser( aRead.aConfig ))
-    : undefined;
-  const reader = new TreeReader( sDirRoot, aRead.aConfig, aParseCache );
-  const aModel = faModelForContext( reader, aParseCache );
+  const aModel = fBuildModel( reader, aParseCache );
   return { sProblem: null, reader, aModel };
 };
 

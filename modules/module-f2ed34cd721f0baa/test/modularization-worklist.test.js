@@ -173,6 +173,7 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-t6b9c3
 // @proves s-208f17
 // @proves s-704296
+// @proves s-d9k2w5
 /* {#ut-82692f} */ test( "completing a module advances the checklist and records the result", () => {
   const sRoot = fzRoot();
   try {
