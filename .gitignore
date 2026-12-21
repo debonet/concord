@@ -11,3 +11,5 @@ tmp/
 /tmp/diagnostics-repro/.tuicolors.lock
 /tmp/diagnostics-repro/.tuicolors.daemon.lock
 .tuicolors.daemon-*.lock
+.tuicolors-state
+.tuicolors-state.lock
