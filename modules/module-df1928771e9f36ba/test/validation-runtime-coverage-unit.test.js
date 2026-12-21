@@ -148,6 +148,9 @@ const faReader = ( aCoverage ) => ({ aConfig: { aCoverage }});
       aFile: {}}};
     expect( fbSavedInputsCurrent( sTempRoot, aUnknownSaved,
       () => [ "test-helper.js" ])).toBe( true );
+    expect( fbSavedInputsCurrent( sTempRoot, { aState: {
+      sRevision: "base", aGitInput: {}, aFile: {}}},
+      () => [ "new-source.js" ])).toBe( false );
     expect( fbSavedInputsCurrent( sTempRoot, aUnknownSaved,
       () => [ "test-helper.js" ],
       () => { throw new Error( "read failed" ); })).toBe( false );
@@ -161,6 +164,11 @@ const faReader = ( aCoverage ) => ({ aConfig: { aCoverage }});
     fs.writeFileSync( path.join( sTempRoot, "gone.js" ), "returned" );
     expect( fbSavedInputsCurrent( sTempRoot, aDeletedSaved,
       () => [ "gone.js" ])).toBe( false );
+    const aDocSaved = { aState: { sRevision: "base",
+      aGitInput: { "README.md": "old document digest" }, aFile: {}}};
+    expect( fbSavedInputsCurrent( sTempRoot, aDocSaved,
+      () => [ "README.md" ],
+      () => { throw new Error( "documentation is not a runtime input" ); })).toBe( true );
   } finally { fs.rmSync( sTempRoot, { recursive: true, force: true }); }
 
   expect( fbSavedInputsCurrent( sRoot, { aState: { sRevision: "base",

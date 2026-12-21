@@ -77,7 +77,9 @@ const fbSavedInputsCurrent = ( sRoot, aSaved,
   const fRuntime = ( aFile ) => [ "source", "test", "config", "sidecar" ]
     .includes( aFile?.sKind );
   const fRuntimeCandidate = ( sPath ) => (
-    /(?:^|\/)(?:test|tests)\/|\.(?:[cm]?[jt]sx?|bash|sh|rs|html|css|json)$/iu.test( sPath )
+    !sPath.startsWith( ".concord/" )
+      && /(?:^|\/)(?:test|tests)\/|\.(?:[cm]?[jt]sx?|bash|sh|rs|html|css|json)$/iu
+        .test( sPath )
   );
   const asKnown = new Set( Object.keys( aState.aFile ));
   if( Object.keys( aState.aGitInput ).some(( sPath ) => fRuntime( aState.aFile[ sPath ])
@@ -85,6 +87,7 @@ const fbSavedInputsCurrent = ( sRoot, aSaved,
   for( const sPath of vsChanged ){
     const aFile = aState.aFile[ sPath ];
     if( !asKnown.has( sPath )){
+      if( !fRuntimeCandidate( sPath )){ continue; }
       if( Object.hasOwn( aState.aGitInput, sPath )){
         const sSaved = aState.aGitInput[ sPath ];
         if( sSaved === "<deleted>" ){
@@ -97,8 +100,7 @@ const fbSavedInputsCurrent = ( sRoot, aSaved,
         }
         continue;
       }
-      if( fRuntimeCandidate( sPath )){ return false; }
-      continue;
+      return false;
     }
     if( !fRuntime( aFile )){ continue; }
     if( !Object.hasOwn( aState.aGitInput, sPath )){ return false; }
