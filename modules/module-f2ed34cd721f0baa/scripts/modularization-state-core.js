@@ -16,8 +16,15 @@ const { fsHead } = require(
 );
 
 // @implements s-65g8dz
+// @implements s-n6q2v4
+// @implements s-a3m8k5
+// @implements s-r7p2c9
+// @implements s-b4w9k2
+// @implements s-vbfb1e
 // #im-d4e15bcc
 // @tested-by #ut-kkdgmk
+// @tested-by #ut-z8m4p2
+// @tested-by #ut-sterr1
 const faState = ( sRoot, vaRecommendation, aDeps = {} ) => {
   const aRead = faReadDecisions( sRoot );
   if( aRead.sProblem !== null ){

@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -34,7 +36,7 @@ const faHighlighter = ( document ) => {
       return eElement;
     }
   };
-  vm.runInNewContext(
+  fRunBrowserSnippet(
     sFunctions + "\nmodule.exports = { fAppendHighlightedCode, fRenderSelectedSnippet };",
     aContext
   );
@@ -91,5 +93,20 @@ const faHighlighter = ( document ) => {
   expect( eUnknown.className ).toBe( "source-plain" );
   expect( eUnknown.textContent ).toBe( sUnknown );
   expect( eUnknown.querySelector( "script" ) ).toBeNull();
+
+  const eUnanchored = aDom.window.document.createElement( "code" );
+  const sLexical = "const quote = \"escaped \\\" quote\";\n"
+    + "const template = `value`;\n/* unfinished comment";
+  fHighlight( eUnanchored, sLexical, "javascript" );
+  expect( eUnanchored.textContent ).toBe( sLexical );
+  expect( eUnanchored.querySelectorAll( ".source-line-anchor" )).toHaveLength( 0 );
+  expect( eUnanchored.querySelectorAll( ".token-string" )).toHaveLength( 2 );
+  expect( eUnanchored.querySelector( ".token-comment" ).textContent )
+    .toBe( "/* unfinished comment" );
+
+  const eUnfinishedHtml = aDom.window.document.createElement( "code" );
+  fHighlight( eUnfinishedHtml, "<!-- unfinished", "html" );
+  expect( eUnfinishedHtml.querySelector( ".token-comment" ).textContent )
+    .toBe( "<!-- unfinished" );
   aDom.window.close();
 });

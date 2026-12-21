@@ -33,6 +33,8 @@ Statement ids: complete
 * {#s-xg7vjk <arch,m-yy30zw} The normalised text of a `.jsx` file keeps JSX attribute string values as written.
 
 * {#s-0fwl0f <arch} The JavaScript language reader returns dependency candidates as source-level references without resolving them to project paths.
+* {#s-r4c7m2 <arch} A JavaScript `import()` with a string literal source returns that specifier as a dependency candidate with kind `dynamic import`; a computed source is unexamined evidence.
+* {#s-v8q2n5 <arch} JavaScript directive scanning advances across line and block comment offsets in source order and reads a directive only when its comment begins at the first non-whitespace character of its line.
 ## Dependencies
 
 * `specs/language-readers.md` defines the shared reader interface.

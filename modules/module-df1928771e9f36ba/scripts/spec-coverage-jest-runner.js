@@ -99,7 +99,8 @@ const faRunJestSuite = ({
   sPathSetup,
   sPathReporter,
   sPathTransform,
-  sPathEnvironment
+  sPathEnvironment,
+  vsTestFile = null
 }) => {
   const sDirSuite = path.join( sDirRoot, aSuite.sDirRel );
   const sPathConfig = path.join( sDirRun, "jest.config.json" );
@@ -115,12 +116,18 @@ const faRunJestSuite = ({
     sPathTransform,
     sPathEnvironment
   }), null, 2 ));
-  const aResult = spawnSync(
-    process.execPath,
-    [
+  const vsArg = [
       require.resolve( "jest/bin/jest", { paths: [ sDirSuite ]}),
       "--config", sPathConfig
-    ],
+    ];
+  if( vsTestFile !== null && vsTestFile.length ){
+    vsArg.push( "--runTestsByPath", ...vsTestFile.map(( sPath ) => (
+      path.resolve( sDirRoot, sPath )
+    )));
+  }
+  const aResult = spawnSync(
+    process.execPath,
+    vsArg,
     {
       cwd: sDirSuite,
       stdio: [ "ignore", "pipe", "pipe" ],

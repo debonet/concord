@@ -6,6 +6,9 @@ const { faCreateLanguageRegistry } = require(
 const { faGuidanceReferenceAnalysis } = require(
   "../scripts/guidance-reference-analysis.js"
 );
+const { faGuidanceReferenceForScript } = require(
+  "../scripts/guidance-reference-script.js"
+);
 const aLanguage = faCreateLanguageRegistry(() => ({}));
 const { fvaFollowsForScript } = faGuidanceReferenceAnalysis({
   faLanguageForPath: aLanguage.faLanguageForPath
@@ -46,4 +49,9 @@ const { fvaFollowsForScript } = faGuidanceReferenceAnalysis({
       { nLine: 1, bWell: true, sId: "g-scrip1", sHash: "1234567" }
     ]);
   });
+
+  expect( faGuidanceReferenceForScript()({
+    sPath: "src/no-reader.bin",
+    sText: "// @follows g-ignored@abcdef0\n"
+  })).toEqual([]);
 });

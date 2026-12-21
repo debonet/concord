@@ -6,11 +6,11 @@ const { faContextModel } = require( "../scripts/project-relationship-context.js"
 const { fzGate } = require( "../scripts/validate.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
-// @proves s-49a72f
-// @proves s-38385c
-// @proves s-5ad7c1
-// @proves s-xidan2
-/* {#ut-86m1ki} */ test( "validate gates an accepted module map but ignores absent maps", () => {
+// @proves s-a7d269
+// @proves s-d37738
+// @proves s-19b75a
+// @proves s-c86db3
+/* {#ut-86m1ki} */ test( "validate requires and gates an accepted module map", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( __dirname, "../../../tmp/validate-module-map-gate-" )
   );
@@ -32,7 +32,7 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     const cWithoutMap = fzGate(
       aContext.reader, ( sText ) => { sOutput += sText; }
     );
-    expect( sOutput ).not.toMatch( /\(66\)/ );
+    expect( sOutput ).toMatch( /\(66\).*no accepted module map/ );
     expect( sOutput ).not.toMatch( /pending\.json/ );
 
     const aModule = { id: "module-aaaaaaaaaaaaaaaa", name: "Module A",

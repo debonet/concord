@@ -9,6 +9,7 @@ Statement ids: complete
 
 ## Command ownership
 
+* {#s-5y3brj <arch} The exact argument `--help` prints the `concord move` usage to stdout and exits 0 without reading or changing project files.
 * {#s-e3q7mk <m-mv2b7q} Before writing, the command resolves every tag and span, validates every source and destination, and constructs all resulting file contents in memory. A tag may appear only once in a batch; duplicate or conflicting moves, an ambiguous or overlapping span, a move to its own source file, or a destination that is also a source in the same batch refuses the entire batch without changing files.
 * {#s-f4d8qy <m-mv2b7q} A tag argument is a parsed Concord identity beginning with `#` (`#m-`, `#s-`, `#g-`, `#i-`, `#p-`, `#im-`, `#ut-` or `#it-`); an argument beginning with `#` that does not match one of those forms is malformed. A destination is a nonempty project-relative file path and cannot begin with `#` or `--`.
 * {#s-h4t6cp <m-mv2b7q} Moving a payload preserves its bytes, identity, roots, flags and meaningful indentation. The command changes no link, import, reference, implementation behavior, test behavior or other unrelated content.
@@ -19,6 +20,7 @@ Statement ids: complete
 * {#s-k8m2vx <m-mv2b7q} Before applying a move, Concord reparses the projected source and destination contents and verifies that every unmoved marker retains its identity and integrity hash. If removing a marker would change a neighboring immutable specification or motive payload, the move is rejected with guidance to include the affected parsed span in the batch or choose a boundary that preserves it.
 * {#s-m3b8qp <m-mv2b7q} The syntax is `concord move <tag> [<tag> ...] <destination-file> [<tag> [<tag> ...] <destination-file> ...]`. One or more tags form a group, and the first destination filename ends that group; the next tag begins the next group.
 * {#s-n6x4tw <m-mv2b7q} The command stages all changed contents before replacing any project file. If staging or replacement fails, it restores every original file and removes files created by the batch, so a reported failure does not leave a partially applied move.
+* {#s-8q1m3f <arch} If replacement fails and rollback also fails, Concord reports the original failure and each path it could not restore. A backup that still contains an original file is retained at the reported backup path; Concord removes newly created destinations where possible.
 
 ## Sidecars and reporting
 
@@ -27,12 +29,6 @@ Statement ids: complete
 ## Payload spans
 
 * {#s-r4h8n2 <m-mv2b7q} `move` is a canonical Concord command dispatched by the master `concord` program to one focused command handler.
-* {#s-rm0012 <m-c4n8zp} After a successful move, Concord clears its parsed-source, tag-location, and relationship-index caches before reporting success, so later commands rebuild locations and relationships from the moved files.
-
-## Dependencies
-
-* `specs/command-architecture.md` defines canonical command ownership and dispatch.
-* `specs/artifact-parsing.md`, `specs/relationship-index.md`, `specs/implementation-region-index.md`, `specs/test-source-parser.md` and `specs/sidecar-source-mapping.md` define the parsed entries and source spans consumed by `move`.
 * {#s-r9d4vx <m-mv2b7q} Every group contains at least one tag and one destination, and the invocation contains at least one complete group. Malformed grouping or an argument that cannot be parsed as either a tag or destination prints `concord move` usage to stderr and exits 2 without changing files.
 * {#s-u4j7da <m-mv2b7q} Every move involving a tag represented through a `.concord` sidecar is rejected before writing, including file-wide groups. The command leaves both sidecars and their underlying targets unchanged; sidecar moves are supported only after source and destination overlays can be rewritten without changing virtual directive placement or target-file bytes.
 * {#s-v8m2qf <m-mv2b7q} `concord move` is the command for moving indexed Concord tags and their associated payloads between project files; it does not rewrite references or perform unrelated refactoring.

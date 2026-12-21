@@ -140,6 +140,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-14 | [Require saved module names and migrate legacy motive hashes](docs/migration-20261214.md) |
 | 2026-12-15 | [Install default modularity guidance and separate proposal from validation](docs/migration-20261215.md) |
 | 2026-12-16 | [Define modules by exclusive directories](docs/migration-20261216.md) |
+| 2026-12-20 | [Make validate the complete project gate](docs/migration-20261220.md) |
 
 ## Instructions for agents
 
@@ -163,13 +164,14 @@ Run commands from the adopting project root:
 | `concord init` | Creates missing project setup and attempts to install the commit gate. |
 | `concord migrate` | Updates a former adoption or opt-out marker in the root `AGENTS.md`. |
 | `concord agents-sync` | Generates the supported agent-tool files from Concord roles. |
-| `concord validate` | Runs the commit gate and reports completeness separately: a passing gate means no blocking findings, not that every spec is complete or fully evidenced. |
+| `concord validate` | Runs the complete gate, including current runtime coverage and the accepted module map. `Gate: pass` means every required structural, integrity, relationship, coverage, module, and recorded-evidence check passed. |
 | `concord validate --changed <tag-or-file> [...]` | Validates the indexed relationship neighborhood of changed artifacts and runs project-wide invariants; it reuses the parsed-source cache and reports when it had to rebuild the index. Use ordinary `concord validate` for the full gate. |
-| `concord validate --allow-file-wide` | Temporarily allows otherwise valid file-wide code relationships. |
-| `concord validate --allow-uncovered-code` | Temporarily allows implementation regions without a unit-kind test link. |
+| `concord validate --dirty` | Validates the affected closure of queued dirty tags/files and clears the durable worklist only after success. Uncertain or stale relationships expand to full validation. |
+| `concord dirty <tag-or-file> [...]` | Marks one or more tags or project-relative files as changed for the next `concord validate --dirty`. Use this after editing source or tests directly. |
+| `concord set <tag> <file> <string>` | Replaces one tag's parsed payload or adds a new tagged payload, preserving the supplied bytes. It queues the changed tag and file automatically. |
 | `concord move <tag> [<tag> ...] <destination-file> [...]` | Moves one or more parsed tags and their exact associated source spans in a batch. A destination ends each group; all paths and spans are checked before writing. Sidecar-backed tags are refused safely. |
-| `concord remove <tag> [<tag> ...]` | Removes one or more parsed tags only after every outside reference is detached; references among tags in the same removal batch are allowed. The batch is atomic. |
-| `concord validate-modules` | Checks complete, disjoint ownership of specification, implementation, and unit-test IDs; file ownership; dependency cycles; and unresolved project dependencies. With no accepted map, reports that validation is unconfigured. |
+| `concord remove <tag> [<tag> ...]` | Removes one or more parsed tags only after every outside reference is detached; references among tags in the same removal batch are allowed. The batch is atomic and queues changed tags/files. |
+| `concord validate-modules` | Runs the focused module-map check. `concord validate` also runs it and requires an accepted, valid map. |
 | `concord propose-modules --prompt [--module <id>]` | Prints a compact model prompt ending with the current module list; use `concord get`, `find`, and `query` to retrieve other evidence. |
 | `concord propose-modules --preview <proposal.json>` | Displays a proposed partition, cycle-resolution plans, and remediation tasks without checking current module validity. |
 | `concord propose-modules --submit <proposal.json>` | Stores a proposal and its remediation state for human review without changing current module ownership. |
@@ -190,7 +192,9 @@ Run commands from the adopting project root:
 | `concord get <tag> [<tag> ...]` | Prints the full content covered by each tag, including a code or test region when the tag identifies one. Accepts ids with or without `#`. |
 | `concord find <tag> [<tag> ...]` | Prints the project-relative file and inclusive line range for each tag. Accepts ids with or without `#`. |
 | `concord migrate` | Converts legacy project markers. Use its subcommands for part splitting, link proposals, and link/test refinement. |
-| `concord spec-coverage` | Checks test execution coverage against linked statements. |
+| `concord spec-coverage` | Checks test execution coverage against linked statements and exits nonzero while any coverage finding remains. |
+| `concord test --changed <tag-or-file>...` | Runs only tests affected by the requested changes when a valid completed coverage baseline and dependency evidence are available; otherwise runs the full declared test suite. |
+| `concord spec-coverage --changed <tag-or-file>...` | Updates the complete coverage view from affected test runs and safely reused records, or falls back to a full measurement. |
 | `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
 | `concord review-content` | Counts statement-granularity and motive self-containment reviews waiting for an agent. |
 | `concord review-content --nextreview` | Hands one statement or motive to a content-reviewer agent with review criteria and loop instructions. |
@@ -204,11 +208,17 @@ Run commands from the adopting project root:
 | `concord migrate test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
 | `concord migrate --split-parts` | Converts legacy multi-part statements into separate derived statements. |
 
-Validation prints a non-blocking completeness summary before its final gate
-result. It counts incomplete spec files, placeholder IDs, statements without
-test proof or implementation evidence, and implementation regions without a
-unit-test link. These counts include findings from incomplete specs; the gate
-result still reports only blocking findings.
+Validation treats missing implementation or test evidence, incomplete specs,
+placeholder identities, invalid module ownership, and incomplete or stale
+runtime coverage as gate failures. There are no options that turn those
+findings into a passing result. Fix any reported findings and run
+`concord spec-coverage` to create a current complete runtime measurement before
+`concord validate`.
+
+`Gate: pass` establishes the checks Concord can verify mechanically and any
+required human checks recorded in the project. Links and runtime execution do
+not prove that a test's assertions correctly interpret its specification;
+`validate` reports that semantic limit separately.
 
 For an incremental check, supply one or more stable Concord tags and/or
 project-relative file paths, for example:
@@ -245,7 +255,10 @@ records. `get` and `find` use a separate persistent tag-location index; they
 check file and directory metadata and refresh only changed or newly discovered
 entries. `spec-coverage` uses the shared model for relationship attribution,
 but a fresh coverage measurement must read and execute the source and test
-inputs needed to collect current runtime evidence.
+inputs needed to collect current runtime evidence. A full run and `--report`
+exit nonzero if any uncovered, covered-but-unspecified, review-file, or
+unmeasured-execution finding remains; focused `--sid` and `--file` queries keep
+their own result statuses.
 
 `concord clean` clears both persistent indexes and the parsed-source cache.
 The next command rebuilds the required index from current project files. To
@@ -262,6 +275,47 @@ the next diagnostics report:
 concord clean
 concord diagnostics
 ```
+
+### Tracking and checking changed work
+
+Concord-controlled mutations (`set`, `move`, and `remove`) add their affected
+tags and files to a durable dirty worklist after the source transaction
+succeeds. For code or test edits made by an editor or agent, mark the changed
+file explicitly, then check the affected closure:
+
+```sh
+concord dirty src/renderer.js test/renderer.test.js
+concord validate --dirty
+```
+
+You can queue a tag instead of a file when the edited artifact is known:
+
+```sh
+concord dirty '#m-abc123' '#s-def456'
+concord validate --dirty
+```
+
+Dirty validation follows both the prior and current relationship index, checks
+the affected specifications, implementation regions and tests, and still runs
+project-wide identity, dangling-reference and module invariants. It retains
+the worklist after a failed or incomplete check. If the index or relationship
+closure is uncertain, it expands to a full validation. Ordinary
+`concord validate` remains the full gate.
+
+`concord set` takes one shell argument for the complete payload. Quote it when
+the text contains spaces or shell metacharacters. Existing specs and motives
+are immutable: `set` only accepts byte-identical content for an existing
+`#s-` or `#m-` tag. To replace an immutable statement, add the new identity,
+retarget its dependants, then remove the old identity.
+
+```sh
+concord set '#s-new123' spec/rendering.md '{#s-new123 <m-abc123} The renderer emits one accessible heading.'
+```
+
+The payload must contain the requested identity exactly once and parse as that
+artifact kind. `set` refuses cross-file moves, invalid paths and ambiguous
+spans without changing source files. See [the set contract](specs/concord-set.md)
+and [incremental validation](specs/incremental-validation.md).
 
 ### Moving tagged content with `concord move`
 
@@ -292,7 +346,7 @@ then include mutually dependent artifacts together when removing them. This
 supports replacing an immutable specification statement: retarget its code
 and tests to the replacement, then remove the old statement. Concord preserves
 unrelated file content, validates every span and reference before writing, and
-clears its parsed-source and relationship caches after success. See the
+invalidates only the affected parsed-file entries after success. See the
 [complete remove contract](specs/concord-remove.md).
 
 ### Implementation header separator
@@ -465,6 +519,43 @@ On a fresh checkout without Playwright Chromium, run
 `npm run install:website-browser` once before `npm test`; the browser is stored
 under the project's ignored `tmp/` directory.
 
+### Incremental test and coverage runs
+
+`npm test` and plain `concord spec-coverage` always run their full declared
+work. For an incremental run, pass the changed artifact tags or project-relative
+paths explicitly:
+
+```sh
+concord test --changed modules/core.js
+concord spec-coverage --changed '#s-abc123' modules/core.js
+```
+
+The first incremental request without a completed Concord coverage baseline
+runs the full declared test suites and records their per-test execution data.
+Later requests compare SHA-256 content identities, Concord relationships,
+static dependency edges, prior per-test source execution, module ownership,
+runner/configuration fingerprints, and the declared test environment before
+reusing results. By default Concord fingerprints `CI`, `HOME`, `LANG`,
+`LC_ALL`, `NODE_ENV`, `PATH`, and `TZ`; add project-specific inputs to
+`coverage.environment_variables` in `concord.json`, for example
+`["API_MODE", "SERVICE_URL"]`. Changes to undeclared launcher variables do
+not invalidate the baseline.
+Modification time and file size never establish reuse. A changed test file is
+run as a file; tests that reached a changed source file, including through
+recorded transitive dependencies, are selected. Unit and integration identities
+remain distinct.
+
+If a required dependency is unresolved, a child process was unmeasured, the
+relationship index is stale, a shared configuration changed, or an input lies
+outside the indexed test/source/spec set, Concord explains the reason and runs
+the broader safe set or the full suite. A failed or interrupted run leaves the
+last completed records and measurement intact. Incremental coverage reports
+the tests run and reused, invalidation reasons, fallback status, source/test
+records, and measurement revision; it replaces the stored measurement only
+after the merged view is complete. Use `concord clean` to discard incremental
+records and the completed coverage measurement; the next incremental command
+will rebuild the baseline with a full run.
+
 Every `concord <subcommand>` invocation also writes one line to stderr in the
 form `Concord elapsed [<subcommand>]: 1.234s (1234 ms)`. Long-running commands
 that build the project model report measured phases separately, such as
@@ -502,5 +593,6 @@ when a utility returns an error or exits early.
 - [Migration guide for one-module specification and test files](docs/migration-20261212.md)
 - [Migration guide for responsibility-based Concord names](docs/migration-20261213.md)
 - [Migration guide for required module names](docs/migration-20261214.md)
+- [Migration guide for strict coverage results](docs/migration-20261219.md)
 - [Hash-free specification links and immutable statements](docs/migration-20261212.md#remove-hashes-from-specification-links)
 - [All specifications](specs/)

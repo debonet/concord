@@ -61,6 +61,14 @@ const fModelWithTwoSpecs = ( sRoot ) => {
   ]);
   assert.deepStrictEqual( aPlan.vaArg, [ "#s-alpha", "#s-beta", "spec/alpha.md",
     "#im-12345678", "src/impl.js", "#ut-test01", "test/test01.test.js" ] );
+  const aUnresolved = faProposalMoveArgs( aModel, { remediation_tasks: [{
+    kind: "file-split", artifact_groups: [{
+      artifact_ids: [ "s-not-indexed" ], target_path: "spec/missing.md"
+    }]
+  }] });
+  assert.match( aUnresolved.sProblem, /cannot resolve source location/ );
+  assert.deepStrictEqual( aUnresolved.vaMove, [] );
+  assert.deepStrictEqual( aUnresolved.vaArg, [] );
   const aDuplicate = faProposalMoveArgs( aModel, { remediation_tasks: [{
     kind: "file-split", artifact_groups: [
       { artifact_ids: [ "s-alpha" ], target_path: "spec/alpha.md" },
@@ -68,6 +76,26 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     ]
   }] });
   assert.match( aDuplicate.sProblem, /multiple move destinations/ );
+  const aRepeated = faProposalMoveArgs( aModel, { remediation_tasks: [{
+    kind: "file-split", artifact_groups: [
+      { artifact_ids: [ "s-alpha" ], target_path: "spec/alpha.md" },
+      { artifact_ids: [ "s-alpha" ], target_path: "spec/alpha.md" }
+    ]
+  }] });
+  assert.match( aRepeated.sProblem, /is repeated in the proposal move plan/ );
+  assert.deepStrictEqual( aRepeated.vaArg, [] );
+
+  const aNoDestination = faProposalMoveArgs( aModel, { remediation_tasks: [{
+    kind: "file-split", artifact_groups: [{ artifact_ids: [ "s-alpha" ], target_path: "  " }]
+  }] });
+  assert.match( aNoDestination.sProblem, /no destination path/ );
+  assert.deepStrictEqual( aNoDestination.vaMove, [] );
+
+  const aInvalidIdentity = faProposalMoveArgs( aModel, { remediation_tasks: [{
+    kind: "file-split", artifact_groups: [{ artifact_ids: [ null ], target_path: "spec/new.md" }]
+  }] });
+  assert.match( aInvalidIdentity.sProblem, /invalid artifact identity/ );
+  assert.deepStrictEqual( aInvalidIdentity.vaArg, [] );
 });
 
 // @proves s-yvyzbz
@@ -89,7 +117,22 @@ const fModelWithTwoSpecs = ( sRoot ) => {
       fWriteErr: ( s ) => { sErr += s; }, fzReport,
       aDeps: { faContextModel: () => ({ sProblem: null, aModel: {} }) }
     });
+    let sNoCandidateError = "";
+    const nNoCandidate = fzApply({
+      aOptions, vaRecommendation: [], aState: { maRecord: new Map() },
+      aContext: { aModel: {} }, sDirRoot: sRoot, fWrite: () => {},
+      fWriteErr: ( s ) => { sNoCandidateError += s; }, fzReport: () => {}
+    });
+    assert.strictEqual( nNoCandidate, 2 );
+    assert.match( sNoCandidateError, /no current valid proposal/ );
+    assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
     assert.strictEqual( fRun({ maRecord: new Map() }), 2 );
+    assert.match( sErr, /requires a current acted-upon decision/ );
+    assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
+    sErr = "";
+    const aStaleDecision = { disposition: "acted-upon",
+      evidence_fingerprint: "stale-fingerprint", intent_id: "m-human1" };
+    assert.strictEqual( fRun({ maRecord: new Map([[ aCandidate.id, aStaleDecision ]]) }), 2 );
     assert.match( sErr, /requires a current acted-upon decision/ );
     assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
     sErr = "";
@@ -204,6 +247,8 @@ const fModelWithTwoSpecs = ( sRoot ) => {
 
 // @proves s-b3f0m9
 // @proves s-f956ca
+// @proves s-h4p7x1
+// @proves s-6x5r2m
 /* {#ut-v7ove6} */ test( "apply refuses the map update when its atomic move batch fails", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-mod-apply-preflight-" ));
   try {
@@ -248,10 +293,14 @@ const fModelWithTwoSpecs = ( sRoot ) => {
       aOptions, vaRecommendation: [ aCandidate ], aState,
       aContext: { aModel }, sDirRoot: sRoot,
       fWrite: ( sText ) => { sOut += sText; }, fWriteErr: ( sText ) => { sErr += sText; },
-      aDeps: { fzMove: () => 1 },
+      aDeps: { fzMove: ( _vaMove, _sRoot, _fWrite, fWriteErr ) => {
+        fWriteErr( "concord move: src/core.js already exists\n" );
+        return 1;
+      } },
       fzReport: () => {}
     });
     assert.strictEqual( nExit, 1 );
+    assert.match( sErr, /src\/core\.js already exists/ );
     assert.match( sErr, /move batch failed/ );
     assert.strictEqual( fs.readFileSync(
       path.join( sRoot, "spec/mixed.md" ), "utf8"
@@ -266,6 +315,36 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     assert.strictEqual( fs.existsSync(
       path.join( sRoot, ".concord/module-map.json" )
     ), false );
+
+    fs.rmSync( path.join( sRoot, "src/core.js" ));
+    let sReindexError = "", sReindexOutput = "";
+    const nReindexExit = fzApply({
+      aOptions, vaRecommendation: [ aCandidate ], aState,
+      aContext: { aModel }, sDirRoot: sRoot,
+      fWrite: ( sText ) => { sReindexOutput += sText; },
+      fWriteErr: ( sText ) => { sReindexError += sText; }, fzReport: () => {},
+      aDeps: {
+        fzMove: () => {
+          fs.writeFileSync( path.join( sRoot, "spec/alpha.md" ), "moved alpha\n" );
+          fs.writeFileSync( path.join( sRoot, "spec/beta.md" ), "moved beta\n" );
+          fs.rmSync( path.join( sRoot, "src/a.js" ));
+          fs.writeFileSync( path.join( sRoot, "src/core.js" ), "moved implementation\n" );
+          return 0;
+        },
+        faContextModel: () => ({ sProblem: "index refresh failed" })
+      }
+    });
+    assert.strictEqual( nReindexExit, 2 );
+    assert.match( sReindexError, /moves completed but re-indexing failed: index refresh failed/ );
+    assert.strictEqual( fs.existsSync( path.join( sRoot, "src/a.js" )), false );
+    assert.strictEqual( fs.readFileSync( path.join( sRoot, "src/core.js" ), "utf8" ),
+      "moved implementation\n" );
+    assert.strictEqual( fs.readFileSync( path.join( sRoot, "spec/alpha.md" ), "utf8" ),
+      "moved alpha\n" );
+    assert.strictEqual( fs.readFileSync( path.join( sRoot, "spec/beta.md" ), "utf8" ),
+      "moved beta\n" );
+    assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
+    assert.strictEqual( sReindexOutput, "" );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });

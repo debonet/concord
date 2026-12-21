@@ -20,6 +20,7 @@ const fsPosix = ( sPath ) => sPath.split( path.sep ).join( "/" );
 // @implements s-df84cf
 // @tested-by #ut-ipc32c
 // @tested-by #ut-2hdrr2
+// @tested-by #ut-clr401
 // @tested-by #it-z62p02
 // #im-0b4d5225
 const faLines = ( aModel, aEnv, aProviders = {}) => {

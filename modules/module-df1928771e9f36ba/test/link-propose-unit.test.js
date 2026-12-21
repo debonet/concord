@@ -109,6 +109,9 @@ afterAll( fRemoveFixtures );
       vsSpecifier: [], vaLoad: [], vsLiteral: [], asDefine: new Set()
     });
   }
+  expect( faFactsForFile( "src/broken.js", "import {" )).toMatchObject({
+    vsSpecifier: [], vaLoad: [], vsLiteral: [], asDefine: new Set()
+  });
 });
 
 // @proves s-x28dlo

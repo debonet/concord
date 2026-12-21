@@ -1,8 +1,7 @@
 "use strict";
 
 const assert = require( "assert" );
-const { JSDOM } = require( "jsdom" );
-const { fsTreePage } = require( "../scripts/tree.js" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
 const faData = () => ({
   vaNode: [{
@@ -44,9 +43,8 @@ const faData = () => ({
 
 // @proves s-7d4b2m
 /* {#ut-e2jv4m} */ test( "following a spec implementation link opens and reveals its code file", () => {
-  const aDom = new JSDOM( fsTreePage( faData()), {
-    runScripts: "dangerously",
-    beforeParse( aWindow ){
+  const { aDom, fClose } = fRunBrowserScript( faData(), {
+    fBeforeLoad( aWindow ){
       aWindow.matchMedia = () => ({ matches: true });
       aWindow.HTMLElement.prototype.getBoundingClientRect = function(){
         if( this.matches( "#left-pane" )){
@@ -63,6 +61,7 @@ const faData = () => ({
     }
   });
   const aDoc = aDom.window.document;
+  try{
   aDoc.querySelector( ".module-button" ).click();
   aDoc.querySelector(
     '.module-artifact-category[data-module-kind="s"] summary'
@@ -90,5 +89,60 @@ const faData = () => ({
     ?.textContent, "#im-alpha", "the selected implementation is exposed" );
   assert.ok( aDoc.querySelector( "#left-pane" ).scrollTop > 0,
     "the left pane scrolls to the selected implementation" );
-  aDom.window.close();
+  } finally{
+    fClose();
+  }
+});
+
+// @proves s-h4734p
+// @proves s-9o22fp
+/* {#ut-y199qb} */ test( "following a file relationship opens its tab and appends its breadcrumb", () => {
+  const aData = faData();
+  const aFile = {
+    id: "c:src/helper.js", sType: "c", sKey: "src/helper.js",
+    sPath: "src/helper.js", sSourcePath: "src/helper.js",
+    sText: "const helper = true;", sLabel: "src/helper.js",
+    vaUnit: [], vaLocation: []
+  };
+  aData.vaNode.push( aFile );
+  aData.vaEdge.push({ sFrom: aFile.id, sTo: "s:s-alpha",
+    sRelation: "implements", vaLocation: [] });
+  aData.vaSource[ 0 ].vaTag = [{ sNodeId: "s:s-alpha", sToken: "{#s-alpha}",
+    nStart: 0, nEnd: 10, nSnippetStart: 0, nSnippetEnd: 22,
+    sSnippetText: "Requirement." }];
+  aData.vaSource.push({ sPath: "src/helper.js", sText: "const helper = true;\n",
+    vaKind: [ "c" ], vaNavigationGroup: [], vaTag: [] });
+  const { aDom, fClose } = fRunBrowserScript( aData );
+  const aDoc = aDom.window.document;
+  try{
+    aDoc.querySelector( "#tab-s" ).click();
+    aDoc.querySelector(
+      '.file-button[data-file-path="spec/alpha.md"]'
+    ).click();
+    aDoc.querySelector(
+      '#source-file a[href="#node=s%3As-alpha"]'
+    ).click();
+    assert.deepStrictEqual(
+      JSON.parse( JSON.stringify( aDom.window.history.state.vaBreadcrumb )),
+      [ "s:s-alpha" ]
+    );
+    aDoc.querySelector(
+      '#node-relations a[href="#node=c%3Asrc%2Fhelper.js"]'
+    ).click();
+
+    assert.strictEqual(
+      aDoc.querySelector( '#tab-c' ).getAttribute( "aria-selected" ), "true"
+    );
+    assert.strictEqual(
+      aDoc.querySelector( '.file-button[data-file-path="src/helper.js"]' )
+        .getAttribute( "aria-expanded" ), "true"
+    );
+    assert.match( aDoc.querySelector( "#source-file" ).textContent,
+      /const helper = true/ );
+    assert.deepStrictEqual(
+      JSON.parse( JSON.stringify( aDom.window.history.state.vaBreadcrumb )),
+      [ "s:s-alpha", "c:src/helper.js" ]
+    );
+  }
+  finally{ fClose(); }
 });

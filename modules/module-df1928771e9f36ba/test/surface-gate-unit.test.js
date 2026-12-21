@@ -26,6 +26,8 @@ afterEach(() => {
   fs.writeFileSync( path.join( sDirFixture, "specs", "a.md" ), [
     "# A",
     "",
+    "Statement ids: complete",
+    "",
     "## API",
     "",
     "* {#s-sf0000} A permission question is plain text.",
@@ -38,6 +40,10 @@ afterEach(() => {
   const aContext = faContextModel( sDirFixture );
   expect( aContext.sProblem ).toBeNull();
   let sOutput = "";
-  const cExit = fzGate( aContext.reader, ( sText ) => { sOutput += sText; });
-  expect({ cExit, sOutput }).toEqual({ cExit: 0, sOutput: "Gate: pass\n" });
+  const cExit = fzGate( aContext.reader, ( sText ) => { sOutput += sText; }, {
+    vaModuleIssue: [], fvaRuntimeCoverageFinding: () => []
+  });
+  expect( cExit ).toBe( 1 );
+  expect( sOutput ).not.toContain( "s-sf0000" );
+  expect( sOutput ).toContain( "Gate: refused" );
 });

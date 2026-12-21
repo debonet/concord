@@ -12,9 +12,9 @@ const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
 // @tested-by #ut-r7v0o7
 const sUsage = (
   "usage: concord <utility> [arguments]\n"
-  + "utilities: agents-sync, clean, concord-hook, context, diagnostics, "
+  + "utilities: agents-sync, clean, concord-hook, context, diagnostics, dirty, "
   + "find, find-conflicts, get, init, migrate, move, remove, propose-modules, "
-  + "query, remap, review-content, spec-coverage, tree, validate, validate-modules\n"
+  + "query, remap, review-content, set, spec-coverage, test, tree, validate, validate-modules\n"
 );
 
 // @implements s-4pyvbb

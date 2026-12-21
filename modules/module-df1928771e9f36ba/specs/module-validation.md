@@ -33,14 +33,16 @@ Statement ids: complete
 
 ## Command behavior
 
+* {#s-4j5n8q <arch} `concord validate-modules --help` prints command usage to stdout, exits 0, and returns before reading the accepted module map or building project context.
 * {#s-5a1772 <m-1eac59} `concord validate-modules` exits 1 when any of the listed module-validity invariants fail.
 * {#s-q3w7kp <arch,m-z2mod1} When no accepted module map exists, `concord validate-modules` exits 2 to report that module validation has not been configured; it does not report a successful validation.
 * {#s-v7qc2x <arch} For each dependency reference in module-owned code whose project-local target is dynamic, ambiguous, unresolved, unsupported by the language reader, or outside the project, `concord validate-modules` reports unexamined project-dependency evidence with the source path, line, written specifier when available, and reason; it does not treat that dependency as absent.
 * {#s-a9m6k3 <arch} A dependency that the language reader identifies as an external package or runtime built-in is reported separately as external evidence, when dependency evidence is displayed, and is not treated as an unresolved project dependency or an edge between project modules.
 * {#s-c3r9vt <m-1eac59} If any unexamined-dependency finding exists, `concord validate-modules` does not report the accepted module map as valid and exits 1, even when the checked dependency graph has no cycle.
 * {#s-a3bc17 <m-1eac59} `concord validate-modules` does not modify the module map, project files, or proposal decisions.
-* {#s-5ad7c1 <m-1eac59} `concord validate` invokes module validation only for an existing accepted module map and never evaluates a pending or submitted proposal.
-* {#s-38385c <m-1eac59} A proposal that has been submitted but not accepted does not make `concord validate` fail; an accepted proposal activates its module map and then module validity is gated.
+* {#s-19b75a <m-9f4e1c} `concord validate` requires a valid accepted module map and fails when the module map is absent, unreadable, stale, incomplete, or violates ownership, file-root, relationship-closure, or dependency-acyclicity rules.
+* {#s-d37738 <m-9f4e1c} `concord validate` checks module ownership for all specification, implementation, and unit-test artifacts; each artifact and source file has exactly one module owner, while integration tests remain unassigned.
+* {#s-a7d269 <m-9f4e1c} A pending or submitted model proposal is not evaluated by `concord validate`; the gate validates the accepted module map and fails if no accepted map exists.
 
 ## Reviewed runtime extensions
 
@@ -48,13 +50,24 @@ Statement ids: complete
 * {#s-x6p3m9 <arch,m-z2mod1} Module validation accepts a reviewed external dependency only when its source path, line, dependency kind, specifier, and reason match current scanner evidence; it reports the matched review separately and reports a stale or unmatched review as a finding.
 * {#s-b7k2w4 <arch,m-z2mod1} A reviewed external dependency is excluded from module graph edges only as an explicitly documented runtime extension boundary; it is not treated as evidence that the dependency is absent, and any statically resolved project-local dependency remains a module edge.
 
+## Map-file and entry validation
+
+* {#s-k7m2v9 <arch} A schema-version-1 accepted module map is reported as a retired per-tag map and directs the project to prepare and apply a directory-root proposal with `concord propose-modules --prompt`.
+* {#s-w8q3m1 <arch} If the accepted module-map file is unreadable or contains invalid JSON, module validation reports the map path and read or parse error and does not treat the file as missing or valid.
+* {#s-a8q3n6 <arch} The accepted module-map JSON must be an object with schema version 2 and a `modules` array; optional `retired_modules` and `reviewed_external_dependencies` fields must be arrays when present, and each optional `source_files` field must be an array of strings. A violation reports an invalid module-map schema.
+* {#s-y6c4p8 <arch} Each module entry must be an object with a unique `module-` id followed by 16 lowercase hexadecimal characters, a one-to-four-word non-empty name, a non-empty purpose, and a project-relative directory beneath the project root; each invalid field yields a module validation finding.
+* {#s-p8x4m2 <arch} When present, a module entry's `dependencies` field must be an array of strings; another type or a non-string entry is a module-validation finding.
+* {#s-m9r4w2 <arch} A repeated module id is reported once as a duplicate module id and is not accepted as a second owner.
+* {#s-p3v7k1 <arch} A reviewed external dependency entry requires a path string, integer source line, reason string, and non-empty rationale; an entry missing any required field is reported as malformed evidence. Its optional kind and specifier participate in the exact match against current scanner evidence.
+* {#s-t8q2m5 <arch} Two reviewed external dependency entries with the same normalized path, line, kind, specifier, and reason are reported as a duplicate reviewed dependency; the duplicate does not create a second review.
+
 ## Dependencies
 
 * `specs/module-proposals.md` defines model-generated module plans and their review lifecycle.
 * `specs/module-proposals.md` defines proposed module maps and their review lifecycle.
 
 
-{#s-xidan2 <m-cef4cf} `concord validate` does not generate or gate static module recommendations or their dispositions; module validity is checked only from an accepted directory-root module map with `concord validate-modules`.
+{#s-c86db3 <m-9f4e1c} `concord validate` applies module validation to the accepted directory-root module map as part of the complete project gate; `concord validate-modules` remains available as a focused module-only check and does not evaluate pending proposals.
 
 
 * {#s-t28pi4 <arch,m-vm1gl8} A dependency with a dynamic or computed target is reported as unexamined evidence, never treated as an absent dependency.

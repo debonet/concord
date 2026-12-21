@@ -25,4 +25,7 @@ const { fsSupersession } = require( "../../../test/diagnostic-test-api.js" );
   expect( fsSupersession({ vaSupersession: [] }, aCurrent )).toBe(
     "current motive: m-green  intent/colors.md:7\n"
   );
+  expect( fsSupersession({ vaSupersession: [] }, {
+    sId: "g-wrong1", sType: "g"
+  })).toBe( "query: g-wrong1 is a line of type guidance (g)\n" );
 });

@@ -4,6 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
 const { JSDOM } = require( "jsdom" );
+const { fRunBrowserScript, fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
 
 const sBrowserScript = fs.readFileSync(
   path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
@@ -55,17 +56,20 @@ const faSourceRender = ( document, sSelectedTagKey = null ) => {
       eElement.textContent = sText;
     },
     fAppendHighlightedCode: ( eElement, sText ) => {
+      aContext.vaHighlightedRange.push( sText );
       eElement.appendChild( document.createTextNode( sText ));
     },
+    vaHighlightedRange: [],
     fSelectNode: () => {},
     fSelectTag: () => {}
   };
-  vm.runInNewContext([
+  fRunBrowserSnippet([
     sArtifactReferenceLabel, sSourceRender, sTagHelpers, sMarkdownRender,
-    sSnippetPart,
-    "module.exports = { fRenderFullPlainSource, fRenderFullCodeSource, "
-      + "fRenderFullMarkdownSource };"
-  ].join( "\n" ), aContext );
+    sSnippetPart
+  ], aContext,
+  "module.exports = { fRenderFullPlainSource, fRenderFullCodeSource, "
+    + "fRenderFullMarkdownSource };");
+  aContext.module.exports.vaHighlightedRange = aContext.vaHighlightedRange;
   return aContext.module.exports;
 };
 
@@ -132,5 +136,76 @@ const faTaggedSource = () => {
   expect( eCurrent.getAttribute( "aria-current" )).toBe( "page" );
   expect( eCurrent.querySelector( "a.source-reference-tag" )).toBeNull();
   expect( eCurrentSource.querySelectorAll( "a.source-reference-tag" )).toHaveLength( 1 );
+
+  const sEdgeText = 'const unit = "#ut-unit001";\n';
+  const nValidStart = sEdgeText.indexOf( "#ut-unit001" );
+  const nPseudoStart = sEdgeText.length;
+  const aEdgeSource = {
+    sPath: "src/edge.js",
+    sText: sEdgeText,
+    vaTag: [
+      { sToken: "#ut-unit001", sNodeId: "tu:ut-unit001",
+        nStart: nValidStart, nEnd: nValidStart + "#ut-unit001".length },
+      { sToken: "#it-integ01", sNodeId: "tu:it-integ01",
+        nStart: nValidStart + 1, nEnd: nValidStart + "#ut-unit001".length },
+      { sToken: "#it-integ01", sNodeId: "tu:it-integ01",
+        nStart: sEdgeText.length + 1, nEnd: sEdgeText.length + 2 },
+      { sToken: "#it-integ01", sNodeId: "tu:it-integ01",
+        nStart: 0, nEnd: 1, bVirtual: true },
+      { sToken: "#it-integ01", sNodeId: "tu:it-integ01",
+        nStart: nPseudoStart, nEnd: nPseudoStart, bVirtual: true, bPseudo: true }
+    ]
+  };
+  [
+    ( eTarget ) => aRender.fRenderFullPlainSource( eTarget, aEdgeSource ),
+    ( eTarget ) => aRender.fRenderFullCodeSource( eTarget, aEdgeSource, "javascript" ),
+    ( eTarget ) => aRender.fRenderFullMarkdownSource( eTarget, aEdgeSource )
+  ].forEach(( fRender ) => {
+    const eTarget = aDom.window.document.createElement( "div" );
+    fRender( eTarget );
+    expect( Array.from( eTarget.querySelectorAll( "a.source-reference-tag" ),
+      ( eLink ) => eLink.textContent )).toEqual([ "#ut-unit001", "#it-integ01" ]);
+    expect( eTarget.textContent ).toContain( 'const unit = "' );
+    expect( eTarget.textContent ).toContain( '";' );
+  });
+  expect( aRender.vaHighlightedRange ).toContain( 'const unit = "' );
+  expect( aRender.vaHighlightedRange ).toContain( '";\n' );
   aDom.window.close();
+
+  const sPath = "test/example.test.js";
+  const sText = "/* {#ut-unit001} */\ntest( 'unit', () => {} );\n"
+    + "/* {#it-integ01} */\ntest( 'integration', () => {} );\n";
+  const vaTag = [ "ut-unit001", "it-integ01" ].map(( sId ) => {
+    const sToken = "#" + sId;
+    const nStart = sText.indexOf( sToken );
+    return { sNodeId: "tu:" + sId, nStart, nEnd: nStart + sToken.length,
+      nSnippetStart: nStart, nSnippetEnd: sText.length, sToken,
+      sSnippetText: sText.slice( nStart ), bPseudo: false };
+  });
+  const { aDom: aBrowser, fClose } = fRunBrowserScript({
+    vaNode: [
+      { id: "tu:ut-unit001", sType: "tu", sKey: "ut-unit001",
+        sTestKind: "unit", sPath },
+      { id: "tu:it-integ01", sType: "tu", sKey: "it-integ01",
+        sTestKind: "integration", sPath }
+    ],
+    vaEdge: [], vaModule: [], vsUnassignedSpec: [], vaModuleProposal: [],
+    bHasModuleReport: false, sModuleReportStatus: "",
+    vaSource: [{ sPath, sText, vaKind: [ "t" ], vaNavigationGroup: [], vaTag }]
+  });
+  try{
+    const aDoc = aBrowser.window.document;
+    aDoc.querySelector( '#file-tabs [data-kind="t"]' ).click();
+    aDoc.querySelector( '.file-button[data-file-path="' + sPath + '"]' ).click();
+    const vaLink = Array.from(
+      aDoc.querySelectorAll( "#source-file a.source-reference-tag" )
+    );
+    expect( vaLink.map(( eLink ) => eLink.textContent )).toEqual([
+      "#ut-unit001", "#it-integ01"
+    ]);
+    expect( vaLink.map(( eLink ) => eLink.dataset.nodeId )).toEqual([
+      "tu:ut-unit001", "tu:it-integ01"
+    ]);
+  }
+  finally{ fClose(); }
 });

@@ -28,6 +28,7 @@ const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 // #im-e65c115d
 
 // @tested-by #ut-p7x2k9
+// @tested-by #ut-pcx8r2
 const faProposalContext = ( aModel, aOptions = {}) => {
   const maRoots = faRootsBySpec( aModel );
   const vaMarker = ( aModel.vaMarker || []).filter(( aMarker ) => (

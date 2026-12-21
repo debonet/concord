@@ -1096,7 +1096,7 @@ describe( "concord-settings — the default spec directory may be missing", () =
       .forEach(( vsArg ) => {
       const aRun = faRun( vsArg );
       expect( aRun.sStderr ).toBe( "" );
-      expect( aRun.cExit ).toBe( 0 );
+      expect( aRun.cExit ).toBe( vsArg[ 0 ] === "validate" ? 1 : 0 );
     });
   });
 
@@ -1788,6 +1788,9 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
       runs: [{ name: "root", directory: "." }],
       commands_before: [],
       source_directories: [ "modules" ],
+      excluded_source_files: [
+        "modules/module-df1928771e9f36ba/scripts/spec-coverage-setup.js"
+      ],
       review_file: "spec-coverage-review.md"
     },
     file_wide_relationship_exceptions: [ "site/CNAME", ".githooks/pre-commit" ],
@@ -1818,12 +1821,12 @@ const sDirBin = path.join( sDirRepo, "bin" );
   const vsName = fs.readdirSync( sDirBin )
     .filter(( sName ) => !sName.endsWith( ".concord" )).sort();
   expect( vsName ).toEqual([
-    "agents-sync", "clean", "concord", "concord-hook", "concord-init",
-    "concord-migrate", "concord-move", "concord-remove", "context", "diagnostics", "find-conflicts",
+    "agents-sync", "clean", "concord", "concord-dirty", "concord-hook", "concord-init",
+    "concord-migrate", "concord-move", "concord-remove", "concord-set", "context", "diagnostics", "find-conflicts",
     "link-propose", "link-refine", "propose-modules", "query",
     "remap", "review-content",
     "spec-coverage",
-    "test-refine", "tree", "validate", "validate-modules"
+    "test", "test-refine", "tree", "validate", "validate-modules"
   ]);
   vsName.forEach(( sName ) => {
     const sPath = path.join( sDirBin, sName );

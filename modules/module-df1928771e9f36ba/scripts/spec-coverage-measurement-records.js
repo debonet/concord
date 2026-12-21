@@ -25,7 +25,8 @@ const { faTestFileHashes } = require(
 // @tested-by #it-un3j77
 // @tested-by #ut-ougqcb
 const faMeasurementForRecords = ({
-  vaRecord, avsTextForPath, avsTextForTestFile, aSuite, aGit, sTime
+  vaRecord, avsTextForPath, avsTextForTestFile, aSuite, aGit, sTime,
+  vsPathExcluded = []
 }) => {
   const vaRecordSorted = vaRecord.slice().sort(( aA, aB ) => (
     aA.sSuite.localeCompare( aB.sSuite )
@@ -51,6 +52,7 @@ const faMeasurementForRecords = ({
       ? "test"
       : "file",
     aSuite,
+    vsPathExcluded,
     vaUnit,
     aFile,
     ...( aTestFile === undefined ? {} : { aTestFile }),

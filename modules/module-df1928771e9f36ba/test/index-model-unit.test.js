@@ -8,6 +8,7 @@ const { faModel } = require( "../scripts/relationship-index.js" );
 // @proves s-2d061f
 // @proves s-68vt2k
 // @proves s-yq6p2f
+// @proves s-v7n4cz
 /* {#ut-loph47} */ test( "relationship index resolves specifications, implementation regions, and unit-test evidence", () => {
   const aModel = faModel({
     vaSpec: [{
@@ -51,6 +52,11 @@ const { faModel } = require( "../scripts/relationship-index.js" );
   expect( aModel.vaTestParsed[ 0 ].vaTestIdentity.map(( aIdentity ) => ({
     sId: aIdentity.sId, sKind: aIdentity.sKind, bWell: aIdentity.bWell
   }))).toEqual([{ sId: "ut-abcdef", sKind: "unit", bWell: true }]);
+
+  const aDefaultFiles = aModel.aLines.hasher.aEnv.aFiles;
+  expect( aDefaultFiles.fsKind( "src/unavailable.js" )).toBeNull();
+  expect( aDefaultFiles.fsTextAt( "src/unavailable.js" )).toBeNull();
+  expect( aDefaultFiles.fvsPathFile( "src" )).toEqual([]);
 });
 
 // @proves s-v7n4cz

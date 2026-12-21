@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
@@ -20,6 +22,7 @@ const faHarness = ( vaNode, vaEdge ) => {
   const eRelations = aDom.window.document.getElementById( "relations" );
   const eList = aDom.window.document.getElementById( "targets" );
   const vaSelected = [];
+  const vaColored = [];
   const aContext = {
     module: { exports: null },
     document: aDom.window.document,
@@ -38,11 +41,11 @@ const faHarness = ( vaNode, vaEdge ) => {
       return eNode;
     },
     fsNodeTagLabel: ( aNode ) => aNode.sKey,
-    fApplyModuleTagColor: () => {},
+    fApplyModuleTagColor: ( ...vaArgs ) => vaColored.push( vaArgs ),
     fSelectNode: ( ...vaArg ) => vaSelected.push( vaArg )
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fRenderTagRelationships;", aContext );
-  return { aDom, eRelations, eList, vaSelected,
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fRenderTagRelationships;", aContext );
+  return { aDom, eRelations, eList, vaSelected, vaColored,
     fRenderTagRelationships: aContext.module.exports };
 };
 
@@ -61,7 +64,8 @@ const faHarness = ( vaNode, vaEdge ) => {
       [
         { sFrom: aImplementation.id, sTo: aSpec.id, sRelation: "implements" },
         { sFrom: aUnit.id, sTo: aSpec.id, sRelation: "proves" },
-        { sFrom: aIntegration.id, sTo: aSpec.id, sRelation: "proves" }
+        { sFrom: aIntegration.id, sTo: aSpec.id, sRelation: "proves" },
+        { sFrom: aUnit.id, sTo: aIntegration.id, sRelation: "guards" }
       ]
     );
 
@@ -89,5 +93,49 @@ const faHarness = ( vaNode, vaEdge ) => {
   fRenderTagRelationships( "missing-node" );
   assert.strictEqual( eRelations.hidden, true );
   assert.strictEqual( eList.childElementCount, 0 );
+
+  // Ignore graph edges that do not touch the selected node. If malformed
+  // input does contain a self-edge, render the current item as a label rather
+  // than linking back to itself.
+  const aSelf = faHarness([ aSpec ], [
+    { sFrom: aSpec.id, sTo: aSpec.id, sRelation: "includes" }
+  ]);
+  aSelf.fRenderTagRelationships( aSpec.id );
+  assert.strictEqual( aSelf.eList.querySelector( '[aria-current="page"]' )
+    .textContent, aSpec.sKey );
+  assert.strictEqual( aSelf.eList.querySelector( "a" ), null );
+  aSelf.aDom.window.close();
+  aDom.window.close();
+});
+
+// @proves s-21fca6
+/* {#ut-3xvjbl} */ test( "the selected relationship target is a colored current label beside navigable targets", () => {
+  const aSelected = { id: "s:s-current", sType: "s", sKey: "#s-current" };
+  const aOther = { id: "s:s-other", sType: "s", sKey: "#s-other" };
+  const { aDom, eList, vaSelected, vaColored, fRenderTagRelationships } =
+    faHarness([ aSelected, aOther ], [
+      { sFrom: aSelected.id, sTo: aSelected.id, sRelation: "includes" },
+      { sFrom: aSelected.id, sTo: aOther.id, sRelation: "includes" }
+    ]);
+
+  fRenderTagRelationships( aSelected.id );
+
+  const eCurrent = eList.querySelector( '[aria-current="page"]' );
+  const eOther = Array.from( eList.querySelectorAll( "a" )).find(
+    ( eLink ) => eLink.textContent === aOther.sKey
+  );
+  assert.ok( eCurrent );
+  assert.strictEqual( eCurrent.tagName, "SPAN" );
+  assert.strictEqual( eCurrent.textContent, aSelected.sKey );
+  assert.strictEqual( eCurrent.hasAttribute( "href" ), false );
+  assert.ok( eOther );
+  assert.strictEqual( eOther.getAttribute( "href" ), "#node=s%3As-other" );
+  assert.deepStrictEqual( vaColored, [
+    [ eCurrent, aSelected.id ], [ eOther, aOther.id ]
+  ]);
+
+  eOther.click();
+  assert.strictEqual( vaSelected.length, 1 );
+  assert.strictEqual( vaSelected[ 0 ][ 0 ], aOther.id );
   aDom.window.close();
 });

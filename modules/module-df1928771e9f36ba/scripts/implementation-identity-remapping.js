@@ -10,6 +10,9 @@ const crypto = require( "crypto" );
 // @implements s-7uo4ag
 // @implements s-3a2w97
 // @implements s-03zimm
+// @implements s-q69lmx
+// @implements s-ldd87r
+// @implements s-6l6aqw
 // #im-0c7461ba
 // @tested-by #it-3jstkx
 // @tested-by #ut-0oyel3
@@ -90,11 +93,42 @@ const fvsPreflightImplementationIdentity = ( aModel, bMigrate ) => {
   }
 };
 
+const faConfigIdentityMigration = ( reader, bMigrate ) => {
+  if( !bMigrate || reader.aConfig.nImplementationIdentityVersion === 1 ){
+    return null;
+  }
+  const sText = reader.fsTextAt( "concord.json" );
+  let aConfig;
+  try {
+    aConfig = sText === null ? null : JSON.parse( sText );
+  }
+  catch {}
+  if( !aConfig || typeof aConfig !== "object" || Array.isArray( aConfig )){
+    throw new Error( "concord.json is not a JSON object" );
+  }
+  if( Object.hasOwn( aConfig, "implementation_identity_version" )){
+    const sNew = sText.replace(
+      /("implementation_identity_version"\s*:\s*)\d+/, "$1" + "1"
+    );
+    if( sNew === sText ){
+      throw new Error( "concord.json has an invalid implementation identity version" );
+    }
+    return { sText, sNew };
+  }
+  const nClose = sText.lastIndexOf( "}" );
+  const sBefore = sText.slice( 0, nClose ).trimEnd();
+  const sComma = sBefore.endsWith( "{" ) ? "" : ",";
+  return { sText, sNew: sText.slice( 0, nClose ).trimEnd() + sComma
+    + "\n  \"implementation_identity_version\": 1\n"
+    + sText.slice( nClose ) };
+};
+
 const fvsLineImplementationIdentity = (
   reader, aModel, bMigrate = false
 ) => {
   const vaGroup = aModel.aLines.vaImplementationGroup || [];
   fvsPreflightImplementationIdentity( aModel, bMigrate );
+  const aConfigMigration = faConfigIdentityMigration( reader, bMigrate );
   const asUsed = new Set(
     vaGroup.map(( aGroup ) => aGroup.sId ).filter( Boolean )
   );
@@ -137,23 +171,25 @@ const fvsLineImplementationIdentity = (
     va.push( aEdit );
     maEdit.set( aFile, va );
   });
-  maEdit.forEach(( va, aFile ) => {
+  const vaFileEdit = Array.from( maEdit, ([ aFile, va ]) => {
     const vsLine = aFile.sText.split( "\n" );
     const vnLineMap = aFile.vnLineMap?.slice();
     va.sort(( aA, aB ) => aB.nLine - aA.nLine ).forEach(( aEdit ) => {
       const sDirective = vsLine[ aEdit.aGroup.nLastLine - 1 ] || "";
-      const sMarker = fsImplementationIdentityComment(
+      aEdit.sMarker = fsImplementationIdentityComment(
         sDirective, aEdit.sId, Boolean( aFile.bSide )
       );
       if( aEdit.bReplace ){
-        vsLine[ aEdit.nLine - 1 ] = sMarker;
+        vsLine[ aEdit.nLine - 1 ] = aEdit.sMarker;
       }
       else{
-        vsLine.splice( aEdit.nLine - 1, 0, sMarker );
+        vsLine.splice( aEdit.nLine - 1, 0, aEdit.sMarker );
         if( vnLineMap ){ vnLineMap.splice( aEdit.nLine - 1, 0, null ); }
       }
     });
-    const sNew = vsLine.join( "\n" );
+    return { aFile, sNew: vsLine.join( "\n" ), vnLineMap };
+  });
+  vaFileEdit.forEach(({ aFile, sNew, vnLineMap }) => {
     if( aFile.bSide ){
       reader.fWriteText( aFile.sPathSidecar, reader.fsDiffForOverlay(
         aFile.sTextTarget, aFile.sPath, sNew, vnLineMap
@@ -163,29 +199,8 @@ const fvsLineImplementationIdentity = (
       reader.fWriteText( aFile.sPath, sNew );
     }
   });
-  if( bMigrate && reader.aConfig.nImplementationIdentityVersion !== 1 ){
-    const sText = reader.fsTextAt( "concord.json" );
-    if( sText === null ){
-      throw new Error( "concord.json is not a JSON object" );
-    }
-    let sNew;
-    if( /"implementation_identity_version"\s*:/.test( sText )){
-      sNew = sText.replace(
-        /("implementation_identity_version"\s*:\s*)\d+/, "$1" + "1"
-      );
-    }
-    else{
-      const nClose = sText.lastIndexOf( "}" );
-      if( nClose < 0 ){
-        throw new Error( "concord.json is not a JSON object" );
-      }
-      const sBefore = sText.slice( 0, nClose ).trimEnd();
-      const sComma = sBefore.endsWith( "{" ) ? "" : ",";
-      sNew = sText.slice( 0, nClose ).trimEnd() + sComma
-        + "\n  \"implementation_identity_version\": 1\n"
-        + sText.slice( nClose );
-    }
-    if( sNew !== sText ){ reader.fWriteText( "concord.json", sNew ); }
+  if( aConfigMigration?.sNew !== aConfigMigration?.sText ){
+    reader.fWriteText( "concord.json", aConfigMigration.sNew );
   }
   return vaEdit.map(( aEdit ) => (
     aEdit.aGroup.sPath + ":" + aEdit.nLine + "  #im-" + aEdit.sId + "\n"

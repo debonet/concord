@@ -10,7 +10,8 @@ jest.mock( "../scripts/parser-module-inventory.js", () => ({
   fvaParserModulePaths: jest.fn(() => [])
 }));
 jest.mock( "../scripts/parse-cache.js", () => ({
-  fsFingerprintParser: jest.fn(() => "fixture fingerprint")
+  fsFingerprintParser: jest.fn(() => "fixture fingerprint"),
+  fsPathCache: jest.requireActual( "../scripts/parse-cache.js" ).fsPathCache
 }));
 
 const { faParserModuleBytes } = require(
@@ -23,7 +24,8 @@ const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
 // @spec modules/module-df1928771e9f36ba/specs/parser-module-inventory.md
 // @proves s-j9r2c4
 // @proves s-3p6t8k
-/* {#ut-b8g21q} */ test( "tag cache forwards the shared ordered parser bytes to its fingerprint", () => {
+// @proves s-k7r5mz
+/* {#ut-b8g21q} */ test( "tag cache fingerprints parser bytes and handles index failures", () => {
   const sRoot = fs.mkdtempSync(
     path.join( __dirname, "../../../tmp/tag-cache-consumer-" )
   );
@@ -58,6 +60,53 @@ const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
     );
     expect( faLookupIndex( sRoot, fModel, fTree ).sProblem ).toBeNull();
     expect( fModel ).toHaveBeenCalledTimes( 1 );
+
+    const sFailureRoot = fs.mkdtempSync(
+      path.join( __dirname, "../../../tmp/tag-cache-failure-" )
+    );
+    fs.mkdirSync( path.join( sFailureRoot, ".git" ));
+    fs.writeFileSync( path.join( sFailureRoot, "concord.json" ), "{}\n" );
+    const aFailureReader = { ...aReader, sDirRoot: sFailureRoot };
+    const fFailureModel = jest.fn(() => ({
+      sProblem: "invalid project configuration"
+    }));
+    try{
+      expect( faLookupIndex(
+        sFailureRoot, fFailureModel, fTree
+      )).toEqual({ aCache: null, sProblem: "invalid project configuration" });
+      expect( fFailureModel ).toHaveBeenCalledTimes( 1 );
+
+      const fRename = fs.renameSync;
+      const aRename = jest.spyOn( fs, "renameSync" ).mockImplementation(
+        ( sFrom, sTo ) => {
+          if( sTo.endsWith( "tag-lookup.json" )){
+            throw new Error( "cache replacement failed" );
+          }
+          return fRename.call( fs, sFrom, sTo );
+        }
+      );
+      try{
+        const aWriteFailure = faLookupIndex(
+          sFailureRoot,
+          () => ({
+            sProblem: null, reader: aFailureReader,
+            aModel: { vaMarker: [] }
+          }),
+          fTree
+        );
+        expect( aWriteFailure.sProblem ).toBeNull();
+        expect( aWriteFailure.aCache.vaById ).toEqual([]);
+      }
+      finally{
+        aRename.mockRestore();
+      }
+      expect( fs.readdirSync(
+        path.join( sFailureRoot, ".git", "concord", "cache" )
+      )).toEqual([]);
+    }
+    finally{
+      fs.rmSync( sFailureRoot, { recursive: true, force: true });
+    }
   }
   finally{
     fs.rmSync( sRoot, { recursive: true, force: true });

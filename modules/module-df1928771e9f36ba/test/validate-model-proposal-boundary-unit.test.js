@@ -9,7 +9,7 @@ const { faContextModel } = require(
 const { fzGate } = require( "../scripts/validate.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
-// @proves s-5ad7c1
+// @proves s-19b75a
 /* {#ut-mantfy} */ test( "validation does not evaluate pending module proposals", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( __dirname, "../../../tmp/validate-model-boundary-" )
@@ -29,7 +29,9 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     const cExit = fzGate( aContext.reader,
       ( sText ) => { sOutput += sText; }, { bStrict: true }
     );
-    assert.strictEqual( cExit, 0, sOutput );
+    assert.strictEqual( cExit, 1, sOutput );
+    expect( sOutput ).toContain( "no accepted module map" );
+    expect( sOutput ).toContain( "project declares no runtime coverage" );
     expect( sOutput ).not.toContain( "modularization recommendation" );
   }
   finally{

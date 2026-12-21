@@ -8,6 +8,9 @@ Define how adopting projects replace retired Concord command invocations before 
 
 ## Migration behavior
 
+* {#s-3f32d1 <m-9f4e1c} Projects migrating to the complete validation gate remove `--allow-file-wide` and `--allow-uncovered-code` from scripts and hooks; the updated `concord validate` rejects those flags with usage and exit status 2.
+* {#s-742401 <m-9f4e1c} Before a project can pass the complete validation gate, it accepts a directory-root module proposal as its module map and establishes a complete, current runtime-coverage measurement with no coverage findings.
+* {#s-a15876 <m-9f4e1c} A `not-yet-implemented` statement remains parseable and reportable, but it is a blocking validation finding until it has implementation and unit-test evidence.
 * {#s-1z7c8n <m-x6ducn} Before updating to release `1.0.0`, an adopting project that invokes the legacy command replaces each invocation with the canonical command specified in `docs/migration-20261213.md`; no project is required to adopt or retain the compatibility adapter.
 * {#s-ug1vm8 <m-x6ducn} The migration maps former report invocations to `diagnostics`, former gate invocations to `validate`, former id-assignment invocations to `remap`, former cache-clearing invocations to `clean`, former split-part invocations to `migrate`, and former lookup or hand-check invocations to `query`.
 * {#s-0s28zu <m-x6ducn} A former invocation that used `--cache-checksum` is migrated by running `concord clean` before the corresponding canonical command; the replacement does not calculate or compare file checksums.

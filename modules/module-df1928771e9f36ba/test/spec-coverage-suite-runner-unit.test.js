@@ -78,4 +78,10 @@ jest.setTimeout( 120000 );
   expect( aRecord.vaTest[ 0 ]).toMatchObject({
     sName: "coverage record has its test callsite"
   });
+
+  const aSelected = new SuiteRunner( sDirRoot, () => {} ).faRunSuite(
+    { sSuite: "probe", sDirRel: "suite" }, sDirRun,
+    [ "suite/test/probe.test.js" ]
+  );
+  expect( aSelected.aSummary ).toMatchObject({ cPassed: 1, cFailed: 0 });
 });

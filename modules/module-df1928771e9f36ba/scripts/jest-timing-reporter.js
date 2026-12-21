@@ -7,6 +7,7 @@ const { fsDuration } = require( "./command-timing.js" );
 // @implements s-w8xj3a
 // @tested-by #ut-g3q3cd
 // @tested-by #ut-2mu0fv
+// @tested-by #ut-9c7m2q
 // #im-678e8561
 class JestTimingReporter {
   constructor({ fWriteErr = ( s ) => process.stderr.write( s )} = {}){

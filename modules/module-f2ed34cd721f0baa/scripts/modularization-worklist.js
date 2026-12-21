@@ -3,43 +3,6 @@
 const fs = require( "fs" );
 const path = require( "path" );
 
-// @implements s-78f9e4
-// @implements s-a4f4b9
-// @implements s-6cb8fa
-// @implements s-3a57ef
-// @implements s-317e77
-// @implements s-5cc766
-// @implements s-b6ebd2
-// @implements s-1df490
-// @implements s-065855
-// @implements s-da05f1
-// @implements s-220379
-// @implements s-55d0e3
-// @implements s-511430
-// @implements s-18b1c6
-// @implements s-7616ce
-// @implements s-550f5d
-// @implements s-390343
-// @implements s-j3k9c4
-// @implements s-h2m6r8
-// @implements s-n5c1w7
-// @implements s-r8v2k6
-// @implements s-c1f4p9
-// @implements s-t6b9c3
-// @implements s-p2m7d4
-// @implements s-208f17
-// @implements s-704296
-// @implements s-d9k2w5
-// @tested-by #ut-0a5e71
-// @tested-by #ut-b07dbc
-// @tested-by #ut-84229a
-// @tested-by #ut-72c94a
-// @tested-by #ut-82692f
-// @tested-by #ut-21e957
-// @tested-by #ut-f2730e
-// @tested-by #ut-588539
-// @tested-by #ut-82692f
-// #im-00465398
 const sWorklistDir = ".concord/modularization-worklists";
 const fsWorklistPath = ( sRoot, sId ) => path.join( sRoot, sWorklistDir,
   sId + ".json" );
@@ -47,6 +10,9 @@ const fsModuleMapPath = ( sRoot ) => path.join( sRoot, ".concord/module-map.json
 const fsProposalRecordPath = ( sRoot, sId ) => path.join( sRoot,
   ".concord/modularization-proposals", sId + ".json" );
 
+// @implements s-f6r2m9
+// @tested-by #ut-m2p7q4
+// #im-b5e7e0ca
 const fzAtomicJson = ( sPath, aValue ) => {
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });
   const sTemp = sPath + ".tmp-" + process.pid;
@@ -60,6 +26,9 @@ const fzAtomicJson = ( sPath, aValue ) => {
   }
 };
 
+// @implements s-u3k7p2
+// @tested-by #ut-u3k7p2
+// #im-5ca1bdf8
 const faReadWorklist = ( sRoot, sId ) => {
   const sPath = fsWorklistPath( sRoot, sId );
   if( !fs.existsSync( sPath )){ return { aWorklist: null, sProblem: null }; }
@@ -80,6 +49,9 @@ const faReadWorklist = ( sRoot, sId ) => {
   }
 };
 
+// @implements s-q9m4v6
+// @tested-by #ut-q9m4v6
+// #im-aec3655d
 const faReadWorklists = ( sRoot ) => {
   const sDir = path.join( sRoot, sWorklistDir );
   if( !fs.existsSync( sDir )){ return { vaWorklist: [], sProblem: null }; }
@@ -163,6 +135,9 @@ const faDependencyContext = ( aWorklist, aModule ) => {
   return { dependencies: vaDependency, dependents: vaDependent };
 };
 
+// @implements s-704296
+// @tested-by #ut-704296
+// #im-bd957fa0
 const faOutput = ( aWorklist, aCurrent = null, sMessage = null ) => {
   const aCounts = faCounts( aWorklist );
   const sNext = aCounts.remaining > 0
@@ -186,6 +161,20 @@ const faOutput = ( aWorklist, aCurrent = null, sMessage = null ) => {
   };
 };
 
+// @implements s-78f9e4
+// @implements s-a4f4b9
+// @implements s-1df490
+// @implements s-55d0e3
+// @implements s-390343
+// @implements s-7616ce
+// @implements s-k2p8w4
+// @implements s-x4m7q2
+// @tested-by #ut-0a5e71
+// @tested-by #ut-b07dbc
+// @tested-by #ut-84229a
+// @tested-by #ut-z9k5p1
+// @tested-by #ut-k2p8w4
+// #im-00465398
 const fzSelect = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   let aWorklist;
   const aExisting = faReadWorklist( sRoot, aOptions.sId );
@@ -271,6 +260,13 @@ const fzSelect = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   return 0;
 };
 
+// @implements s-065855
+// @implements s-18b1c6
+// @implements s-220379
+// @implements s-q9m4v6
+// @tested-by #ut-588539
+// @tested-by #ut-q8m3v7
+// #im-5de3f6db
 const fzNext = ( sRoot, sProposalId, fWrite, fWriteErr ) => {
   const aRead = faReadWorklists( sRoot );
   if( aRead.sProblem ){
@@ -309,14 +305,24 @@ const fzNext = ( sRoot, sProposalId, fWrite, fWriteErr ) => {
   return fzNextFromWorklist( sRoot, vaEligible[ 0 ], fWrite, fWriteErr );
 };
 
+// @implements s-3a57ef
+// @implements s-6cb8fa
+// @implements s-511430
+// @implements s-550f5d
+// @implements s-h2m6r8
+// @implements s-j3k9c4
+// @implements s-n5c1w7
+// @implements s-p2m7d4
+// @implements s-208f17
+// @tested-by #ut-72c94a
+// @tested-by #ut-h2m6r8
+// @tested-by #ut-a4f7n2
+// @tested-by #ut-b5g8p3
+// #im-aec314fd
 const fzNextFromWorklist = ( sRoot, aWorklist, fWrite, fWriteErr ) => {
   let aCurrent = aWorklist.modules.find(( aModule ) => aModule.status === "in_progress" );
   if( !aCurrent ){
     aCurrent = aWorklist.modules.find(( aModule ) => aModule.status === "pending" );
-  }
-  if( !aCurrent ){
-    fWrite( JSON.stringify( faOutput( aWorklist, null, "No selected modules remain pending or in progress." ), null, 2 ) + "\n" );
-    return 0;
   }
   if( aCurrent.status === "pending" ){
     aCurrent.status = "in_progress";
@@ -385,6 +391,16 @@ const fzNextFromWorklist = ( sRoot, aWorklist, fWrite, fWriteErr ) => {
   return 0;
 };
 
+// @implements s-v8k3p1
+// @implements s-317e77
+// @implements s-b6ebd2
+// @implements s-5cc766
+// @implements s-da05f1
+// @tested-by #ut-v8k3p1
+// @tested-by #ut-c6h9q4
+// @tested-by #ut-21e957
+// @tested-by #ut-f2730e
+// #im-240e6017
 const fzTransition = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   const aRead = faReadWorklist( sRoot, aOptions.sId );
   if( aRead.sProblem || !aRead.aWorklist ){
@@ -433,6 +449,12 @@ const fzTransition = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   return 0;
 };
 
+// @implements s-z5n2c8
+// @implements s-c1f4p9
+// @implements s-r8v2k6
+// @tested-by #ut-z5n2c8
+// @tested-by #ut-d7j0r5
+// #im-edc2a984
 const fzRecordStage = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   const aRead = faReadWorklist( sRoot, aOptions.sId );
   if( aRead.sProblem || !aRead.aWorklist ){
@@ -475,8 +497,7 @@ const fzWorklistCommand = ( aOptions, sRoot, fWrite, fWriteErr ) => {
   if([ "complete", "block", "reopen" ].includes( aOptions.sMode )){
     return fzTransition( sRoot, aOptions, fWrite, fWriteErr );
   }
-  return null;
 };
 
 module.exports = { sWorklistDir, fsWorklistPath, faReadWorklist, faReadWorklists,
-  faCounts, fzWorklistCommand };
+  faCounts, faOutput, fzWorklistCommand };

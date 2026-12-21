@@ -54,7 +54,35 @@ const { fvaRegionScope } = require(
   ]);
 });
 
+// @proves s-5pv92m
+/* {#ut-9m2q7x} */ test( "a directive group owns consecutive indented link directives", () => {
+  const sText = [
+    "// @implements s-first1",
+    "// @tested-by #ut-one01",
+    "// @tested-by #ut-two02",
+    "first();",
+    ""
+  ].join( "\n" );
+  const vaRef = [
+    { sKind: "implements", nLine: 1, nIndent: 0 },
+    { sKind: "tested-by", nLine: 2, nIndent: 0 },
+    { sKind: "tested-by", nLine: 3, nIndent: 0 }
+  ];
+  expect( fvaRegionScope( vaRef, sText )).toMatchObject([
+    { nSourceStartLine: 4, nSourceEndLine: 5 },
+    { nSourceStartLine: 4, nSourceEndLine: 5 },
+    { nSourceStartLine: 4, nSourceEndLine: 5 }
+  ]);
+
+  const vaImplementationRef = [ vaRef[ 0 ] ];
+  expect( fvaRegionScope( vaImplementationRef, sText, false, vaRef ))
+    .toMatchObject([
+      { nSourceStartLine: 4, nSourceEndLine: 5 }
+    ]);
+});
+
 // @proves s-fbqdbv
+// @proves s-8c68b8
 // @proves s-lm68rf
 // @proves s-9ho983
 // @proves s-obz7rg
@@ -93,6 +121,26 @@ const { fvaRegionScope } = require(
       aRef.nSourceStartLine, aRef.nSourceEndLine
     ])).toEqual([ [ 3, 6 ], [ 5, 6 ], [ 7, 9 ] ]);
   });
+
+  const sIdentityText = [
+    "const before = true;",
+    "// @implements s-first1",
+    "// @tested-by #ut-abc123",
+    "// #im-12345678",
+    "const owned = true;",
+    "// @implements s-next01",
+    "const after = true;"
+  ].join( "\n" );
+  const vaIdentityRef = [
+    { sKind: "implements", nLine: 2 },
+    { sKind: "tested-by", nLine: 3 },
+    { sKind: "implements", nLine: 6 }
+  ];
+  expect( fvaRegionScope( vaIdentityRef, sIdentityText )).toMatchObject([
+    { nSourceStartLine: 5, nSourceEndLine: 6 },
+    { nSourceStartLine: 5, nSourceEndLine: 6 },
+    { nSourceStartLine: 7, nSourceEndLine: 8 }
+  ]);
 });
 
 // @proves s-3m6dwj

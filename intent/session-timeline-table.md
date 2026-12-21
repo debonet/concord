@@ -1,0 +1,1 @@
+{#m-6v3k8p} USER: “The final output should be a nice table with {duration, activity} And if there are things that didn't get reported, or whatever, just say so, e.g.: 10m Unaccounted for. So that means keeping both a start-time and end-time for the operations”

@@ -134,6 +134,7 @@ Statement ids: complete
   check text.
 * {#s-wmc3ut <m-yj1h1y} An interactive check is not an automated test and does not
   replace one.
+* {#s-4d7ac3 <m-9f4e1c} Every declared interactive check is required manual evidence. `concord validate` lists each check's current status and refuses unless the check has a current recorded pass.
 * {#s-xsbw7s <arch} `concord query --interactive` prints (29) after its summary line.
 * {#s-yu6zet <m-p5u7hb} **Order.** A check's reset date is the date of its last
   record whose `sVerdict` is `reset`, `reopen` or `unable`.

@@ -10,6 +10,8 @@ Assign stable identities to legacy test declarations during an explicit remap.
 
 * {#s-9aax1a <arch} `faAssignTestIdentity(reader, aModel, minter)` returns `{maLegacyTarget, vsOutput}` and writes assigned stable test-identity markers through the reader.
 * {#s-04499s <arch} For an inline test declaration, `faAssignTestIdentity` uses the selected language reader's `fInsertTestIdentity(sText,aCall,sId)`; when the declaration is carried by an eligible sidecar, it writes the replacement through the reader's `fsDiffForOverlay(sTextTarget,sPath,sTextVirtual,vnLineMap)` capability.
+* {#s-1u0xd1 <arch} If an inline test needs a new identity and its selected language reader has no `fInsertTestIdentity`, `faAssignTestIdentity` reports the test path and writes no source or sidecar file.
+* {#s-vk5myd <arch} If one test-sidecar source line would receive identities for more than one test unit, `faAssignTestIdentity` reports the path and original line and writes no sidecar file.
 * {#s-9cq3pa <arch} **Legacy test identities with a kind.** For a legacy
   `{#t-xxxxxx kind=unit}` or `{#t-xxxxxx kind=integration}` marker,
   `concord remap` keeps the six-character id, changes the prefix to `#ut-`

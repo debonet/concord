@@ -37,8 +37,6 @@ const faCycleForComponent = ( vaId, maEdges ) => {
       }
       if( !vsDone.has( sNext ) && fVisit( sNext )){ return true; }
     }
-    vaStack.pop(); vsActive.delete( sId ); vsDone.add( sId );
-    return false;
   };
   for( const sId of vaId.slice().sort()){
     if( !vsDone.has( sId ) && fVisit( sId )){ break; }
@@ -76,6 +74,9 @@ const fvaStronglyConnected = ( vsModule, maEdges ) => {
 };
 
 // @implements s-b4559b
+// @implements s-k7m2v9
+// @implements s-w8q3m1
+// @implements s-a8q3n6
 // @tested-by #ut-mvld06
 // #im-da9f8309
 const faReadActiveModuleMap = ( sRoot ) => {
@@ -87,7 +88,7 @@ const faReadActiveModuleMap = ( sRoot ) => {
     const aMap = JSON.parse( fs.readFileSync( sPath, "utf8" ));
     if( aMap?.schema_version === 1 ){
       return { aMap: null,
-        sProblem: sPath + ": legacy per-tag module map; run concord propose-modules --prompt and apply the directory-root migration",
+        sProblem: sPath + ": retired per-tag module map; run concord propose-modules --prompt and apply the directory-root migration",
         bMissing: false, sPath };
     }
     if( !aMap || typeof aMap !== "object" || Array.isArray( aMap )
@@ -137,8 +138,14 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-6b1d9f
 // @implements s-k6b2p8
 // @implements s-n4r8v1
+// @implements s-y6c4p8
+// @implements s-p8x4m2
+// @implements s-m9r4w2
+// @implements s-p3v7k1
+// @implements s-t8q2m5
 // @tested-by #ut-mvld01
 // @tested-by #ut-mvld02
+// @tested-by #ut-mvld16
 // @tested-by #ut-mvld03
 // @tested-by #ut-mvld04
 // @tested-by #ut-mvld05

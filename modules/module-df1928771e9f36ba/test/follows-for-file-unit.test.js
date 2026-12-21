@@ -3,6 +3,9 @@
 const { faGuidanceReferenceAnalysis } = require(
   "../scripts/guidance-reference-analysis.js"
 );
+const { faGuidanceReferenceForFile } = require(
+  "../scripts/guidance-reference-file.js"
+);
 const { fvnLineStart } = require( "../scripts/source-text-utilities.js" );
 
 // @spec modules/module-df1928771e9f36ba/specs/guidance-reference-analysis.md
@@ -59,5 +62,8 @@ const { fvnLineStart } = require( "../scripts/source-text-utilities.js" );
 
   expect( fvaFollowsForFile({
     sPath: "data/unknown.bin", sText: "@follows g-abc123@abcdef0\n"
+  })).toEqual([]);
+  expect( faGuidanceReferenceForFile()({
+    sPath: "data/no-reader.bin", sText: "@follows g-abc123@abcdef0\n"
   })).toEqual([]);
 });

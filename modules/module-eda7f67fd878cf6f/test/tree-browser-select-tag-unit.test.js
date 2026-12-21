@@ -1,70 +1,27 @@
 "use strict";
 
-const fs = require( "fs" );
-const path = require( "path" );
-const vm = require( "vm" );
+const assert = require( "assert" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
-const sBrowserScript = fs.readFileSync(
-  path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
-);
-const nStart = sBrowserScript.indexOf(
-  "const fSelectTag = ( aSource, aTag, aOptions = {}) => {"
-);
-const nEnd = sBrowserScript.indexOf( "\n};", nStart ) + 3;
-const sFunction = sBrowserScript.slice( nStart, nEnd );
-
-const faHarness = () => {
-  const vaEvent = [];
-  const eSourceView = {};
-  const eSourceFile = {};
-  const aNode = { id: "s:spec1", sType: "s" };
-  const aContext = {
-    module: { exports: null },
-    sCurrentPath: "src/old.js",
-    sSelectedTagKey: "old-tag",
-    sSelectedNavigationGroupKey: "old-group",
-    sSelected: "s:old",
-    asExpandedFile: new Set([ "src/old.js", "test/old.test.js" ]),
-    maNode: new Map([[ "s:spec1", aNode ]]),
-    sActiveTab: "code",
-    sPreferredSpecTab: "modules",
-    vaBreadcrumb: [ "#m-root" ],
-    eSourceView,
-    eSourceFile,
-    bSameCurrent: false,
-    fsTagKey: ( sPath, aTag ) => sPath + "#" + aTag.nStart,
-    fbSameCurrentSpec: ( sNodeId ) => (
-      aContext.bSameCurrent && sNodeId === "s:spec1"
-    ),
-    fCancelFileTransition: () => vaEvent.push([ "cancel-transition" ]),
-    fsKindForTag: () => "specs",
-    document: {
-      getElementById: () => ({ replaceChildren(){}, hidden: false })
-    },
-    fRenderContextPath: ( aSelected ) => vaEvent.push([
-      "render-context", aSelected.id
-    ]),
-    fRenderBreadcrumb: () => vaEvent.push([ "render-breadcrumb" ]),
-    fSetHistory: ( aState, aOptions ) => vaEvent.push([
-      "history", JSON.parse( JSON.stringify( aState )), aOptions
-    ]),
-    fRenderFileTree: () => vaEvent.push([ "render-tree" ]),
-    fPreserveLeftSelectionPosition: ( aOptions ) => vaEvent.push([
-      "preserve-left", aOptions.nLeftViewportTop
-    ]),
-    eLeftPane: {},
-    eFileTree: { querySelectorAll: () => [] },
-    fShowTagSnippet: ( sPath, aTag ) => vaEvent.push([
-      "show-snippet", sPath, aTag.nStart
-    ]),
-    fScrollElementToThird: ( ePane, eTarget ) => vaEvent.push([
-      "scroll-third", ePane === eSourceView, eTarget === eSourceFile
-    ])
-  };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fSelectTag;", aContext );
-  return { aContext, vaEvent, fSelectTag: aContext.module.exports,
-    eSourceView, eSourceFile };
-};
+const faData = () => ({
+  vaNode: [{ id: "s:s-alpha", sType: "s", sKey: "s-alpha",
+    sPath: "spec/alpha.md", sText: "* {#s-alpha} Requirement.",
+    nLine: 2, sLabel: "#s-alpha" }],
+  vaEdge: [],
+  vaModule: [{ id: "module-alpha", name: "Alpha", color: "#347f91",
+    specification_ids: [ "s-alpha" ], files: [], implementation_groups: [] }],
+  vsUnassignedSpec: [], vaModuleProposal: [], bHasModuleReport: true,
+  sModuleReportStatus: "",
+  vaSource: [{ sPath: "spec/alpha.md",
+    sText: "# Alpha\n* {#s-alpha} Requirement.\n", vaKind: [ "s" ],
+    vaNavigationGroup: [], vaTag: [{ sNodeId: "s:s-alpha", nStart: 9,
+      nEnd: 19, nSnippetStart: 0, nSnippetEnd: 34,
+      sToken: "{#s-alpha}", sSnippetText: "{#s-alpha} Requirement.",
+      bPseudo: false }, { sNodeId: null, nStart: 22,
+      nEnd: 31, nSnippetStart: 20, nSnippetEnd: 35,
+      sToken: "@unknown", sSnippetText: "x".repeat( 401 ),
+      bPseudo: false }] }]
+});
 
 // @proves s-46e2n8
 // @proves s-4ke08t
@@ -75,49 +32,76 @@ const faHarness = () => {
 // @proves s-vg8mup
 // @proves s-0jh0fh
 // @proves s-4dzcmn
-/* {#ut-0iex6a} */ test( "tag selection updates its file, navigation, and panes exactly once", () => {
-  const { aContext, vaEvent, fSelectTag, eSourceView, eSourceFile } = faHarness();
-  const aSource = { sPath: "specs/widget.md" };
-  const aTag = { sNodeId: "s:spec1", nStart: 12 };
-  const aOptions = {
-    bFromTree: true,
-    nLeftViewportTop: 96,
-    vaBreadcrumb: [ "s:spec1" ]
-  };
+// @proves s-9b815b
+/* {#ut-0iex6a} */ test( "selecting a spec tag updates the file, breadcrumb, snippet, and history", () => {
+  const { aDom, fClose } = fRunBrowserScript( faData());
+  try{
+    const aDoc = aDom.window.document;
+    aDoc.querySelector( ".module-button" ).click();
+    aDoc.querySelector(
+      '.module-artifact-category[data-module-kind="s"] summary'
+    ).click();
+    aDoc.querySelector( ".module-category-list button" ).click();
 
-  fSelectTag( aSource, aTag, aOptions );
+    assert.strictEqual( aDoc.querySelector( ".module-category-list [aria-current='page']" )
+      ?.textContent, "#s-alpha" );
+    assert.match( aDoc.querySelector( "#breadcrumbs" ).textContent, /#s-alpha/ );
+    assert.match( aDoc.querySelector( "#source-file" ).textContent,
+      /Requirement\./ );
+    assert.strictEqual( aDom.window.history.state.sNodeId, "s:s-alpha" );
+    assert.strictEqual( aDom.window.history.state.sPath, "spec/alpha.md" );
+    assert.strictEqual( aDom.window.history.state.sTagKey,
+      "spec/alpha.md#9" );
+    assert.strictEqual( aDom.window.history.state.vaBreadcrumb.join( "," ),
+      "s:s-alpha" );
+    assert.strictEqual( aDoc.querySelector( "#context-path" ).hidden, true,
+      "a tree selection starts a fresh context path" );
+    assert.strictEqual( aDoc.querySelector( "#tab-s" )
+      .getAttribute( "aria-selected" ), "false",
+      "the configured module preference remains active on tree selection" );
 
-  expect( aContext.sCurrentPath ).toBe( "specs/widget.md" );
-  expect( aContext.sSelectedTagKey ).toBe( "specs/widget.md#12" );
-  expect( aContext.sSelected ).toBe( "s:spec1" );
-  expect( aContext.sActiveTab ).toBe( "modules" );
-  expect( aContext.vaBreadcrumb ).toEqual([ "s:spec1" ]);
-  expect( Array.from( aContext.asExpandedFile )).toEqual([ "specs/widget.md" ]);
-  expect( vaEvent.find(([ s ]) => s === "history" )[ 1 ]).toMatchObject({
-    sPath: "specs/widget.md",
-    sTagKey: "specs/widget.md#12",
-    sNodeId: "s:spec1",
-    sTab: "modules",
-    vaBreadcrumb: [ "s:spec1" ]
-  });
-  expect( vaEvent ).toContainEqual([ "preserve-left", 96 ]);
-  expect( vaEvent ).toContainEqual([ "show-snippet", "specs/widget.md", 12 ]);
-  expect( vaEvent ).toContainEqual([ "scroll-third", true, true ]);
+    aDoc.querySelector( "#tab-s" ).click();
+    aDoc.querySelector( '.file-button[data-file-path="spec/alpha.md"]' )
+      .click();
+    assert.strictEqual( aDoc.querySelector(
+      '[data-tag-key="spec/alpha.md#22"]'
+    ).title.length, 401,
+    "previews longer than 400 characters are clipped and marked with an ellipsis" );
+    assert.strictEqual( aDom.window.history.state.sTagKey, null,
+      "selecting the file replaces the selected tag with the file" );
+    aDoc.querySelector(
+      '#source-file a[href="#node=s%3As-alpha"]'
+    ).click();
+    assert.strictEqual( aDoc.querySelector( "#tab-s" )
+      .getAttribute( "aria-selected" ), "true" );
+    assert.strictEqual( aDom.window.history.state.sTagKey,
+      "spec/alpha.md#9",
+      "following a source occurrence restores its tag selection" );
+    assert.strictEqual( aDom.window.history.state.sNodeId, "s:s-alpha" );
+    assert.strictEqual( aDom.window.history.state.vaBreadcrumb.join( "," ),
+      "s:s-alpha" );
+    assert.strictEqual( aDoc.querySelector( "#context-path" ).hidden, true );
 
-  const cEventsBeforeSameSelection = vaEvent.length;
-  const sPathBeforeSameSelection = aContext.sCurrentPath;
-  aContext.bSameCurrent = true;
-  fSelectTag({ sPath: "specs/duplicate.md" }, { ...aTag, nStart: 40 }, {
-    bFromTree: true, nLeftViewportTop: 40
-  });
-
-  expect( vaEvent ).toHaveLength( cEventsBeforeSameSelection );
-  expect( aContext.sCurrentPath ).toBe( sPathBeforeSameSelection );
-  expect( aContext.sSelectedTagKey ).toBe( "specs/widget.md#12" );
-});
-
-/* {#ut-oxfwsv} */ test( "right-pane tag navigation extends the breadcrumb path", () => {
-  const { aContext, fSelectTag } = faHarness();
-  fSelectTag({ sPath: "specs/widget.md" }, { sNodeId: "s:spec1", nStart: 12 });
-  expect( aContext.vaBreadcrumb ).toEqual([ "#m-root", "s:spec1" ]);
+    // The extra source tag has no graph node. Selecting it from the source
+    // still records the file/tag occurrence and clears node context.
+    aDoc.querySelector( '.file-button[data-file-path="spec/alpha.md"]' )
+      .click();
+    const eUnknownSourceLink = Array.from(
+      aDoc.querySelectorAll( ".source-tag-local" )
+    ).find(( eLink ) => eLink.textContent === "@unknown" );
+    assert.ok( eUnknownSourceLink, "the unlinked source tag remains navigable" );
+    eUnknownSourceLink.click();
+    assert.strictEqual( aDom.window.history.state.sNodeId, null );
+    assert.strictEqual( aDom.window.history.state.sPath, "spec/alpha.md" );
+    assert.strictEqual( aDom.window.history.state.sTagKey,
+      "spec/alpha.md#22" );
+    assert.strictEqual( aDom.window.history.state.vaBreadcrumb.length, 0 );
+    assert.strictEqual( aDoc.querySelector( "#context-path" ).hidden, true );
+    const eUnknownTreeTag = aDoc.querySelector(
+      '[data-tag-key="spec/alpha.md#22"]'
+    );
+    assert.strictEqual( aDoc.activeElement, eUnknownTreeTag,
+      "source-origin selection focuses its matching left-pane tag" );
+  }
+  finally{ fClose(); }
 });

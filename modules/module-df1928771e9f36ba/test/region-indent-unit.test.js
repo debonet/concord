@@ -9,6 +9,7 @@ const fnIndentFor = ( aRef, vsLine ) => (
 );
 
 // @proves s-fbqdbv
+// @proves s-8c68b8
 /* {#ut-8ekv3q} */ test( "advances indentation tabs to the next eight-column boundary", () => {
   expect( fnIndentFor({ nLine: 2, sKind: "implements" }, [
     "", "  \t// @implements s-aaaaaa"

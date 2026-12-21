@@ -42,7 +42,7 @@ const faMarkdownNavigationGroups = ( aSource ) => {
   });
 };
 
-// @implements s-o5uz5a
+// @implements s-q8m2v5
 // #im-1976ccb8
 // @tested-by #ut-72ibj3
 const faFunctionNavigationGroups = ( aSource ) => {
@@ -77,12 +77,15 @@ const faNavigationFence = ( sLine ) => {
   return nLength < 3 ? null : { sMarker, nLength };
 };
 
-// @implements s-o5uz5a
+// @implements s-q8m2v5
 // @implements s-s906ft
+// @implements s-d5j9k3
 // #im-fa4efed8
 // @tested-by #it-48xluy
 // @tested-by #it-irdg8w
 // @tested-by #ut-1o1wcc
+// @tested-by #ut-nav002
+// @tested-by #ut-nav003
 const fAssignNavigationTags = ( aSource, maNode ) => {
   if( !aSource.vaNavigationGroup?.length ){ return;}
   aSource.vaTag.forEach(( aTag ) => {

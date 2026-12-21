@@ -7,7 +7,7 @@ const { faParserModuleBytes, fvaParserModulePaths } = require(
   "./parser-module-inventory.js"
 );
 const { faContextModel } = require( "./project-relationship-context.js" );
-const { fsFingerprintParser } = require( "./parse-cache.js" );
+const { fsFingerprintParser, fsPathCache } = require( "./parse-cache.js" );
 const {
   faIndex, faMergeChangedFiles, fbSameStat
 } = require( "./tag-retrieval-index.js" );
@@ -16,17 +16,11 @@ const nIndexVersion = 4;
 
 // @implements s-3p6t8k
 // @implements s-j9r2c4
+// @implements s-k7r5mz
 // #im-294e94eb
 // @tested-by #ut-b8g21q
 const fsCacheDir = ( sRoot ) => {
-  const sGit = path.join( sRoot, ".git" );
-  try{
-    if( fs.statSync( sGit ).isDirectory()){
-      return path.join( sGit, "concord", "cache" );
-    }
-  }
-  catch( xError ){}
-  return path.join( sRoot, "tmp", "concord", "cache" );
+  return fsPathCache( sRoot );
 };
 
 const faStat = ( sPath ) => {

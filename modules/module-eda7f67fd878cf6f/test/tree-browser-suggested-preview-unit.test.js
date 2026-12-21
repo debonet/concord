@@ -1,7 +1,6 @@
 "use strict";
 
-const { JSDOM } = require( "jsdom" );
-const { fsTreePage } = require( "../scripts/tree.js" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
 const fTreeData = () => {
   const sSpecPath = "specs/tree-preview.md";
@@ -18,7 +17,13 @@ const fTreeData = () => {
     sLabel: "#" + sId,
     vaUnit: [],
     vaLocation: []
-  }));
+  })).concat([{
+    id: "tu:ut-preview", sType: "tu", sKey: "ut-preview",
+    sPath: "test/tree-preview.test.js", nLine: 1
+  }, {
+    id: "tu:it-preview", sType: "tu", sKey: "it-preview",
+    sPath: "test/tree-preview.integration.test.js", nLine: 1
+  }]);
   const sSpecText = vaSpecId.map(( sId, nIndex ) => (
     "{#" + sId + "} Specification " + ( nIndex + 1 )
   )).join( "\n" ) + "\n";
@@ -76,6 +81,30 @@ const fTreeData = () => {
       }],
       affected_specification_ids: [ "s-aaaaaa", "s-cccccc" ],
       affected_paths: [ sCodePath ]
+    }, {
+      id: "file-split-current",
+      kind: "file-split",
+      recommendation_kind: "file-split",
+      validation_status: "valid",
+      disposition: "defer-and-ask-later",
+      source_module_ids: [ "module-red" ],
+      source_colors: [{ id: "module-red", color: "#aa0000" }],
+      result_modules: [{
+        id: "file-partition-a", module_id: "module-red",
+        module_name: "Red Module", color: "#aa0000",
+        specification_ids: [ "s-aaaaaa" ], source_statement_ids: [],
+        test_unit_ids: [ "#ut-preview" ],
+        cross_module_test_unit_ids: [ "#it-preview" ],
+        files: [ sCodePath ]
+      }],
+      manual_split_requirements: [{
+        source_path: sCodePath,
+        target_path: "src/tree-preview-part.js",
+        module_id: "module-red",
+        artifact_ids: [ "#im-preview" ]
+      }],
+      affected_specification_ids: [ "s-aaaaaa" ],
+      affected_paths: [ sCodePath ]
     }]
   };
   return {
@@ -105,14 +134,13 @@ const fTreeData = () => {
 };
 
 const fOpenSuggestedView = () => {
-  const aDom = new JSDOM( fsTreePage( fTreeData()), {
-    runScripts: "dangerously",
-    beforeParse( aWindow ){
+  const a = fRunBrowserScript( fTreeData(), {
+    fBeforeLoad( aWindow ){
       aWindow.matchMedia = () => ({ matches: true });
     }
   });
-  aDom.window.document.querySelector( "#tab-suggested" ).click();
-  return aDom;
+  a.aDom.window.document.querySelector( "#tab-suggested" ).click();
+  return a;
 };
 
 // @proves s-sfmfsp
@@ -122,11 +150,11 @@ const fOpenSuggestedView = () => {
 // @proves s-bsatl8
 // @proves s-nhjd7w
 /* {#it-pzhq5j} */ test( "selected proposals show split and merge evidence without applying it", () => {
-  const aDom = fOpenSuggestedView();
+  const { aDom, fClose } = fOpenSuggestedView();
   try{
     const aDoc = aDom.window.document;
     const vaProposal = aDoc.querySelectorAll( ".proposal-button" );
-    expect( vaProposal ).toHaveLength( 2 );
+    expect( vaProposal ).toHaveLength( 3 );
     expect( vaProposal[ 0 ].textContent ).toContain( "specification-split" );
     expect( vaProposal[ 0 ].parentElement.textContent ).toContain( "2 proposed modules" );
     expect( vaProposal[ 0 ].parentElement.textContent )
@@ -162,6 +190,31 @@ const fOpenSuggestedView = () => {
       eColor.style.getPropertyValue( "--module-color" )
     ))).toEqual([ "#aa0000", "#0000aa" ]);
 
+    aDoc.querySelector( '[data-proposal-id="file-split-current"]' ).click();
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "current module membership is unchanged" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "Manual file-split work" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "Proposal validation: valid" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "Review disposition: defer-and-ask-later" );
+    expect( aDoc.querySelector( ".proposal-manual-splits" ).textContent )
+      .toContain( "src/tree-preview-part.js" );
+    expect( aDoc.querySelector( ".proposal-manual-splits" ).textContent )
+      .toContain( "#im-preview" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "Cross-module test units require human restructuring" );
+    const vaFileSplitColor = aDoc.querySelectorAll(
+      "#source-file .module-pair-card .module-color-pair"
+    );
+    expect( vaFileSplitColor ).toHaveLength( 1 );
+    expect( vaFileSplitColor[ 0 ].children ).toHaveLength( 1 );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "#ut-preview" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "#it-preview" );
+
     const eSpecLink = aDoc.querySelector(
       "#source-file .module-pair-card .module-detail-list button"
     );
@@ -181,7 +234,7 @@ const fOpenSuggestedView = () => {
     expect( aDoc.querySelector( "#tab-c" ).getAttribute( "aria-selected" ))
       .toBe( "true" );
   } finally{
-    aDom.window.close();
+    fClose();
   }
 });
 
@@ -190,7 +243,7 @@ const fOpenSuggestedView = () => {
 // @proves s-bsatl8
 // @proves s-nhjd7w
 /* {#it-htp6x4} */ test( "suggested tree rows show recommendation kinds, paired membership, and links", () => {
-  const aDom = fOpenSuggestedView();
+  const { aDom, fClose } = fOpenSuggestedView();
   try{
     const aDoc = aDom.window.document;
     const eSplit = aDoc.querySelector( '[data-proposal-id="split-current"]' );
@@ -227,6 +280,18 @@ const fOpenSuggestedView = () => {
       eColor.style.getPropertyValue( "--module-color" )
     ))).toEqual([ "#aa0000", "#0000aa" ]);
 
+    aDoc.querySelector( '[data-proposal-id="file-split-current"]' ).click();
+    const eFileSplitResult = aDoc.querySelector(
+      "#file-tree .proposal-entry:last-child"
+    );
+    expect( eFileSplitResult.textContent ).toContain( "Red Module" );
+    expect( eFileSplitResult.textContent ).toContain( "#ut-preview" );
+    expect( eFileSplitResult.textContent ).toContain( "Cross-module: #it-preview" );
+    const eFileSplitTarget = Array.from(
+      eFileSplitResult.querySelectorAll( "button" )
+    ).find(( eButton ) => eButton.textContent === "src/tree-preview.js" );
+    expect( eFileSplitTarget ).toBeTruthy();
+
     aDoc.querySelectorAll( ".proposal-button" )[ 0 ].click();
     const eSpec = Array.from(aDoc.querySelectorAll(
       "#file-tree .proposal-entry:last-child .module-members button"
@@ -245,6 +310,6 @@ const fOpenSuggestedView = () => {
     expect( aDoc.querySelector( "#source-title" ).textContent )
       .toBe( "src/tree-preview.js" );
   } finally{
-    aDom.window.close();
+    fClose();
   }
 });

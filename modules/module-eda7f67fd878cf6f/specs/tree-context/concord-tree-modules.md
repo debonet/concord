@@ -52,6 +52,8 @@ Statement ids: complete
 
 
 {#s-agwj07 <m-cef4cf} The Modules tab lists modules from the accepted directory-root module map; when no accepted map exists, it explains that modules are not configured and directs the user to `concord propose-modules --prompt`.
+* {#s-qz7m34 <arch} Rerendering the module list while an artifact tab has focus restores keyboard focus to that same tab without scrolling the left pane.
+* {#s-7vczkx <arch} Rerendering the module list while a module button has focus restores keyboard focus to that same module button without scrolling the left pane.
 
 
 

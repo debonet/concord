@@ -7,7 +7,9 @@ const { fsHash, fss, fsModuleColor } = require(
 // @implements s-wxvbg6
 // @implements s-86489f
 // @implements s-hy74j6
+// @implements s-f3m8q2
 // @tested-by #ut-tpv001
+// @tested-by #ut-prv002
 // #im-5b5764b8
 const faProposedChanges = ( vaProposal, vaCurrentModules = []) => (
   vaProposal.filter(( aProposal ) => aProposal.kind === "model-proposal")
@@ -31,13 +33,14 @@ const faProposedChanges = ( vaProposal, vaCurrentModules = []) => (
         source_statement_ids: [],
         color: fsModuleColor( aModule.id, vsUsedColor )
       }));
-      const vsModuleId = fss( vaCurrentModules.map(( aModule ) => aModule.id ));
+      const vsAffectedPath = new Set( aProposal.affected_paths || []);
+      const vsAffectedImplementation = new Set( vaResult.flatMap(( aModule ) => (
+        aModule.implementation_group_ids
+      )));
       const vaAffectedModules = vaCurrentModules.filter(( aModule ) => (
-        vaResult.some(( aResult ) => aResult.files.some(( sPath ) => (
-          aModule.files.includes( sPath )
-        ))) || aModule.implementation_groups.some(( aGroup ) => (
-          vaResult.some(( aResult ) => aResult.implementation_group_ids
-            .includes( aGroup.implementation_id ))
+        ( aModule.files || []).some(( sPath ) => vsAffectedPath.has( sPath ) )
+        || ( aModule.implementation_groups || []).some(( aGroup ) => (
+          vsAffectedImplementation.has( aGroup.implementation_id )
         ))
       )).map(( aModule ) => ({ id: aModule.id, name: aModule.name, role: "source" }));
       return {

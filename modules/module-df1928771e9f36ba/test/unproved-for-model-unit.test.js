@@ -20,6 +20,7 @@ const { fvaUnprovedForModel } = require(
 });
 
 // @proves s-0c4ef8
+// @proves s-174d2d
 /* {#ut-v8jr0a} */ test( "marks only statements that are neither proved nor rooted as unproved", () => {
   const aProved = { sId: "s-proved" };
   const aRoot = { sId: "s-root" };

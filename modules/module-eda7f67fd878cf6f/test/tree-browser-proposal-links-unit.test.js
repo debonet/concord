@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -33,7 +35,7 @@ const faHarness = () => {
     fSelectNode: ( ...vaArgument ) => vaSelectNode.push( vaArgument ),
     fSelectFile: ( ...vaArgument ) => vaSelectFile.push( vaArgument )
   };
-  vm.runInNewContext(
+  fRunBrowserSnippet(
     sFunctions + "\nmodule.exports = { fAppendArtifactLinks, fAppendFileLinks };",
     aContext
   );
@@ -55,6 +57,18 @@ const faHarness = () => {
     expect( a.vaSelectNode[ 0 ] ).toEqual([
       "s:s-aaaaaa", { bPushHistory: true }
     ]);
+
+    a.aContext.sSelected = "s:s-bbbbbb";
+    const eCurrentArtifactParent = a.aDom.window.document.createElement( "div" );
+    a.aContext.module.exports.fAppendArtifactLinks(
+      eCurrentArtifactParent, [ "s-bbbbbb" ], "s"
+    );
+    const eCurrentArtifact = eCurrentArtifactParent.querySelector( "span" );
+    expect( eCurrentArtifact.textContent ).toBe( "#s-bbbbbb" );
+    expect( eCurrentArtifact.getAttribute( "aria-current" )).toBe( "page" );
+    expect( eCurrentArtifactParent.querySelector( "button" )).toBeNull();
+    eCurrentArtifact.click();
+    expect( a.vaSelectNode ).toHaveLength( 1 );
 
     const eFileParent = a.aDom.window.document.createElement( "div" );
     a.aContext.module.exports.fAppendFileLinks(

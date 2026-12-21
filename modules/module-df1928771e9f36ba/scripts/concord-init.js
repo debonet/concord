@@ -174,20 +174,6 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     vsChange.push( ...aDefaultGuidances.vsChange );
     vsProblem.push( ...aDefaultGuidances.vsProblem );
     bConfigWrite = bConfigWrite || aDefaultGuidances.bConfigWrite;
-    const sIntentKey = Object.hasOwn( aConfig, "dirs_intents" )
-      ? "dirs_intents" : "intent_directories";
-    if( Array.isArray( aConfig[ sIntentKey ] )
-      && aConfig[ sIntentKey ].includes( "intent" )
-      && aConfigSetup.sIntentDirCreate === null
-    ){
-      const sIntentPath = path.join( sRoot, "intent" );
-      if( !fExists( sIntentPath )){
-        aConfigSetup.sIntentDirCreate = "intent";
-        vsChange.push( "created intent/" );
-      } else if( !fIsDirectory( sIntentPath )){
-        vsProblem.push( "intent exists but is not a directory" );
-      }
-    }
   }
 
   const aBashCoverage = faBashCoverageForProject(
@@ -243,6 +229,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   // @tested-by #ut-46sokn
   // @tested-by #ut-ah3emt
   // @tested-by #ut-p38npv
+  // @tested-by #ut-86h2xy
   // #im-fd3ae1b3
   let aRemap;
   try{

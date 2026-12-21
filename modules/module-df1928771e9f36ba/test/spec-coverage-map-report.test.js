@@ -9,6 +9,7 @@ const { fsReport } = require( "../scripts/spec-coverage-map.js" );
 // @proves s-kgz2ns
 // @proves s-pywwqh
 // @proves s-ujk1xp
+// @proves s-jhyvxq
 /* {#ut-6zzahy} */ test( "fsReport prints its header, four lists, review problems, and unmeasured work", () => {
   const aMap = {
     aMeasurement: {
@@ -16,6 +17,7 @@ const { fsReport } = require( "../scripts/spec-coverage-map.js" );
       sRevision: "abc1234",
       bDirty: false,
       sTime: "2026-12-09T12:00:00.000Z",
+      vsPathExcluded: [ "scripts/jest-setup.js" ],
       aSuite: {
         root: { cPassed: 2, cFailed: 1, cSkipped: 3 }
       },
@@ -47,6 +49,9 @@ const { fsReport } = require( "../scripts/spec-coverage-map.js" );
     "revision: abc1234  dirty: no  measured: 2026-12-09T12:00:00.000Z",
     "root suite: 2 passed, 1 failed, 3 skipped"
   ]);
+  expect( vsLine ).toContain(
+    "runtime coverage exclusions: scripts/jest-setup.js"
+  );
   expect( vsLine.filter(( s ) => /^\([a-d]\)/.test( s ))).toEqual([
     "(a) Uncovered (0):",
     "(b) Covered but unspecified (0):",

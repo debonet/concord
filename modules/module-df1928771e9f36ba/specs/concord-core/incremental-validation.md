@@ -32,12 +32,26 @@ snapshot, while preserving the ordinary project-wide gate invariants.
 * {#s-vilgpl <arch} The affected-set check evaluates specification coverage, code implementation and test-unit relationships, unit-versus-integration test rules, link validity, and module ownership for every collected artifact.
 * {#s-91lbrr <arch} Incremental validation evaluates project-wide identity uniqueness, dangling references, module-map validity, and other project-wide structural invariants against the updated complete index without rereading unchanged source files.
 * {#s-5th05m <arch} Incremental validation does not write source files, sidecars, links, or relationships; it may update its cache snapshot.
+* {#s-j6p4r8 <arch} If the updated relationship snapshot cannot be persisted, validation expands the affected set to every current indexed artifact, reports full-validation fallback with reason `relationship index cache could not be persisted`, and bases its result on that complete in-memory index.
 
 ## Result
 
 * {#s-n1onkx <arch} The incremental report names the supplied inputs, changed and deleted tags, affected artifacts, checks performed, whether a full-validation fallback occurred, and the result.
 * {#s-kfaikz <arch} A successful incremental result is explicitly labeled incremental validation and does not claim that ordinary full validation was run.
 * {#s-9lpx7a <arch} Without `--changed`, `concord validate` remains the full project gate and retains its existing behavior and options.
+
+## Dirty worklist
+
+* {#s-d2v8qa <m-z7q4c2} `concord dirty <tag-or-file> [<tag-or-file> ...]` resolves and durably queues one or more current Concord tags or project-relative project files for incremental checking; it does not alter source files or run validation.
+* {#s-n7k4ce <m-z7q4c2} `concord validate --dirty` incrementally validates the union of the durable dirty worklist and any changes discovered by the index freshness check; ordinary `concord validate` without `--dirty` remains the full gate.
+* {#s-q5f9da <m-z7q4c2} A dirty worklist remains intact after failed, interrupted, stale-index, or incomplete validation and is cleared only after the affected checks and project-wide indexed invariants pass.
+* {#s-v6h2kn <m-z7q4c2} Dirty validation starts with queued files and tags, follows both the previous and current relationship graph to the changed artifacts and their dependent specs, implementation regions, unit tests, and integration tests, then checks that affected closure.
+* {#s-a3j8wf <m-z7q4c2} Dirty validation checks project-wide identity uniqueness, dangling references, and module ownership against the complete current index without evaluating unrelated artifact-level requirements or rereading unchanged source files.
+* {#s-t4c8mx <m-z7q4c2} When dirty roots or any old or current relationship cannot be resolved safely, the command reports the reason and expands to full validation rather than omitting a potentially affected artifact.
+* {#s-g9w2rv <m-z7q4c2} A motive-only change invalidates specifications rooted in that motive and the tests and implementation regions connected to those specifications; it does not invalidate unrelated runtime coverage records.
+* {#s-j6m5pc <m-z7q4c2} Index and runtime-coverage freshness is determined from per-file content and relationship records plus shared runner/configuration inputs; a project-wide relationship fingerprint change alone does not invalidate every test result.
+* {#s-x8c3qf <m-z7q4c2} `concord validate --changed` performs the same affected-closure validation for its supplied roots without adding them to the durable dirty worklist; `concord validate --dirty` reports and clears only the queued work it successfully validates.
+* {#s-f7n2ac <m-z7q4c2} A missing dirty-worklist record means no work is queued, but a malformed, unreadable, or unsupported-version record makes `concord dirty` and `concord validate --dirty` fail without overwriting or clearing that record.
 
 ## Dependencies
 
@@ -46,3 +60,4 @@ snapshot, while preserving the ordinary project-wide gate invariants.
 * `specs/project-relationship-context.md` defines project source parsing and relationship context construction.
 * `specs/parse-cache.md` defines cache fingerprints and the recognized-input fast-check.
 * `specs/module-validation.md` defines module ownership and module-map invariants.
+* `specs/concord-set.md` defines mutations that automatically add dirty roots.

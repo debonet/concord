@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+"use strict";
+
+// @implements s-br6k1n
+// @tested-by #ut-x8k2m5
+// @tested-by #ut-86h2za
+// #im-7d46a123
+const { fzMain } = require( "../scripts/incremental-test-command.js" );
+
+process.exitCode = fzMain(
+  process.argv.slice( 2 ), process.cwd(),
+  ( s ) => process.stdout.write( s ),
+  ( s ) => process.stderr.write( s )
+);

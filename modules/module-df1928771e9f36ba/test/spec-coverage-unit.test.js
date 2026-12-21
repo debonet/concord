@@ -18,13 +18,16 @@ const { faContextModel } = require( "../scripts/project-relationship-context.js"
 const SpecCoverageReporter = require( "../scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
-  LineUnits, fvaPosStmtForSource, fbPathInScope
+  LineUnits, fvaPosStmtForSource, fbPathInScope, faSummaryForResults
 } = require( "../scripts/spec-coverage-collect.js" );
 const {
   sKeyTest, fsPathSpawnLog, fsDirV8ForTest, fvzCount, favzSnapshot, favzRaised,
   fvnLineFrameForStack, fvaSourcePositionFrameForStack
 } = require( "../scripts/spec-coverage-window.js" );
 const { TestWindows } = require( "../scripts/spec-coverage-window-tracker.js" );
+const { fInstallWindowHooks } = require(
+  "../scripts/spec-coverage-setup.js"
+);
 const { ConfigReader } = require( "../scripts/concord-config.js" );
 const {
   fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
@@ -677,11 +680,12 @@ const fsHashUnused = () => {
 // @proves s-mrpnyc
 // @proves s-ztq1ar
 /* {#ut-r75pvl} */ test.each([
-  [ "recorder plus test-tree", false ],
-  [ "recorder and source", true ]
+  [ "recorder plus test-tree", false, false, false ],
+  [ "recorder and identified source", false, true, true ],
+  [ "recorder and unidentified source", true, true, false ]
 ])(
-  "a test window treats %s deltas as incomplete only when source activity is untracked",
-  ( sKind, bExpected ) => {
+  "a test window attributes %s deltas to its exact test when source is identified",
+  ( sKind, bExpected, bHasSource, bRegisterSource ) => {
     const windows = new TestWindows();
     const sPathTest = expect.getState().testPath;
     const sPathContext = path.join(
@@ -713,7 +717,7 @@ const fsHashUnused = () => {
         [ sPathSetup ]: { s: { 0: 0 }},
         [ sPathTestSupport ]: { s: { 0: 0 }}
       };
-      if( sKind === "recorder and source" ){
+      if( bHasSource ){
         aCoverage[ sPathSource ] = { s: { 0: 0 }};
       }
       globalThis.__coverage__ = aCoverage;
@@ -726,15 +730,20 @@ const fsHashUnused = () => {
       };
       windows.sDirRun = sDir;
       windows.fOpen();
+      if( bRegisterSource ){
+        windows.fRegisterDynamicSource( sPathSource );
+      }
       aCoverage[ sPathContext ].s[ 0 ] = 1;
       aCoverage[ sPathSetup ].s[ 0 ] = 1;
       aCoverage[ sPathTestSupport ].s[ 0 ] = 1;
-      if( sKind === "recorder and source" ){
+      if( bHasSource ){
         aCoverage[ sPathSource ].s[ 0 ] = 1;
       }
       windows.fClose();
       expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( bExpected );
-      expect( windows.vaTest[ 0 ].avzRaised ).toEqual({});
+      expect( windows.vaTest[ 0 ].avzRaised ).toEqual( bRegisterSource
+        ? { [ sPathSource ]: [ 0, 1 ] }
+        : {});
     }
     finally{
       if( aCoverageBefore === undefined ){ delete globalThis.__coverage__; }
@@ -751,6 +760,123 @@ const fsHashUnused = () => {
     }
   }
 );
+
+// @proves s-6q4w9e
+/* {#ut-6r2m9k} */ test( "a coverage test can identify evaluated project source", () => {
+  const windows = new TestWindows();
+  const sPathTest = expect.getState().testPath;
+  const sPathSource = path.join( sDir, "src", "dynamic.js" );
+  const aCoverageBefore = globalThis.__coverage__;
+  const aHitsBefore = globalThis[ sKeyHits ];
+  const sCircusKey = Object.getOwnPropertySymbols( globalThis )
+    .find(( x ) => x.description === "JEST_STATE_SYMBOL");
+  const aTestState = sCircusKey === undefined
+    ? undefined
+    : globalThis[ sCircusKey ];
+  const aCircusState = aTestState && aTestState.currentlyRunningTest;
+  try{
+    const aCoverage = { [ sPathSource ]: { s: { 0: 0 }} };
+    globalThis.__coverage__ = aCoverage;
+    globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+    if( aTestState ){
+      aTestState.currentlyRunningTest = {
+        asyncError: { stack: `Error\n at body (${sPathTest}:780:3)` }
+      };
+    }
+    windows.sDirRun = sDir;
+    windows.fOpen();
+    windows.fRegisterDynamicSource( sPathSource );
+    aCoverage[ sPathSource ].s[ 0 ] = 1;
+    windows.fClose();
+    expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( false );
+    expect( windows.vaTest[ 0 ].avzRaised ).toEqual({
+      [ sPathSource ]: [ 0, 1 ]
+    });
+  }
+  finally{
+    if( aCoverageBefore === undefined ){ delete globalThis.__coverage__; }
+    else { globalThis.__coverage__ = aCoverageBefore;}
+    if( aHitsBefore === undefined ){ delete globalThis[ sKeyHits ];}
+    else { globalThis[ sKeyHits ] = aHitsBefore;}
+    if( aTestState === undefined ){ delete globalThis[ sCircusKey ];}
+    else {
+      globalThis[ sCircusKey ] = aTestState;
+      aTestState.currentlyRunningTest = aCircusState;
+    }
+  }
+});
+
+// @proves s-k4mz2p
+/* {#ut-9z4d2a} */ test( "coverage setup installs lifecycle hooks that respect event-driven windows", () => {
+  const vaBeforeEach = [];
+  const vaAfterEach = [];
+  const vaLifecycle = [];
+  const windows = {
+    bEventDriven: false,
+    fOpen: () => vaLifecycle.push( "open" ),
+    fClose: () => vaLifecycle.push( "close" )
+  };
+  fInstallWindowHooks(
+    ( fCallback ) => vaBeforeEach.push( fCallback ),
+    ( fCallback ) => vaAfterEach.push( fCallback ),
+    windows
+  );
+  expect( vaBeforeEach ).toHaveLength( 1 );
+  expect( vaAfterEach ).toHaveLength( 1 );
+  vaBeforeEach[ 0 ]();
+  vaAfterEach[ 0 ]();
+  expect( vaLifecycle ).toEqual([ "open", "close" ]);
+  windows.bEventDriven = true;
+  vaBeforeEach[ 0 ]();
+  vaAfterEach[ 0 ]();
+  expect( vaLifecycle ).toEqual([ "open", "close" ]);
+});
+
+// @proves s-nv4vru
+/* {#ut-cyaawn} */ test( "dynamic source flushes callbacks before the test attribution window closes", () => {
+  const windows = new TestWindows();
+  const sPathTest = expect.getState().testPath;
+  const sPathSource = path.join( sDir, "src", "dynamic-callback.js" );
+  const aCoverageBefore = globalThis.__coverage__;
+  const aHitsBefore = globalThis[ sKeyHits ];
+  const sCircusKey = Object.getOwnPropertySymbols( globalThis )
+    .find(( x ) => x.description === "JEST_STATE_SYMBOL");
+  const aTestState = sCircusKey === undefined
+    ? undefined
+    : globalThis[ sCircusKey ];
+  const aCircusState = aTestState && aTestState.currentlyRunningTest;
+  try{
+    const aCoverage = { [ sPathSource ]: { s: { 0: 0 }} };
+    globalThis.__coverage__ = aCoverage;
+    globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+    if( aTestState ){
+      aTestState.currentlyRunningTest = {
+        asyncError: { stack: `Error\n at body (${sPathTest}:820:3)` }
+      };
+    }
+    windows.sDirRun = sDir;
+    windows.fOpen();
+    windows.fRegisterDynamicSource( sPathSource, () => {
+      aCoverage[ sPathSource ].s[ 0 ]++;
+    });
+    windows.fClose();
+    expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( false );
+    expect( windows.vaTest[ 0 ].avzRaised ).toEqual({
+      [ sPathSource ]: [ 0, 1 ]
+    });
+  }
+  finally{
+    if( aCoverageBefore === undefined ){ delete globalThis.__coverage__; }
+    else { globalThis.__coverage__ = aCoverageBefore;}
+    if( aHitsBefore === undefined ){ delete globalThis[ sKeyHits ];}
+    else { globalThis[ sKeyHits ] = aHitsBefore;}
+    if( aTestState === undefined ){ delete globalThis[ sCircusKey ];}
+    else {
+      globalThis[ sCircusKey ] = aTestState;
+      aTestState.currentlyRunningTest = aCircusState;
+    }
+  }
+});
 
 // @proves s-kmo08a
 /* {#ut-2z56ph} */ test( "source that neither instrumenter can parse has no statement positions", () => {
@@ -948,7 +1074,7 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
       ]
     }];
 
-    expect( faMeasure( aFake ).z ).toBe( 0 );
+    expect( faMeasure( aFake ).z ).toBe( 1 );
     const vaFirst = faMapRead().vaTestUnit;
     expect( vaFirst.filter(( aUnit ) => aUnit.sTag )
       .map(( aUnit ) => [ aUnit.sTag, aUnit.sKind ])).toEqual([
@@ -957,7 +1083,7 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
     ]);
 
     fWrite( sPathTest, "// unrelated line shift\n" + sTestText );
-    expect( faMeasure( aFake ).z ).toBe( 0 );
+    expect( faMeasure( aFake ).z ).toBe( 1 );
     const vaAfterShift = faMapRead().vaTestUnit;
     expect( vaAfterShift.filter(( aUnit ) => aUnit.sTag )
       .map(( aUnit ) => [ aUnit.sTag, aUnit.sKind ])).toEqual([
@@ -981,11 +1107,12 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
 });
 
 // @proves s-sy3erx
+// @proves s-4h0x2n
 /* {#ut-q4i8j4} */ test( "--file prints every region of the file with its attribution", () => {
   faMeasure();
   const aOut = faRun([ "--file", "src/alpha.js" ]);
   const nLine = fnLineOf( sSourceAlpha, "const z =" );
-  expect( aOut.z ).toBe( 0 );
+  expect( aOut.z ).toBe( 1 );
   expect( aOut.sOut ).toContain(
     "  " + nLine + "-" + ( nLine + 1 ) + "  "
   );
@@ -1024,7 +1151,7 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
 });
 
 describe( "spec-coverage-reports-uncovered-region", () => {
-  // @proves s-toq51s
+  // @proves s-y27nq4
   // @proves s-3dd31f
   // @proves s-pbndjp
   // @proves s-pmq9t1
@@ -1034,6 +1161,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
   // @proves s-il6j8g
   // @proves s-sywry8
   // @proves s-vn5mcf
+  // @proves s-y27nq4
   /* {#ut-k8t1c2} */ test( "measurement and report use the declared runs and replace only the "
     + "completed data under tmp/spec-coverage", () => {
     const aRead = new ConfigReader( sDir ).faConfig();
@@ -1052,7 +1180,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
       !s.startsWith( "tmp/spec-coverage/" )
         && !s.startsWith( "tmp/concord/cache/" )
     ));
-    expect( fzMeasureAndReport( aCtx )).toBe( 0 );
+    expect( fzMeasureAndReport( aCtx )).toBe( 1 );
     const sPathMeasurement = fsPathAbs( "tmp/spec-coverage/measurement.json" );
     const aFirst = JSON.parse( fs.readFileSync( sPathMeasurement, "utf8" ));
     expect( aFirst.sTime ).toBe( sTime );
@@ -1062,7 +1190,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
     expect( vsError ).toEqual([]);
 
     aCtx.fsTime = () => "2026-10-12T12:00:00.000Z";
-    expect( fzMeasureAndReport( aCtx )).toBe( 0 );
+    expect( fzMeasureAndReport( aCtx )).toBe( 1 );
     expect( JSON.parse( fs.readFileSync( sPathMeasurement, "utf8" )).sTime )
       .toBe( "2026-10-12T12:00:00.000Z" );
     expect( fvsTree( sDir ).filter(( s ) => (
@@ -1122,7 +1250,6 @@ describe( "spec-coverage-sid-lists-impact", () => {
 
 // @proves s-g34sjl
 // @proves s-a15jla
-// @proves s-0295lu
 /* {#ut-3d8ojp} */ test( "statement and root reports list proving tests and executed regions", () => {
   faMeasure();
   const aModel = faContextModel( sDir ).aModel;
@@ -1290,7 +1417,7 @@ describe( "spec-coverage-writes-only-tmp", () => {
   const z = fzMain(
     [ "--report" ], sDir, ( s ) => { sOut += s;}, ( s ) => { sErr += s;}
   );
-  expect( z ).toBe( 0 );
+  expect( z ).toBe( 1 );
   expect( sOut ).toContain( "granularity: test" );
   expect( sErr ).toBe( "" );
 });
@@ -1376,7 +1503,7 @@ describe( "a suite that does not run to completion keeps the previous "
 
 describe( "the measurement records the time it was taken", () => {
   // @proves s-vhve0l
-  // @proves s-toq51s
+  // @proves s-y27nq4
   /* {#ut-hxc57m} */ test( "with no clock given, the time is the moment of measuring", () => {
     const sBefore = new Date().toISOString();
     let sOut = "";
@@ -1386,7 +1513,7 @@ describe( "the measurement records the time it was taken", () => {
       { runner }
     );
     const sAfter = new Date().toISOString();
-    expect( z ).toBe( 0 );
+    expect( z ).toBe( 1 );
     expect( runner.vsCall ).toEqual([ sCommandBuild, "root", "web" ]);
     expect( sOut ).toContain( "granularity: test" );
     expect( sOut ).toContain( "(a) Uncovered" );
@@ -1518,7 +1645,7 @@ describe( "a measurement runs both suites, the web build first, with "
 
 // @proves s-5d2c66
 /* {#ut-xljzd5} */ test( "a test file changed since the measurement marks its execution evidence stale", () => {
-  expect( faMeasure().z ).toBe( 0 );
+  expect( faMeasure().z ).toBe( 1 );
   expect( faMapRead().vaRegion.some(( a ) => a.bStale )).toBe( false );
   fWrite( "test/alpha.test.js", fsRead( "test/alpha.test.js" ) + "// changed\n" );
   faRun([ "--report" ]);
@@ -1536,16 +1663,30 @@ describe( "a measurement runs both suites, the web build first, with "
   );
 });
 
-// @proves s-g4fddq
-/* {#ut-mh20p2} */ test( "the report exits 0 whatever its lists hold", () => {
+// @proves s-y27nq4
+/* {#ut-mh20p2} */ test( "the report fails when any finding list is nonempty", () => {
   fWrite( "spec-coverage-review.md", "* src/alpha.js:1-1 0000000 "
     + "missing-test — stale\n* src/x.js:1-2 bad\n" );
   faMeasure();
   const aOut = faRun([ "--report" ]);
-  expect( aOut.z ).toBe( 0 );
+  expect( aOut.z ).toBe( 1 );
   expect( fvsSection( aOut.sOut, "(a)" ).length ).toBeGreaterThan( 0 );
   expect( fvsSection( aOut.sOut, "(b)" ).length ).toBeGreaterThan( 0 );
   expect( fvsSection( aOut.sOut, "(c)" ).length ).toBe( 2 );
+
+  const aMeasurement = JSON.parse(
+    fsRead( "tmp/spec-coverage/measurement.json" )
+  );
+  aMeasurement.vaRegion = [];
+  aMeasurement.vaUnit = [];
+  aMeasurement.vaUnmeasured = [];
+  aMeasurement.aFile = {};
+  aMeasurement.aTestFile = {};
+  fWrite( "tmp/spec-coverage/measurement.json", JSON.stringify( aMeasurement ));
+  fWrite( "spec-coverage-review.md", "" );
+  const aClean = faRun([ "--report" ]);
+  expect( aClean.z ).toBe( 0 );
+  expect( aClean.sOut ).toMatch( /\(a\) Uncovered \(0\)/ );
 });
 
 
@@ -1563,4 +1704,18 @@ describe( "a measurement runs both suites, the web build first, with "
   const aNoPath = faRun([ "--file" ]);
   expect( aNoPath.z ).toBe( 1 );
   expect( aNoPath.sErr ).toContain( "undefined is not source in scope" );
+});
+
+// @proves s-9prjr2
+/* {#ut-8p2w6k} */ test( "suite error formatting survives circular runner errors", () => {
+  const aError = { name: "RunnerError" };
+  aError.error = aError;
+  const aSummary = faSummaryForResults({
+    numPassedTests: 0, numFailedTests: 0, numPendingTests: 0,
+    numRuntimeErrorTestSuites: 1, testResults: [{
+      testFilePath: "test/runner.test.js", testExecError: aError
+    }]
+  });
+  expect( aSummary.vsPathSuiteError ).toEqual([ "test/runner.test.js" ]);
+  expect( aSummary.vsSuiteError ).toEqual([ "RunnerError" ]);
 });

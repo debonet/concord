@@ -66,9 +66,13 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });
   fs.writeFileSync( path.join( sRoot, "specs", "context.md" ),
     "# Context\n\n* {#s-ctx001} Context statements are parsed.\n" );
+  fs.writeFileSync( path.join( sRoot, "specs", "guidance.md" ),
+    "# Guidance\n\n* {#g-guide1} Guidance cited by source code.\n" );
   fs.mkdirSync( path.join( sRoot, "src" ), { recursive: true });
   fs.writeFileSync( path.join( sRoot, "src", "context.js" ),
     "const value = true; // @implements s-ctx001\n" );
+  fs.writeFileSync( path.join( sRoot, "src", "guide.js" ),
+    "// @follows g-guide1@1234567\nconst guided = true;\n" );
   const sTestText = "// @proves s-ctx001\n"
     + 'test( "context proof", () => {} );\n';
   fs.writeFileSync( path.join( sRoot, "test", "context.test.js" ), sTestText );
@@ -95,6 +99,28 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       sTarget: "s-ctx001",
       sReason: "misplaced"
     })
+  ]));
+  expect( aContext.aModel.aLines.vaFollows ).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      sPath: "src/guide.js", sId: "g-guide1", sReason: null
+    })
+  ]));
+  const aJavaScript = aContext.reader.faLanguageForPath(
+    "src/context.js", "const value = true; // @implements s-ctx001\n"
+  );
+  expect( aJavaScript.fvaCodeReference({
+    sPath: "src/context.js",
+    sText: "const value = true; // @implements s-ctx001\n"
+  })).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      sKind: "implements", sTarget: "s-ctx001", bMisplaced: true
+    })
+  ]));
+  expect( aJavaScript.fvaFollows({
+    sPath: "src/guide.js",
+    sText: "// @follows g-guide1@1234567\nconst guided = true;\n"
+  })).toEqual(expect.arrayContaining([
+    expect.objectContaining({ sPath: "src/guide.js", sId: "g-guide1" })
   ]));
   expect( fvsFilesUnder( sCacheRoot ).length ).toBeGreaterThan( 0 );
 });

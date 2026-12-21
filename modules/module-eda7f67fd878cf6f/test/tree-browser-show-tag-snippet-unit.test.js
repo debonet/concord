@@ -4,6 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
 const { JSDOM } = require( "jsdom" );
+const { fRunBrowserScript, fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
 
 const sBrowserScript = fs.readFileSync(
   path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
@@ -47,7 +48,7 @@ const faHarness = ( maSource ) => {
     fRenderSelectedSnippet: ( ...vaArgs ) => vaRenderSnippet.push( vaArgs ),
     fRenderTagRelationships: ( ...vaArgs ) => vaRenderRelationships.push( vaArgs )
   };
-  vm.runInNewContext(
+  fRunBrowserSnippet(
     sFunction + "\nmodule.exports = fShowTagSnippet;", aContext
   );
   return {
@@ -65,50 +66,33 @@ const faHarness = ( maSource ) => {
   const sText = "heading\n{#s-selected} first body line\nsecond body line\nnext tag\n";
   const nSnippetStart = sText.indexOf( "{#s-selected}" );
   const nSnippetEnd = sText.indexOf( "\nnext tag" );
-  const aSource = { sPath, sText };
-  const aTag = {
-    sNodeId: "s-selected", nStart: nSnippetStart,
-    nSnippetStart, nSnippetEnd, sSnippetText: "formatted selected snippet"
+  const aData = {
+    vaNode: [{ id: "s:s-selected", sType: "s", sKey: "s-selected",
+      sPath, sText: "first body line\nsecond body line", nLine: 2 }],
+    vaEdge: [], vaModule: [], vsUnassignedSpec: [], vaModuleProposal: [],
+    bHasModuleReport: true, sModuleReportStatus: "",
+    vaSource: [{ sPath, sText, vaKind: [ "s" ], vaNavigationGroup: [],
+      vaTag: [{ sNodeId: "s:s-selected", nStart: nSnippetStart,
+        nEnd: nSnippetStart + 13, nSnippetStart, nSnippetEnd,
+        sToken: "{#s-selected}" }] }]
   };
-  const aHarness = faHarness( new Map([[ sPath, aSource ]]) );
+  const { aDom, fClose } = fRunBrowserScript( aData );
+  try{
+    const aDoc = aDom.window.document;
+    aDoc.querySelector( '#tab-s' ).click();
+    aDoc.querySelector( '.file-button[data-file-path="' + sPath + '"]' ).click();
+    aDoc.querySelector( ".tag-button" ).click();
+    expect( aDoc.querySelector( "#source-title" )?.textContent ||
+      aDoc.querySelector( "h2" )?.textContent ).toContain( "#s-selected" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "first body line" );
+    expect( aDoc.querySelector( "#source-file" ).textContent )
+      .toContain( "second body line" );
+    expect( aDoc.querySelector( "#source-location" ).textContent )
+      .toContain( sPath );
 
-  aHarness.fShowTagSnippet( sPath, aTag );
-
-  expect( aHarness.eSourceTitle.textContent ).toBe( "#s-selected" );
-  expect( aHarness.eSourceLocation.hidden ).toBe( false );
-  expect( aHarness.eSourceEmpty.hidden ).toBe( true );
-  expect( aHarness.eSourceFile.hidden ).toBe( false );
-  expect( aHarness.vaRenderSnippet ).toEqual([
-    [ sPath, "formatted selected snippet" ]
-  ]);
-  expect( aHarness.vaRenderRelationships ).toEqual([[ "s-selected" ]]);
-
-  const [ eFileLink, eLineLink ] = aHarness.eSourceLocation.children;
-  expect( eFileLink.textContent ).toBe( sPath );
-  expect( eFileLink.getAttribute( "href" )).toBe( "#file=specs%2Fexample.md" );
-  expect( eFileLink.getAttribute( "aria-label" )).toBe(
-    "Open full source file " + sPath
-  );
-  expect( eLineLink.textContent ).toBe( "L2-L3" );
-  expect( eLineLink.getAttribute( "href" )).toBe(
-    "#tag=" + encodeURIComponent( sPath + "#" + aTag.nStart )
-  );
-
-  eFileLink.click();
-  expect( aHarness.vaSelectFile ).toHaveLength( 1 );
-  expect( aHarness.vaSelectFile[ 0 ]).toEqual([ sPath, {
-    bPushHistory: true,
-    sNodeId: "s-selected",
-    vaBreadcrumb: [ "#m-root", "#s-current" ]
-  }]);
-  expect( aHarness.vaSelectFile[ 0 ][ 1 ].vaBreadcrumb )
-    .not.toBe( aHarness.vaBreadcrumb );
-
-  eLineLink.click();
-  expect( aHarness.vaSelectTag ).toEqual([
-    [ aSource, aTag, { bPushHistory: true } ]
-  ]);
-  aHarness.aDom.window.close();
+  }
+  finally{ fClose(); }
 });
 
 // @proves s-fnp72m
@@ -125,6 +109,37 @@ const faHarness = ( maSource ) => {
   aHarness.fShowTagSnippet( sPath, aTag );
   expect( aHarness.vaRenderSnippet ).toEqual([[ sPath, "selected code" ]]);
   expect( aHarness.eSourceTitle.textContent ).toBe( "#im-abcdef12" );
+  const vaLocationLink = Array.from(
+    aHarness.eSourceLocation.querySelectorAll( "a" )
+  );
+  expect( vaLocationLink.map(( eLink ) => eLink.getAttribute( "href" )))
+    .toEqual([ "#file=src%2Fexample.js", "#tag=src%2Fexample.js%237" ]);
+  vaLocationLink[ 0 ].click();
+  vaLocationLink[ 1 ].click();
+  expect( aHarness.vaSelectFile ).toEqual([[ sPath, {
+    bPushHistory: true, sNodeId: "im-abcdef12", vaBreadcrumb: [ "#m-root", "#s-current" ]
+  }]]);
+  expect( aHarness.vaSelectTag ).toEqual([[ aSource, aTag,
+    { bPushHistory: true } ]]);
+
+  const aOverrideTag = {
+    sNodeId: "s:override", sToken: "#s-override", nEnd: 7,
+    sSnippetText: "authoritative snippet text"
+  };
+  aHarness.fShowTagSnippet( sPath, aOverrideTag );
+  expect( aHarness.vaRenderSnippet.at( -1 )).toEqual([
+    sPath, "authoritative snippet text"
+  ]);
+  const vaOverrideLocationLink = Array.from(
+    aHarness.eSourceLocation.querySelectorAll( "a" )
+  );
+  expect( vaOverrideLocationLink.map(( eLink ) => eLink.textContent )).toEqual([
+    sPath, "L2-L3"
+  ]);
+  expect( vaOverrideLocationLink[ 0 ].getAttribute( "href" )).toBe(
+    "#file=src%2Fexample.js"
+  );
+  expect( aHarness.vaRenderRelationships.at( -1 )).toEqual([ "s:override" ]);
 
   const aMissing = faHarness( new Map());
   aMissing.fShowTagSnippet( sPath, aTag );

@@ -1,6 +1,9 @@
 "use strict";
 
 const { faContextModel } = require( "../../module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faReadActiveModuleMap, faValidateModuleMap, fsModuleValidationIssue } = require(
+  "../../module-df1928771e9f36ba/scripts/module-validation.js"
+);
 const { fzProposalCommand } = require( "./propose-modules-command.js" );
 const { faProposalContext } = require( "./modularization-proposal-context.js" );
 const { faState, faMotiveStatus, faScope, fsHead, asDisposition,
@@ -13,6 +16,10 @@ const { fzMark } = require( "./module-proposal-mark.js" );
 const { fzWorklistCommand } = require( "./modularization-worklist.js" );
 
 const sUsage = "usage: concord propose-modules --prompt [--module <module-id>] | --preview <proposal.json> | --submit <proposal.json> | --next [proposal-id] | --view <recommendation-id> | --mark <id> <disposition> --note <analysis> --intent <m-id> | --apply <recommendation-id> | --select <proposal-id> (--all | --module <module-id> [--module <module-id> ...]) | --stage <proposal-id> <module-id> <concord|behavior> --note <evidence> | --complete <proposal-id> <module-id> --note <result> | --block <proposal-id> <module-id> --note <reason> | --reopen <proposal-id> <module-id> --note <reason>\n";
+
+// @implements s-t6b9c3
+// @tested-by #ut-pstg01
+// #im-e9dbe8d0
 const faOptions = ( vsArg ) => {
   if( vsArg[ 0 ] === "--next" && vsArg.length <= 2
     && ( vsArg.length === 1 || /^mod-[a-f0-9]{16}$/.test( vsArg[ 1 ] ))){
@@ -89,9 +96,23 @@ const faOptions = ( vsArg ) => {
 // @tested-by #ut-9sblnf
 // @tested-by #ut-u6ekul
 // @tested-by #ut-h4p9w2
+// @tested-by #ut-e0gtbp
+// @tested-by #ut-selbad
+// @tested-by #ut-viewnf
+// @tested-by #ut-maperr
+// @tested-by #ut-prberr
+// @tested-by #ut-mnerr1
+// @tested-by #ut-ctxpr1
+// @tested-by #ut-wldsp1
 // @implements s-40e981
 // @implements s-631ee6
 // @implements s-8c3f22
+// @implements s-3jgvyu
+// @implements s-vbfb1e
+// @implements s-3v7j9k
+// @implements s-317e77
+// @implements s-x7c3m5
+// @implements s-d2m6v8
 // #im-5c1a0b9e
 const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
   const aOptions = faOptions( vsArg );
@@ -99,6 +120,34 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
     fWriteErr( sUsage ); return 2;
   }
   if([ "select", "complete", "block", "reopen", "stage" ].includes( aOptions.sMode )){
+    if( aOptions.sMode === "select" ){
+      const aStructure = ( aDeps.faCheckModuleStructure || (( sDirRoot ) => {
+        const aContext = ( aDeps.faContextModel || faContextModel )( sDirRoot );
+        if( aContext.sProblem ){
+          return { bValid: false, sProblem: aContext.sProblem };
+        }
+        const aMap = faReadActiveModuleMap( sDirRoot );
+        if( aMap.sProblem ){
+          return { bValid: false, sProblem: aMap.sProblem };
+        }
+        if( aMap.bMissing ){
+          return { bValid: false,
+            sProblem: "no accepted module map; apply a proposal before selecting modules" };
+        }
+        const aValidation = faValidateModuleMap(
+          aContext.aModel, aMap.aMap, { sRoot: sDirRoot }
+        );
+        return { bValid: aValidation.bValid,
+          vaIssue: aValidation.vaIssue };
+      }))( sRoot );
+      if( !aStructure.bValid ){
+        const vsIssue = ( aStructure.vaIssue || []).map( fsModuleValidationIssue );
+        fWriteErr( "propose-modules: module structure must validate before selecting a worklist"
+          + ( aStructure.sProblem ? ": " + aStructure.sProblem : "" ) + "\n"
+          + ( vsIssue.length ? vsIssue.join( "\n" ) + "\n" : "" ));
+        return 2;
+      }
+    }
     return fzWorklistCommand( aOptions, sRoot, fWrite, fWriteErr );
   }
   if( aOptions.sMode === "next" ){

@@ -558,18 +558,17 @@ describe( "observations — the gate", () => {
       sObsGated + "## No marker\n",
       "# Rules\n\n* Seen again on 2026-10-30. [o-gat001] [o-zzz009]\n"
     );
-    const aRun = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
+    const aRun = faRun([ "validate" ]);
     expect( aRun.cExit ).toBe( 1 );
     const vsGate = aRun.sStdout.trimEnd().split( "\n" );
-    expect( vsGate.slice( 0, 2 )).toEqual([
+    expect( vsGate ).toContain(
       "(34) observations.md:5  No marker  (heading does not open with an "
-        + "observation marker)",
-      "(35) AGENTS.md:3  o-zzz009"
-    ]);
-    expect( vsGate[ 2 ]).toMatch( /^Completeness: / );
-    expect( vsGate[ 3 ]).toBe( "Gate: refused, 2 entries" );
+        + "observation marker)"
+    );
+    expect( vsGate ).toContain( "(35) AGENTS.md:3  o-zzz009" );
+    expect( vsGate.some(( sLine ) => /\(66\).*no accepted module map/.test( sLine ))).toBe( true );
+    expect( vsGate ).toContain( "(67) project declares no runtime coverage; add coverage settings and run concord spec-coverage" );
+    expect( vsGate.at( -1 )).toMatch( /^Gate: refused, \d+ entries$/ );
   });
 
   /* {#it-wpnn8p} */ test( "PAIRED: pending and open entries and observation-like text pass",
@@ -581,11 +580,10 @@ describe( "observations — the gate", () => {
     const sReport = faRun(["diagnostics"]).sStdout;
     expect( fvsLineInSection( sReport, sTitleLike )).toHaveLength( 2 );
     expect( fsLineCount( sReport )).toBe( "Observations: 2, 0 retirable" );
-    const aRun = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
-    expect( aRun.sStdout ).toMatch( /Completeness: .*\nGate: pass\n$/ );
-    expect( aRun.cExit ).toBe( 0 );
+    const aRun = faRun([ "validate" ]);
+    expect( aRun.sStdout ).not.toMatch( /\(34\)|\(35\)/ );
+    expect( aRun.sStdout ).toMatch( /Gate: refused, \d+ entries\n$/ );
+    expect( aRun.cExit ).toBe( 1 );
   });
 });
 
@@ -772,9 +770,8 @@ describe( "observations — a declared file that does not exist", () => {
     expect( aRun.cExit ).toBe( 0 );
     expect( faRunInProcess(["diagnostics"]).sStdout ).toBe( aRun.sStdout );
     expect( fsLineCount( aRun.sStdout )).toBe( "Observations: 0, 0 retirable" );
-    expect( faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]).sStdout ).toMatch( /Completeness: .*\nGate: pass\n$/ );
+    expect( faRun([ "validate" ]).sStdout )
+      .toMatch( /Gate: refused, \d+ entries\n$/ );
     expect( faRun([ "remap" ]).cExit ).toBe( 0 );
     expect( fs.existsSync( path.join( sDirFixture, "observations.md" )))
       .toBe( false );

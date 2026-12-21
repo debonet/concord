@@ -88,8 +88,8 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   });
 });
 
-// @proves s-rm0017
-/* {#it-o9xk5p} */ test( "only cache cleanup and source mutations clear project caches", () => {
+// @proves s-c6p2vk
+/* {#it-o9xk5p} */ test( "full cache clearing is limited to clean and mutations invalidate files", () => {
   const vaScript = fs.readdirSync( sDirModules )
     .filter(( sName ) => sName.startsWith( "module-" ))
     .flatMap(( sName ) => fs.readdirSync( path.join( sDirModules, sName, "scripts" ))
@@ -102,7 +102,17 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
       .test( aScript.sSource )
   ));
   expect( vsClearImporter.map(( aScript ) => aScript.sName )).toEqual([
-    "clean.js", "concord-move.js", "concord-remove.js"
+    "clean.js"
+  ]);
+  const asMutationCommand = new Set([
+    "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
+  ]);
+  const vsMutationImporter = vaScript.filter(( aScript ) => (
+    asMutationCommand.has( aScript.sName )
+      && /fInvalidateCachedFiles/u.test( aScript.sSource )
+  )).map(( aScript ) => aScript.sName );
+  expect( vsMutationImporter ).toEqual([
+    "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
   ]);
   expect( typeof require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" ).fClearCache )
     .toBe( "function" );

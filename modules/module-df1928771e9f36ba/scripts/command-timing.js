@@ -33,6 +33,7 @@ const fsDuration = ( nElapsedMs ) => {
 // @tested-by #ut-6i3enp
 // @tested-by #ut-8okj1w
 // @tested-by #ut-o8mqhs
+// @tested-by #ut-86h2xz
 // #im-ec738a01
 const fnTimedInvocation = (
   sCommand, fRun, fWriteErr = ( s ) => process.stderr.write( s ),

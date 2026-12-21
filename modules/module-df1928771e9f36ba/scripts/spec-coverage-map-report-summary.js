@@ -22,6 +22,7 @@ const asTitleForKind = {
 // @implements s-coz6kt
 // @implements s-ujk1xp
 // @implements s-6qaxu0
+// @implements s-jhyvxq
 // @tested-by #ut-6zzahy
 // @tested-by #it-l2m58j
 // @tested-by #it-eb5bhm
@@ -46,6 +47,9 @@ const fvsSectionUnmeasured = ( aMap ) => {
 
 const fsReport = ( aMap, aReview ) => (
   fvsLineHeader( aMap.aMeasurement ).concat(
+    [ "runtime coverage exclusions: "
+      + (( aMap.aMeasurement.vsPathExcluded || []).length
+        ? aMap.aMeasurement.vsPathExcluded.join( ", " ) : "none") ],
     fvsSectionUncovered( aMap, aReview ),
     fvsSectionCoveredUnspecified( aMap ),
     fvsSectionReview( aReview ),

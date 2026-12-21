@@ -261,6 +261,7 @@ const fCreate = ( f ) => ({
   // @tested-by #it-k3cla2
   // @tested-by #it-v78b0q
   // @tested-by #ut-3cucap
+  // @tested-by #ut-q9x1zc
   // #im-08e2f8c0
   fvaDependencies: ( aFile ) => faDependenciesForHtml( aFile.sText ),
   // @implements s-zney60

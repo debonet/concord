@@ -9,6 +9,11 @@ const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
 
 const { fzGate } = require( "../scripts/validate.js" );
 
+const aTestGateOptions = {
+  vaModuleIssue: [],
+  fvaRuntimeCoverageFinding: () => []
+};
+
 const sDirFixture = path.join(
   __dirname, "..", "tmp", "surface-gate-focused-unit-" + process.pid
 );
@@ -33,13 +38,14 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
 // @proves s-nktt4y
 /* {#ut-y6kb3t} */ test( "a lone derived surface adds no parent-missing gate entry", () => {
   const sSpecText = [
-    "# A", "", "## API", "",
+    "# A", "", "Statement ids: complete", "", "## API", "",
     "* {#s-sf0000} A permission question is plain text.",
     "* {#s-sf0001 <arch surface=browser} {s-sf0000} applied to the browser.", ""
   ].join( "\n" );
   fWriteIntegrityBaseline( sSpecText );
   const reader = {
     sDirRoot: sDirFixture,
+    fvsDirExpanded: () => [ "specs" ],
     fvaSpec: () => [{
       sPath: "specs/a.md",
       sText: sSpecText
@@ -54,13 +60,17 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
   };
 
   let sOutput = "";
-  const cExit = fzGate( reader, ( sText ) => { sOutput += sText; });
-  expect({ cExit, sOutput }).toEqual({ cExit: 0, sOutput: "Gate: pass\n" });
+  const cExit = fzGate( reader, ( sText ) => { sOutput += sText; },
+    aTestGateOptions
+  );
+  expect( cExit ).toBe( 1 );
+  expect( sOutput ).not.toContain( "s-sf0000" );
+  expect( sOutput ).toContain( "Gate: refused" );
 });
 
-// @proves s-2bfaga
-// @proves s-bpou6q
-/* {#ut-llxv7r} */ test( "strict completeness output does not change the gate result", () => {
+// @proves s-6e627b
+// @proves s-b4ace0
+/* {#ut-llxv7r} */ test( "an incomplete specification blocks the gate", () => {
   const sSpecText = [
     "# A", "", "Statement ids: open", "", "## Requirements", "",
     "* {#s-open01} A pending requirement.", ""
@@ -85,17 +95,17 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
 
   let sOutput = "";
   const cExit = fzGate( reader, ( sText ) => { sOutput += sText; }, {
-    bStrict: true
+    ...aTestGateOptions, bStrict: true
   });
 
-  expect( cExit ).toBe( 0 );
-  expect( sOutput ).toContain( "Completeness: 1 incomplete spec;" );
-  expect( sOutput.endsWith( "Gate: pass\n" )).toBe( true );
+  expect( cExit ).toBe( 1 );
+  expect( sOutput ).toContain( "specification is incomplete" );
+  expect( sOutput ).toMatch( /Gate: refused, \d+ entries\n$/ );
 });
 
 // @proves s-ofpack
 // @proves s-91be28
-// @proves s-oivfjt
+// @proves s-19b75a
 // @proves s-5558fm
 // @proves s-31sdut
 // @proves s-x77vur
@@ -134,14 +144,14 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
   const aContext = faContextModel( sDirFixture );
   let sOutput = "";
   const cExit = fzGate( aContext.reader, ( sText ) => { sOutput += sText; }, {
-    bStrict: true
+    ...aTestGateOptions, bStrict: true
   });
 
   expect( cExit ).toBe( 1 );
   expect( sOutput ).toContain( "(7) s-gatv01  specs/a.md:7" );
-  expect( sOutput ).not.toContain( "(7) s-gatv03  specs/a.md:8" );
-  expect( sOutput ).not.toContain( "(7) s-gatv04  specs/incomplete.md" );
-  expect( sOutput ).not.toContain( "(31) specs/incomplete.md" );
+  expect( sOutput ).toContain( "(7) s-gatv03  not-yet-implemented  specs/a.md:8" );
+  expect( sOutput ).toContain( "(7) s-gatv04  specs/incomplete.md:7" );
+  expect( sOutput ).toContain( "(31) specs/incomplete.md" );
   expect( sOutput ).toContain( "(42) src/b.js" );
   expect( sOutput ).toContain( "run concord migrate link-refine --next" );
   expect( sOutput ).toContain( "(43) src/b.js" );
@@ -181,7 +191,8 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
   const aReferenceContext = faContextModel( sDirFixture );
   let sBadReferenceOutput = "";
   const cBadReferenceExit = fzGate(
-    aReferenceContext.reader, ( sText ) => { sBadReferenceOutput += sText; }
+    aReferenceContext.reader, ( sText ) => { sBadReferenceOutput += sText; },
+    aTestGateOptions
   );
   expect( cBadReferenceExit ).toBe( 1 );
   expect( sBadReferenceOutput ).toContain( "s-miss01" );
@@ -219,7 +230,9 @@ const fWriteIntegrityBaseline = ( sSpecText ) => {
 
   const aContext = faContextModel( sDirFixture );
   let sOutput = "";
-  expect( fzGate( aContext.reader, ( sText ) => { sOutput += sText; }) ).toBe( 1 );
+  expect( fzGate( aContext.reader, ( sText ) => { sOutput += sText; },
+    aTestGateOptions
+  )).toBe( 1 );
   expect( sOutput.split( "\n" ).filter(( sLine ) => sLine.startsWith( "(7) " )) )
     .toEqual([
       "(7) s-ord001  specs/a.md:7",

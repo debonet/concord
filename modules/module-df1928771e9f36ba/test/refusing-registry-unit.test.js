@@ -6,7 +6,7 @@ const { vtListRefusing } = require( "../../../test/diagnostic-test-api.js" );
 // @proves s-h8nkcp
 // @proves s-ol2dmr
 // @proves s-iml1z7
-/* {#ut-vzs96h} */ test( "the legacy gate registry contains exactly the refusing diagnostic categories", () => {
+/* {#ut-vzs96h} */ test( "the gate registry contains all refusing diagnostic categories", () => {
   const vaCodeRefusing = vtListRefusing.find(([ aList ]) => (
     aList.sKey === "vaCodeRefBad"
   ));
@@ -32,9 +32,11 @@ const { vtListRefusing } = require( "../../../test/diagnostic-test-api.js" );
   expect( vaRederive[ 1 ]({})).toBe( true );
   expect( vtListRefusing.map(([ aList ]) => [ aList.nList, aList.sKey ])
     .sort(( aA, aB ) => aA[ 0 ] - aB[ 0 ])).toEqual([
-    [ 8, "vaLinkBad" ], [ 9, "vaStale" ], [ 13, "vaRootBad" ],
+    [ 7, "vaUnproved" ], [ 8, "vaLinkBad" ], [ 9, "vaStale" ],
+    [ 10, "vaIncomplete" ], [ 13, "vaRootBad" ],
     [ 16, "vaRederive" ], [ 22, "vaDangling" ], [ 26, "vaFollowsBad" ],
-    [ 28, "vaNoCode" ], [ 33, "vaCodeRefBad" ],
+    [ 28, "vaNoCode" ], [ 31, "vaNoImplementation" ],
+    [ 33, "vaCodeRefBad" ],
     [ 34, "vaObsBad" ], [ 35, "vaCitationDangling" ],
     [ 36, "vaStatusConflict" ], [ 37, "vaSupersessionBad" ],
     [ 38, "vaSideBad" ], [ 40, "vaTestIdentityBad" ],

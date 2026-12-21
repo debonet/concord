@@ -2,6 +2,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
 const { JSDOM } = require( "jsdom" );
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
 
 const sBrowser = fs.readFileSync(
   path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
@@ -32,7 +33,7 @@ const faHarness = ( vaBreadcrumb ) => {
     fSelectNode: ( ...vaArg ) => vaSelected.push( vaArg ),
     module: { exports: {} }
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fRenderBreadcrumb;", aContext );
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fRenderBreadcrumb;", aContext );
   return { aDom, fRenderBreadcrumb: aContext.module.exports, vaSelected };
 };
 
@@ -57,12 +58,43 @@ const faHarness = ( vaBreadcrumb ) => {
     [ "m:origin", { bPushHistory: true, vaBreadcrumb: [ "m:origin" ] } ]
   ]);
 
+  const aShortWithMotive = faHarness([ "m:origin", "s:middle", "ut:current" ]);
+  aShortWithMotive.fRenderBreadcrumb();
+  const eShortMotiveList = aShortWithMotive.aDom.window.document.querySelector( "ol" );
+  expect( Array.from( eShortMotiveList.children, ( e ) => e.textContent )).toEqual([
+    "#origin", "#middle", "#current"
+  ]);
+  expect( eShortMotiveList.lastElementChild.firstElementChild.getAttribute( "aria-current" ))
+    .toBe( "page" );
+
   const aWithoutMotive = faHarness([
-    "s:first", "s:second", "s:third", "c:fourth", "ut:current"
+    "s:first", "s:second", "s:third", "c:fourth", "s:fifth", "ut:current"
   ]);
   aWithoutMotive.fRenderBreadcrumb();
   expect( Array.from(
     aWithoutMotive.aDom.window.document.querySelector( "ol" ).children,
     ( e ) => e.textContent
-  )).toEqual([ "…", "#third", "#fourth", "#current" ]);
+  )).toEqual([ "…", "#fourth", "#fifth", "#current" ]);
+  expect( aWithoutMotive.aDom.window.document.querySelector(
+    '[aria-label="Earlier navigation steps omitted"]'
+  )).not.toBeNull();
+  aWithoutMotive.aDom.window.document.querySelector( "ol button" ).click();
+  expect( aWithoutMotive.vaSelected ).toEqual([
+    [ "c:fourth", {
+      bPushHistory: true,
+      vaBreadcrumb: [ "s:first", "s:second", "s:third", "c:fourth" ]
+    } ]
+  ]);
+
+  const aShortWithoutMotive = faHarness([ "s:first", "ut:current" ]);
+  aShortWithoutMotive.fRenderBreadcrumb();
+  expect( Array.from(
+    aShortWithoutMotive.aDom.window.document.querySelector( "ol" ).children,
+    ( e ) => e.textContent
+  )).toEqual([ "#first", "#current" ]);
+
+  const aEmpty = faHarness([]);
+  aEmpty.fRenderBreadcrumb();
+  expect( aEmpty.aDom.window.document.querySelector( "#breadcrumbs" ).hidden ).toBe( true );
+  expect( aEmpty.aDom.window.document.querySelector( "ol" ).children ).toHaveLength( 0 );
 });

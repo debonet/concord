@@ -39,3 +39,20 @@ const aBash = require( "../scripts/languages/bash.js" );
     { sSpecifier: "./local.sh", nLine: 1, sKind: "Bash source" }
   ]);
 });
+
+// @proves s-r98w2a
+/* {#ut-q7c4vd} */ test( "Bash dependency reading ignores command-like text in quoted literals", () => {
+  const aRead = aBash.faDependenciesForPath(
+    'printf "%s" "; source ./string.sh"\n'
+      + 'source "$VAR/file.sh"\n',
+    "src/main.sh"
+  );
+
+  assert.deepStrictEqual( aRead, {
+    bParsed: true,
+    vaDependency: [],
+    vaUnexamined: [
+      { nLine: 2, sReason: "Bash source path is dynamic" }
+    ]
+  });
+});

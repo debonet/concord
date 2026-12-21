@@ -2,6 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
+const { performance } = require( "perf_hooks" );
 const { SourceIndex, fxJsonRead } = require( "./spec-coverage-collect.js" );
 const { ChildCoverage } = require( "./spec-coverage-v8.js" );
 const { ConfigReader } = require( "./concord-config.js" );
@@ -17,6 +18,11 @@ const {
   fsHashForRegion, fvaUnmeasuredForRecords, fvaRegionForFile,
   faMeasurementRunMetadata, faMeasurementForRecords
 } = require( "./spec-coverage-measure-records.js" );
+const {
+  fsDigest, faCurrentRunState, faPlanIncremental, faRecordsMerge,
+  faSuiteSummaries, fWriteIncrementalState, faIncrementalStateRead,
+  fcTestUnitsForFiles, fWriteIncrementalRunReport
+} = require( "./incremental-test-state.js" );
 
 const sDirOutRel = path.join( "tmp", "spec-coverage" );
 const sFileMeasurement = "measurement.json";
@@ -39,14 +45,52 @@ const fvaRecordForRun = ( sDirRun, sDirRoot ) => {
   return fs.readdirSync( sDirRun )
     .filter(( sName ) => sName.startsWith( "rec-" ))
     .sort()
-    .map(( sName ) => children.faRecordMerged(
-      fxJsonRead( path.join( sDirRun, sName ))
-    ));
+    .map(( sName ) => {
+      const aRecord = fxJsonRead( path.join( sDirRun, sName ));
+      return { ...children.faRecordMerged( aRecord ),
+        aSummary: aRecord.aSummary || null };
+    });
 };
 
 const fsCommandFailed = ( runner, vsCommand ) => vsCommand.find((
   sCommand
 ) => !runner.fbCommand( sCommand ));
+
+const fsRunnerFingerprint = () => {
+  const vsPath = fs.readdirSync( __dirname ).filter(( sName ) => (
+    /^spec-coverage-.*\.js$/u.test( sName )
+      || [ "incremental-test-state.js", "incremental-test-command.js",
+        "run-jest.js", "concord-command-dispatch.js",
+        "project-relationship-context.js", "relationship-index.js",
+        "parse-cache.js", "concord-config.js", "module-validation.js",
+        "modularization-regions.js" ].includes( sName )
+  )).sort();
+  const vaBytes = vsPath.map(( sName ) => [ sName,
+    fs.readFileSync( path.join( __dirname, sName )).toString( "base64" ) ]);
+  const sJest = require.resolve( "jest/package.json", { paths: [ process.cwd() ]});
+  vaBytes.push([ "jest", fs.readFileSync( sJest ).toString( "base64" ) ]);
+  return fsDigest( vaBytes );
+};
+
+const faInputState = ( sDirRoot, aCoverage, runner ) => faCurrentRunState(
+  sDirRoot, aCoverage, {
+    ftGit: runner.ftGit.bind( runner ),
+    faConfigRead: runner.faConfigRead?.bind( runner ),
+    sFingerprint: fsRunnerFingerprint()
+  }
+);
+
+const fzAtomicJson = ( sPath, aValue ) => {
+  const sTemp = sPath + "." + process.pid + ".next";
+  try{
+    fs.writeFileSync( sTemp, JSON.stringify( aValue ));
+    fs.renameSync( sTemp, sPath );
+    return true;
+  } catch{
+    try{ fs.rmSync( sTemp, { force: true }); } catch{}
+    return false;
+  }
+};
 
 const fsDirRunForSuite = ( sDirRoot, aSuite ) => path.join(
   fsDirOut( sDirRoot ), "run", aSuite.sSuite
@@ -56,30 +100,65 @@ const fsDirRunForSuite = ( sDirRoot, aSuite ) => path.join(
 // @implements s-sb9jpz
 // @implements s-sywry8
 // @implements s-il6j8g
+// @implements s-q7f4w2
 // #im-d3152744
 // @tested-by #it-rcis2u
 // @tested-by #it-vmu01k
 // @tested-by #it-0t386k
 // @tested-by #ut-gmlce4
+// @tested-by #ut-r6x1b8
 // @tested-by #ut-mj5p4x
 const fzMeasure = ({
-  sDirRoot, aConfig: aConfigGiven, aCoverage, runner, fWriteErr, fsTime
+  sDirRoot, aConfig: aConfigGiven, aCoverage, runner, fWriteErr, fsTime,
+  vsChanged
 }) => {
-  fs.rmSync( path.join( fsDirOut( sDirRoot ), "run" ), {
-    recursive: true, force: true
-  });
+  const nStarted = performance.now();
+  const bIncremental = Array.isArray( vsChanged );
+  const aPrior = bIncremental ? faIncrementalStateRead( sDirRoot ) : null;
+  const aStateBefore = faInputState( sDirRoot, aCoverage, runner );
+  const aPlan = bIncremental
+    ? faPlanIncremental({ sDirRoot, vsArg: vsChanged, aBaseline: aPrior,
+      aCurrent: aStateBefore })
+    : { bFull: true, vsRunTestFile: null, cReusedTestFiles: 0,
+      vaInvalidation: [] };
+  if( aPlan.bError ){
+    aPlan.vaProblem.forEach(( sProblem ) => fWriteErr(
+      "concord test: " + sProblem + "\n"
+    ));
+    return 2;
+  }
+  const bFallback = bIncremental && aPlan.bFull;
+  if( bFallback ){
+    aPlan.sFallback = aPlan.sReason;
+    aPlan.vaInvalidation = [ aPlan.sReason ];
+  }
+  const vsRunTestFile = bIncremental && !bFallback
+    ? aPlan.vsRunTestFile : null;
+  const sDirRunRoot = path.join( fsDirOut( sDirRoot ), "run" );
+  fs.rmSync( sDirRunRoot, { recursive: true, force: true });
   const sCommandFailed = fsCommandFailed( runner, aCoverage.vsCommandBefore );
   if( sCommandFailed !== undefined ){
     fWriteErr( "spec-coverage: the command " + sCommandFailed + " failed; "
       + "the previous measurement is kept\n" );
     return 1;
   }
-  const aSuite = {};
-  const vaRecord = [];
+  const vaRecordRun = [];
+  let cSuiteExecuted = 0;
+  let cSuiteReused = 0;
+  const aSuiteRun = {};
   for( const aSuiteDef of fvaSuiteForCoverage( aCoverage )){
+    const vsSuiteTest = vsRunTestFile === null ? null : vsRunTestFile.filter(( sPath ) => {
+      const sDir = aSuiteDef.sDirRel.replace( /\\/g, "/" ).replace( /\/$/u, "" );
+      return sDir === "." || sDir === "" || sPath === sDir
+        || sPath.startsWith( sDir + "/" );
+    });
+    if( vsSuiteTest !== null && vsSuiteTest.length === 0 ){
+      cSuiteReused++;
+      continue;
+    }
     const sDirRun = fsDirRunForSuite( sDirRoot, aSuiteDef );
     fs.mkdirSync( sDirRun, { recursive: true });
-    const aRun = runner.faRunSuite( aSuiteDef, sDirRun );
+    const aRun = runner.faRunSuite( aSuiteDef, sDirRun, vsSuiteTest );
     const sWhy = fsWhyIncomplete( aRun );
     if( sWhy !== null ){
       fWriteErr( "spec-coverage: the " + aSuiteDef.sSuite + " suite did not "
@@ -87,19 +166,41 @@ const fzMeasure = ({
         + "kept\n" );
       return 1;
     }
-    aSuite[ aSuiteDef.sSuite ] = {
-      cPassed: aRun.aSummary.cPassed,
-      cFailed: aRun.aSummary.cFailed,
-      cSkipped: aRun.aSummary.cSkipped
+    cSuiteExecuted++;
+    const aRunSummary = aRun.aSummary || {};
+    aSuiteRun[ aSuiteDef.sSuite ] = {
+      cPassed: aRunSummary.cPassed || 0,
+      cFailed: aRunSummary.cFailed || 0,
+      cSkipped: aRunSummary.cSkipped || 0
     };
-    vaRecord.push( ...fvaRecordForRun( sDirRun, sDirRoot ).map(( aRecord ) => ({
+    vaRecordRun.push( ...fvaRecordForRun( sDirRun, sDirRoot ).map(( aRecord ) => ({
       ...aRecord,
       sSuite: aRecord.sSuite ?? aSuiteDef.sSuite
     })));
   }
+  const vaRecord = bIncremental && !bFallback
+    ? faRecordsMerge( aPrior, vaRecordRun, aPlan, aStateBefore )
+    : vaRecordRun;
+  const aSuite = bIncremental && !bFallback
+    ? faSuiteSummaries( vaRecord ) : aSuiteRun;
+  const aStateAfter = faInputState( sDirRoot, aCoverage, runner );
+  if( !aStateBefore.sProblem && ( aStateAfter.sProblem
+    || aStateBefore.sContract !== aStateAfter.sContract
+    || JSON.stringify( aStateBefore.aFile ) !== JSON.stringify( aStateAfter.aFile )
+  )){
+    fWriteErr( "spec-coverage: project inputs changed while tests were running; "
+      + "the previous completed measurement is kept\n" );
+    return 1;
+  }
+  const bStateAvailable = !aStateBefore.sProblem && !aStateAfter.sProblem;
+  const sStateProblem = aStateBefore.sProblem || aStateAfter.sProblem;
   const aMeasurement = faMeasurementForRecords({
     vaRecord,
-    avsTextForPath: favsTextInScope( sDirRoot, aCoverage.vsDirSource ),
+    avsTextForPath: favsTextInScope(
+      sDirRoot,
+      aCoverage.vsDirSource,
+      aCoverage.vsPathExcludedSource || []
+    ),
     avsTextForTestFile: new Map( Array.from( new Set(
       vaRecord.map(( aRecord ) => aRecord.sPathTest )
     )).sort().map(( sPath ) => [
@@ -108,7 +209,8 @@ const fzMeasure = ({
     ])),
     aSuite,
     aGit: runner.ftGit(),
-    sTime: fsTime()
+    sTime: fsTime(),
+    vsPathExcluded: aCoverage.vsPathExcludedSource || []
   });
   const aConfig = aConfigGiven || new ConfigReader( sDirRoot ).faConfig().aConfig;
   const { LinkReader, faMapJoined } = require( "./spec-coverage-map.js" );
@@ -129,9 +231,55 @@ const fzMeasure = ({
       + "kept\n" );
     return 1;
   }
+  aMeasurement.aIncrementalRun = bIncremental ? {
+    bComplete: true,
+    bFullFallback: bFallback,
+    sFallback: [ aPlan.sFallback, sStateProblem ].filter( Boolean ).join( "; " ) || null,
+    vsInput: vsChanged.slice(),
+    vaInvalidation: aPlan.vaInvalidation || [],
+    cExecutedTestFiles: bFallback
+      ? vaRecordRun.length
+      : vaRecordRun.length,
+    cReusedTestFiles: bFallback ? 0 : aPlan.cReusedTestFiles,
+    cExecutedTestUnits: bFallback
+      ? aStateBefore.sProblem
+        ? vaRecordRun.reduce(( c, a ) => c + ( a.vaTest || []).length, 0)
+        : fcTestUnitsForFiles( aStateBefore,
+          Object.keys( aStateBefore.aTestUnits || {}))
+      : aPlan.cExecutedTestUnits,
+    cReusedTestUnits: bFallback ? 0 : aPlan.cReusedTestUnits,
+    cExecutedSourceFiles: Array.from( new Set( vaRecordRun.flatMap(( aRecord ) => (
+      Object.keys( aRecord.aFile || {})
+    )))).length,
+    cReusedSourceFiles: bFallback ? 0 : Array.from( new Set(
+      ( aPrior?.vaRecord || []).filter(( aRecord ) => (
+        !aPlan.vsRunTestFile?.includes( aRecord.sPathTest )
+      )).flatMap(( aRecord ) => Object.keys( aRecord.aFile || {}))
+    )).length,
+    vaUnresolved: aPlan.vaUnresolved || [],
+    cExecutedSuites: cSuiteExecuted,
+    cReusedSuites: cSuiteReused,
+    sBaselineRevision: aPrior?.aState?.sRevision || null,
+    nElapsedMs: Math.round( performance.now() - nStarted )
+  } : null;
+  const aCompleted = { nSchema: 1, bComplete: true,
+    aState: aStateAfter, vaRecord, aMeasurement };
+  if( bStateAvailable && !fWriteIncrementalState( sDirRoot, aCompleted )){
+    fWriteErr( "spec-coverage: unable to atomically persist completed test and "
+      + "coverage records; the previous completed result is kept\n" );
+    return 1;
+  }
   const sPath = fsPathMeasurement( sDirRoot );
-  fs.writeFileSync( sPath + ".next", JSON.stringify( aMeasurement ));
-  fs.renameSync( sPath + ".next", sPath );
+  fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+  if( !fzAtomicJson( sPath, aMeasurement )){
+    fWriteErr( "spec-coverage: unable to write the completed measurement; "
+      + "the atomic run record remains available\n" );
+    return 1;
+  }
+  if( bIncremental ){
+    fWriteIncrementalRunReport( aMeasurement.aIncrementalRun,
+      aMeasurement, fWriteErr );
+  }
   return 0;
 };
 
@@ -142,6 +290,8 @@ module.exports = {
   fvaUnmeasuredForRecords,
   fsDirOut,
   fsPathMeasurement,
+  fsRunnerFingerprint,
+  faInputState,
   fsHashForRegion,
   faConfigForSuite,
   fvnLineExecutable,

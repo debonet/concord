@@ -266,6 +266,17 @@ const fvsTestFailed = ( aResults ) => ( aResults.testResults || [])
   )
   .sort();
 
+// @implements s-9prjr2
+// @tested-by #ut-8p2w6k
+// #im-9f21c7ab
+const fsSuiteErrorText = ( xError ) => {
+  if( typeof xError === "string" ){ return xError; }
+  if( typeof xError?.stack === "string" && xError.stack ){ return xError.stack; }
+  if( typeof xError?.message === "string" && xError.message ){ return xError.message; }
+  try{ return JSON.stringify( xError ); }
+  catch{ return String( xError?.name || "test suite error" ); }
+};
+
 const faSummaryForResults = ( aResults ) => ({
   cPassed: aResults.numPassedTests,
   cFailed: aResults.numFailedTests,
@@ -281,11 +292,7 @@ const faSummaryForResults = ( aResults ) => ({
     .filter(( aResult ) => (
       aResult.testExecError !== undefined && aResult.testExecError !== null
     ))
-    .map(( aResult ) => {
-      const xError = aResult.testExecError;
-      if( typeof xError === "string" ){ return xError;}
-      return xError.stack || xError.message || JSON.stringify( xError );
-    }),
+    .map(( aResult ) => fsSuiteErrorText( aResult.testExecError )),
   vsTestFailed: fvsTestFailed( aResults )
 });
 

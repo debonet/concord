@@ -54,8 +54,9 @@ const faRun = ( sDirRoot, vsArg ) => {
     expect( vsId ).not.toBeNull();
 
     const aValidated = faRun( sDirRoot, [ "validate" ]);
-    expect( aValidated.sOut ).toContain( "0 placeholder statement ID" );
-    expect( aValidated.sOut ).not.toContain( "s-?fresh" );
+    expect( aValidated.cExit ).toBe( 1 );
+    expect( aValidated.sOut ).toContain( "no accepted module map" );
+    expect( aValidated.sOut ).toContain( "project declares no runtime coverage" );
     expect( aValidated.sOut ).not.toContain( "s-?fresh" );
   }
   finally{

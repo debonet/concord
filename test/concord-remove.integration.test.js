@@ -30,7 +30,8 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-rm0004
 // @proves s-rm0005
 // @proves s-rm0006
-// @proves s-rm0007
+// @proves s-c6p2vk
+// @proves s-a9c4bw
 // @proves s-rm0009
 // @proves s-rm0010
 /* {#it-k2m3n4} */ test( "blocks live references, then removes a detached batch and invalidates indexes", () => {
@@ -67,20 +68,20 @@ fs.mkdirSync( sTmp, { recursive: true });
     expect( fs.readFileSync( sSpecPath, "utf8" )).toBe( sSpec );
 
     const aCacheFailure = fRun([ "#s-bbb222" ], {
-      fClearCache: () => { throw new Error( "cache unavailable" ); }
+      fInvalidateCachedFiles: () => { throw new Error( "cache unavailable" ); }
     });
     expect( aCacheFailure.nExit ).toBe( 1 );
-    expect( aCacheFailure.sErr ).toContain( "unable to invalidate cache" );
+    expect( aCacheFailure.sErr ).toContain( "cache update failed" );
     expect( fs.readFileSync( sSpecPath, "utf8" )).toBe( sSpec );
 
     const aCache = fLookup( sRoot ).aCache;
     expect( aCache.vaById.some(([ sId ]) => sId === "#s-aaa111" )).toBe( true );
     let bCleared = false;
     const aRemoved = fRun([ "#s-aaa111", "#m-abc123" ], {
-      fClearCache: ( sPath ) => {
+      fInvalidateCachedFiles: ( sPath, vsPath ) => {
         bCleared = true;
         require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" )
-          .fClearCache( sPath );
+          .fInvalidateCachedFiles( sPath, vsPath );
       }
     });
     expect( aRemoved.nExit ).toBe( 0 );
@@ -90,9 +91,6 @@ fs.mkdirSync( sTmp, { recursive: true });
     expect( aRemoved.sOut ).toContain( "#m-abc123 intent/intent.md:" );
     expect( fs.readFileSync( sSpecPath, "utf8" )).not.toContain( "s-aaa111" );
     expect( fs.readFileSync( sSpecPath, "utf8" )).toContain( "s-bbb222" );
-    expect( fs.existsSync( path.join(
-      sRoot, "tmp/concord/cache/tag-lookup.json"
-    ))).toBe( false );
     const aAfter = fLookup( sRoot ).aCache;
     expect( aAfter.vaById.some(([ sId ]) => sId === "#s-aaa111" )).toBe( false );
     expect( aAfter.vaById.some(([ sId ]) => sId === "#s-bbb222" )).toBe( true );

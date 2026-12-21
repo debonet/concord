@@ -66,7 +66,9 @@ const vtReasonForTarget = [
 // @implements s-pq2erf
 // @implements s-cdycib
 // @implements s-oe1217
+// @implements s-k9m4v2
 // @tested-by #ut-pchr40
+// @tested-by #ut-7m4r2x
 // #im-937b900d
 const fsReasonForTargets = ( vaTarget, aKit ) => {
   if( vaTarget.some(( aTarget ) => !aTarget.bForm )){

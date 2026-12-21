@@ -10,7 +10,6 @@ Statement ids: complete
 * {#s-rm0004 <m-q7f9kd} A blocked removal reports each surviving source tag or source file, relationship kind, and location, and directs the caller to detach or retarget the relationship before retrying.
 * {#s-rm0005 <m-q7f9kd} A successful removal deletes each selected tag and its complete parser-assigned payload bytes, leaves all unrelated bytes and files unchanged, and reports each removed tag with its original file and line range.
 * {#s-rm0006 <m-q7f9kd} Before writing, `concord remove` stages every resulting file and verifies that each requested identity is absent and every unrequested parsed artifact retains its identity and immutable payload; it then replaces all changed files transactionally, restoring originals if replacement fails.
-* {#s-rm0007 <m-c4n8zp} After a successful `concord remove` or `concord move` mutation, Concord clears the parsed-source, tag-location, and relationship-index caches before reporting success, so subsequent commands rebuild from the changed files instead of reading stale locations or relationships.
 * {#s-rm0008 <m-q7f9kd} `remove` is a canonical Concord command dispatched by the master `concord` program to a focused removal handler and reuses the project index, relationship records, source-span parser, integrity checks, and transactional file replacement used by Concord's other artifact commands.
 
 ## Relationships and safety

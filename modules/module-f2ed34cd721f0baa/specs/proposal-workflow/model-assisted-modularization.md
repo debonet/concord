@@ -88,3 +88,8 @@ Statement ids: complete
 
 * {#s-vd3cy2 <arch,m-itmyni,m-koxhf0} Git `HEAD` is read only to expire a one-commit deferral; recommendation analysis itself never reads commit history. A deferral cannot satisfy the gate when the current `HEAD` cannot be determined.
 
+* {#s-n6q2v4 <arch} A saved proposal disposition that names a motive is revalidated against the current Concord model; without that model, or when motive lookup fails, the command reports the decision id and problem and leaves all recommendations open.
+* {#s-a3m8k5 <arch} A `defer-and-ask-later` decision suppresses its matching recommendation only while its evidence fingerprint and motive remain current and its saved `HEAD` equals the current `HEAD`; a missing or different current `HEAD` leaves the recommendation open.
+* {#s-r7p2c9 <arch} Git `HEAD` is read only when a current-fingerprint deferral with a current motive may suppress a recommendation; other proposal dispositions do not invoke Git.
+* {#s-b4w9k2 <arch} When a `will-not-act-upon` decision names a superseded motive, proposal state reports the preserved motive text and its superseding motive ids in `vaSupersededIntent`; that decision does not suppress a recommendation as a current disposition.
+

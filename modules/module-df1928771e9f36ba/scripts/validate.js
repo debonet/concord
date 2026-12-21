@@ -5,7 +5,6 @@ const {
   fsGatePassFooter, fsGateRefusalFooter
 } = require( "./gate-footer-rendering.js" );
 const { faInputForReader } = require( "./project-source-assembly.js" );
-const { fsCompletenessLine } = require( "./diagnostic-completeness.js" );
 const { faCreateAnalysis } = require( "./relationship-analysis.js" );
 const { fbInScope } = require( "./path-scope.js" );
 const { faStatements, faStatementsScoped } = require(
@@ -66,25 +65,57 @@ const { faMotiveIntegrity, sFile: sMotiveIntegrityFile } = require( "./motive-in
 const {
   faReadActiveModuleMap, faValidateModuleMap, fsModuleValidationIssue
 } = require( "./module-validation.js" );
+const { fvaRuntimeCoverageFinding } = require(
+  "./validation-runtime-coverage.js"
+);
+const { fvaLineForManualChecks } = require(
+  "./validation-manual-evidence.js"
+);
+const { fsSemanticReviewStatus } = require(
+  "./validation-semantic-review.js"
+);
 const { faReportComposition } = require(
   "./diagnostic-report-composition.js"
 );
 const aReport = faReportComposition();
 const { fbAlways, vaListFence, vtListRefusing } = aReport;
 const { fsPlace, fsRegion, fsLineForObsoleteSpec } = aReport;
-const sUsage = "usage: concord validate [--allow-file-wide] [--allow-uncovered-code]\n"
-  + "       concord validate --changed <tag-or-file> [<tag-or-file> ...]\n";
+const sUsage = "usage: concord validate [--help]\n"
+  + "       concord validate --changed <tag-or-file> [<tag-or-file> ...]\n"
+  + "       concord validate --dirty\n";
 
 const { fvsLineGate, fvsLineStrictGate } = faValidationPolicy({
   fsPlace, fsRegion, fsLineForObsoleteSpec,
   vtListRefusing, vaListFence, fbAlways
 });
 
-// @implements s-2bfaga
-// @implements s-bpou6q
+// @implements s-x8c3qf
+// @tested-by #ut-z9v4qm
+// #im-f1f8d1a0
+const fbAffectedValidationLine = ( sLine, aState ) => {
+  if( !aState || aState.sFallback ){ return true; }
+  const asPath = new Set( aState.vaPath || [] );
+  const asTag = new Set( aState.vaAffected || [] );
+  ( aState.vaAffected || []).forEach(( sTag ) => {
+    try{
+      const aRecord = JSON.parse( aState.aCurrent?.records?.[ sTag ] || "null" );
+      if( aRecord?.path ){ asPath.add( aRecord.path ); }
+    } catch{}
+  });
+  if( Array.from( asTag ).some(( sTag ) => sLine.includes( sTag ))){ return true; }
+  if( Array.from( asPath ).some(( sPath ) => sLine.includes( sPath + ":" ))){ return true; }
+  return /^\((?:46|66|67)\)\s/u.test( sLine );
+};
+
+// @implements s-6e627b
+// @implements s-b4ace0
+// @implements s-6bd66f
+// @implements s-0efd39
+// @implements s-174d2d
+// @implements s-211529
 // @implements s-ofpack
 // @implements s-91be28
-// @implements s-oivfjt
+// @implements s-19b75a
 // @implements s-e1w4a9
 // @implements s-mig033
 // @implements s-mig034
@@ -95,11 +126,14 @@ const { fvsLineGate, fvsLineStrictGate } = faValidationPolicy({
 // @implements s-rrsxdk
 // @implements s-31sdut
 // @implements s-x77vur
-// @implements s-49a72f
-// @implements s-38385c
-// @implements s-5ad7c1
-// @implements s-xidan2
-// @implements s-xidan2
+// @implements s-d37738
+// @implements s-a7d269
+// @implements s-c86db3
+// @implements s-c05bac
+// @implements s-047d34
+// @implements s-4b757c
+// @implements s-742401
+// @implements s-nktt4y
 // @tested-by #ut-llxv7r
 // @tested-by #ut-8udpz7
 // @tested-by #ut-pvfrnf
@@ -109,6 +143,11 @@ const { fvsLineGate, fvsLineStrictGate } = faValidationPolicy({
 // @tested-by #ut-4k3p9d
 // @tested-by #ut-86m1ki
 // @tested-by #ut-mantfy
+// @tested-by #ut-vldg01
+// @tested-by #ut-86m1ki
+// @tested-by #it-h48st6
+// @tested-by #it-bc585l
+// @tested-by #ut-y6kb3t
 // @implements s-xcy77w
 // @implements s-1wdy1l
 // @tested-by #ut-j022ab
@@ -125,12 +164,20 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
     "integrity and module validation", () => {
       const aSpecIntegrity = faSpecificationIntegrity( reader.sDirRoot, aModel );
       const aMotiveHashIntegrity = faMotiveIntegrity( reader.sDirRoot, aModel );
+      if( Array.isArray( aOptions.vaModuleIssue )){
+        return {
+          aIntegrity: aSpecIntegrity,
+          aMotiveIntegrity: aMotiveHashIntegrity,
+          vaModuleIssue: aOptions.vaModuleIssue
+        };
+      }
       const aModuleRead = faReadActiveModuleMap( reader.sDirRoot );
       const vaModule = aModuleRead.sProblem
         ? [{ sProblem: aModuleRead.sProblem }]
         : aModuleRead.aMap
           ? faValidateModuleMap( aModel, aModuleRead.aMap ).vaIssue
-          : [];
+          : [{ sProblem: aModuleRead.sPath
+            + ": no accepted module map; run concord propose-modules" }];
       return {
         aIntegrity: aSpecIntegrity,
         aMotiveIntegrity: aMotiveHashIntegrity,
@@ -142,15 +189,17 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
     .filter(( aSpec ) => aSpec.bComplete )
     .map(( aSpec ) => faMapForModel( aModel, aAnalysis, aSpec.sPath ))
   );
-  // @implements s-nktt4y
-  // @tested-by #it-h48st6
-  // @tested-by #it-bc585l
-  // @tested-by #ut-y6kb3t
-  // #im-f1f8d1a0
-  const { vsLineRefusing, vaStrict } = fRunPhase( "validation", () => ({
-    vsLineRefusing: fvsLineGate( aMap, vaCompleteMap ),
-    vaStrict: aOptions.bStrict ? fvsLineStrictGate( aMap, aOptions ) : []
-  }));
+  const fAffectedLine = ( sLine ) => fbAffectedValidationLine(
+    sLine, aOptions.aIncrementalState
+  );
+  const { vsLineRefusing, vaStrict } = fRunPhase( "validation", () => {
+    const vsLine = fvsLineGate( aMap, vaCompleteMap );
+    const vaStrictLine = aOptions.bStrict ? fvsLineStrictGate( aMap, aOptions ) : [];
+    return {
+      vsLineRefusing: vsLine.filter( fAffectedLine ),
+      vaStrict: vaStrictLine.filter(( aEntry ) => fAffectedLine( aEntry.sLine ))
+    };
+  });
   const vaIntegrityProblem = aIntegrity.sProblem === null
     ? aIntegrity.vaProblem
     : [{ sProblem: aIntegrity.sProblem }];
@@ -168,8 +217,31 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
   ));
   const vsLineModule = vaModuleIssue.map(( aEntry ) => aEntry.sProblem
     ? `(66) ${aEntry.sProblem}` : fsModuleValidationIssue( aEntry ));
+  const fvaCoverageFinding = aOptions.fvaRuntimeCoverageFinding
+    || fvaRuntimeCoverageFinding;
+  const vsLineCoverage = fRunPhase( "runtime coverage validation", () => (
+    fvaCoverageFinding( reader.sDirRoot, reader, {
+      aIncrementalState: aOptions.aIncrementalState
+    })
+      .map(( sProblem ) => `(67) ${sProblem}`)
+  ));
+  const vsDirSpecs = reader.fvsDirExpanded(
+    reader.aConfig?.dirs_specs || [ "specs" ]
+  ).map(( sPath ) => sPath.replace( /\\/g, "/" ));
+  const vsLineSpecIncomplete = aModel.vaSpecParsed
+    .filter(( aSpec ) => vsDirSpecs.some(( sDir ) => (
+      aSpec.sPath === sDir || aSpec.sPath.startsWith( sDir.replace( /\/$/u, "" ) + "/" )
+    )))
+    .filter(( aSpec ) => !aSpec.bComplete)
+    .map(( aSpec ) => `(10) ${aSpec.sPath}:1  specification is incomplete; `
+      + "add and resolve its statement ids, then mark Statement ids: complete" )
+    .filter( fAffectedLine );
+  const vaManual = fvaLineForManualChecks( aModel );
+  const vsLineManual = vaManual.map(( aEntry ) => aEntry.sLine);
+  const sSemanticReview = fsSemanticReviewStatus( reader.sDirRoot );
   const vsLine = vsLineRefusing.concat(
-    vsLineIntegrity, vsLineMotiveIntegrity, vsLineModule,
+    vsLineIntegrity, vsLineMotiveIntegrity, vsLineModule, vsLineCoverage,
+    vsLineSpecIncomplete, vsLineManual, sSemanticReview,
     vaStrict.map(( aEntry ) => aEntry.sLine )
   )
     .sort(( sA, sB ) => {
@@ -182,10 +254,10 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
       return nA - nB || sPathA.localeCompare( sPathB ) || nLineA - nLineB;
     });
   const cRefusing = vsLineRefusing.length + vsLineIntegrity.length
-    + vsLineModule.length
+    + vsLineModule.length + vsLineCoverage.length + vsLineSpecIncomplete.length
+    + vaManual.filter(( aEntry ) => aEntry.bRefuses ).length
     + vaStrict.filter(( aEntry ) => aEntry.bRefuses ).length;
   fWrite( vsLine.concat(
-    aOptions.bStrict ? [ fsCompletenessLine( aModel, aMap, reader ) ] : [],
     [ cRefusing === 0 ? fsGatePassFooter() : fsGateRefusalFooter( cRefusing ) ]
   ).join( "\n" ) + "\n" );
   return cRefusing === 0 ? 0 : 1;
@@ -195,4 +267,5 @@ const fzMain = ( ...vaArg ) => require( "./validate-command.js" ).fzMain(
   ...vaArg
 );
 
-module.exports = { fzMain, fzGate, fvsLineStrictGate, sUsage };
+module.exports = { fzMain, fzGate, fvsLineStrictGate, sUsage,
+  fbAffectedValidationLine };

@@ -101,7 +101,9 @@ const fWriteFixture = ( sPathRel, sBody ) => {
 
 const faRun = ( vsArg, sDirCwd, aOptions = {}) => {
   const sCwd = sDirCwd || sDirFixture;
-  fzCleanCache( sCwd );
+  if( !aOptions.bSkipClean ){
+    fzCleanCache( sCwd );
+  }
   const vsCommandArg = vsArg;
   const sIntegrityPath = path.join( sCwd, ".concord", "specification-hashes.json" );
   if( !aOptions.bSkipIntegrityBootstrap
@@ -461,9 +463,7 @@ describe( "motive supersession metadata", () => {
     expect( aWrongType.vaSupersessionBad[ 0 ].sReason ).toMatch( /only be carried by a motive/ );
     fWriteFixture( "specs/supersession.md",
       "> {#m-bad001 superseded-by=m-missing} Blue\n" );
-    const aGate = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
+    const aGate = faRun([ "validate" ]);
     expect( aGate.cExit ).not.toBe( 0 );
     expect( aGate.sOut ).toMatch( /\(37\).*specs\/supersession\.md/ );
   });
@@ -502,9 +502,7 @@ describe( "motive supersession metadata", () => {
       ].join( "\n" ));
     };
     fWriteLinks( "s-spec01", fsHash( sOldSpecText ), "specs/old.md" );
-    const aObsolete = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
+    const aObsolete = faRun([ "validate" ]);
     expect( aObsolete.cExit ).toBe( 1 );
     expect( aObsolete.sOut ).toMatch( /\(44\) specs\/old\.md/ );
     const aGate = faRun([ "validate" ]);
@@ -512,9 +510,7 @@ describe( "motive supersession metadata", () => {
     expect( aGate.sOut ).toMatch( /\(44\) specs\/old\.md/ );
 
     fs.unlinkSync( path.join( sDirFixture, "specs", "old.md" ));
-    const aDangling = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
+    const aDangling = faRun([ "validate" ]);
     expect( aDangling.cExit ).toBe( 1 );
     expect( aDangling.sOut ).toMatch( /\(8\).*s-spec01/ );
     expect( aDangling.sOut ).toMatch( /\(33\).*s-spec01/ );
@@ -524,10 +520,11 @@ describe( "motive supersession metadata", () => {
     ], true ));
     fWriteLinks( "s-spec02", fsHash( sNewSpecText ), "specs/new.md" );
     faRun([ "remap" ]);
-    const aRetargeted = faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]);
-    expect( aRetargeted.cExit ).toBe( 0 );
+    const aRetargeted = faRun([ "validate" ]);
+    expect( aRetargeted.cExit ).toBe( 1 );
+    expect( aRetargeted.sOut ).not.toMatch( /\(8\).*s-spec02/ );
+    expect( aRetargeted.sOut ).toContain( "no accepted module map" );
+    expect( aRetargeted.sOut ).toContain( "project declares no runtime coverage" );
   });
 
   // @proves s-nx9ksh
@@ -2946,7 +2943,9 @@ describe( "derived statements", () => {
     const aRunOne = faRun( ["diagnostics"] );
     const aRunPath = faRun( [ "diagnostics", sPathSpecA ], null, { bSkipIntegrityBootstrap: true });
     const aGate = faRun( [ "validate" ]);
-    expect( aGate.cExit ).toBe( 0 );
+    expect( aGate.cExit ).toBe( 1 );
+    expect( aGate.sStdout ).toContain( "no accepted module map" );
+    expect( aGate.sStdout ).toContain( "project declares no runtime coverage" );
     expect( aGate.sStdout ).not.toMatch( /s-sm0000/ );
     expect( aRunPath.cExit ).toBe( 0 );
     expect( aRunOne.sOut ).not.toMatch( /terminal|missing/ );
@@ -3742,7 +3741,7 @@ describe( "concord-probe-flag-query — the probe flag", () => {
 describe( "Concord diagnostics over the real tree", () => {
   // @proves s-e287lm
   /* {#it-c4y92y} */ test( "with no argument it exits 0", () => {
-    const aRun = faRun( ["diagnostics"], sDirRepo );
+    const aRun = faRun( ["diagnostics"], sDirRepo, { bSkipClean: true });
     expect( aRun.cExit ).toBe( 0 );
   });
 });
@@ -4890,9 +4889,9 @@ describe( "stable test-unit identities", () => {
     expect( vaCall ).toHaveLength( 1 );
     expect( vaCall[ 0 ].vaIdentity ).toHaveLength( 1 );
     expect( vaCall[ 0 ].sUnitId ).toBe( "ut-abc123" );
-    expect( faRun([
-      "validate", "--allow-file-wide", "--allow-uncovered-code"
-    ]).cExit ).toBe( 0 );
+    const aGate = faRun([ "validate" ]);
+    expect( aGate.cExit ).toBe( 1 );
+    expect( aGate.sOut ).not.toMatch( /legacy.*#t-|unclassified legacy test units/ );
   });
 
 });

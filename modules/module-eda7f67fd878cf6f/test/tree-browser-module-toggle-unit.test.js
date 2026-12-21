@@ -1,8 +1,7 @@
 "use strict";
 
 const assert = require( "assert" );
-const { JSDOM } = require( "jsdom" );
-const { fsTreePage } = require( "../scripts/tree.js" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
 const faData = () => ({
   vaNode: [
@@ -43,9 +42,8 @@ const faData = () => ({
 const fCreateBrowser = ( bReducedMotion ) => {
   const vaAnimation = [];
   const vaFrame = [];
-  const aDom = new JSDOM( fsTreePage( faData()), {
-    runScripts: "dangerously",
-    beforeParse( aWindow ){
+  const { aDom, fClose } = fRunBrowserScript( faData(), {
+    fBeforeLoad( aWindow ){
       aWindow.matchMedia = () => ({ matches: bReducedMotion });
       aWindow.requestAnimationFrame = ( fCallback ) => {
         vaFrame.push( fCallback );
@@ -72,7 +70,7 @@ const fCreateBrowser = ( bReducedMotion ) => {
     }
   });
   return {
-    aDom, vaAnimation,
+    aDom, vaAnimation, fClose,
     fFinishAnimations(){
       vaAnimation.forEach(( aAnimation ) => { aAnimation.playState = "finished"; });
       vaFrame.splice( 0 ).forEach(( fCallback ) => fCallback());
@@ -89,7 +87,7 @@ const fCreateBrowser = ( bReducedMotion ) => {
 // @proves s-3o62g4
 // @proves s-34hjvj
 /* {#it-abcze2} */ test( "module rows toggle one list at a time with roll animation and reduced-motion support", () => {
-  const { aDom, vaAnimation, fFinishAnimations } = fCreateBrowser( false );
+  const { aDom, vaAnimation, fFinishAnimations, fClose } = fCreateBrowser( false );
   const aDoc = aDom.window.document;
   const eLeftPane = aDoc.querySelector( "#left-pane" );
   eLeftPane.scrollTop = 25;
@@ -167,7 +165,7 @@ const fCreateBrowser = ( bReducedMotion ) => {
   assert.strictEqual( fButton( "module-beta" ).getAttribute( "aria-expanded" ), "false" );
   fFinishAnimations();
   assert.strictEqual( fModule( "module-beta" ).querySelector( ".module-members" ), null );
-  aDom.window.close();
+  fClose();
 
   const aReduced = fCreateBrowser( true );
   const aReducedDoc = aReduced.aDom.window.document;
@@ -182,5 +180,5 @@ const fCreateBrowser = ( bReducedMotion ) => {
   );
   assert.strictEqual( aReduced.vaAnimation.length, 0,
     "reduced motion expands without starting an animation" );
-  aReduced.aDom.window.close();
+  aReduced.fClose();
 });

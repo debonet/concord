@@ -95,8 +95,49 @@ beforeEach(() => {
 
 afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
+// @proves s-y27nq4
+/* {#ut-9c7m2r} */ test( "report treats a measured source region without statement links as a finding", () => {
+  const sTest = [
+    '/* {#ut-9c7m2s} */ test( "measured unlinked source", () => {} );', ""
+  ].join( "\n" );
+  fWrite( "test/unlinked.test.js", sTest );
+  const aMeasurement = faMeasurementForRecords({
+    vaRecord: [{
+      sSuite: "root",
+      sPathTest: "test/unlinked.test.js",
+      vaTest: [{
+        sName: "measured unlinked source", nSourceLine: 1,
+        nSourceColumn: 23, vnLineFrame: [ 1 ]
+      }],
+      aFile: {
+        "src/report.js": { vnLine: [ 1 ], avnUnitForLine: { 1: [ 0 ]}}
+      }
+    }],
+    avsTextForPath: new Map([[ "src/report.js", "const zAnswer = 42;\n" ]]),
+    avsTextForTestFile: new Map([[ "test/unlinked.test.js", sTest ]]),
+    aSuite: { root: { cPassed: 1, cFailed: 0, cSkipped: 0 } },
+    aGit: { sRevision: "unlinked-source", bDirty: false },
+    sTime: "2026-12-19T12:00:00.000Z"
+  });
+  const aConfigRead = new ConfigReader( sDirRoot ).faConfig();
+  let sReport = "";
+  const cExit = fzReport({
+    sDirRoot,
+    aConfig: aConfigRead.aConfig,
+    aCoverage: aConfigRead.aConfig.aCoverage,
+    runner: {},
+    fWrite: ( sText ) => { sReport += sText; }
+  }, aMeasurement );
+  expect( cExit ).toBe( 1 );
+  expect( sReport ).toContain( "(b) Covered but unspecified" );
+  expect( sReport ).toMatch(
+    /\(b\) Covered but unspecified \(1\):\n  src\/report\.js:1-1\n/
+  );
+});
+
 // @proves s-xd7yc0
 // @proves s-xk9tq1
+// @proves s-y27nq4
 /* {#ut-to7gyx} */ test( "report renders the supplied completed measurement without running a suite", () => {
   const sSource = fs.readFileSync( path.join( sDirRoot, "src/report.js" ), "utf8" );
   const aMeasurement = faMeasurementForRecords({
@@ -124,7 +165,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     fWrite: ( sText ) => { sReport += sText; }
   }, aMeasurement );
 
-  assert.strictEqual( zResult, 0 );
+  assert.strictEqual( zResult, 1 );
   assert.match( sReport, /revision: last-completed-revision  dirty: yes  measured: 2026-12-09T12:34:56\.000Z/ );
   assert.match( sReport, /root suite: 2 passed, 1 failed, 3 skipped/ );
   assert.match( sReport, /\(a\) Uncovered/ );

@@ -133,3 +133,42 @@ const faGraph = ( sHtml ) => JSON.parse(
   assert.deepStrictEqual( aModules.modules[ 0 ].implementation_group_ids,
     [ "#im-12345678" ] );
 });
+
+// @proves s-hy74j6
+// @proves s-h2k6mv
+// @proves s-r7k2mc
+/* {#ut-amap02} */ test( "accepted roots and explicit source files derive only valid owned artifacts", () => {
+  const aModel = fModel();
+  const aOutside = { sType: "s", sId: "s-outside", sPath: "docs/outside.md",
+    bMalformed: false, bPlaceholder: false };
+  aModel.vaMarker.push( aOutside,
+    { sType: "s", sId: "s-malformed", sPath: "src/owned.js", bMalformed: true },
+    { sType: "s", sId: "s-placeholder", sPath: "src/owned.js", bPlaceholder: true });
+  aModel.vaCode[ 0 ].sPath = "src/owned.js";
+  aModel.aLines.vaImplements[ 0 ].sPath = "src/owned.js";
+  const aUnit = { sKind: "test", sUnitId: "#ut-owned", sTestKind: "unit",
+    sPath: "test/owned.test.js" };
+  const aIntegration = { ...aUnit, sUnitId: "#it-cross", sTestKind: "integration" };
+  const aUnclassified = { ...aUnit, sUnitId: "#t-legacy", sTestKind: "unclassified" };
+  aModel.vaCallTest = [ aUnit, aIntegration, aUnclassified ];
+
+  const aMap = fMap();
+  aMap.modules[ 0 ].directory = "modules\\module-aaaaaaaaaaaaaaaa";
+  aMap.modules[ 0 ].source_files = [ "src/owned.js", "test/owned.test.js" ];
+  const { modules, unassigned_specification_ids } = faModulesFromAcceptedMap( aModel, aMap );
+  const [ aModule ] = modules;
+
+  expect( aModule.files ).toEqual(expect.arrayContaining([
+    "modules/module-aaaaaaaaaaaaaaaa/spec/a.md",
+    "src/owned.js",
+    "test/owned.test.js"
+  ]));
+  expect( aModule.implementation_files ).toEqual([ "src/owned.js" ]);
+  expect( aModule.specification_ids ).toContain( "s-aaaaaa" );
+  expect( aModule.specification_ids ).not.toEqual(expect.arrayContaining([
+    "s-malformed", "s-placeholder", "s-outside"
+  ]));
+  expect( aModule.unit_test_ids ).toEqual([ "#ut-owned" ]);
+  expect( aModule.implementation_groups[ 0 ].path ).toBe( "src/owned.js" );
+  expect( unassigned_specification_ids ).toContain( "s-outside" );
+});

@@ -2,7 +2,7 @@
 
 const { fsLineForUnproved } = require( "../../../test/diagnostic-test-api.js" );
 
-// @proves s-8g5yno
+// @proves s-77c431
 // @proves s-emmdvh
 /* {#ut-fbtifu} */ test( "formats unresolved statement ids and source locations", () => {
   expect( fsLineForUnproved({

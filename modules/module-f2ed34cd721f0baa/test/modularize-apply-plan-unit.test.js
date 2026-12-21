@@ -36,6 +36,7 @@ const fSpecModel = ( sRoot ) => {
 
 // @proves s-f7p165
 // @proves s-9b0v9c
+// @proves s-c7q4m2
 /* {#ut-v5q2pd} */ test( "preflights unchanged specification statements with heading context", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-apply-plan-" ));
   try {
@@ -60,12 +61,144 @@ const fSpecModel = ( sRoot ) => {
     assert.ok( !aSource.content.includes( "#s-bbbbbb" ));
     assert.strictEqual( fs.readFileSync( path.join( sRoot, "spec/mixed.md" ), "utf8" ),
       aModel.vaSpecParsed[ 0 ].sText, "planning does not edit the source file" );
+
+    const aManualPlan = faApplyPlan( sRoot, aModel, { remediation_tasks: [{
+      kind: "file-split", source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "spec/alpha.md", application: "manual"
+      }]
+    }] });
+    assert.strictEqual( aManualPlan.bReady, true );
+    assert.deepStrictEqual( aManualPlan.vaOperation, [] );
+    assert.deepStrictEqual( aManualPlan.vaManual[ 0 ].artifact_ids, [ "s-aaaaaa" ] );
+    assert.match( aManualPlan.vaManual[ 0 ].reason, /fixer work/ );
+
+    const aMissingArtifactPlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-not-indexed" ],
+        target_path: "spec/missing.md", application: "mechanical"
+      }]
+    }] });
+    assert.strictEqual( aMissingArtifactPlan.bReady, false,
+      "the planner must reject a requested artifact absent from the current index" );
+    assert.deepStrictEqual( aMissingArtifactPlan.vaOperation, [] );
+    assert.match( JSON.stringify( aMissingArtifactPlan.vaManual ), /s-not-indexed/ );
+
+    const aMissingMarkerModel = {
+      ...aModel,
+      vaSpecParsed: [{ ...aModel.vaSpecParsed[ 0 ], vaMarker: [] }]
+    };
+    const aMissingMarkerPlan = faApplyPlan( sRoot, aMissingMarkerModel, {
+      file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "spec/alpha.md", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aMissingMarkerPlan.bReady, false );
+    assert.match( aMissingMarkerPlan.vaManual[ 0 ].reason, /statement marker is absent/ );
+
+    const aMissingBlockModel = {
+      ...aModel,
+      vaSpecParsed: [{ ...aModel.vaSpecParsed[ 0 ],
+        vaBlock: aModel.vaSpecParsed[ 0 ].vaBlock.filter(( aBlock ) => aBlock.nBlock !== 3 ) }]
+    };
+    const aMissingBlockPlan = faApplyPlan( sRoot, aMissingBlockModel, {
+      file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "spec/alpha.md", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aMissingBlockPlan.bReady, false );
+    assert.match( aMissingBlockPlan.vaManual[ 0 ].reason, /statement block is absent/ );
+
+    const aMixedBlockModel = {
+      ...aModel,
+      vaSpecParsed: [{ ...aModel.vaSpecParsed[ 0 ],
+        vaMarker: aModel.vaSpecParsed[ 0 ].vaMarker.map(( aMarker ) => (
+          aMarker.sId === "s-bbbbbb" ? { ...aMarker, nBlock: 3 } : aMarker
+        )) }]
+    };
+    const aMixedBlockPlan = faApplyPlan( sRoot, aMixedBlockModel, {
+      file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [
+        { module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+          target_path: "spec/alpha.md", application: "mechanical" },
+        { module_id: "module-bbbbbbbbbbbbbbbb", artifact_ids: [ "s-bbbbbb" ],
+          target_path: "spec/beta.md", application: "mechanical" }
+      ] }]
+    });
+    assert.strictEqual( aMixedBlockPlan.bReady, false );
+    assert.match( JSON.stringify( aMixedBlockPlan.vaManual ), /different destinations or modules/ );
+
+    const aWrongDestinationPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "../outside/alpha.md", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aWrongDestinationPlan.bReady, false );
+    assert.match( aWrongDestinationPlan.vaManual[ 0 ].reason, /sibling Markdown file/ );
+
+    fs.writeFileSync( path.join( sRoot, "spec/alpha.md" ), "occupied destination\n" );
+    const aOccupiedSpecDestination = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "spec/alpha.md", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aOccupiedSpecDestination.bReady, false );
+    assert.deepStrictEqual( aOccupiedSpecDestination.vaOperation, [] );
+    assert.match( aOccupiedSpecDestination.vaManual[ 0 ].reason, /target file already exists/ );
+    fs.rmSync( path.join( sRoot, "spec/alpha.md" ));
+
+    const aDuplicateTargetPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [
+        { source_path: "spec/mixed.md", artifact_groups: [{
+          module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+          target_path: "spec/alpha.md", application: "mechanical"
+        }] },
+        { source_path: "spec/mixed.md", artifact_groups: [{
+          module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+          target_path: "spec/alpha.md", application: "mechanical"
+        }] }
+      ]
+    });
+    assert.strictEqual( aDuplicateTargetPlan.bReady, false );
+    assert.deepStrictEqual( aDuplicateTargetPlan.vaOperation, [] );
+    assert.match( aDuplicateTargetPlan.vaManual[ 0 ].reason, /same destination/ );
+
+    const aNonMarkdownSourceModel = { ...aModel,
+      vaMarker: [{ sType: "s", sId: "s-plain", sPath: "spec/plain.txt" }]
+    };
+    const aNonMarkdownSourcePlan = faApplyPlan( sRoot, aNonMarkdownSourceModel, {
+      file_split_plan: [{ source_path: "spec/plain.txt", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-plain" ],
+        target_path: "spec/plain-copy.md", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aNonMarkdownSourcePlan.bReady, false );
+    assert.match( aNonMarkdownSourcePlan.vaManual[ 0 ].reason, /not a Markdown file/ );
+
+    fs.writeFileSync( path.join( sRoot, "spec/mixed.md" ),
+      aModel.vaSpecParsed[ 0 ].sText + "\nchanged after indexing\n" );
+    const aStalePlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "spec/mixed.md", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
+        target_path: "spec/alpha.md", application: "mechanical"
+      }]
+    }] });
+    assert.strictEqual( aStalePlan.bReady, false,
+      "a stale source blocks the automatic move plan" );
+    assert.deepStrictEqual( aStalePlan.vaOperation, [] );
+    assert.match( aStalePlan.vaManual[ 0 ].reason, /does not match the indexed file/ );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
 // @proves s-dpw59n
-/* {#ut-c6m3rb} */ test( "plans a whole code-file move only to a safe sibling path", () => {
+// @proves s-r2m8w5
+// @proves s-c7q4m2
+// @proves s-b9v3k6
+/* {#ut-c6m3rb} */ test( "plans whole code and test file moves only to safe sibling paths", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-apply-plan-" ));
   try {
     fs.mkdirSync( path.join( sRoot, "src" ), { recursive: true });
@@ -86,6 +219,134 @@ const fSpecModel = ( sRoot ) => {
     assert.deepStrictEqual( aPlan.vaOperation.map(( aOp ) => aOp.kind ), [ "rename" ]);
     assert.strictEqual( fs.existsSync( path.join( sRoot, "src/a.js" )), true,
       "planning never moves the source" );
+
+    const aSamePathPlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/a.js", application: "mechanical"
+      }]
+    }] });
+    assert.strictEqual( aSamePathPlan.bReady, true );
+    assert.deepStrictEqual( aSamePathPlan.vaOperation, [],
+      "an artifact already at its declared destination requires no operation" );
+
+    const aNestedPathPlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/sub/core.js", application: "mechanical"
+      }]
+    }] });
+    assert.deepStrictEqual( aNestedPathPlan.vaOperation, [] );
+    assert.match( aNestedPathPlan.vaManual[ 0 ].reason, /safe sibling path/ );
+
+    fs.writeFileSync( path.join( sRoot, "src/a.js.concord" ),
+      "--- a/src/a.js\n+++ b/src/a.js\n@@ -0,0 +1 @@\n+@implements s-a\n" );
+    const aSidecarPlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }]
+    }] });
+    assert.deepStrictEqual( aSidecarPlan.vaOperation, [],
+      "sidecar-backed files are not renamed automatically" );
+    assert.match( aSidecarPlan.vaManual[ 0 ].reason, /sidecar|references|ownership|sibling/i );
+
+    fs.rmSync( path.join( sRoot, "src/a.js.concord" ));
+    fs.writeFileSync( path.join( sRoot, "src/core.js" ), "existing destination\n" );
+    const aOccupiedPlan = faApplyPlan( sRoot, aModel, { file_split_plan: [{
+      source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }]
+    }] });
+    assert.deepStrictEqual( aOccupiedPlan.vaOperation, [] );
+    assert.match( aOccupiedPlan.vaManual[ 0 ].reason, /target path already exists/ );
+
+    fs.rmSync( path.join( sRoot, "src/core.js" ));
+    aModel.vaCode[ 0 ].sText = "import(runtimeSpecifier);\n";
+    const aDynamicDependencyPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.deepStrictEqual( aDynamicDependencyPlan.vaOperation, [],
+      "dynamic dependencies keep the file move in manual remediation" );
+    assert.ok( aDynamicDependencyPlan.vaManual.length > 0 );
+
+    aModel.vaCode[ 0 ].sText = 'import "./helper.js";\n';
+    aModel.vaCode.push({ sPath: "src/helper.js", sText: "export const helper = true;\n" });
+    const aStaticDependencyPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.deepStrictEqual( aStaticDependencyPlan.vaOperation, [] );
+    assert.match( aStaticDependencyPlan.vaManual[ 0 ].reason, /path references/ );
+
+    aModel.vaCode[ 0 ].sText = "export const value = 1;\n";
+    aModel.vaTestParsed = [{ sPath: "test/example.test.js",
+      sText: 'import "../src/a.js";\n' }];
+    const aTestReferencePlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.deepStrictEqual( aTestReferencePlan.vaOperation, [] );
+    assert.match( aTestReferencePlan.vaManual[ 0 ].reason, /path references/ );
+
+    aModel.vaTestParsed = [{ sPath: "test/example.test.js",
+      sText: 'import assert from "node:assert";\n' }];
+    const aExternalTestDependencyPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aExternalTestDependencyPlan.bReady, true );
+    assert.deepStrictEqual( aExternalTestDependencyPlan.vaOperation.map(( aOp ) => aOp.kind ), [ "rename" ] );
+
+    aModel.vaTestParsed = [{ sPath: "test/example.test.js",
+      sText: "require(runtimeSpecifier);\n" }];
+    const aUnexaminedTestDependencyPlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.deepStrictEqual( aUnexaminedTestDependencyPlan.vaOperation, [] );
+    assert.match( aUnexaminedTestDependencyPlan.vaManual[ 0 ].reason, /path references/ );
+
+    fs.rmSync( path.join( sRoot, "src/a.js" ));
+    aModel.vaTestParsed = [];
+    const aMissingSourcePlan = faApplyPlan( sRoot, aModel, {
+      file_split_plan: [{ source_path: "src/a.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#im-12345678" ],
+        target_path: "src/core.js", application: "mechanical"
+      }] }]
+    });
+    assert.deepStrictEqual( aMissingSourcePlan.vaOperation, [] );
+    assert.match( aMissingSourcePlan.vaManual[ 0 ].reason, /source file is missing/ );
+
+    fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });
+    fs.writeFileSync( path.join( sRoot, "test/a.test.js" ),
+      "test('one module', () => {});\n" );
+    const aTestModel = {
+      vaMarker: [], vaSpecParsed: [],
+      vaCallTest: [{ sUnitId: "#ut-moved01", sPath: "test/a.test.js" }],
+      vaCode: [], vaTestParsed: [],
+      aLines: { vaImplements: [] }
+    };
+    const aTestMovePlan = faApplyPlan( sRoot, aTestModel, {
+      file_split_plan: [{ source_path: "test/a.test.js", artifact_groups: [{
+        module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "#ut-moved01" ],
+        target_path: "test/b.test.js", application: "mechanical"
+      }] }]
+    });
+    assert.strictEqual( aTestMovePlan.bReady, true, JSON.stringify( aTestMovePlan.vaManual ));
+    assert.deepStrictEqual( aTestMovePlan.vaOperation.map(( aOp ) => aOp.kind ), [ "rename" ] );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });

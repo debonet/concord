@@ -54,6 +54,7 @@ const faModelForTest = () => {
     const aAnalysisSatisfied = jest.fn(() => false);
     const aKit = faKitForModel( aModel, aAnalysisSatisfied );
 
+    expect( aKit.fbLegacySpecificationLinkHashes()).toBe( false );
     expect( aKit.faMarkerForId( aMarker.sId )).toBe( aMarker );
     expect( aKit.faMarkerForId( aDuplicate.sId )).toBeNull();
     expect( aKit.faMarkerForId( "s-missing1" )).toBeNull();

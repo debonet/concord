@@ -426,6 +426,39 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
   });
 
+  // @proves s-9bc47b
+  /* {#ut-storf1} */ test( "proposal submit reports storage failure without replacing corrupt state or accepting a map", () => {
+    const aModel = fModel();
+    const aProposal = fProposal( aModel );
+    const aValidation = faProposalValidation( aModel, aProposal );
+    assert.strictEqual( aValidation.bValid, true, JSON.stringify( aValidation.vaIssue ));
+    const sTmp = path.join( __dirname, "../../../../tmp" );
+    fs.mkdirSync( sTmp, { recursive: true });
+    const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-proposal-store-error-" ));
+    const sStoredDir = path.join( sRoot, ".concord/modularization-proposals" );
+    const sStoredPath = path.join( sStoredDir,
+      aValidation.aRecommendation.id + ".json" );
+    fs.mkdirSync( sStoredDir, { recursive: true });
+    fs.writeFileSync( sStoredPath, "{existing corrupt record" );
+    fs.writeFileSync( path.join( sRoot, "proposal.json" ), JSON.stringify( aProposal ));
+    let sOut = "", sErr = "";
+    try {
+      const nResult = fzReviewProposalFile(
+        { sMode: "submit", sPath: "proposal.json", sModule: null },
+        sRoot, aModel, { aMap: null, bStale: false },
+        { sProjectFingerprint: aValidation.aRecommendation.project_fingerprint },
+        ( s ) => { sOut += s; }, ( s ) => { sErr += s; }
+      );
+      assert.strictEqual( nResult, 2 );
+      assert.strictEqual( sOut, "" );
+      assert.match( sErr, /could not store proposal/u );
+      assert.match( sErr, /Unexpected token|JSON/u );
+      assert.strictEqual( fs.readFileSync( sStoredPath, "utf8" ), "{existing corrupt record" );
+      assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
+    }
+    finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+  });
+
   // @proves s-4d13b9
   // @proves s-9b43e7
   /* {#ut-4q3j2r} */ test( "accepts a one-way cross-module dependency without merging ownership", () => {
@@ -454,6 +487,15 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       [ "module-1111111111111111", [ "module-2222222222222222" ] ],
       [ "module-2222222222222222", [] ]
     ]));
+
+    const aUnknownDependency = structuredClone( aProposal );
+    aUnknownDependency.modules[ 0 ].dependencies = [ "module-9999999999999999" ];
+    const aUnknownDependencyResult = faProposalValidation( aModel, aUnknownDependency );
+    assert.strictEqual( aUnknownDependencyResult.bValid, false );
+    assert.ok( aUnknownDependencyResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "unknown-dependency-module"
+        && aIssue.dependency_id === "module-9999999999999999"
+    )), JSON.stringify( aUnknownDependencyResult.vaIssue ));
   });
 
   // @proves s-8a998f
@@ -621,6 +663,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 
   // @proves s-33563b
   // @proves s-xc16s7
+  // @proves s-x7c3m5
   /* {#ut-k7d3vp} */ test( "a stale accepted map remains available while a replacement proposal is prepared", () => {
     const sTmp = path.join( __dirname, "../../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
@@ -660,6 +703,26 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       )));
       assert.strictEqual( aContext.aContext.current_modules[ 0 ].id, aMap.modules[ 0 ].id );
       assert.strictEqual( aContext.aContext.current_modules[ 0 ].name, aMap.modules[ 0 ].name );
+
+      const aInvalidMaps = [
+        { ...aMap, schema_version: 1 },
+        { ...aMap, modules: null },
+        { ...aMap, modules: [ aMap.modules[ 0 ], aMap.modules[ 0 ]] },
+        { ...aMap, modules: [{ ...aMap.modules[ 0 ], directory: "../escape" }] },
+        { ...aMap, modules: [{ ...aMap.modules[ 0 ], name: " " }] },
+        { ...aMap, modules: [{ ...aMap.modules[ 0 ], source_files: [ 42 ] }] }
+      ];
+      for( const aInvalid of aInvalidMaps ){
+        fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ),
+          JSON.stringify( aInvalid ));
+        const aRejected = faReadModuleMap( sRoot, aModel );
+        assert.strictEqual( aRejected.aMap, null );
+        assert.match( aRejected.sProblem, /module-map\.json/ );
+      }
+      fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ), "{" );
+      const aMalformed = faReadModuleMap( sRoot, aModel );
+      assert.strictEqual( aMalformed.aMap, null );
+      assert.match( aMalformed.sProblem, /module-map\.json/ );
     }
     finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
   });
@@ -699,6 +762,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-9b43e7
   // @proves s-4d7n2f
   // @proves s-8dd373
+  // @proves s-a7d2e5
+  // @proves s-640095
   /* {#ut-n6q4bw} */ test( "requires actionable remediation for a mixed implementation file", () => {
     const aModel = fModel({ vaId: [ "A", "B" ] });
     aModel.aLines.vaImplements[ 1 ].sPath = "src/a.js";
@@ -735,6 +800,14 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
           artifact_ids: [ "#im-00000002" ], target_path: "src/b.js",
           application: "manual" }
       ] }];
+    aProposal.remediation_tasks[ 0 ].artifact_groups[ 1 ].target_path = "../outside/b.js";
+    const aUnsafeTarget = faProposalValidation( aModel, aProposal );
+    assert.strictEqual( aUnsafeTarget.bValid, false );
+    assert.ok( aUnsafeTarget.vaIssue.some(( aIssue ) => (
+      aIssue.code === "file-split-target"
+    )), JSON.stringify( aUnsafeTarget.vaIssue ));
+
+    aProposal.remediation_tasks[ 0 ].artifact_groups[ 1 ].target_path = "src/b.js";
     const aComplete = faProposalValidation( aModel, aProposal );
     assert.strictEqual( aComplete.bValid, true );
     assert.strictEqual( aComplete.bComplete, true, JSON.stringify( aComplete.vaIssue ));
@@ -742,6 +815,42 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       JSON.stringify( aComplete.aRecommendation.proposal.remediation_tasks[ 0 ]),
       JSON.stringify( aProposal.remediation_tasks[ 0 ])
     );
+
+    const vaInvalidTasks = [
+      [ "remediation-task-shape", ( aCandidate ) => {
+        aCandidate.remediation_tasks[ 0 ].description = "  ";
+      } ],
+      [ "file-split-task-shape", ( aCandidate ) => {
+        delete aCandidate.remediation_tasks[ 0 ].artifact_groups;
+      } ],
+      [ "file-split-group-shape", ( aCandidate ) => {
+        aCandidate.remediation_tasks[ 0 ].artifact_groups[ 1 ].application = "guess";
+      } ],
+      [ "unknown-artifact", ( aCandidate ) => {
+        aCandidate.remediation_tasks[ 0 ].artifact_ids[ 1 ] = "#im-not-indexed";
+        aCandidate.remediation_tasks[ 0 ].artifact_groups[ 1 ].artifact_ids[ 0 ]
+          = "#im-not-indexed";
+      } ],
+      [ "file-split-owner", ( aCandidate ) => {
+        aCandidate.remediation_tasks[ 0 ].artifact_groups[ 1 ].module_id
+          = "module-1111111111111111";
+      } ],
+      [ "file-split-task-artifacts", ( aCandidate ) => {
+        aCandidate.remediation_tasks[ 0 ].artifact_ids.pop();
+      } ],
+      [ "duplicate-remediation-task", ( aCandidate ) => {
+        aCandidate.remediation_tasks.push(
+          structuredClone( aCandidate.remediation_tasks[ 0 ])
+        );
+      } ]
+    ];
+    vaInvalidTasks.forEach(([ sCode, fMutate ]) => {
+      const aCandidate = structuredClone( aProposal );
+      fMutate( aCandidate );
+      const aInvalid = faProposalValidation( aModel, aCandidate );
+      assert.ok( aInvalid.vaIssue.some(( aIssue ) => aIssue.code === sCode ),
+        sCode + ": " + JSON.stringify( aInvalid.vaIssue ));
+    });
   });
 
   // @proves s-p8bdvu
@@ -990,6 +1099,30 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     const aResult = faProposalValidation( aModel, aProposal );
     assert.strictEqual( aResult.bValid, true, JSON.stringify( aResult.vaIssue ));
     assert.strictEqual( aResult.bComplete, true, JSON.stringify( aResult.vaIssue ));
+
+    const vaInvalidPlans = [
+      [ "cycle-plan-shape", ( aCandidate ) => {
+        aCandidate.cycle_resolution_plans[ 0 ].cycle = [ "module-1111111111111111" ];
+      } ],
+      [ "cycle-plan-path", ( aCandidate ) => {
+        aCandidate.cycle_resolution_plans[ 0 ].cycle = [
+          "module-1111111111111111", "module-1111111111111111",
+          "module-1111111111111111"
+        ];
+      } ],
+      [ "cycle-plan-change", ( aCandidate ) => {
+        aCandidate.cycle_resolution_plans[ 0 ].dependency_changes[ 0 ].reason = "  ";
+      } ]
+    ];
+    vaInvalidPlans.forEach(([ sCode, fMutate ]) => {
+      const aCandidate = structuredClone( aProposal );
+      fMutate( aCandidate );
+      const aInvalid = faProposalValidation( aModel, aCandidate );
+      assert.strictEqual( aInvalid.bValid, true, JSON.stringify( aInvalid.vaIssue ));
+      assert.strictEqual( aInvalid.bComplete, false, sCode );
+      assert.ok( aInvalid.vaIssue.some(( aIssue ) => aIssue.code === sCode ),
+        sCode + ": " + JSON.stringify( aInvalid.vaIssue ));
+    });
   });
 
   // @proves s-978af2
@@ -1136,6 +1269,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-9bc47b
   // @proves s-54432f
   // @proves s-743ad6
+  // @proves s-n8q4w3
+  // @proves s-w4p9k2
   /* {#ut-pst8k2} */ test( "stores only a validated proposal under its stable recommendation id", () => {
     const sTmp = path.join( __dirname, "../../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
@@ -1161,6 +1296,30 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       assert.strictEqual( aStored.recommendation_id, aValidation.aRecommendation.id );
       assert.deepStrictEqual( aStored.proposal.remediation_tasks,
         aProposal.remediation_tasks );
+      assert.strictEqual( fzStoreProposal( sRoot, aValidation ), sPath,
+        "storing identical proposal content under the same id is idempotent" );
+      const aCollision = { ...aValidation, aRecommendation: {
+        ...aValidation.aRecommendation,
+        proposal: { ...aValidation.aRecommendation.proposal,
+          scope: { module_id: "module-2222222222222222" } }
+      }};
+      assert.throws(() => fzStoreProposal( sRoot, aCollision ), /proposal id collision/);
+      const sFailedRoot = path.join( sRoot, "failed-write" );
+      const sFailedProposal = path.join( sFailedRoot,
+        ".concord/modularization-proposals/" + aValidation.aRecommendation.id + ".json" );
+      const fRename = fs.renameSync;
+      try {
+        fs.renameSync = ( sFrom, sTo ) => {
+          if( sTo === sFailedProposal ){ throw new Error( "rename denied" ); }
+          return fRename.call( fs, sFrom, sTo );
+        };
+        assert.throws(() => fzStoreProposal( sFailedRoot, aValidation ), /rename denied/);
+      }
+      finally { fs.renameSync = fRename; }
+      assert.strictEqual( fs.existsSync( sFailedProposal ), false,
+        "a failed replacement does not leave a partial proposal JSON destination" );
+      assert.strictEqual( fs.readdirSync( path.dirname( sFailedProposal )).length, 0,
+        "the temporary sibling is cleaned up when replacement fails" );
       assert.throws(() => fzStoreProposal( sRoot, { ...aValidation, bValid: false }),
         /cannot store a proposal with invalid/ );
     }
@@ -1237,10 +1396,15 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       nFirstLine: 8, nLastLine: 12, vaStmtLinked: []
     });
     aModel.vaTestParsed.push({ sPath: "test/legacy.test.js", sText: "test body\n" });
-    const aResult = faProposalValidation( aModel, fProposal( aModel ));
+    const aProposal = fProposal( aModel );
+    aProposal.unclassified_test_ids = [];
+    const aResult = faProposalValidation( aModel, aProposal );
     const aIssue = aResult.vaIssue.find(( aEntry ) => (
       aEntry.code === "unclassified-test"
     ));
+    assert.ok( aResult.vaIssue.some(( aEntry ) => (
+      aEntry.code === "unclassified-test-evidence"
+    )), JSON.stringify( aResult.vaIssue ));
     assert.ok( aIssue );
     assert.match( aIssue.message, /legacy-01/ );
     assert.strictEqual( aIssue.path, "test/legacy.test.js" );
@@ -1249,6 +1413,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 
   // @proves s-b222c7
   // @proves s-4kyj0d
+  // @proves s-640095
   /* {#ut-v5r6c2} */ test( "scoped proposal may name an unnamed module but preserves saved names and ownership", () => {
     const aModel = fModel({ vaId: [ "A", "B" ] });
     const aMap = { schema_version: 2, retired_modules: [],
@@ -1313,6 +1478,23 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     assert.ok( aChangedResult.vaIssue.some(( aIssue ) => (
       aIssue.code === "scope-changed-unaffected-module"
     )), JSON.stringify( aChangedResult.vaIssue ));
+
+    const aMismatchedScope = structuredClone( aProposal );
+    const aMismatchedScopeResult = faProposalValidation( aModel, aMismatchedScope, {
+      sModule: aUnscoped.id, aNames, aModuleMap: aMap
+    });
+    assert.ok( aMismatchedScopeResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "scope-mismatch"
+    )), JSON.stringify( aMismatchedScopeResult.vaIssue ));
+
+    const aUnknownScope = structuredClone( aProposal );
+    aUnknownScope.scope = { kind: "module", module_id: "module-9999999999999999" };
+    const aUnknownScopeResult = faProposalValidation( aModel, aUnknownScope, {
+      sModule: "module-9999999999999999", aNames, aModuleMap: aMap
+    });
+    assert.ok( aUnknownScopeResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "unknown-scope"
+    )), JSON.stringify( aUnknownScopeResult.vaIssue ));
   });
 
   // @proves s-640095
@@ -1327,6 +1509,58 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   /* {#ut-vp8k2d} */ test( "accepts complete, disjoint ownership with a single-module unit test", () => {
     const aModel = fModel();
     const aProposal = fProposal( aModel );
+
+    const aMissingObject = faProposalValidation( aModel, null );
+    assert.strictEqual( aMissingObject.bValid, false );
+    assert.ok( aMissingObject.vaIssue.some(( aIssue ) => (
+      aIssue.code === "proposal-shape"
+    )), JSON.stringify( aMissingObject.vaIssue ));
+
+    const aWrongVersion = structuredClone( aProposal );
+    aWrongVersion.schema_version = 1;
+    const aWrongVersionResult = faProposalValidation( aModel, aWrongVersion );
+    assert.strictEqual( aWrongVersionResult.bValid, false );
+    assert.ok( aWrongVersionResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "schema-version"
+    )), JSON.stringify( aWrongVersionResult.vaIssue ));
+
+    const aMissingArray = structuredClone( aProposal );
+    aMissingArray.modules = null;
+    const aMissingArrayResult = faProposalValidation( aModel, aMissingArray );
+    assert.strictEqual( aMissingArrayResult.bValid, false );
+    assert.ok( aMissingArrayResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "field-shape" && aIssue.field === "modules"
+    )), JSON.stringify( aMissingArrayResult.vaIssue ));
+
+    const aBadReviewedField = structuredClone( aProposal );
+    aBadReviewedField.reviewed_external_dependencies = "not an array";
+    const aBadReviewedFieldResult = faProposalValidation( aModel, aBadReviewedField );
+    assert.strictEqual( aBadReviewedFieldResult.bValid, false );
+    assert.ok( aBadReviewedFieldResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "field-shape" && aIssue.field === "reviewed_external_dependencies"
+    )), JSON.stringify( aBadReviewedFieldResult.vaIssue ));
+
+    const vaInvalidProposals = [
+      [ "scope-shape", ( aCandidate ) => { aCandidate.scope = { kind: "project" }; } ],
+      [ "unknown-artifact", ( aCandidate ) => {
+        aCandidate.modules[ 0 ].specification_ids = [ "s-not-indexed" ];
+      } ],
+      [ "module-shape", ( aCandidate ) => { aCandidate.modules[ 0 ] = null; } ],
+      [ "module-purpose", ( aCandidate ) => { aCandidate.modules[ 0 ].purpose = "  "; } ],
+      [ "module-field", ( aCandidate ) => {
+        aCandidate.modules[ 0 ].dependencies = [ "module-1111111111111111",
+          "module-1111111111111111" ];
+      } ]
+    ];
+    vaInvalidProposals.forEach(([ sCode, fMutate ]) => {
+      const aCandidate = structuredClone( aProposal );
+      fMutate( aCandidate );
+      const aInvalid = faProposalValidation( aModel, aCandidate );
+      assert.strictEqual( aInvalid.bValid, false, sCode );
+      assert.ok( aInvalid.vaIssue.some(( aIssue ) => aIssue.code === sCode ),
+        sCode + ": " + JSON.stringify( aInvalid.vaIssue ));
+    });
+
     const aValidation = faProposalValidation( aModel, aProposal );
     assert.strictEqual( aValidation.bValid, true, JSON.stringify( aValidation.vaIssue ));
     assert.strictEqual( aValidation.aRecommendation.kind, "model-proposal" );
@@ -1387,6 +1621,30 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       aAccepted.aRecommendation.proposal.reviewed_external_dependencies.length, 1
     );
 
+    const aMissingRationale = structuredClone( aProposal );
+    aMissingRationale.reviewed_external_dependencies[ 0 ].rationale = "  ";
+    const aMissingRationaleResult = faProposalValidation( aModel, aMissingRationale );
+    assert.ok( aMissingRationaleResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "reviewed-dependency-shape"
+    )), JSON.stringify( aMissingRationaleResult.vaIssue ));
+
+    const aDuplicate = structuredClone( aProposal );
+    aDuplicate.reviewed_external_dependencies.push({
+      ...aDuplicate.reviewed_external_dependencies[ 0 ],
+      rationale: "A second rationale does not make duplicate evidence distinct."
+    });
+    const aDuplicateResult = faProposalValidation( aModel, aDuplicate );
+    assert.ok( aDuplicateResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "duplicate-reviewed-dependency"
+    )), JSON.stringify( aDuplicateResult.vaIssue ));
+
+    const aOmitted = structuredClone( aProposal );
+    delete aOmitted.reviewed_external_dependencies;
+    const aOmittedResult = faProposalValidation( aModel, aOmitted );
+    assert.strictEqual( aOmittedResult.bValid, true, JSON.stringify( aOmittedResult.vaIssue ));
+    assert.strictEqual( aOmittedResult.aRecommendation.proposal
+      .reviewed_external_dependencies, undefined );
+
     aProposal.reviewed_external_dependencies[ 0 ].line += 1;
     const aStale = faProposalValidation( aModel, aProposal );
     assert.ok( aStale.vaIssue.some(( aIssue ) => (
@@ -1426,4 +1684,13 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       aIssue.code === "artifact-path" && aIssue.expected.includes( "src/a.js" )
         && aIssue.received.includes( "src/other.js" )
     )), JSON.stringify( aResult.vaIssue ));
+
+    const aUnitFileProposal = fProposal( aModel );
+    aUnitFileProposal.modules[ 0 ].unit_test_files = [ "test/other.test.js" ];
+    const aUnitFileResult = faProposalValidation( aModel, aUnitFileProposal );
+    assert.strictEqual( aUnitFileResult.bValid, false );
+    assert.ok( aUnitFileResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "artifact-path" && aIssue.expected.includes( "test/a.test.js" )
+        && aIssue.received.includes( "test/other.test.js" )
+    )), JSON.stringify( aUnitFileResult.vaIssue ));
   });

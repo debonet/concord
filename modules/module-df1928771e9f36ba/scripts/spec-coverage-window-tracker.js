@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require( "fs" );
+const path = require( "path" );
 const {
   sKeyTest,
   favzSnapshot,
@@ -25,7 +26,9 @@ const { fbHasUnattributedSourceDelta } = require(
 );
 
 // @implements s-446dq0
+// @implements s-nv4vru
 // @tested-by #ut-kt7ahk
+// @tested-by #ut-cyaawn
 // #im-ac960ff0
 class TestWindows {
   sDirRun;
@@ -34,13 +37,27 @@ class TestWindows {
   sPathTest = null;
   aConcurrent = new Map();
   bEventDriven = false;
+  asDynamicSource = new Set();
+  vaDynamicFlush = [];
 
   fOpen(){
     this.sPathTest = expect.getState().testPath;
     this.avzBefore = favzSnapshot( globalThis.__coverage__ );
+    this.asDynamicSource.clear();
+    this.vaDynamicFlush = [];
+  }
+
+  fRegisterDynamicSource( sPath, fFlush = null ){
+    if( typeof sPath === "string" && sPath !== "" ){
+      this.asDynamicSource.add( path.resolve( sPath ));
+      if( typeof fFlush === "function" ){
+        this.vaDynamicFlush.push( fFlush );
+      }
+    }
   }
 
   fClose( aTestEvent = null ){
+    this.vaDynamicFlush.splice( 0 ).forEach(( fFlush ) => fFlush());
     const aState = fxStateCircus();
     const aTest = aTestEvent
       || ( aState === null ? null : aState.currentlyRunningTest );
@@ -64,6 +81,21 @@ class TestWindows {
     const avzHits = globalThis[ sKeyHits ] && aPosition !== null
       ? globalThis[ sKeyHits ].faHitsForCallsite( aPosition )
       : null;
+    const avzDynamicWindow = Object.fromEntries(
+      Object.entries( avzWindowRaised ).filter(([ sPath ]) => (
+        this.asDynamicSource.has( path.resolve( sPath ))
+      ))
+    );
+    const asAttributed = new Set([
+      ...Object.keys( avzDynamicWindow ),
+      ...Object.keys( avzHits || {})
+    ]);
+    const avzUnattributedSource = Object.fromEntries(
+      Object.entries( avzWindowRaised ).filter(([ sPath ]) => (
+        fbHasUnattributedSourceDelta({ [ sPath ]: [] })
+          && !asAttributed.has( sPath )
+      ))
+    );
     this.vaTest.push( this.faTestRecord({
       sName: expect.getState().currentTestName || "",
       nKey: globalThis[ Symbol.for( sKeyTest )] ?? null,
@@ -71,11 +103,11 @@ class TestWindows {
       nSourceLine,
       nSourceColumn,
       bAttributionIncomplete: aPosition !== null
-        && Object.keys( avzHits || {}).length === 0
-        && fbHasUnattributedSourceDelta( avzWindowRaised ),
-      avzRaised: aPosition !== null
-        ? avzHits || {}
-        : avzWindowRaised
+        && Object.keys( avzUnattributedSource ).length > 0,
+      avzRaised: aPosition === null ? avzWindowRaised : {
+        ...avzDynamicWindow,
+        ...( avzHits || {})
+      }
     }));
   }
 

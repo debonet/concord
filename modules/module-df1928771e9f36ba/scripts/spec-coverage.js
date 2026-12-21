@@ -7,32 +7,63 @@ const {
 } = require( "./spec-coverage-measure.js" );
 const { fzReport, fzQuery } = require( "./spec-coverage-query.js" );
 const { ConfigReader } = require( "./concord-config.js" );
+const { faIncrementalStateRead } = require( "./incremental-test-state.js" );
 
 // @implements s-c4ht17
 // @implements s-sywry8
 // @implements s-vn5mcf
 // @implements s-k77gwh
-// @implements s-toq51s
+// @implements s-y27nq4
 // @implements s-4e2e49
-// #im-581f4758
 // @tested-by #it-un3j77
 // @tested-by #it-jvpl25
 // @tested-by #it-wde2ol
 // @tested-by #it-rcis2u
 // @tested-by #ut-gxm5w6
 // @tested-by #ut-k8t1c2
+// #im-581f4758
 const fzMeasureAndReport = ( aCtx ) => {
   fs.mkdirSync( fsDirOut( aCtx.sDirRoot ), { recursive: true });
-  const zMeasure = fzMeasure( aCtx );
+  const zMeasure = ( aCtx.fzMeasure || fzMeasure )( aCtx );
   if( zMeasure !== 0 ){ return zMeasure;}
-  return fzReport( aCtx, fxJsonRead( fsPathMeasurement( aCtx.sDirRoot )));
+  const aSaved = ( aCtx.faStateRead || faIncrementalStateRead )( aCtx.sDirRoot );
+  return ( aCtx.fzReport || fzReport )( aCtx, aSaved?.aMeasurement
+    || fxJsonRead( fsPathMeasurement( aCtx.sDirRoot )));
+};
+
+// @implements s-sf7a2d
+// @tested-by #ut-z7v3j1
+// #im-3ed48beb
+const fzMeasureChangedAndReport = ( aCtx, vsChanged ) => {
+  if( vsChanged.length === 0 ){
+    aCtx.fWriteErr( "spec-coverage: --changed requires at least one tag or file\n" );
+    return 2;
+  }
+  fs.mkdirSync( fsDirOut( aCtx.sDirRoot ), { recursive: true });
+  const zMeasure = ( aCtx.fzMeasure || fzMeasure )({ ...aCtx, vsChanged });
+  if( zMeasure !== 0 ){ return zMeasure; }
+  const aMeasurement = ( aCtx.faStateRead || faIncrementalStateRead )(
+    aCtx.sDirRoot
+  )?.aMeasurement
+    || fxJsonRead( fsPathMeasurement( aCtx.sDirRoot ));
+  const aRun = aMeasurement?.aIncrementalRun;
+  aCtx.fWrite( `Incremental coverage: complete; `
+    + `${aRun?.cExecutedTestFiles || 0} test files executed, `
+    + `${aRun?.cReusedTestFiles || 0} reused `
+    + `(${aRun?.cExecutedTestUnits || 0} test units executed, `
+    + `${aRun?.cReusedTestUnits || 0} reused); `
+    + `${aRun?.cExecutedSourceFiles || 0} source files executed, `
+    + `${aRun?.cReusedSourceFiles || 0} reused; measurement revision `
+    + `${aMeasurement?.sRevision || "unknown"}; elapsed `
+    + `${aRun?.nElapsedMs ?? "unknown"} ms\n` );
+  return ( aCtx.fzReport || fzReport )( aCtx, aMeasurement );
 };
 
 // @implements s-jrmhcf
 // @implements s-xd7yc0
 // @implements s-bbd75g
 // @implements s-nk7r14
-// @implements s-toq51s
+// @implements s-y27nq4
 // @implements s-g4x1k4
 // @implements s-1stcby
 // #im-a51235ff
@@ -46,7 +77,9 @@ const fzMeasureAndReport = ( aCtx ) => {
 // @tested-by #ut-zy0bmh
 // @tested-by #ut-e6w159
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
-  const aRead = new ConfigReader( sDirRoot ).faConfig();
+  const aRead = ( aDeps || {}).faConfigRead
+    ? aDeps.faConfigRead( sDirRoot )
+    : new ConfigReader( sDirRoot ).faConfig();
   const sProblem = aRead.sProblem !== null
     ? aRead.sProblem
     : aRead.aConfig.aCoverage === undefined
@@ -63,15 +96,21 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
     fWrite,
     fWriteErr,
     runner: ( aDeps || {}).runner || new SuiteRunner( sDirRoot, fWriteErr ),
-    fsTime: ( aDeps || {}).fsTime || (() => new Date().toISOString())
+    fsTime: ( aDeps || {}).fsTime || (() => new Date().toISOString()),
+    fzMeasure: ( aDeps || {}).fzMeasure,
+    faStateRead: ( aDeps || {}).faStateRead,
+    fzReport: ( aDeps || {}).fzReport
   };
   if( vsArg.length === 0 ){ return fzMeasureAndReport( aCtx );}
+  if( vsArg[ 0 ] === "--changed" ){
+    return fzMeasureChangedAndReport( aCtx, vsArg.slice( 1 ));
+  }
   if( [ "--report", "--sid", "--file" ].includes( vsArg[ 0 ])){
     return fzQuery( aCtx, vsArg );
   }
   fWriteErr( "spec-coverage: unknown argument " + vsArg[ 0 ]
-    + "; use --report, --sid <id> or --file <path>\n" );
+    + "; use --changed <tag-or-file>..., --report, --sid <id> or --file <path>\n" );
   return 2;
 };
 
-module.exports = { fzMain, fzMeasureAndReport };
+module.exports = { fzMain, fzMeasureAndReport, fzMeasureChangedAndReport };

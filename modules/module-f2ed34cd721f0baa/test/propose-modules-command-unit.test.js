@@ -116,7 +116,6 @@ fs.mkdirSync( sTmp, { recursive: true });
 });
 
 // @proves s-065855
-// @proves s-t6b9c3
 // @proves s-631ee6
 // @proves s-8c3f22
 // @proves s-bazdbr
@@ -181,4 +180,32 @@ fs.mkdirSync( sTmp, { recursive: true });
     assert.strictEqual( fs.existsSync( path.join( sReviewRoot, ".concord/module-map.json" )), false );
   }
   finally { fs.rmSync( sReviewRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-3jgvyu
+/* {#ut-e0gtbp} */ test( "selection refuses an invalid module structure before creating a worklist", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-propose-invalid-structure-" ));
+  let sOut = "", sErr = "";
+  try {
+    fs.mkdirSync( path.join( sRoot, ".concord" ), { recursive: true });
+    fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ), JSON.stringify({
+      schema_version: 2,
+      modules: [{ id: "module-1111111111111111", name: "Bad Root",
+        purpose: "invalid test map", directory: "../outside", dependencies: [] }],
+      retired_modules: []
+    }));
+    const nExit = fzMain([
+      "--select", "mod-2222222222222222", "--all"
+    ], sRoot, ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
+      faContextModel: () => ({ aModel: {}, sProblem: null })
+    });
+    assert.strictEqual( nExit, 2 );
+    assert.strictEqual( sOut, "" );
+    assert.match( sErr, /module structure must validate before selecting a worklist/ );
+    assert.match( sErr, /needs a project-relative root directory/ );
+    assert.strictEqual( fs.existsSync( path.join(
+      sRoot, ".concord/modularization-worklists/mod-2222222222222222.json"
+    )), false );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });

@@ -6,9 +6,16 @@ const asCommands = new Set([
   "agents-sync", "clean", "concord-hook", "context", "find-conflicts",
   "review-content", "get", "find",
   "propose-modules", "validate-modules",
-  "diagnostics", "migrate", "move", "remove", "query", "remap",
-  "spec-coverage", "test-refine", "tree", "validate"
+  "diagnostics", "dirty", "migrate", "move", "remove", "query", "remap", "set",
+  "spec-coverage", "test", "test-refine", "tree", "validate"
 ]);
+
+// @implements s-br6k1n
+// @tested-by #ut-c4w7p2
+// #im-543e0559
+const fsBinaryForCommand = ( sCommand ) => (
+  sCommand === "test" ? "test" : sCommand
+);
 
 // @implements s-p0iqya
 // @implements s-4pyvbb
@@ -57,7 +64,10 @@ const faDispatchPlan = ( vsArg, sDirBin ) => {
         : sCommand === "find-conflicts" ? "find-conflicts"
         : sCommand === "diagnostics" ? "diagnostics"
           : sCommand === "move" ? "concord-move"
-            : sCommand === "remove" ? "concord-remove" : sCommand;
+          : sCommand === "remove" ? "concord-remove"
+            : sCommand === "dirty" ? "concord-dirty"
+              : sCommand === "set" ? "concord-set"
+              : fsBinaryForCommand( sCommand );
   const nSkip = sCommand === "migrate" && aMigrationCommand !== undefined
     ? aMigrationCommand.nSkip : 1;
   const vsForward = [ "get", "find" ].includes( sCommand )

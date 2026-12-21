@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -33,7 +35,7 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
       eFileTree,
       eLeftPane: { scrollTop: nScrollTop }
     };
-    vm.runInNewContext( sFunction + "\nmodule.exports = fPreserveLeftSelectionPosition;",
+    fRunBrowserSnippet( sFunction + "\nmodule.exports = fPreserveLeftSelectionPosition;",
       aContext
     );
     aContext.module.exports({ nLeftViewportTop: nAnchor });
@@ -48,6 +50,8 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
   expect( fRun({ sTag: "tag-1", eTag })).toBe( 750 );
   expect( fRun({ sGroup: "function:work", eGroup })).toBe( 750 );
   expect( fRun({ eFile })).toBe( 750 );
+  expect( fRun({ sTag: "removed-tag", eTag })).toBe( 500 );
+  expect( fRun({ sGroup: "removed-group", eGroup })).toBe( 500 );
   expect( fRun({
     eFile: { getBoundingClientRect: () => ({ top: 20 }) },
     nScrollTop: 10, nAnchor: 100

@@ -42,6 +42,8 @@ Statement ids: complete
 
 * {#s-ux7w2m <arch} When a Bash `source` or `.` command has a computed path, the reader reports it as unexamined evidence with its source line and reason `Bash source path is dynamic`.
 
+* {#s-r98w2a <arch} A Bash dependency candidate is reported only when the `source` or `.` command word occurs as shell syntax, outside comments, quoted literals and here-document bodies; command-like text inside those regions is ignored.
+
 * {#s-j8h3ks <arch} `fvnExecutableLineBash` returns the physical lines that contain executable Bash commands, excluding shell-control syntax and continuation lines.
 
 * {#s-b4h2tr <arch} `fvaTraceBash` resolves each `__CONCORD_COV__<path>:<line>__ ` record against its working directory and returns unique line numbers grouped by absolute path.

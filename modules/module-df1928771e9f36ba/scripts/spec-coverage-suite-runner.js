@@ -30,7 +30,7 @@ class SuiteRunner {
     return faConfigRead( sDirSuite );
   }
 
-  faRunSuite( aSuite, sDirRun ){
+  faRunSuite( aSuite, sDirRun, vsTestFile = null ){
     return faRunSuite({
       aSuite,
       sDirRoot: this.sDirRoot,
@@ -41,16 +41,18 @@ class SuiteRunner {
       sPathSetup: path.join( __dirname, "spec-coverage-setup.js" ),
       sPathReporter: path.join( __dirname, "spec-coverage-reporter.js" ),
       sPathTransform: path.join( __dirname, "spec-coverage-transform.js" ),
-      sPathEnvironment: path.join( __dirname, "spec-coverage-environment.js" )
+      sPathEnvironment: path.join( __dirname, "spec-coverage-environment.js" ),
+      vsTestFile
     });
   }
 
-  faRunBash( aSuite, sDirRun ){
+  faRunBash( aSuite, sDirRun, vsTestFile = null ){
     return faRunBashSuite({
       aSuite,
       sDirRoot: this.sDirRoot,
       sDirRun,
-      fxSpawnSync: this.fxSpawnSync
+      fxSpawnSync: this.fxSpawnSync,
+      vsTestFile
     });
   }
 

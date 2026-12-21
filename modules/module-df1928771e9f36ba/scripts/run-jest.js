@@ -35,6 +35,7 @@ const fasJestArgs = ( vsArg, sPathReporter ) => {
 // @implements s-n5x9d1
 // @implements s-5e00cr
 // @tested-by #ut-3jj21k
+// @tested-by #ut-58mgpt
 // #im-6bb58df7
 const fnJestExitCode = ( aResult ) => {
   if( aResult.error ){ return 1; }
@@ -49,6 +50,7 @@ const fnJestExitCode = ( aResult ) => {
 // @implements s-qitads
 // @implements s-5e00cr
 // @tested-by #ut-xlvrzy
+// @tested-by #ut-86h2xw
 // #im-3246d580
 const fzRunJest = ( vsArg, aDeps = {}) => {
   const fnNow = aDeps.fnNow || (() => performance.now());
@@ -81,6 +83,9 @@ const fzRunJest = ( vsArg, aDeps = {}) => {
   }
 };
 
+// @implements s-n5x9d1
+// @tested-by #ut-9c7m2t
+// #im-675fa18a
 if( require.main === module ){
   process.exitCode = fzRunJest( process.argv.slice( 2 ));
 }

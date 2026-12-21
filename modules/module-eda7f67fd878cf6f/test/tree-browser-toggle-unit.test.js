@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -22,7 +24,7 @@ const faHarness = () => {
     fRenderFileTree: ( aMotion ) => vaCall.push([ "render", aMotion ]),
     fAnimateFileTransition: ( aMotion ) => vaCall.push([ "animate", aMotion ])
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fToggleModule;", aContext );
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fToggleModule;", aContext );
   return { aContext, vaCall, fToggleModule: aContext.module.exports };
 };
 

@@ -4,7 +4,8 @@ const fs = require( "fs" );
 const os = require( "os" );
 const path = require( "path" );
 const crypto = require( "crypto" );
-const { fzMain, faGroups, fzAtomicReplace, faTestPayloadBytes } = require(
+const { fzMain, faGroups, fzAtomicReplace, faTestPayloadBytes,
+  faProjectedIntegrity, faSpanForEntry, fsRestoreFiles } = require(
   "../scripts/concord-move.js"
 );
 
@@ -15,7 +16,7 @@ const faProject = () => {
   const sRoot = fs.mkdtempSync( path.join( sDirTmp, "concord-move-" ));
   const maEntry = new Map();
   const fzIndex = () => ({
-    aCache: { vaById: Array.from( maEntry, ([ sId, va ]) => [ sId, va ]) },
+    aCache: { vaById: new Map( maEntry ) },
     sProblem: null
   });
   const faAdd = ( sId, sPath, sText, nStart, nEnd, aMore = {}) => {
@@ -43,20 +44,189 @@ const faProject = () => {
 
 const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true });
 
-// @proves s-rm0012
-// @proves s-rm0013
-// @proves s-rm0017
-/* {#ut-rm2c4d} */ test( "invalidates Concord indexes after a successful move", () => {
+// @proves s-5y3brj
+/* {#ut-464h5w} */ test( "prints usage for help without looking up or changing files", () => {
+  const a = faProject();
+  try{
+    let nLookup = 0;
+    const aResult = a.fz([ "--help" ], {
+      faLookupIndex: () => { nLookup++; throw new Error( "must not load index" );}
+    });
+    expect( aResult.nExit ).toBe( 0 );
+    expect( aResult.sOut ).toMatch( /^usage: concord move / );
+    expect( aResult.sErr ).toBe( "" );
+    expect( nLookup ).toBe( 0 );
+    expect( fs.readdirSync( a.sRoot )).toEqual([]);
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-r9d4vx
+/* {#ut-04kquz} */ test( "rejects malformed move arguments before reading project files", () => {
+  const a = faProject();
+  try{
+    let nLookup = 0;
+    const aResult = a.fz([ "#invalid", "spec/destination.md" ], {
+      faLookupIndex: () => { nLookup++; throw new Error( "must not load index" );}
+    });
+    expect( aResult.nExit ).toBe( 2 );
+    expect( aResult.sOut ).toBe( "" );
+    expect( aResult.sErr ).toContain( "usage: concord move" );
+    expect( nLookup ).toBe( 0 );
+    expect( fs.readdirSync( a.sRoot )).toEqual([]);
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-rm0010
+/* {#ut-q74mi4} */ test( "reports atomic replacement failure without claiming success", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Source.\n";
+    a.faAdd( "#s-aaaaaa", "spec/source.md", sText, 0, sText.length );
+    let bCacheInvalidated = false;
+    const aResult = a.fz([ "#s-aaaaaa", "spec/destination.md" ], {
+      fInvalidateCachedFiles: () => { bCacheInvalidated = true; },
+      fzAtomicReplace: () => ({ sProblem: "simulated staging error" })
+    });
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain(
+      "batch was not applied: simulated staging error"
+    );
+    expect( bCacheInvalidated ).toBe( false );
+    expect( aResult.sOut ).toBe( "" );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/source.md" ), "utf8" ))
+      .toBe( sText );
+    expect( fs.existsSync( path.join( a.sRoot, "spec/destination.md" )))
+      .toBe( false );
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-k8m2vx
+/* {#ut-qq77tc} */ test( "refuses when projected parsing retains a removed identity", () => {
+  const a = faProject();
+  try{
+    fs.mkdirSync( path.join( a.sRoot, "spec" ), { recursive: true });
+    const sFile = path.join( a.sRoot, "spec/markers.md" );
+    fs.writeFileSync( sFile, "{#s-aaaaaa} first\n{#s-bbbbbb} second\n" );
+    const faMarker = ( sId, nOffset ) => ({
+      sId, sPath: "spec/markers.md", sType: "s", sTextRaw: " marker",
+      nLine: nOffset === 0 ? 1 : 2, nOffset,
+      sToken: `{#${sId}}`, bMalformed: false
+    });
+    const aBeforeModel = { vaMarker: [ faMarker( "s-aaaaaa", 0 ),
+      faMarker( "s-bbbbbb", 19 ) ], vaSpecParsed: [], aRootRefs: {} };
+    const aAfterModel = { ...aBeforeModel,
+      vaMarker: [ faMarker( "s-aaaaaa", 0 ) ] };
+    const fModel = ( sRoot ) => ({ sProblem: null,
+      aModel: sRoot === a.sRoot ? aBeforeModel : aAfterModel,
+      reader: { sDirRoot: sRoot }
+    });
+    const aBefore = { vaById: [ "#s-aaaaaa", "#s-bbbbbb" ].map(( sId ) => [
+      sId, [{ sId, sPath: "spec/markers.md", sArtifactKind: "marker" }]
+    ]) };
+    const aResult = faProjectedIntegrity( a.sRoot, new Map([[ sFile, Buffer.from(
+      "{#s-aaaaaa} first\n"
+    ) ]]), aBefore, [], {
+      asRemoveTag: new Set([ "#s-aaaaaa" ]), faContextModel: fModel
+    });
+    expect( aResult.sProblem ).toBe(
+      "projected files retain removed identity #s-aaaaaa"
+    );
+
+    const faMarkerVariant = ( sId, sTextRaw = " marker" ) => ({
+      sId, sPath: "spec/markers.md", sType: "s", sTextRaw,
+      nLine: 1, nOffset: 0, sToken: `{#${sId}}`, bMalformed: false
+    });
+    let aBeforeModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    let aAfterModelVariant = { ...aBeforeModelVariant };
+    const fModelVariant = ( sRoot ) => ({ sProblem: null,
+      aModel: sRoot === a.sRoot ? aBeforeModelVariant : aAfterModelVariant,
+      reader: { sDirRoot: sRoot }
+    });
+    const fCheck = ( aBeforeEntry ) => faProjectedIntegrity( a.sRoot,
+      new Map([[ sFile, Buffer.from( "projected" ) ]]),
+      { vaById: [[ "#s-aaaaaa", [ aBeforeEntry ] ]] }, [],
+      { faContextModel: fModelVariant }
+    );
+    const aMarkerEntry = { sId: "#s-aaaaaa", sPath: "spec/markers.md",
+      sArtifactKind: "marker", sText: " marker" };
+
+    aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-bbbbbb" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    expect( fCheck( aMarkerEntry ).sProblem ).toBe(
+      "projected files change the parsed identity #s-aaaaaa"
+    );
+
+    aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    expect( fCheck({ ...aMarkerEntry, sArtifactKind: "implementation" })
+      .sProblem ).toBe(
+      "projected files change the parsed payload of #s-aaaaaa"
+    );
+
+    aBeforeModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " old" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " changed" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    expect( fCheck({ ...aMarkerEntry, sText: " old" }).sProblem ).toBe(
+      "projected files change the parsed payload of #s-aaaaaa"
+    );
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-j2w8rd
+/* {#ut-w6lwr6} */ test( "rejects a source that becomes non-regular after indexing", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Source.\n";
+    a.faAdd( "#s-aaaaaa", "spec/source.md", sText, 0, sText.length );
+    const fOriginal = fs.lstatSync;
+    let nCalls = 0;
+    const fSpy = jest.spyOn( fs, "lstatSync" ).mockImplementation(( ...vaArg ) => {
+      const aStat = fOriginal( ...vaArg );
+      if( vaArg[ 0 ] === path.join( a.sRoot, "spec/source.md" )
+        && ++nCalls === 2
+      ){
+        return { isFile: () => false, isSymbolicLink: () => false };
+      }
+      return aStat;
+    });
+    const aEntry = a.maEntry.get( "#s-aaaaaa" )[ 0 ];
+    const aSpan = faSpanForEntry({ ...aEntry, nEndOffset: sText.length }, a.sRoot );
+    fSpy.mockRestore();
+    expect( aSpan ).toEqual({
+      sProblem: "source is not a regular file: spec/source.md"
+    });
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-c6p2vk
+// @proves s-a9c4bw
+/* {#ut-rm2c4d} */ test( "invalidates changed parse entries and queues the moved tag", () => {
   const a = faProject();
   try{
     const sText = "{#s-aaaaaa} A statement.\n";
     a.faAdd( "#s-aaaaaa", "spec/source.md", sText, 0, sText.length );
-    let cInvalidated = 0;
+    let cInvalidated = 0, aDirty;
     const aResult = a.fz([ "#s-aaaaaa", "spec/destination.md" ], {
-      fClearCache: () => { cInvalidated++; }
+      fInvalidateCachedFiles: ( sRoot, vsPath ) => {
+        expect( vsPath ).toEqual(expect.arrayContaining([
+          "spec/source.md", "spec/destination.md"
+        ]));
+        cInvalidated++;
+      },
+      faAddDirty: ( sRoot, aValue ) => { aDirty = aValue; return {
+        sProblem: null, aDirty: aValue
+      }; }
     });
     expect( aResult.nExit ).toBe( 0 );
     expect( cInvalidated ).toBe( 1 );
+    expect( aDirty.vaTag ).toEqual([ "#s-aaaaaa" ]);
   }
   finally{ fClean( a );}
 });
@@ -116,6 +286,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
       .toHaveLength( 40 );
   }
   finally{ fClean( a );}
+
 })
 
 // @proves s-x8m4q2
@@ -265,6 +436,11 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     expect( a.fz([ "#s-zzzzzz", "out.md" ]).nExit ).toBe( 1 );
     expect( a.fz([ "#s-aaaaaa", "out.md", "#s-aaaaaa", "other.md" ]).nExit )
       .toBe( 1 );
+    const aIndexFailure = a.fz([ "#s-aaaaaa", "out.md" ], {
+      faLookupIndex: () => ({ aCache: null, sProblem: "index unavailable" })
+    });
+    expect( aIndexFailure.nExit ).toBe( 1 );
+    expect( aIndexFailure.sErr ).toContain( "index unavailable" );
     a.maEntry.set( "#p-bbbbbb", [
       { ...a.maEntry.get( "#s-aaaaaa" )[0], sId: "#p-bbbbbb" },
       { ...a.maEntry.get( "#s-aaaaaa" )[0], sId: "#p-bbbbbb" }
@@ -273,6 +449,77 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
       .toBe( sText );
     expect( fs.existsSync( path.join( a.sRoot, "out.md" ))).toBe( false );
+
+    const b = faProject();
+    try{
+      const sDestinationText = "{#p-bbbbbb >target.md} Already tagged.\n";
+      b.faAdd( "#s-aaaaaa", "spec/source.md", sText, 0, sText.length );
+      b.faAdd( "#p-bbbbbb", "out.md", sDestinationText, 0,
+        sDestinationText.length );
+      const aTaggedDestination = b.fz([ "#s-aaaaaa", "out.md" ]);
+      expect( aTaggedDestination.nExit ).toBe( 1 );
+      expect( aTaggedDestination.sErr ).toContain( "already contains parsed tags" );
+      expect( fs.readFileSync( path.join( b.sRoot, "spec/source.md" ), "utf8" ))
+        .toBe( sText );
+      const sPriorAndSelected = "{#s-cccccc <m-111111} Prior.\n"
+        + "{#p-dddddd >target.md} Selected.\n";
+      b.faAdd( "#s-cccccc", "spec/pair.md", sPriorAndSelected, 0,
+        sPriorAndSelected.indexOf( "{#p-dddddd" ));
+      b.maEntry.set( "#p-dddddd", [{
+        sId: "#p-dddddd", sPath: "spec/pair.md", nLine: 2, nEndLine: 2,
+        sArtifactKind: "marker",
+        nStartOffset: sPriorAndSelected.indexOf( "{#p-dddddd" ),
+        nEndOffset: sPriorAndSelected.length, bSide: false
+      }]);
+      const aPrior = b.fz([ "#p-dddddd", "spec/new.md" ]);
+      expect( aPrior.nExit ).toBe( 1 );
+      expect( aPrior.sErr ).toContain( "preceding #s-cccccc" );
+
+      const sOther = "{#p-eeeeee >target.md} Other.\n";
+      b.faAdd( "#p-eeeeee", "spec/other.md", sOther, 0, sOther.length );
+      const aMoveIntoSource = b.fz([
+        "#s-aaaaaa", "spec/other.md", "#p-eeeeee", "spec/end.md"
+      ]);
+      expect( aMoveIntoSource.sErr ).toContain( "also a source in this batch" );
+
+      const sMixed = "// implementation content\n";
+      fs.mkdirSync( path.join( b.sRoot, "src" ), { recursive: true });
+      fs.writeFileSync( path.join( b.sRoot, "src/implementation.js" ), sMixed );
+      b.maEntry.set( "#im-1234abcd", [{
+        sId: "#im-1234abcd", sPath: "src/implementation.js",
+        nLine: 1, nEndLine: 1, sArtifactKind: "implementation",
+        nStartOffset: 0, nEndOffset: sMixed.length, bSide: false
+      }]);
+      const aMixedDestination = b.fz([
+        "#s-aaaaaa", "spec/mixed.md", "#im-1234abcd", "spec/mixed.md"
+      ]);
+      expect( aMixedDestination.sErr ).toContain( "cannot mix marker payloads" );
+    }
+    finally{ fClean( b );}
+
+    const c = faProject();
+    try{
+      const sOverlap = "{#s-cccccc <m-111111} First.\n"
+        + "{#p-dddddd >target.md} Second.\n";
+      c.faAdd( "#s-cccccc", "spec/overlap.md", sOverlap, 0,
+        sOverlap.indexOf( "{#p-dddddd" ));
+      c.maEntry.set( "#p-dddddd", [{
+        sId: "#p-dddddd", sPath: "spec/overlap.md", nLine: 1,
+        nEndLine: 2, sArtifactKind: "marker", nStartOffset: 10,
+        nEndOffset: sOverlap.length, bSide: false
+      }]);
+      const aOverlap = c.fz([ "#s-cccccc", "#p-dddddd", "out.md" ]);
+      expect( aOverlap.nExit ).toBe( 1 );
+      expect( aOverlap.sErr ).toContain( "overlapping spans" );
+      const sAnother = "{#p-eeeeee >target.md} Other.\n";
+      c.faAdd( "#p-eeeeee", "spec/other.md", sAnother, 0, sAnother.length );
+      const aBatchCycle = c.fz([
+        "#s-cccccc", "spec/other.md", "#p-eeeeee", "spec/end.md"
+      ]);
+      expect( aBatchCycle.nExit ).toBe( 1 );
+      expect( aBatchCycle.sErr ).toContain( "also a source in this batch" );
+    }
+    finally{ fClean( c );}
   }
   finally{ fClean( a );}
 })
@@ -324,6 +571,33 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
       .toBe( sText );
     expect( fs.existsSync( path.join( a.sRoot, "spec/moved.md" ))).toBe( false );
+
+    const aParseFailure = faProjectedIntegrity(
+      a.sRoot, new Map(), new Map(), [], {
+        faContextModel: () => { throw new Error( "source parse failed" ); }
+      }
+    );
+    expect( aParseFailure.sProblem )
+      .toContain( "could not validate projected files: source parse failed" );
+    const aSourceParseProblem = faProjectedIntegrity(
+      a.sRoot, new Map(), new Map(), [], {
+        faContextModel: () => ({ sProblem: "source parse failed" })
+      }
+    );
+    expect( aSourceParseProblem.sProblem )
+      .toBe( "source files cannot be parsed: source parse failed" );
+
+    fs.symlinkSync( "a.md", path.join( a.sRoot, "spec/a-link.md" ));
+    let nContextCalls = 0;
+    const aProjectedParseFailure = faProjectedIntegrity(
+      a.sRoot, new Map(), new Map(), [], {
+        faContextModel: () => ++nContextCalls === 1
+          ? { sProblem: null } : { sProblem: "projected parse failed" }
+      }
+    );
+    expect( aProjectedParseFailure.sProblem )
+      .toBe( "projected files cannot be parsed: projected parse failed" );
+
   }
   finally{ fClean( a );}
 })
@@ -356,6 +630,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
   try{
     const sOne = path.join( a.sRoot, "one.txt" );
     const sTwo = path.join( a.sRoot, "two.txt" );
+    const sThree = path.join( a.sRoot, "new/deep/three.txt" );
     fs.writeFileSync( sOne, "old one" );
     fs.writeFileSync( sTwo, "old two" );
     let cRename = 0;
@@ -373,12 +648,302 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
       }
     });
     const aResult = fzAtomicReplace( new Map([
-      [ sOne, Buffer.from( "new one" ) ], [ sTwo, Buffer.from( "new two" ) ]
+      [ sOne, Buffer.from( "new one" ) ], [ sTwo, Buffer.from( "new two" ) ],
+      [ sThree, Buffer.from( "new three" ) ]
     ]), aFs );
     expect( aResult.sProblem ).toContain( "simulated rename failure" );
     expect( fs.readFileSync( sOne, "utf8" )).toBe( "old one" );
     expect( fs.readFileSync( sTwo, "utf8" )).toBe( "old two" );
     expect( fs.readdirSync( a.sRoot ).sort()).toEqual([ "one.txt", "two.txt" ]);
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-8q1m3f
+/* {#ut-c9j54o} */ test( "reports and retains a backup when rollback restoration fails", () => {
+  const a = faProject();
+  try{
+    const sOne = path.join( a.sRoot, "one.txt" );
+    const sTwo = path.join( a.sRoot, "two.txt" );
+    fs.writeFileSync( sOne, "old one" );
+    fs.writeFileSync( sTwo, "old two" );
+    let cRename = 0;
+    const aFs = new Proxy( fs, {
+      get( aTarget, sKey ){
+        if( sKey === "renameSync" ){
+          return ( ...vaArg ) => {
+            cRename++;
+            if( cRename === 4 ){ throw new Error( "replacement denied" );}
+            if( cRename === 5 ){ throw new Error( "restore denied" );}
+            return fs.renameSync( ...vaArg );
+          };
+        }
+        const xValue = Reflect.get( aTarget, sKey );
+        return typeof xValue === "function" ? xValue.bind( aTarget ) : xValue;
+      }
+    });
+    const aResult = fzAtomicReplace( new Map([
+      [ sOne, Buffer.from( "new one" ) ], [ sTwo, Buffer.from( "new two" ) ]
+    ]), aFs );
+    expect( aResult.sProblem ).toContain( "replacement denied" );
+    const asBackup = fs.readdirSync( a.sRoot )
+      .filter(( sName ) => sName.endsWith( ".bak" ));
+    expect( asBackup ).toHaveLength( 1 );
+    expect( aResult.sProblem ).toContain(
+      `original ${sTwo} is retained at ${path.join( a.sRoot, asBackup[ 0 ] )}`
+    );
+    expect( fs.readFileSync( path.join( a.sRoot, asBackup[ 0 ] ), "utf8" ))
+      .toBe( "old two" );
+    expect( fs.readFileSync( sOne, "utf8" )).toBe( "old one" );
+  }
+  finally{ fClean( a );}
+
+  const b = faProject();
+  try{
+    const sOne = path.join( b.sRoot, "created-one.txt" );
+    const sTwo = path.join( b.sRoot, "created-two.txt" );
+    let bFailSecondInstall = true;
+    const aFs = new Proxy( fs, {
+      get( aTarget, sKey ){
+        if( sKey === "renameSync" ){
+          return ( sFrom, sTo ) => {
+            if( bFailSecondInstall && sTo === sTwo && sFrom.endsWith( ".tmp" )){
+              bFailSecondInstall = false;
+              throw new Error( "second install denied" );
+            }
+            return fs.renameSync( sFrom, sTo );
+          };
+        }
+        if( sKey === "rmSync" ){
+          return ( sPath, aOptions ) => {
+            if( sPath === sOne ){
+              throw new Error( "created destination cleanup denied" );
+            }
+            return fs.rmSync( sPath, aOptions );
+          };
+        }
+        const xValue = Reflect.get( aTarget, sKey );
+        return typeof xValue === "function" ? xValue.bind( aTarget ) : xValue;
+      }
+    });
+    const aRestoreFailure = fzAtomicReplace( new Map([
+      [ sOne, Buffer.from( "new one" ) ], [ sTwo, Buffer.from( "new two" ) ]
+    ]), aFs );
+    expect( aRestoreFailure.sProblem ).toContain( "second install denied" );
+    expect( aRestoreFailure.sProblem ).toContain(
+      `could not restore ${sOne}: created destination cleanup denied`
+    );
+    expect( fs.readFileSync( sOne, "utf8" )).toBe( "new one" );
+  }
+  finally{ fClean( b );}
+})
+
+// @proves s-j2w8rd
+/* {#ut-z1p4q7} */ test( "rejects an absolute destination without changing the source", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    const sAbsolute = path.join( a.sRoot, "outside.md" );
+    expect( a.fz([ "#s-aaaaaa", sAbsolute ]).nExit ).toBe( 1 );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
+      .toBe( sText );
+    expect( fs.existsSync( path.join( a.sRoot, "outside.md" ))).toBe( false );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-x5n9qw
+/* {#ut-z5p8r1} */ test( "rejects an invalid parsed span without changing the source", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    a.maEntry.get( "#s-aaaaaa" )[ 0 ].nEndOffset = sText.length + 1;
+    const aResult = a.fz([ "#s-aaaaaa", "spec/moved.md" ]);
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain( "parsed source span is missing or ambiguous" );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
+      .toBe( sText );
+    expect( fs.existsSync( path.join( a.sRoot, "spec/moved.md" ))).toBe( false );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-c6p2vk
+// @proves s-a9c4bw
+/* {#ut-z6p9r2} */ test( "a successful move invalidates changed file parses and queues dirty work", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Move and refresh indexes.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    let cInvalidated = 0;
+    const aResult = a.fz([ "#s-aaaaaa", "spec/moved.md" ], {
+      fInvalidateCachedFiles(){ cInvalidated++; }
+    });
+    expect( aResult.nExit ).toBe( 0 );
+    expect( cInvalidated ).toBe( 1 );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/moved.md" ), "utf8" ))
+      .toBe( sText );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-c6p2vk
+/* {#ut-z2p5q8} */ test( "does not invalidate or move files when atomic replacement fails", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    const aResult = a.fz([ "#s-aaaaaa", "spec/moved.md" ], {
+      fzAtomicReplace: () => ({ sProblem: "simulated replacement failure" })
+    });
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain( "simulated replacement failure" );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
+      .toBe( sText );
+    expect( fs.existsSync( path.join( a.sRoot, "spec/moved.md" ))).toBe( false );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-8q1m3f
+/* {#ut-r8m4vc} */ test( "reports dirty-worklist failure and rollback failure after replacement", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    let bRestoreCalled = false;
+    const aResult = a.fz([ "#s-aaaaaa", "spec/moved.md" ], {
+      faAddDirty: () => ({ sProblem: "simulated worklist failure" }),
+      fsRestoreFiles: () => {
+        bRestoreCalled = true;
+        return "spec/a.md: simulated restore failure";
+      }
+    });
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain( "dirty worklist update failed" );
+    expect( aResult.sErr ).toContain( "rollback failed" );
+    expect( bRestoreCalled ).toBe( true );
+    expect( aResult.sOut ).toBe( "" );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-8q1m3f
+/* {#ut-r8m4vd} */ test( "reports cache-update failure and rollback failure after replacement", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    const aResult = a.fz([ "#s-aaaaaa", "spec/moved.md" ], {
+      fInvalidateCachedFiles: () => { throw new Error( "simulated cache failure" );},
+      fsRestoreFiles: () => "spec/a.md: simulated restore failure"
+    });
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain( "cache update failed" );
+    expect( aResult.sErr ).toContain( "simulated cache failure" );
+    expect( aResult.sErr ).toContain( "rollback failed" );
+    expect( aResult.sOut ).toBe( "" );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-8q1m3f
+/* {#ut-r8m4ve} */ test( "reports failure to remove a newly-created file during rollback", () => {
+  const sPath = path.join( sDirTmp, "concord-move-rollback-new-file" );
+  const fRemove = jest.spyOn( fs, "rmSync" ).mockImplementationOnce(() => {
+    throw new Error( "simulated unlink failure" );
+  });
+  try{
+    expect( fsRestoreFiles( new Map([[ sPath, null ]] ))).toBe(
+      `${sPath}: simulated unlink failure`
+    );
+  }
+  finally{
+    fRemove.mockRestore();
+  }
+})
+
+// @proves s-j2w8rd
+// @proves s-e3q7mk
+/* {#ut-z3p6q9} */ test( "rejects directory and symlink destinations and a symlink source", () => {
+  const a = faProject();
+  try{
+    const sText = "{#s-aaaaaa <m-111111} Keep unchanged.\n";
+    a.faAdd( "#s-aaaaaa", "spec/a.md", sText, 0, sText.length );
+    fs.mkdirSync( path.join( a.sRoot, "out/directory" ), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, "out/not-directory" ), "file\n" );
+    fs.writeFileSync( path.join( a.sRoot, "out/target.md" ), "target\n" );
+    fs.symlinkSync( "target.md", path.join( a.sRoot, "out/link.md" ));
+    expect( a.fz([ "#s-aaaaaa", "out/directory" ]).nExit ).toBe( 1 );
+    expect( a.fz([ "#s-aaaaaa", "out/not-directory/child.md" ]).nExit )
+      .toBe( 1 );
+    expect( a.fz([ "#s-aaaaaa", "out/link.md" ]).nExit ).toBe( 1 );
+    fs.symlinkSync( "a.md", path.join( a.sRoot, "spec/source-link.md" ));
+    a.maEntry.set( "#p-bbbbbb", [{
+      ...a.maEntry.get( "#s-aaaaaa" )[ 0 ],
+      sId: "#p-bbbbbb", sPath: "spec/source-link.md"
+    }]);
+    expect( a.fz([ "#p-bbbbbb", "out/moved.md" ]).nExit ).toBe( 1 );
+    const aInvalidUtf8 = Buffer.from([ 0xff, 0xfe, 0x00 ]);
+    fs.writeFileSync( path.join( a.sRoot, "spec/invalid.md" ), aInvalidUtf8 );
+    a.maEntry.set( "#s-cccccc", [{
+      sId: "#s-cccccc", sPath: "spec/invalid.md", nLine: 1, nEndLine: 1,
+      sArtifactKind: "marker", nStartOffset: 0, nEndOffset: 1, bSide: false
+    }]);
+    expect( a.fz([ "#s-cccccc", "out/invalid.md" ]).nExit ).toBe( 1 );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/a.md" ), "utf8" ))
+      .toBe( sText );
+    expect( fs.readFileSync( path.join( a.sRoot, "out/target.md" ), "utf8" ))
+      .toBe( "target\n" );
+    expect( fs.existsSync( path.join( a.sRoot, "out/moved.md" ))).toBe( false );
+
+    const sRacePath = path.join( a.sRoot, "out/race.md" );
+    const fOriginalExists = fs.existsSync;
+    let bInsertedSymlink = false;
+    fs.existsSync = ( sPath ) => {
+      const bExists = fOriginalExists.call( fs, sPath );
+      if( sPath === sRacePath && !bInsertedSymlink ){
+        bInsertedSymlink = true;
+        fs.symlinkSync( "target.md", sRacePath );
+        return false;
+      }
+      return bExists;
+    };
+    let aRacedDestination;
+    try{
+      aRacedDestination = a.fz([ "#s-aaaaaa", "out/race.md" ]);
+    }
+    finally{ fs.existsSync = fOriginalExists;}
+    expect( aRacedDestination.nExit ).toBe( 1 );
+    expect( aRacedDestination.sErr ).toContain( "symbolic links are not supported" );
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-j2w8rd
+// @proves s-e3q7mk
+/* {#ut-z4p7r0} */ test( "rejects missing and non-regular source paths without changing destinations", () => {
+  const a = faProject();
+  try{
+    fs.mkdirSync( path.join( a.sRoot, "spec/directory" ), { recursive: true });
+    const sDirectoryText = "{#s-bbbbbb <m-111111} Directory is not a file.\n";
+    fs.writeFileSync( path.join( a.sRoot, "spec/directory/content.md" ), sDirectoryText );
+    a.maEntry.set( "#s-aaaaaa", [{
+      sId: "#s-aaaaaa", sPath: "spec/missing.md", nLine: 1, nEndLine: 1,
+      sArtifactKind: "marker", nStartOffset: 0, nEndOffset: 1, bSide: false
+    }]);
+    expect( a.fz([ "#s-aaaaaa", "out/missing.md" ]).nExit ).toBe( 1 );
+    a.maEntry.set( "#p-bbbbbb", [{
+      sId: "#p-bbbbbb", sPath: "spec/directory", nLine: 1, nEndLine: 1,
+      sArtifactKind: "marker", nStartOffset: 0, nEndOffset: 1, bSide: false
+    }]);
+    expect( a.fz([ "#p-bbbbbb", "out/directory.md" ]).nExit ).toBe( 1 );
+    expect( fs.existsSync( path.join( a.sRoot, "out/missing.md" ))).toBe( false );
+    expect( fs.existsSync( path.join( a.sRoot, "out/directory.md" ))).toBe( false );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/directory/content.md" ), "utf8" ))
+      .toBe( sDirectoryText );
   }
   finally{ fClean( a );}
 })

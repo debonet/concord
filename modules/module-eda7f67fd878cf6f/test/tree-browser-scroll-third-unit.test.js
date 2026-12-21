@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -10,13 +12,16 @@ const sBrowserScript = fs.readFileSync(
 const nStart = sBrowserScript.indexOf( "const fScrollElementToThird =" );
 const nEnd = sBrowserScript.indexOf( "\n};", nStart ) + 3;
 const sFunction = sBrowserScript.slice( nStart, nEnd );
-const aContext = { module: { exports: null }, Math };
-vm.runInNewContext( sFunction + "\nmodule.exports = fScrollElementToThird;", aContext );
-const fScrollElementToThird = aContext.module.exports;
+const fCreateScroll = () => {
+  const aContext = { module: { exports: null }, Math };
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fScrollElementToThird;", aContext );
+  return aContext.module.exports;
+};
 
 // @spec modules/module-eda7f67fd878cf6f/specs/concord-tree.md
 // @proves s-mj7kdq
 /* {#ut-0c57cp} */ test( "scrolls the selected source location to one-third of the pane", () => {
+  const fScrollElementToThird = fCreateScroll();
   const ePane = {
     clientHeight: 900,
     scrollTop: 40,
@@ -31,6 +36,7 @@ const fScrollElementToThird = aContext.module.exports;
 
 // @proves s-mj7kdq
 /* {#ut-vcfyai} */ test( "accounts for prior scrolling and clamps at the pane top", () => {
+  const fScrollElementToThird = fCreateScroll();
   const ePane = {
     clientHeight: 600,
     scrollTop: 240,
@@ -50,6 +56,7 @@ const fScrollElementToThird = aContext.module.exports;
 
 // @proves s-mj7kdq
 /* {#ut-sy5k3g} */ test( "does nothing when the target is absent or the pane has no height", () => {
+  const fScrollElementToThird = fCreateScroll();
   let cMeasurements = 0;
   const ePane = {
     clientHeight: 600,

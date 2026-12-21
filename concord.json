@@ -66,6 +66,9 @@
     "source_directories": [
       "modules"
     ],
+    "excluded_source_files": [
+      "modules/module-df1928771e9f36ba/scripts/spec-coverage-setup.js"
+    ],
     "review_file": "spec-coverage-review.md"
   },
   "implementation_identity_version": 1

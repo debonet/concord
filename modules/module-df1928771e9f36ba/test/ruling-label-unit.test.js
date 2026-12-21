@@ -27,4 +27,10 @@ const { fvaRulingForText } = require( "../scripts/motive-ruling-analysis.js" );
   )).toEqual([
     { n: 0, sLabel: "RULING (CEO)", bOpening: true }
   ]);
+  expect( fvaRulingForText(
+    "RULING (architect): first\nRULING (CEO): second", Infinity
+  )).toEqual([
+    { n: 0, sLabel: "RULING (architect)", bOpening: true },
+    { n: 26, sLabel: "RULING (CEO)", bOpening: false }
+  ]);
 });

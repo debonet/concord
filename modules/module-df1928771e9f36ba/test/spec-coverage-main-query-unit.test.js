@@ -58,6 +58,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-bbd75g
 // @proves s-xd7yc0
 // @proves s-jrmhcf
+// @proves s-y27nq4
 /* {#ut-e6w159} */ test( "fzMain reports the saved measurement without running a suite", () => {
   const sPathMeasurement = fsPathMeasurement( sDirRoot );
   const sBefore = fs.readFileSync( sPathMeasurement, "utf8" );
@@ -75,7 +76,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     { runner: aRunner, fsTime: () => { throw new Error( "--report has no clock" ); } }
   );
 
-  assert.strictEqual( zResult, 0 );
+  assert.strictEqual( zResult, 1 );
   assert.strictEqual( sErr, "" );
   assert.match( sOut, /revision: saved-revision  dirty: yes  measured: 2026-12-09T12:34:56\.000Z/ );
   assert.match( sOut, /root suite: 2 passed, 1 failed, 3 skipped/ );

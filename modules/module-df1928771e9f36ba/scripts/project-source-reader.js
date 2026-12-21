@@ -56,6 +56,10 @@ class TreeReader {
       .filter( fbKeep )
   }
 
+  // @------
+  // @implements s-6b1d9f
+  // @tested-by #ut-c4q7n2
+  // #im-7ac3e914
   fvaFile( vsPath ){
     return vsPath
       .filter(( sPath ) => (

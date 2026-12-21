@@ -13,6 +13,8 @@ const { fsInferredLegacyTestKind } = require(
 // @implements s-ph4exx
 // @implements s-9cq3pa
 // @implements s-b1hxck
+// @implements s-1u0xd1
+// @implements s-vk5myd
 // @implements s-m6o3w8
 // @implements s-96pfa4
 // @implements s-noboua
@@ -24,6 +26,8 @@ const { fsInferredLegacyTestKind } = require(
 // @tested-by #ut-8w83x5
 // @tested-by #ut-245753
 // @tested-by #ut-p6crb0
+// @tested-by #ut-ni2ifj
+// @tested-by #ut-2cekc1
 const faAssignTestIdentity = ( reader, aModel, minter ) => {
   const maLegacyTarget = new Map();
   const vsOutput = [];
@@ -141,8 +145,15 @@ const faAssignTestIdentity = ( reader, aModel, minter ) => {
       });
       const anLine = vaSideMarkerAdd.map(({ aCall }) => aCall.nLine );
       if( new Set( anLine ).size !== anLine.length ){
+        const vsLineSeen = new Set();
+        const nDuplicate = anLine.find(( nLine ) => {
+          if( vsLineSeen.has( nLine )){ return true; }
+          vsLineSeen.add( nLine );
+          return false;
+        });
         throw new Error(
-          "cannot assign sidecar identities to multiple test units on one line"
+          "cannot assign sidecar identities to multiple test units on one line: "
+          + aTest.sPathSidecar + ":" + nDuplicate
         );
       }
       vaSideMarkerAdd.sort(( aA, aB ) => aB.aCall.nLine - aA.aCall.nLine )

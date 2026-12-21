@@ -117,10 +117,52 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   const aRepeat = fRunReamp();
   assert.strictEqual( aRepeat.status, 0, aRepeat.stderr );
   assert.strictEqual( fs.readFileSync( sMoved, "utf8" ), sMovedBefore );
+
+  const aConfigWrites = new Map();
+  const aConfigReader = {
+    aConfig: { nImplementationIdentityVersion: 0 },
+    fsTextAt: () => '{\n  "implementation_identity_version": 0\n}\n',
+    fWriteText: ( sPath, sText ) => aConfigWrites.set( sPath, sText )
+  };
+  fvsLineImplementationIdentity( aConfigReader, {
+    aFiles: { aConfig: { nImplementationIdentityVersion: 0 } },
+    aLines: { vaImplementationIdentityBad: [], vaImplementationGroup: [] }
+  }, true );
+  assert.strictEqual( JSON.parse( aConfigWrites.get( "concord.json" ))
+    .implementation_identity_version, 1 );
+
+  const sConfigText = JSON.stringify({
+    name: 'valid config text containing "implementation_identity_version": nope'
+  });
+  const aLookalikeWrites = new Map();
+  const aLookalikeReader = {
+    aConfig: {},
+    fsTextAt: () => sConfigText,
+    fWriteText: ( sPath, sText ) => aLookalikeWrites.set( sPath, sText )
+  };
+  fvsLineImplementationIdentity( aLookalikeReader, {
+    aFiles: { aConfig: {} },
+    aLines: { vaImplementationIdentityBad: [], vaImplementationGroup: [] }
+  }, true );
+  assert.strictEqual( JSON.parse( aLookalikeWrites.get( "concord.json" ))
+    .implementation_identity_version, 1 );
+
+  const aInvalidVersionWrites = [];
+  const aInvalidVersionReader = {
+    aConfig: {},
+    fsTextAt: () => '{"implementation_identity_version":"bad"}',
+    fWriteText: ( ...vaArg ) => aInvalidVersionWrites.push( vaArg )
+  };
+  expect(() => fvsLineImplementationIdentity( aInvalidVersionReader, {
+    aFiles: { aConfig: {} },
+    aLines: { vaImplementationIdentityBad: [], vaImplementationGroup: [] }
+  }, true )).toThrow();
+  expect( aInvalidVersionWrites ).toEqual([]);
 });
 
 // @proves s-zby0sx
 // @proves s-coib03
+// @proves s-q69lmx
 /* {#ut-0oyel3} */ test( "remap writes sidecar identities without changing the target", () => {
   const sTarget = "src/package.json";
   const sTargetText = "{\"name\":\"fixture\"}\n";
@@ -158,7 +200,9 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   fs.writeFileSync( sConfigPath, JSON.stringify( aConfig, null, 2 ) + "\n" );
 
   const aRun = fRunDiagnostics();
-  assert.match( aRun.stdout, /implementation group has no persistent #im- identity marker/ );
+  assert.match( aRun.stdout,
+    /src\/implementation\.js:1  implementation group has no persistent #im- identity marker/
+  );
 });
 
 // @proves s-3a2w97
@@ -194,6 +238,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 });
 
 // @proves s-03zimm
+// @proves s-w9e7ta
+// @proves s-q69lmx
+// @proves s-ldd87r
+// @proves s-6l6aqw
 /* {#ut-z1e989} */ test( "implementation identity materialization writes the generated marker", () => {
   const aFile = {
     sPath: "src/new-implementation.js",
@@ -233,4 +281,133 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   );
   const sWritten = aWrites.get( aFile.sPath );
   expect( sWritten ).toMatch(/^\/\/ @implements s-im0001\n\/\/ #im-[a-f0-9]{8}\n/);
+
+  for( const [ sPath, sDirective, reMarker ] of [
+    [ "src/shell.py", "# @implements s-im0001", /^# #im-[a-f0-9]{8}$/m ],
+    [ "src/native.c", "/* @implements s-im0001 */", /^\/\* #im-[a-f0-9]{8} \*\/$/m ],
+    [ "src/page.html", "<!-- @implements s-im0001 -->", /^<!-- #im-[a-f0-9]{8} -->$/m ]
+  ]){
+    const aVariantFile = {
+      sPath, sText: sDirective + "\nsource\n", bSide: false
+    };
+    const aVariantGroup = {
+      ...aGroup, sPath, aFile: aVariantFile
+    };
+    const aVariantModel = {
+      aFiles: { aConfig: { nImplementationIdentityVersion: 1 } },
+      aLines: {
+        vaImplementationIdentityBad: [],
+        vaImplementationGroup: [ aVariantGroup ]
+      }
+    };
+    fvsLineImplementationIdentity( aReader, aVariantModel );
+    expect( aWrites.get( sPath )).toMatch( reMarker );
+  }
+
+  const sCollisionPath = "src/collision.js";
+  const sCollisionId = crypto.createHash( "sha256" )
+    .update( `${sCollisionPath}:L2-L2`, "utf8" ).digest( "hex" ).slice( 0, 8 );
+  const aCollisionFile = {
+    sPath: sCollisionPath,
+    sText: "// @implements s-im0001\nfunction old() {}\n",
+    bSide: false
+  };
+  const aLegacyGroup = {
+    sPath: sCollisionPath, bFileWide: false, bSide: false,
+    nLastLine: 1, aMarker: null,
+    vaRef: [{ nSourceStartLine: 2, nSourceEndLine: 3 }],
+    sId: null, aFile: aCollisionFile
+  };
+  const aExistingGroup = {
+    ...aLegacyGroup, sPath: "src/existing.js", sId: sCollisionId,
+    aMarker: { sId: sCollisionId }
+  };
+  const aCollisionWrites = [];
+  const aCollisionReader = {
+    aConfig: {},
+    fsTextAt: () => "{}",
+    fWriteText: ( ...vaArg ) => aCollisionWrites.push( vaArg )
+  };
+  const aCollisionModel = {
+    aLines: { vaImplementationIdentityBad: [],
+      vaImplementationGroup: [ aLegacyGroup, aExistingGroup ] }
+  };
+  expect(() => fvsLineImplementationIdentity(
+    aCollisionReader, aCollisionModel, true
+  )).toThrow( /implementation identity collision/ );
+  expect( aCollisionWrites ).toEqual([]);
+
+  const sNonce = "00".repeat( 16 );
+  const sNoncePath = "src/nonce-collision.js";
+  const sNonceId = crypto.createHash( "sha256" ).update(
+    `${sNoncePath}:L2-L2:${sNonce}`, "utf8"
+  ).digest( "hex" ).slice( 0, 8 );
+  const aNonceFile = {
+    sPath: sNoncePath,
+    sText: "// @implements s-im0001\nfunction newWork() {}\n",
+    bSide: false
+  };
+  const aNonceGroup = {
+    sPath: sNoncePath, bFileWide: false, bSide: false,
+    nLastLine: 1, aMarker: { bPlaceholder: true, nLine: 2 },
+    vaRef: [{ nSourceStartLine: 2, nSourceEndLine: 3 }],
+    sId: null, aFile: aNonceFile
+  };
+  const aNonceCollisionGroup = {
+    ...aNonceGroup, sPath: "src/occupied.js", sId: sNonceId,
+    aMarker: { sId: sNonceId }
+  };
+  const aNonceWrites = [];
+  const aNonceReader = {
+    aConfig: { nImplementationIdentityVersion: 1 },
+    fWriteText: ( ...vaArg ) => aNonceWrites.push( vaArg )
+  };
+  const aNonceModel = {
+    aLines: { vaImplementationIdentityBad: [], vaImplementationGroup: [
+      aNonceGroup, aNonceCollisionGroup
+    ] }
+  };
+  const fRandomBytes = jest.spyOn( crypto, "randomBytes" )
+    .mockReturnValue( Buffer.from( sNonce, "hex" ));
+  try {
+    expect(() => fvsLineImplementationIdentity(
+      aNonceReader, aNonceModel
+    )).toThrow( /unable to generate a unique implementation-group identity/ );
+    expect( fRandomBytes ).toHaveBeenCalledTimes( 32 );
+    expect( aNonceWrites ).toEqual([]);
+  }
+  finally { fRandomBytes.mockRestore(); }
+
+  const aUnsupportedFile = {
+    sPath: "src/unsupported.txt",
+    sText: "@implements s-im0001\nsource\n", bSide: false
+  };
+  const aUnsupportedGroup = {
+    ...aGroup, sPath: aUnsupportedFile.sPath, aFile: aUnsupportedFile
+  };
+  const aUnsupportedWrites = [];
+  const aUnsupportedReader = {
+    aConfig: { nImplementationIdentityVersion: 1 },
+    fWriteText: ( ...vaArg ) => aUnsupportedWrites.push( vaArg )
+  };
+  expect(() => fvsLineImplementationIdentity( aUnsupportedReader, {
+    aLines: { vaImplementationIdentityBad: [],
+      vaImplementationGroup: [ aUnsupportedGroup ] }
+  })).toThrow( /cannot write an implementation identity beside this language directive/ );
+  expect( aUnsupportedWrites ).toEqual([]);
+
+  [ null, "not json" ].forEach(( sConfigText ) => {
+    const aInvalidConfigWrites = [];
+    const aInvalidConfigReader = {
+      aConfig: { nImplementationIdentityVersion: 0 },
+      fsTextAt: () => sConfigText,
+      fWriteText: ( ...vaArg ) => aInvalidConfigWrites.push( vaArg )
+    };
+    expect(() => fvsLineImplementationIdentity( aInvalidConfigReader, {
+      aFiles: { aConfig: { nImplementationIdentityVersion: 0 } },
+      aLines: { vaImplementationIdentityBad: [],
+        vaImplementationGroup: [ aGroup ] }
+    }, true )).toThrow( /concord\.json is not a JSON object/ );
+    expect( aInvalidConfigWrites ).toEqual([]);
+  });
 });

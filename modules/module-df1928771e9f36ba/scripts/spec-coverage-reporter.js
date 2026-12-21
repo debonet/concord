@@ -34,6 +34,11 @@ class SpecCoverageReporter {
       aWindow: fxJsonRead( sPathWindow ),
       index: this.index
     });
+    aRecord.aSummary = {
+      cPassed: aResult.numPassingTests || 0,
+      cFailed: aResult.numFailingTests || 0,
+      cSkipped: aResult.numPendingTests || 0
+    };
     fs.writeFileSync(
       fsPathRecord( this.sDirRun, aResult.testFilePath ),
       JSON.stringify( aRecord )

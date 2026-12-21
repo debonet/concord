@@ -46,6 +46,7 @@ const fzWriteProposalPrompt = ( aCommandContext, fWrite ) => {
 // @tested-by #ut-32su9x
 // @tested-by #ut-tyc8be
 // @tested-by #ut-fpjzy1
+// @tested-by #ut-storf1
 // #im-3170c419
 const fzReviewProposalFile = (
   aOptions, sRoot, aModel, aMapRead, aContext, fWrite, fWriteErr
@@ -95,6 +96,7 @@ const fzReviewProposalFile = (
 // @implements s-c09843
 // @tested-by #ut-frab8r
 // @tested-by #ut-aa7fkp
+// @tested-by #ut-nxtmd1
 // #im-0d4d3a69
 const fzProposalCommand = ( aOptions, sRoot, aModel, fWrite, fWriteErr ) => {
   if( ![ "prompt", "preview", "proposal", "submit" ].includes( aOptions.sMode )){

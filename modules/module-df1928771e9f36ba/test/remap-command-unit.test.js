@@ -150,6 +150,18 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       + "restored retired specification #s-def456\n"
   );
 
+  sOut = "";
+  sErr = "";
+  fIntegrity.mockReturnValue({ sProblem: "integrity ledger is unreadable" });
+  assert.strictEqual( fzMain(
+    [ "--restore-retired", "s-abc123" ], "/project",
+    fWrite, fWriteErr, aDeps
+  ), 2 );
+  expect( sOut ).toBe( "" );
+  expect( sErr ).toBe( "remap: integrity ledger is unreadable\n" );
+  expect( fRestore ).toHaveBeenCalledTimes( 1 );
+  fIntegrity.mockReturnValue({ sProblem: null, aLedger });
+
   const nCalls = fContext.mock.calls.length;
   for( const vsBad of [
     [ "--restore-retired" ],

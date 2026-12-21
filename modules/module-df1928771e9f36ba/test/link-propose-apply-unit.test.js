@@ -320,6 +320,9 @@ const fApplyFixture = (aTestExecution) => {
     expect( aFixture.writer.fvaTestMissing( "src/service.js", new Set()) )
       .toEqual({ vaAdd: [], vaSkip: [] });
     aTestExecution.aasLineForId.set( "ut-bbb222", aasLineForPath );
+    aTestExecution.aasProofForId.set( "ut-bbb222", new Set());
+    expect( aFixture.writer.fvaTestMissing( "src/service.js", new Set()) )
+      .toEqual({ vaAdd: [], vaSkip: [] });
   } finally{
     fs.rmSync( aFixture.sRoot, { recursive: true, force: true });
   }

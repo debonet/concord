@@ -203,6 +203,16 @@ beforeEach(() => {
   expect( aMovedCheck.aNext.statements[ "s-abc123" ].hash )
     .toBe( aLedger.statements[ "s-abc123" ].hash );
 
+  const aCacheFileCheck = faSpecificationIntegrity( sDirRoot, {
+    vaMarker: [ aMoved ],
+    aFiles: { faFile: ( sPath ) => sPath === aMoved.sPath ? {
+      sPath, sText: aMoved.sToken + aMoved.sTextRaw + "\n  "
+    } : null }
+  });
+  expect( aCacheFileCheck.vaViolation ).toEqual([]);
+  expect( aCacheFileCheck.aNext.statements[ "s-abc123" ].hash )
+    .toBe( aLedger.statements[ "s-abc123" ].hash );
+
   const aEditedMarker = { ...aMoved, sTextRaw: " changed obligation" };
   const aEdited = faSpecificationIntegrity( sDirRoot, {
     vaMarker: [ aEditedMarker ],
@@ -334,6 +344,9 @@ beforeEach(() => {
 // @proves s-6518fa
 // @proves s-p6ho61
 // @proves s-8cqm52
+// @proves s-zd4t1n
+// @proves s-p5n8w2
+// @proves s-k3m7q9
 /* {#ut-b72ydh} */ test( "integrity analysis records new ids, detects edits, and retires deleted ids", () => {
   const aBaseline = faSpecificationIntegrity( sDirRoot, faModel( faMarker() ));
   expect( aBaseline.vaProblem[ 0 ].sProblem ).toContain( "run concord remap" );
@@ -378,4 +391,43 @@ beforeEach(() => {
   expect( aReplacement.vaViolation ).toEqual([]);
   expect( aReplacement.aNext.statements[ "s-abc123" ].status ).toBe( "retired" );
   expect( aReplacement.aNext.statements[ "s-new123" ].status ).toBe( "active" );
+
+  const aInvalidRecord = { version: 2, statements: {} };
+  const vaInvalidRecord = [
+    { status: "unknown", hash: "a".repeat( 64 ), algorithmVersion: 2 },
+    { status: "active", hash: "not-a-hash", algorithmVersion: 2 },
+    { status: "active", hash: "a".repeat( 64 ), algorithmVersion: 3 }
+  ];
+  vaInvalidRecord.forEach(( aRecord ) => {
+    aInvalidRecord.statements[ "s-abc123" ] = aRecord;
+    const sBefore = JSON.stringify( aInvalidRecord );
+    fs.writeFileSync( aBaseline.sPath, sBefore, "utf8" );
+    const aInvalid = faSpecificationIntegrity(
+      sDirRoot, faModel( faMarker())
+    );
+    expect( aInvalid.vaViolation ).not.toEqual([]);
+    expect( aInvalid.vaViolation ).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        sProblem: expect.stringContaining(
+          "invalid specification integrity record for #s-abc123"
+        )
+      })
+    ]));
+    expect( fs.readFileSync( aBaseline.sPath, "utf8" )).toBe( sBefore );
+  });
+
+  for( const sCorruptLedger of [
+    "not JSON",
+    JSON.stringify({ version: 3, statements: {} }),
+    JSON.stringify({ version: 2, statements: [] })
+  ]){
+    fs.writeFileSync( aBaseline.sPath, sCorruptLedger, "utf8" );
+    const aCorrupt = faSpecificationIntegrity(
+      sDirRoot, faModel( faMarker())
+    );
+    expect( aCorrupt.sPath ).toBe( aBaseline.sPath );
+    expect( aCorrupt.aLedger ).toBeNull();
+    expect( aCorrupt.vaProblem ).not.toEqual([]);
+    expect( aCorrupt.sProblem ).toBeTruthy();
+  }
 });

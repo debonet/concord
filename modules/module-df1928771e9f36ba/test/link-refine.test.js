@@ -274,6 +274,23 @@ describe( "link-refine", () => {
     expect( fs.readFileSync( sRecordPath, "utf8" )).toBe( sRecordBefore );
   });
 
+  // @proves s-ggr18u
+  /* {#ut-9c7m2p} */ test( "CLI mark reports an unknown candidate and leaves review state unchanged", () => {
+    const sDirRecords = path.join( sDirFixture, ".concord", "link-refinements" );
+    const aBefore = fs.existsSync( sDirRecords )
+      ? fs.readdirSync( sDirRecords ).sort() : null;
+    const aRun = fsRunDirect(
+      "--mark", "link-0000000000000000", "keep"
+    );
+    expect( aRun.status ).toBe( 1 );
+    expect( aRun.stdout ).toBe( "" );
+    expect( aRun.stderr ).toMatch(
+      /concord migrate link-refine: no current candidate link-0000000000000000\n/
+    );
+    expect( fs.existsSync( sDirRecords ) ? fs.readdirSync( sDirRecords ).sort() : null )
+      .toEqual( aBefore );
+  });
+
   // @proves s-xubr7e
   // @proves s-sqvdh9
   // @proves s-ofjnmo

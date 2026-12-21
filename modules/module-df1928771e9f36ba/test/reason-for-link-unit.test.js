@@ -7,6 +7,7 @@ const { faCreateTestProofResolution } = require(
 const { faLinkResolved } = faCreateTestProofResolution({
   faParseTest: ( aTest ) => aTest
 });
+const { fsReasonForLink } = require( "../scripts/test-reference-reason.js" );
 
 // @spec specs/artifact-model.md
 // @proves s-dnhtza
@@ -54,4 +55,20 @@ const { faLinkResolved } = faCreateTestProofResolution({
   expect( fReason({
     bWell: true, bGuard: false, sPart: null, sId: "s-abc123"
   }, [], [ aRetyped ])).toMatch( /retyped: now m-abc123/ );
+});
+
+// @proves s-c0f8db
+/* {#ut-7d4wq2} */ test( "rejects hash-qualified statement references after the migration cutoff", () => {
+  jest.useFakeTimers().setSystemTime( new Date( "2027-03-12T00:00:00Z" ));
+  try{
+    const aStatement = { sId: "s-abc123", sType: "s" };
+    const sReason = fsReasonForLink({
+      bWell: true, bGuard: false, sPart: null,
+      sId: "s-abc123", sHash: "1234567"
+    }, { avaMarkerForId: new Map([[ "s-abc123", [ aStatement ] ]]) });
+    expect( sReason ).toMatch( /no longer supported/ );
+  }
+  finally{
+    jest.useRealTimers();
+  }
 });

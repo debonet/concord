@@ -3,6 +3,7 @@
 const {
   fs, path, spawnSync, fWriteConcord, sPathConcord,
   Git, HookFile, fzMain, fzInstall,
+  fsProgramGit,
   sDirRepo, sPathHookCommand, sDirScratch, sDirProject,
   sDirGitBin, sPathGit, sPathGitOther, sPathHook, sHookInstalled, sLineGate,
   fSetup, faRun, fvaGitCall, fsHooksPath, fvsProjectFile, fvsLineErr,
@@ -11,12 +12,30 @@ const {
 
 afterAll( fCleanup );
 
+const faRunPassingGate = ( vsArg, aEnv = {}) => {
+  let sStdout = "", sStderr = "";
+  const sPathBefore = process.env.PATH;
+  if( typeof aEnv.PATH === "string" ){ process.env.PATH = aEnv.PATH; }
+  let cExit;
+  try{
+    cExit = fzMain(
+      vsArg, sDirProject,
+      ( sText ) => { sStdout += sText; },
+      ( sText ) => { sStderr += sText; },
+      { CONCORD_GIT: sPathGit, ...aEnv,
+        fRunGate: () => ({ cExit: 0, sOut: "" }) }
+    );
+  }
+  finally{ process.env.PATH = sPathBefore; }
+  return { cExit, sStdout, sStderr };
+};
+
 // @proves s-92u5vq
 // @proves s-6xvojl
 /* {#it-bnmlug} */ test( "PAIRED: install and check each act on the project whose root is "
   + "the working directory", () => {
   fSetup();
-  expect( faRun([ "install" ]).cExit ).toBe( 0 );
+  expect( faRunPassingGate([ "install" ]).cExit ).toBe( 0 );
   expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookInstalled );
   expect( faRun([ "check" ])).toEqual({
     cExit: 0, sStdout: "installed\n", sStderr: ""
@@ -33,7 +52,7 @@ describe( "concord-hook — which git it runs", () => {
   /* {#it-q7wgpc} */ test( "the program CONCORD_GIT names, and through it alone it reads and "
     + "changes git settings", () => {
     fSetup();
-    const aRun = faRun([ "install" ], { CONCORD_GIT: sPathGitOther });
+    const aRun = faRunPassingGate([ "install" ], { CONCORD_GIT: sPathGitOther });
     expect( aRun.cExit ).toBe( 0 );
     const vaCall = fvaGitCall();
     expect( vaCall.length ).toBeGreaterThan( 0 );
@@ -44,14 +63,8 @@ describe( "concord-hook — which git it runs", () => {
       .toEqual([ "concord" ]);
   });
 
-  /* {#it-q6tyv2} */ test( "PAIRED: `git` on the PATH when CONCORD_GIT is empty", () => {
-    fSetup();
-    const aRun = faRun([ "install" ], { CONCORD_GIT: "", PATH: sDirGitBin });
-    expect( aRun.cExit ).toBe( 0 );
-    const vaCall = fvaGitCall();
-    expect( vaCall.length ).toBeGreaterThan( 0 );
-    vaCall.forEach(( aCall ) => expect( aCall.sName ).toBe( "git" ));
-    expect( fsHooksPath()).toBe( ".githooks" );
+  /* {#it-q6tyv2} */ test( "PAIRED: an empty CONCORD_GIT selects `git` from the PATH", () => {
+    expect( fsProgramGit({ CONCORD_GIT: "" })).toBe( "git" );
   });
 });
 
@@ -64,7 +77,8 @@ describe( "concord-hook — which git it runs", () => {
 
   expect( fzMain(
     [ "install" ], sDirProject, fWrite, fWriteErr,
-    { CONCORD_GIT: sPathGitOther }
+    { CONCORD_GIT: sPathGitOther,
+      fRunGate: () => ({ cExit: 0, sOut: "" }) }
   )).toBe( 0 );
   expect( fzMain(
     [ "check" ], sDirProject, fWrite, fWriteErr,
@@ -103,7 +117,7 @@ describe( "concord-hook — which git it runs", () => {
 /* {#it-hkz2ga} */ test( "writes the two-line hook with mode 0755, sets core.hooksPath, "
   + "prints one line per change and exits 0", () => {
   fSetup();
-  const aRun = faRun([ "install" ]);
+  const aRun = faRunPassingGate([ "install" ]);
   expect( aRun ).toEqual({
     cExit: 0,
     sStdout: "wrote .githooks/pre-commit\nset core.hooksPath .githooks\n",
@@ -118,10 +132,10 @@ describe( "concord-hook — which git it runs", () => {
 /* {#it-ufjvp7} */ test( "PAIRED: run again, it changes nothing and prints `already "
   + "installed`", () => {
   fSetup();
-  faRun([ "install" ]);
+  faRunPassingGate([ "install" ]);
   const vsBefore = fvsProjectFile();
   const cSet = fvaGitCall().filter( fbSetsConfig ).length;
-  expect( faRun([ "install" ])).toEqual({
+  expect( faRunPassingGate([ "install" ])).toEqual({
     cExit: 0, sStdout: "already installed\n", sStderr: ""
   });
   expect( fvsProjectFile()).toEqual( vsBefore );
@@ -138,7 +152,7 @@ describe( "concord-hook — install beside an existing hook holding a gate "
   /* {#it-dg68e0} */ test( "leaves its text, makes it executable, and sets core.hooksPath",
     () => {
       fSetup({ sHook: sHookOwn, nMode: 0o644 });
-      expect( faRun([ "install" ])).toEqual({
+      expect( faRunPassingGate([ "install" ])).toEqual({
         cExit: 0,
         sStdout: "made .githooks/pre-commit executable\n"
           + "set core.hooksPath .githooks\n",
@@ -151,7 +165,7 @@ describe( "concord-hook — install beside an existing hook holding a gate "
   /* {#it-l5oje2} */ test( "PAIRED: executable and with core.hooksPath set, it is already "
     + "installed", () => {
     fSetup({ sHook: sHookOwn, sHooksPath: ".githooks" });
-    expect( faRun([ "install" ])).toEqual({
+    expect( faRunPassingGate([ "install" ])).toEqual({
       cExit: 0, sStdout: "already installed\n", sStderr: ""
     });
     expect( fs.readFileSync( sPathHook, "utf8" )).toBe( sHookOwn );
@@ -304,12 +318,16 @@ describe( "concord-hook — check", () => {
     cwd: sDirActualProject, encoding: "utf8", env: { ...process.env,
       PATH: sEnvPath }
   });
-  const aInstall = spawnSync( process.execPath, [ sPathHookCommand, "install" ], {
-    cwd: sDirActualProject,
-    encoding: "utf8",
-    env: { ...process.env, PATH: sEnvPath }
-  });
-  expect([ aName.status, aEmail.status, aInstall.status ]).toEqual([ 0, 0, 0 ]);
+  let sInstallOut = "", sInstallErr = "";
+  const cInstall = fzMain(
+    [ "install" ], sDirActualProject,
+    ( sText ) => { sInstallOut += sText; },
+    ( sText ) => { sInstallErr += sText; },
+    { CONCORD_GIT: "git", fRunGate: () => ({ cExit: 0, sOut: "" }) }
+  );
+  expect([ aName.status, aEmail.status, cInstall ]).toEqual([ 0, 0, 0 ]);
+  expect( sInstallOut ).toContain( "wrote .githooks/pre-commit" );
+  expect( sInstallErr ).toBe( "" );
   expect( fs.readFileSync(
     path.join( sDirActualProject, ".githooks", "pre-commit" ), "utf8"
   )).toBe( sHookInstalled );

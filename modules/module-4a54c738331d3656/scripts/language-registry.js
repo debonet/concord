@@ -86,6 +86,7 @@ const faCreateLanguageRegistry = ( aDependencies ) => {
   // @implements s-7debe7
   // #im-0f1d9a82
   // @tested-by #ut-8z3eyc
+  // @tested-by #ut-q9x1za
   const fbFileForLanguages = ( sPath, vsLanguage, sDirRoot, fsTextAt ) => {
     const vaLanguage = vsLanguage.map(( sLanguage ) => maLanguage.get( sLanguage ))
       .filter( Boolean );

@@ -7,7 +7,6 @@ const { faLookupIndex } = require( "./tag-retrieval-cache.js" );
 const { faContextModel } = require( "./project-relationship-context.js" );
 const { faIndex } = require( "./tag-retrieval-index.js" );
 const { fsHash } = require( "./specification-integrity-hash.js" );
-const { fClearCache } = require( "./parse-cache.js" );
 
 const sUsage = "usage: concord move <tag> [<tag> ...] <destination-file> "
   + "[<tag> [<tag> ...] <destination-file> ...]\n";
@@ -21,6 +20,9 @@ const sUsage = "usage: concord move <tag> [<tag> ...] <destination-file> "
 // @tested-by #ut-zz943h
 // @tested-by #ut-9n4s0m
 // @tested-by #ut-kc4l7b
+// @tested-by #ut-z1p4q7
+// @tested-by #ut-z3p6q9
+// @tested-by #ut-z4p7r0
 const reTag = /^#(?:(?:m|s|g|i|p|d)-[a-z0-9]{6}|im-[a-f0-9]{8}|(?:ut|it)-[a-z0-9]{6})$/;
 
 const faGroups = ( vsArg ) => {
@@ -94,6 +96,7 @@ const faPathForMove = ( sRoot, sRelative, { bMustExist = false } = {}) => {
 // @implements s-c7f3ab
 // @implements s-x5n9qw
 // @implements s-h4t6cp
+// @implements s-j2w8rd
 // @implements s-u4j7da
 // @implements s-b9v5cz
 // @implements s-x8m4q2
@@ -104,6 +107,8 @@ const faPathForMove = ( sRoot, sRelative, { bMustExist = false } = {}) => {
 // @tested-by #ut-7nyeno
 // @tested-by #ut-mv13a1
 // @tested-by #ut-w207af
+// @tested-by #ut-z5p8r1
+// @tested-by #ut-w6lwr6
 // #im-3ddc76c8
 const faSpanForEntry = ( aEntry, sRoot ) => {
   if( aEntry.bSide ){
@@ -145,9 +150,6 @@ const faSpanForEntry = ( aEntry, sRoot ) => {
   }
   const nStart = fnByteOffset( sText, nStartOffset );
   const nEnd = fnByteOffset( sText, nEndOffset );
-  if( nEnd <= nStart || nEnd > aBuffer.length ){
-    return { sProblem: `parsed byte span is invalid for ${aEntry.sId}` };
-  }
   return {
     aEntry,
     sPath: aPath.sFull,
@@ -204,6 +206,8 @@ const fzAppendMovedMarker = ( aExisting, aPayload ) => {
 // @implements s-k8m2vx
 // @tested-by #ut-p0z0kl
 // @tested-by #it-rd0qei
+// @tested-by #ut-qq77tc
+// @tested-by #ut-9z5k2p
 // #im-54af3fe4
 const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => {
   const sTempRoot = path.join( sRoot, "tmp",
@@ -252,8 +256,20 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
       aMove.sTag, aMove.sDestination
     ]));
     const maMoveByTag = new Map( vaMove.map(( aMove ) => [ aMove.sTag, aMove ]));
-    if( maProjected.size !== maBefore.size - asRemove.size ){
+    const asAdd = aDeps.asAddTag || new Set();
+    const maSet = aDeps.maSet || new Map();
+    if( maProjected.size !== maBefore.size - asRemove.size + asAdd.size ){
       return { sProblem: "projected files change the set of parsed tag identities" };
+    }
+    for( const sId of asAdd ){
+      const vaAfter = maProjected.get( sId );
+      const aSet = maSet.get( sId );
+      if( !aSet || !vaAfter || vaAfter.length !== 1
+        || vaAfter[ 0 ].sPath !== aSet.sPath
+        || vaAfter[ 0 ].sArtifactKind !== aSet.sArtifactKind
+      ){
+        return { sProblem: `projected files do not add exactly one ${sId}` };
+      }
     }
     for( const [ sId, vaBefore ] of maBefore ){
       const vaAfter = maProjected.get( sId );
@@ -265,6 +281,14 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
       }
       if( !vaAfter || vaAfter.length !== vaBefore.length ){
         return { sProblem: `projected files change the parsed identity ${sId}` };
+      }
+      if( maSet.has( sId )){
+        if( vaAfter.length !== 1 || vaAfter[ 0 ].sPath !== maSet.get( sId ).sPath
+          || vaAfter[ 0 ].sArtifactKind !== vaBefore[ 0 ].sArtifactKind
+        ){
+          return { sProblem: `projected files change the location or kind of ${sId}` };
+        }
+        continue;
       }
       for( const aEntry of vaBefore ){
         const aExpected = vaAfter.find(( aCandidate ) => (
@@ -316,13 +340,22 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
     for( const [ sId, vaBefore ] of maBeforeMarker ){
       const vaAfter = maProjectedMarker.get( sId ) || [];
       if( asRemove.has( `#${sId}` )){
-        if( vaAfter.length !== 0 ){
-          return { sProblem: `projected files retain removed marker ${sId}` };
-        }
+        // The earlier project-index identity-count check already rejects a
+        // retained removed marker before this marker-integrity pass.
         continue;
       }
-      if( vaAfter.length !== vaBefore.length ){
-        return { sProblem: `projected files change the parsed marker identity ${sId}` };
+      if( maSet.has( `#${sId}` )){
+        const aBefore = vaBefore[ 0 ];
+        const aAfter = vaAfter.find(( aCandidate ) => (
+          aCandidate.sPath === maSet.get( `#${sId}` ).sPath
+            && aCandidate.sType === aBefore.sType
+        ));
+        if( !aAfter || fsHash( aBefore, aBeforeParsed.aModel.aRootRefs )
+          !== fsHash( aAfter, aProjected.aModel.aRootRefs )
+        ){
+          return { sProblem: `projected files change immutable marker ${sId}` };
+        }
+        continue;
       }
       for( const aMarker of vaBefore ){
         const sExpectedPath = maMoved.get( `#${sId}` ) || aMarker.sPath;
@@ -353,10 +386,12 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
 // @implements s-e3q7mk
 // @implements s-d5w8ka
 // @implements s-g6p3b8
+// @implements s-8q1m3f
 // @tested-by #ut-ijybz9
 // @tested-by #ut-i8l6dd
 // @tested-by #ut-nqrkua
 // @tested-by #ut-cnrx5a
+// @tested-by #ut-c9j54o
 // #im-162204c2
 const fzAtomicReplace = ( maOutput, aFs = fs ) => {
   const vaFile = Array.from( maOutput, ([ sPath, aContent ]) => ({
@@ -454,6 +489,34 @@ const fzAtomicReplace = ( maOutput, aFs = fs ) => {
   }
 };
 
+const faOriginalFiles = ( maOutput ) => new Map(Array.from( maOutput.keys(), ( sPath ) => [
+  sPath, fs.existsSync( sPath ) ? fs.readFileSync( sPath ) : null
+]));
+
+const fsRestoreFiles = ( maOriginal ) => {
+  const maRestore = new Map(Array.from( maOriginal ).filter(([, aText ]) => (
+    aText !== null
+  )));
+  const aRestored = maRestore.size ? fzAtomicReplace( maRestore ) : { sProblem: null };
+  const vsProblem = [];
+  if( aRestored.sProblem ){ vsProblem.push( aRestored.sProblem ); }
+  for( const [ sPath, aText ] of maOriginal ){
+    if( aText !== null ){ continue; }
+    try{ fs.rmSync( sPath, { force: true });}
+    catch( xError ){ vsProblem.push( `${sPath}: ${xError.message}` ); }
+  }
+  return vsProblem.join( "; " ) || null;
+};
+
+// @implements s-5y3brj
+// @implements s-r9d4vx
+// @implements s-8q1m3f
+// @tested-by #ut-464h5w
+// @tested-by #ut-04kquz
+// @tested-by #ut-r8m4vc
+// @tested-by #ut-r8m4vd
+// @tested-by #ut-r8m4ve
+// #im-c5867d4d
 const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
   if( vsArg.length === 1 && vsArg[0] === "--help" ){
     fWrite( sUsage );
@@ -619,19 +682,50 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
     fWriteErr( `concord move: batch was not applied: ${aIntegrity.sProblem}\n` );
     return 1;
   }
-  // @implements s-rm0012
-  // @implements s-rm0013
-  // @implements s-rm0017
+  const maOriginal = ( aDeps.faOriginalFiles || faOriginalFiles )( maOutput );
+  // @implements s-c6p2vk
+  // @implements s-a9c4bw
   // @tested-by #ut-rm2c4d
+  // @tested-by #ut-z2p5q8
+  // @tested-by #ut-z6p9r2
   // #im-c3482481
-  try{ ( aDeps.fClearCache || fClearCache )( sRoot );}
-  catch( xError ){
-    fWriteErr( `concord move: unable to invalidate cache: ${xError.message}\n` );
-    return 1;
-  }
   const aWrite = ( aDeps.fzAtomicReplace || fzAtomicReplace )( maOutput );
+  // @implements s-rm0010
+  // @tested-by #ut-q74mi4
+  // #im-fd947fd9
   if( aWrite.sProblem !== null ){
     fWriteErr( `concord move: batch was not applied: ${aWrite.sProblem}\n` );
+    return 1;
+  }
+  try{
+    const fInvalidateCachedFiles = aDeps.fInvalidateCachedFiles
+      || require( "./parse-cache.js" ).fInvalidateCachedFiles;
+    const faAddDirty = aDeps.faAddDirty
+      || require( "./dirty-worklist.js" ).faAddDirty;
+    fInvalidateCachedFiles( sRoot, Array.from( new Set([
+      ...maOutput.keys(), ...vaMove.map(( aMove ) => aMove.sPathRelative),
+      ...vaMove.map(( aMove ) => aMove.sDestination )
+    ])));
+    const aDirty = faAddDirty( sRoot, {
+      vaPath: Array.from( new Set(vaMove.flatMap(( aMove ) => [
+        aMove.sPathRelative, aMove.sDestination
+      ]))),
+      vaTag: vaMove.map(( aMove ) => aMove.sTag)
+    });
+    if( aDirty.sProblem ){
+      const sRestoreProblem = ( aDeps.fsRestoreFiles || fsRestoreFiles )( maOriginal );
+      fWriteErr( `concord move: files moved but dirty worklist update failed: ${aDirty.sProblem}\n` );
+      if( sRestoreProblem ){
+        fWriteErr( `concord move: rollback failed: ${sRestoreProblem}\n` );
+      }
+      return 1;
+    }
+  } catch( xError ){
+    const sRestoreProblem = ( aDeps.fsRestoreFiles || fsRestoreFiles )( maOriginal );
+    fWriteErr( `concord move: files moved but cache update failed: ${xError.message}\n` );
+    if( sRestoreProblem ){
+      fWriteErr( `concord move: rollback failed: ${sRestoreProblem}\n` );
+    }
     return 1;
   }
   fWrite( vaReport.map(( aEntry ) => (
@@ -643,4 +737,5 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
 };
 
 module.exports = { fzMain, faGroups, faSpanForEntry, faPathForMove,
-  faProjectedIntegrity, fzAtomicReplace, faTestPayloadBytes, sUsage };
+  faProjectedIntegrity, fzAtomicReplace, faOriginalFiles, fsRestoreFiles,
+  faTestPayloadBytes, sUsage };

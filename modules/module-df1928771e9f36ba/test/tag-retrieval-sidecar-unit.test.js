@@ -6,25 +6,42 @@ const { faIndex } = require( "../scripts/tag-retrieval.js" );
 // @proves s-20r89c
 // @proves s-hp8jms
 /* {#ut-s53rgv} */ test( "indexes the target path, content, and original lines of a sidecar region", () => {
+  const sTargetText = Array.from({ length: 9 }, ( aUnused, n ) => (
+    "line " + ( n + 1 )
+  )).join( "\n" ) + "\n";
+  const aRef = {
+    sId: "s-a1b2c3", sPath: "assets/data.json.concord",
+    sPathCode: "assets/data.json", sKind: "implements",
+    sImplementationId: "a1b2c3d4", nLine: 1, nSourceStartLine: 2,
+    nSourceEndLine: 4, sReason: null, bSide: true
+  };
   const aProject = {
-    aModel: { vaMarker: [] },
+    aModel: {
+      vaMarker: [],
+      vaCode: [{
+        sPath: "assets/data.json", sText: sTargetText,
+        sTextTarget: sTargetText, bSide: true,
+        vnLineMap: [ null, 7, 8, null ]
+      }],
+      aLines: { vaImplements: [ aRef ] },
+      vaCodeRef: [ aRef ], vaTestParsed: []
+    },
     reader: { sDirRoot: "/fixture" }
   };
   const aIdentity = {
     sParserFingerprint: "fixture",
     vaFile: [], vaDirs: [], vaParser: [], aSettings: null
   };
-  const aIndex = faIndex( aProject, aIdentity, () => ({ vaNode: [{
-    sType: "impl", sKey: "#im-a1b2c3d4", sPath: "assets/data.json",
-    nLine: 7, nEndLine: 9, sText: '"before"\n"dependency"\n"after"\n'
-  }]}) );
+  const aIndex = faIndex( aProject, aIdentity );
 
-  assert.deepStrictEqual( aIndex.vaById, [[ "#im-a1b2c3d4", [{
-    sId: "#im-a1b2c3d4", sPath: "assets/data.json", nLine: 7,
-    nEndLine: 9, sText: '"before"\n"dependency"\n"after"\n',
-    sArtifactKind: "implementation", nStartOffset: undefined,
-    nEndOffset: undefined, bFileWide: false, bSide: false
-  }]]]);
+  const aEntry = new Map( aIndex.vaById ).get( "#im-a1b2c3d4" )[ 0 ];
+  assert.deepStrictEqual({
+    sPath: aEntry.sPath, nLine: aEntry.nLine, nEndLine: aEntry.nEndLine,
+    sText: aEntry.sText, bSide: aEntry.bSide
+  }, {
+    sPath: "assets/data.json", nLine: 7, nEndLine: 8,
+    sText: "line 7\nline 8", bSide: true
+  });
 });
 
 // @proves s-5d9c8a

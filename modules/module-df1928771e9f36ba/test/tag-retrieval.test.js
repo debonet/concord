@@ -5,7 +5,9 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
 const { fzMain, fzRetrieve } = require( "../scripts/tag-retrieval.js" );
-const { faParsedRegionNodes } = require( "../scripts/tag-retrieval-index.js" );
+const {
+  faParsedRegionNodes, faIndex
+} = require( "../scripts/tag-retrieval-index.js" );
 
 // @proves s-20r89c
 // @proves s-fby4i7
@@ -26,6 +28,9 @@ const { faParsedRegionNodes } = require( "../scripts/tag-retrieval-index.js" );
       sPath: "test/a.test.js", sText: sTest,
       vaTestIdentity: [{ sId: "ut-123abc", nStart: nTestStart, bSide: false }],
       vaCall: [{
+        sUnitId: null, nStart: null, nEnd: null,
+        nLine: 1, nFirstLine: 1, nLastLine: 1, sBody: "invalid"
+      }, {
         sUnitId: "ut-123abc", nStart: sTest.indexOf( "test(" ),
         nEnd: sTest.length, nLine: 1, nFirstLine: 1, nLastLine: 1,
         sBody: "test( 'works', () => {} );"
@@ -46,6 +51,44 @@ const { faParsedRegionNodes } = require( "../scripts/tag-retrieval-index.js" );
       nSnippetStart: sTest.indexOf( "test(" ), nSnippetEnd: sTest.length
     }
   ]);
+  const aIndex = faIndex({ aModel, reader: { sDirRoot: "/fixture" } }, {
+    sParserFingerprint: "fixture", vaFile: [], vaDirs: [], vaParser: [],
+    aSettings: null
+  });
+  const aTestEntry = new Map( aIndex.vaById ).get( "#ut-123abc" )[ 0 ];
+  assert.deepStrictEqual({
+    sPath: aTestEntry.sPath, sText: aTestEntry.sText,
+    nStartOffset: aTestEntry.nStartOffset,
+    nEndOffset: aTestEntry.nEndOffset, bSide: aTestEntry.bSide
+  }, {
+    sPath: "test/a.test.js", sText: "test( 'works', () => {} );",
+    nStartOffset: 0, nEndOffset: sTest.length, bSide: false
+  });
+
+  const aSortedIndex = faIndex({
+    aModel: {
+      vaCode: [
+        { sPath: "src/z.js", sText: "first\nsecond\n" },
+        { sPath: "src/a.js", sText: "first\nsecond\n" }
+      ],
+      aLines: { vaImplements: [
+        { sId: "s-1", sPath: "src/z.js", sPathCode: "src/z.js",
+          sKind: "implements", sImplementationId: "12345678",
+          bFileWide: false, sReason: null,
+          nSourceStartLine: 1, nSourceEndLine: 2 },
+        { sId: "s-2", sPath: "src/a.js", sPathCode: "src/a.js",
+          sKind: "implements", sImplementationId: "12345678",
+          bFileWide: false, sReason: null,
+          nSourceStartLine: 1, nSourceEndLine: 2 }
+      ]}
+    },
+    reader: { sDirRoot: "/fixture" }
+  }, {
+    sParserFingerprint: "fixture", vaFile: [], vaDirs: [], vaParser: [],
+    aSettings: null
+  });
+  expect( new Map( aSortedIndex.vaById ).get( "#im-12345678" )
+    .map(( aEntry ) => aEntry.sPath )).toEqual([ "src/a.js", "src/z.js" ]);
 });
 
 const faProject = () => {
@@ -171,6 +214,11 @@ const fRun = ( sCommand, vsTag, aProject ) => {
     });
     assert.strictEqual( aFind.status, 0, aFind.stderr );
     assert.match( aFind.stdout, /#s-abc123 specs\/one\.md:L7-L7/ );
+    const aUnknown = spawnSync( process.execPath, [ sScript, "unknown" ], {
+      cwd: sRoot, encoding: "utf8"
+    });
+    assert.strictEqual( aUnknown.status, 2 );
+    assert.match( aUnknown.stderr, /usage: concord get\|find/ );
   }
   finally{
     fs.rmSync( sRoot, { recursive: true, force: true });
@@ -310,4 +358,22 @@ const fRun = ( sCommand, vsTag, aProject ) => {
   assert.strictEqual( aResult.sOut, "" );
   assert.match( aResult.sErr, /s-missing does not resolve/ );
   assert.strictEqual( fRun( "find", [], aProject ).cExit, 2 );
+
+  const sFailureRoot = fs.mkdtempSync(
+    path.join( __dirname, "../../../tmp/concord-get-find-failure-" )
+  );
+  fs.mkdirSync( path.join( sFailureRoot, ".git" ));
+  let sError = "";
+  try{
+    const nExit = fzRetrieve( "get", [ "s-abc123" ], sFailureRoot,
+      () => {}, ( sText ) => { sError += sText; }, {
+        faContextModel: () => ({ sProblem: "fixture index failure" })
+      }
+    );
+    assert.equal( nExit, 2 );
+    assert.match( sError, /fixture index failure/ );
+  }
+  finally{
+    fs.rmSync( sFailureRoot, { recursive: true, force: true });
+  }
 });

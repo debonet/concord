@@ -51,6 +51,17 @@ const { fvaTestIdentityBad } = require(
       sProblem: "legacy test identity #t-ghi789 requires human kind classification"
     }));
     expect( vaFinding ).toHaveLength( 1 );
+
+    const vaSidecarFinding = fvaTestIdentityBad({ vaTestParsed: [{
+      sPath: "test/identities.test.js",
+      sPathSidecar: "test/identities.test.js.concord",
+      sSideProblem: "invalid unified diff",
+      vaCall: [], vaTestIdentity: []
+    }] });
+    expect( vaSidecarFinding ).toEqual([{
+      sPath: "test/identities.test.js.concord", nLine: 1,
+      sProblem: "invalid test identity sidecar: invalid unified diff"
+    }]);
   }
 );
 

@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -13,7 +15,7 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
 
 const fLanguageForSnippet = () => {
   const aContext = { module: { exports: null }};
-  vm.runInNewContext(
+  fRunBrowserSnippet(
     sFunction + "\nmodule.exports = fLanguageForSnippet;", aContext
   );
   return aContext.module.exports;

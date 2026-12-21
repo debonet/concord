@@ -167,3 +167,38 @@ const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
       .toEqual([ "s-parent" ]);
   }
 );
+
+// @spec modules/module-df1928771e9f36ba/specs/code-line-relationship-analysis.md
+// @proves s-n4cy8b
+/* {#ut-clr401} */ test(
+  "uses the source's code references when no resolver provider is supplied",
+  () => {
+    const aProviders = {
+      "artifact-target-hashing": { TargetHasher: class TargetHasher {} },
+      "artifact-target-resolution": { fvaTargetForModel: () => [] },
+      "specification-definitions": { fvaDefinitionForModel: () => [] },
+      "human-check-analysis": { faCheckForMarker: () => ({}) },
+      "unit-coverage-analysis": { fvaNoUnitCoverage: () => [] },
+      "guidance-reference-analysis": {
+        fvaFollowsForFile: () => [], faFollowsResolved: () => []
+      }
+    };
+    const faSource = ( vaCodeRef ) => ({
+      vaMarker: [], vaTestParsed: [], vaSpecParsed: [], vaCode: [],
+      vaCodeRef, aRootRefs: { vaList: [], vaInclusion: [] }
+    });
+    const aExpected = {
+      sKind: "implements", sReason: null, sId: "s-fallback"
+    };
+    const aWithReferences = faLines(
+      faSource([ aExpected ]), { vaGuided: [], vaRecord: [] }, aProviders
+    );
+    const aWithoutReferences = faLines(
+      faSource( undefined ), { vaGuided: [], vaRecord: [] }, aProviders
+    );
+
+    expect( aWithReferences.vaCodeRef ).toEqual([ aExpected ]);
+    expect( aWithReferences.vaImplements ).toEqual([ aExpected ]);
+    expect( aWithoutReferences.vaCodeRef ).toEqual([]);
+  }
+);

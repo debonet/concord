@@ -22,19 +22,19 @@ const faMap = ( aOverrides = {} ) => ({
 });
 
 // @proves s-omuiw4
-// @proves s-5d2kk8
+// @proves s-6c6fce
 // @proves s-70oy5k
-// @proves s-dawgi9
+// @proves s-6e627b
 // @proves s-91be28
 // @proves s-fculuf
-// @proves s-mlemao
+// @proves s-6e627b
 // @proves s-zsvqnc
-// @proves s-aosgdr
+// @proves s-6c6fce
 // @proves s-cvcvj4
 // @proves s-8e5lcx
-// @proves s-ydk97y
-// @proves s-a6m648
-/* {#ut-elf1gk} */ test( "reports strict link findings and honors independent exceptions", () => {
+// @proves s-6c6fce
+// @proves s-6c6fce
+/* {#ut-elf1gk} */ test( "reports strict findings and only exempts configured files", () => {
   const vaDefault = fvsLineStrictGate( faMap(), {} );
   expect( vaDefault ).toEqual([
     {
@@ -49,14 +49,14 @@ const faMap = ( aOverrides = {} ) => ({
     }
   ]);
 
-  expect( fvsLineStrictGate( faMap(), { bAllowFileWide: true }))
-    .toEqual([ vaDefault[ 1 ] ]);
-  expect( fvsLineStrictGate( faMap(), { bAllowUncoveredCode: true }))
-    .toEqual([ vaDefault[ 0 ] ]);
-  expect( fvsLineStrictGate( faMap(), {
-    bAllowFileWide: true, bAllowUncoveredCode: true
-  })).toEqual([]);
   expect( fvsLineStrictGate( faMap(), {
     vsPathFileWideExceptions: [ "src/wide.js" ]
   })[ 0 ]).toEqual({ ...vaDefault[ 0 ], bRefuses: false });
+
+  expect( fvsLineStrictGate( faMap({ vaImplementationIdentityBad: [{
+    sPath: "src/identity.js", nLine: 8, sProblem: "duplicate implementation identity"
+  }] }), {} )).toContainEqual({
+    sLine: "(45) src/identity.js:8  duplicate implementation identity; run concord remap",
+    bRefuses: true
+  });
 });

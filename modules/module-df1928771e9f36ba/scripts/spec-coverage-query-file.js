@@ -2,11 +2,13 @@
 
 const path = require( "path" );
 const { fsPosix, fbPathInScope } = require( "./spec-coverage-collect.js" );
+const { fbCovered } = require( "./spec-coverage-review.js" );
 const { fsFile } = require( "./spec-coverage-map.js" );
 const { faMapForRoot } = require( "./spec-coverage-query-map.js" );
 
 // @implements s-kmdwax
 // @implements s-sy3erx
+// @implements s-4h0x2n
 // @implements s-m9434k
 // #im-63959408
 // @tested-by #ut-q4i8j4
@@ -26,8 +28,11 @@ const fzFile = ( aCtx, aMeasurement, sArg ) => {
       + fsScopeShown( vsDirSource ) + ")\n" );
     return 1;
   }
-  aCtx.fWrite( fsFile( faMapForRoot( aCtx, aMeasurement ), sPath ));
-  return 0;
+  const aMap = faMapForRoot( aCtx, aMeasurement );
+  aCtx.fWrite( fsFile( aMap, sPath ));
+  return aMap.vaRegion.some(( aRegion ) => (
+    aRegion.sPath === sPath && !fbCovered( aRegion )
+  )) ? 1 : 0;
 };
 
 module.exports = { fzFile };

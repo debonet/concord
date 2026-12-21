@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+"use strict";
+
+require( "../modules/module-df1928771e9f36ba/bin/test" );

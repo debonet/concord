@@ -23,6 +23,8 @@ const asCanonicalKey = {
   sRunner: "runner",
   vsCommandBefore: "commands_before",
   vsDirSource: "source_directories",
+  vsPathExcludedSource: "excluded_source_files",
+  vsEnvironment: "environment_variables",
   sPathReview: "review_file"
 };
 
@@ -70,6 +72,8 @@ const vaAliasConfigCoverage = [
   [ "vaRun", "runs" ],
   [ "vsCommandBefore", "commands_before" ],
   [ "vsDirSource", "source_directories" ],
+  [ "vsPathExcludedSource", "excluded_source_files" ],
+  [ "vsEnvironment", "environment_variables" ],
   [ "sPathReview", "review_file" ]
 ];
 

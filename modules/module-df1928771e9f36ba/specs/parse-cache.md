@@ -30,6 +30,11 @@ Reuse parsed project-source data while invalidating entries when their recognize
 * {#s-xo02s8 <arch,m-sjv9gw} `concord clean` writes `concord clean: cache cleared\n` to standard output and exits 0 whether or not the project already has cached data.
 * {#s-7wb5lg <arch,m-sjv9gw} A cache-clearing filesystem error writes `concord clean: unable to clear cache: <reason>\n` to standard error and exits 1.
 * {#s-3uvhjm <m-x6ducn} The parsed-source cache interface is provided by `scripts/parse-cache.js` and exports `ParseCache` and `fClearCache` with the operations defined above.
+* {#s-cs7m2n <m-k8p3qv} `concord clean` also removes persisted incremental test and coverage records and their reusable full-run baseline.
+* {#s-yr6v2k <m-k8p3qv} Automatic parser-cache invalidation rebuilds only parsed-source data and preserves completed incremental test and coverage records; `concord clean` is the operation that removes both cache classes.
+* {#s-t5w9qf <m-z7q4c2} The dirty worklist is stored under the project Concord cache and is preserved when individual parsed-file entries are invalidated; `concord clean` removes it with the other project caches.
+* {#s-c6p2vk <m-z7q4c2} A successful Concord source mutation invalidates parsed records only for changed files and their paired sidecars or targets, preserves the previous relationship snapshot for old-versus-new dependency expansion, and queues changed files and tag identities before returning.
+* {#s-k7r5mz <arch,m-z7q4c2} When `.git` is a directory but its cache location is not writable, parsed-source, relationship-index, incremental-coverage, and dirty-worklist records use `tmp/concord/cache`; cache-location fallback does not change validation semantics or suppress a full fallback when required snapshot data is absent.
 
 ## Dependencies
 

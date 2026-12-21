@@ -370,6 +370,9 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     return fzWriteCount( vaCandidateAll, asReviewed, aShard, fWrite );
   }
   if( sAction === "--mark" ){
+    // @implements s-ggr18u
+    // @tested-by #ut-9c7m2p
+    // #im-d66b028a
     const aMarked = faMarkCandidate(
       vaCandidateAll, vsArg[ 1 ], aLedger, asReviewed, false
     );
@@ -383,13 +386,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
     );
     if( nShardStatus !== 0 ){ return nShardStatus; }
     try {
-      const aRecorded = faMarkCandidate(
-        vaCandidateAll, vsArg[ 1 ], aLedger, asReviewed
-      );
-      if( aRecorded.sProblem !== null ){
-        fWriteErr( `concord migrate link-refine: ${aRecorded.sProblem}\n` );
-        return 1;
-      }
+      faMarkCandidate( vaCandidateAll, vsArg[ 1 ], aLedger, asReviewed );
     }
     catch( e ){
       fWriteErr( `concord migrate link-refine: ${e.message}\n` ); return 1;

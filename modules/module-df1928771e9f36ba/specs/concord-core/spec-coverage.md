@@ -2,7 +2,6 @@
 
 Statement ids: complete
 
-{#s-0295lu <arch} For a statement no test proves it says so and exits 0.
   {#s-1lktaq <arch} A test environment name that resolves neither as `jest-environment-<name>` nor as `<name>` is passed to Jest unchanged.
 * {#s-2bk6kc <arch} The measurement records a content hash for every test file run.
 * {#s-2c5too <arch} When a test executes a built bundle that has no source map,
@@ -69,6 +68,7 @@ Statement ids: complete
 * {#s-bfp0se <arch} When the wrapped Jest environment defines `handleTestEvent`, the measurement forwards each event to it as well as to its own event handler.
 * {#s-bi8reu <arch} It runs each suite with
   that suite's own setup files and guards unchanged.
+* {#s-k4mz2p <arch} The coverage setup registers `beforeEach` and `afterEach` window hooks for Jest environments without event-driven test-window handling; those hooks open and close one test's coverage window, and remain inert when event-driven handling is active.
 
 ### The map
 
@@ -88,6 +88,16 @@ Statement ids: complete
   if the test's own process had executed it: to the test running when the
   first such process was started, or to every test in the file when it was
   started outside any one test.
+* {#s-6q4w9e <m-9f4e1c} When a test evaluates project JavaScript outside normal
+  module loading, the test runner supplies that source file's identity and
+  attributes the evaluated statements to the test unit that performed the
+  evaluation.
+* {#s-nv4vru <arch} For dynamically evaluated source, the runner collects execution
+  counters from callbacks and exported functions invoked later in the same
+  test and flushes them before closing that test's attribution window.
+* {#s-b7m4q2 <arch} When a test runner evaluates project JavaScript with a
+  generated wrapper or template, it maps execution locations to the original
+  source file's line numbers without wrapper-only line offsets.
 * {#s-f728ge <m-hcwpy6} (b) **Covered but unspecified**: each region executed by
   at least one test and only by tests that prove no statement, naming the file,
   the line range, those tests and their owner specs.
@@ -95,7 +105,15 @@ Statement ids: complete
   `file` or `test`.
 * {#s-g34sjl <m-hcwpy6} `--sid <id>` prints the statement's spec and line, the
   tests that prove it, and every region those tests execute, each with its
-  file and line range. {#s-g4fddq <arch} The report exits 0 whatever the lists hold.
+  file and line range. {#s-y27nq4 <m-xt9c3k} A full coverage run and `--report` exit nonzero when any
+  finding appears under **Uncovered**, **Covered but unspecified**,
+  **Review file problems**, or **Unmeasured execution**. They print the complete
+  report whether they succeed or fail; they exit zero only when all four lists
+  are empty. Focused query modes keep their separately specified exit behavior.
+* {#s-c05bac <m-9f4e1c} `concord validate` verifies current runtime coverage for every executable source region and fails on unclassified, unexecuted, covered-but-unspecified, malformed or stale review, or unmeasured-execution findings.
+* {#s-9704c3 <m-9f4e1c} `concord validate` uses a coverage measurement only when its source, test, specification, relationship, module, dependency, runner, and configuration inputs are proven current; missing or uncertain evidence blocks validation until a complete measurement is made.
+* {#s-8v5k2d <m-xt9c3k} A `--sid <id>` query that reports `no test proves <id>` exits non-zero.
+* {#s-4h0x2n <m-xt9c3k} A `--file <path>` query exits non-zero when any printed source region is marked `uncovered`, while still printing the complete file result.
 
 ### Statement impact
 
@@ -208,9 +226,6 @@ Statement ids: complete
 
 ### Measurement
 
-* {#s-toq51s <m-hcwpy6} `npm run spec-coverage` at the repo root measures, then
-  prints the full report (The report, below), and exits 0 when the
-  measurement completed.
 * {#s-u50lci <arch} A valid source-map entry for an executed generated source
   location identifies the original source file. {#s-u7iaqo <arch} Coverage reported from a child process is attributed to the
   source test unit of the test invocation that owns that child process.
@@ -265,4 +280,19 @@ Statement ids: complete
   identified invocation incomplete. Recorder-only lines contribute to
   aggregate test-file coverage. Any other source execution without per-test
   hits makes the measurement incomplete.
-* 
+
+## Incremental measurement
+
+* {#s-sf7a2d <m-k8p3qv} `concord spec-coverage --changed <tag-or-file> [<tag-or-file> ...]` selects affected test units from the last complete measurement and current Concord relationship index; ordinary `concord spec-coverage` remains a full measurement.
+* {#s-tg8b3e <m-k8p3qv} Incremental coverage reuses a prior per-test record only when the test identity, relevant source content, specification and relationship inputs, module ownership, dependency edges, runner and environment fingerprints, and execution evidence are current.
+* {#s-uh9c4f <m-k8p3qv} Incremental coverage includes tests affected through transitive static dependencies and recorded runtime execution, and preserves the distinction between unit and integration tests.
+* {#s-vi0d5g <m-k8p3qv} A changed or added source region is included in an incremental coverage result only after the affected tests have measured it; a deleted file or test removes its obsolete records from the newly completed measurement.
+* {#s-wj1e6h <m-k8p3qv} If any required coverage record, test result, current source identity, relationship, or dependency is missing or stale, incremental coverage expands the test set or performs a full measurement and reports that fallback.
+* {#s-xk2f7i <m-k8p3qv} Incremental coverage reports whether its project view is complete; it never presents a partial measurement as a full coverage pass or uses incomplete data to report that no findings remain.
+* {#s-yl3g8j <m-k8p3qv} The incremental coverage report names requested inputs, executed and reused test records, executed and reused source records, invalidation reasons, unresolved dependencies, fallback behavior, measurement revision, and wall-clock duration.
+* {#s-zm4h9k <m-k8p3qv} A failed or interrupted incremental coverage run does not replace the last completed full or incremental measurement.
+* {#s-aq5j0m <m-k8p3qv} `concord clean` discards incremental test and coverage records so the next incremental request must establish a new full-run baseline.
+* {#s-r8c2mw <m-z7q4c2} Per-test reuse fingerprints contain only that test's stable identity, test payload, transitive source and configuration dependencies, linked specification and implementation records, module ownership, runner inputs, environment, and execution evidence; unrelated markers and links are excluded.
+* {#s-e4v7qa <m-z7q4c2} A new or changed motive or specification invalidates only test records reached through its current or previous indexed derivation and implementation relationships; a change with no path to a test does not invalidate that test's runtime coverage record.
+* {#s-h5k9dz <m-z7q4c2} A successful Concord mutation adds its changed artifacts and files to the dirty worklist while preserving completed per-test coverage records for unaffected tests; the next incremental measurement reuses records whose individual fingerprints remain current.
+* {#s-u3j6cn <m-z7q4c2} `concord clean` removes the dirty worklist along with all incremental records; because no prior snapshot remains, the next incremental request must rebuild the baseline or fall back to a full run.

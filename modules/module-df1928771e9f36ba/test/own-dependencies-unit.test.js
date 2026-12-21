@@ -15,7 +15,7 @@ const fsPackageForRequest = ( sRequest ) => {
 };
 const fvaJavaScript = ( sDir ) => fs.readdirSync( sDir, { withFileTypes: true })
   .flatMap(( aEntry ) => {
-    if( aEntry.name === "test" ){ return []; }
+    if( [ "test", "tmp" ].includes( aEntry.name )){ return []; }
     const sPath = path.join( sDir, aEntry.name );
     return aEntry.isDirectory()
       ? fvaJavaScript( sPath )

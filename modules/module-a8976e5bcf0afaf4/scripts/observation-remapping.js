@@ -13,13 +13,7 @@ const faKitForModel = (
 ) => faCreateObservationAnalysis({
   faObservations,
   ...aSupport,
-  fbLegacySpecificationLinkHashes,
-  fvsClassForFile: ( sPath, sText ) => {
-    const aLanguage = reader.faLanguageForPath( sPath, sText );
-    return aLanguage === null
-      ? new Array( sText.length ).fill( "c" )
-      : aLanguage.fvsClass( sPath, sText );
-  }
+  fbLegacySpecificationLinkHashes
 }).faKitForModel;
 
 // @implements s-a40yzg

@@ -30,15 +30,25 @@ const faRun = ( vsArg ) => {
 afterEach(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 // @spec specs/concord-process.md
-// @proves s-x77vur
-// @proves s-2ll81p
+// @proves s-w3k8vn
+// @proves s-3f32d1
+// @proves s-0efd39
 // @proves s-we8aly
-// @proves s-ckdovv
 // @proves s-rrsxdk
 // @proves s-k91bzm
 // @proves s-9lpx7a
 // @proves s-84263e
-/* {#ut-o5k4p4} */ test( "validate dispatch applies both opt-outs without disabling ordinary checks", () => {
+// @proves s-6p4m8v
+/* {#ut-o5k4p4} */ test( "validate rejects retired bypass options and keeps ordinary findings", () => {
+  fWriteConcord( sDirRoot );
+  fWrite( "concord.json", "{ invalid json\n" );
+  const aHelp = faRun([ "--help" ]);
+  expect( aHelp.cExit ).toBe( 0 );
+  expect( aHelp.sOut ).toContain( "usage: concord validate" );
+  expect( aHelp.sErr ).toBe( "" );
+  const aInvalidContext = faRun([]);
+  expect( aInvalidContext.cExit ).toBe( 2 );
+  expect( aInvalidContext.sErr ).toContain( "concord.json is not one JSON object" );
   fWriteConcord( sDirRoot );
   const sText = "The operation returns its result.";
   const sHash = fsHash( sText );
@@ -65,13 +75,13 @@ afterEach(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   const aStrict = faRun([]);
   expect( aStrict.cExit ).toBe( 1 );
   expect( aStrict.sOut ).toContain( "src/a.js" );
-  expect( aStrict.sOut ).toMatch( /implementation region without a unit-test link/ );
+  expect( aStrict.sOut ).toContain( "run concord migrate test-refine --next" );
 
   const aOptedOut = faRun([
     "--allow-file-wide", "--allow-uncovered-code"
   ]);
-  expect( aOptedOut.cExit ).toBe( 0 );
-  expect( aOptedOut.sOut ).toMatch( /Gate: pass\n$/ );
+  expect( aOptedOut.cExit ).toBe( 2 );
+  expect( aOptedOut.sErr ).toContain( "usage: concord validate" );
 
   fWrite( "test/a.test.js", [
     "// @spec specs/a.md",
@@ -79,9 +89,7 @@ afterEach(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     "/* {#it-vld001} */ test( \"checks the operation\", () => {} );",
     ""
   ].join( "\n" ));
-  const aStaleWithFlags = faRun([
-    "--allow-file-wide", "--allow-uncovered-code"
-  ]);
+  const aStaleWithFlags = faRun([]);
   expect( aStaleWithFlags.cExit ).toBe( 1 );
   expect( aStaleWithFlags.sOut ).toMatch( /\(8\).*test\/a\.test\.js:2/ );
 });

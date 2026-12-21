@@ -5,8 +5,9 @@ const { aListUnproved, aListNoImplementation } = require(
   "../../../test/diagnostic-test-api.js"
 );
 
-// @proves s-tlkzzq
-/* {#ut-s3rcat} */ test( "emits only refusing entries and omits not-yet-implemented entries", () => {
+// @proves s-c5ecd8
+// @proves s-a15876
+/* {#ut-s3rcat} */ test( "emits every refusing entry, including not-yet-implemented statements", () => {
   const aSelected = { sText: "missing target", bRefuses: true };
   const aPassing = { sText: "accepted target", bRefuses: false };
   const aList = {
@@ -46,10 +47,10 @@ const { aListUnproved, aListNoImplementation } = require(
       () => true
     );
 
-    expect( vaGate ).toHaveLength( 1 );
-    expect( vaGate[ 0 ].aPlace ).toEqual(
-      aPendingList === aListNoImplementation ? aImplemented.aMarker : aImplemented
-    );
-    expect( vaGate[ 0 ].sLine ).toContain( "s-implemented" );
+    expect( vaGate ).toHaveLength( 2 );
+    expect( vaGate.map(( aEntry ) => aEntry.sLine )).toEqual([
+      expect.stringContaining( "s-implemented" ),
+      expect.stringContaining( "s-pending" )
+    ]);
   });
 });

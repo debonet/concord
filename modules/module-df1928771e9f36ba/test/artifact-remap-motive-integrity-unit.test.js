@@ -65,10 +65,13 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 });
 
 // @spec modules/module-df1928771e9f36ba/specs/specification-immutability.md
+// @spec modules/module-df1928771e9f36ba/specs/specification-integrity.md
 // @spec modules/module-df1928771e9f36ba/specs/motive-integrity.md
 // @proves s-moti06
 // @proves s-motv06
-/* {#ut-1kt1tj} */ test( "remap refuses an in-place motive edit without replacing its hash", () => {
+// @proves s-8cqm52
+// @proves s-mx8jeo
+/* {#ut-1kt1tj} */ test( "remap refuses integrity changes before and after identity writes", () => {
   fCreateProject();
   expect( fRunRemap().nExit ).toBe( 0 );
   const sLedgerBeforeEdit = fs.readFileSync( sLedgerPath, "utf8" );
@@ -81,4 +84,37 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     .toThrow( /immutable motive #m-abc123/ );
   expect( vsOutput ).toEqual([]);
   expect( fs.readFileSync( sLedgerPath, "utf8" )).toBe( sLedgerBeforeEdit );
+
+  fCreateProject();
+  expect( fRunRemap().nExit ).toBe( 0 );
+  const sSpecPath = path.join( sRoot, "specs", "behavior.md" );
+  fs.appendFileSync( sSpecPath, "* {#s-?new001} A new statement.\n" );
+  const aSpecContext = faContextModel( sRoot );
+  const fWriteSpec = aSpecContext.reader.fWriteText.bind( aSpecContext.reader );
+  aSpecContext.reader.fWriteText = ( sPath, sText ) => {
+    fWriteSpec( sPath, sText );
+    if( sPath === "specs/behavior.md" ){
+      const sWritten = fs.readFileSync( sSpecPath, "utf8" );
+      fs.writeFileSync( sSpecPath,
+        sWritten.replace( "A remap fixture.", "Changed during remap." ));
+    }
+  };
+  expect(() => fzAssign( aSpecContext.reader, () => {} ))
+    .toThrow( /immutable specification #s-rem001 has changed/ );
+
+  fCreateProject();
+  expect( fRunRemap().nExit ).toBe( 0 );
+  fs.appendFileSync( sSpecPath, "* {#s-?new002} Another new statement.\n" );
+  const aMotiveContext = faContextModel( sRoot );
+  const fWriteMotiveSpec = aMotiveContext.reader.fWriteText.bind(
+    aMotiveContext.reader
+  );
+  aMotiveContext.reader.fWriteText = ( sPath, sText ) => {
+    fWriteMotiveSpec( sPath, sText );
+    if( sPath === "specs/behavior.md" ){
+      fs.writeFileSync( sMotivePath, "* {#m-abc123} Changed during remap.\n" );
+    }
+  };
+  expect(() => fzAssign( aMotiveContext.reader, () => {} ))
+    .toThrow( /immutable motive #m-abc123/ );
 });

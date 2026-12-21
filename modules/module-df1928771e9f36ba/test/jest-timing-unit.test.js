@@ -2,6 +2,7 @@
 
 const assert = require( "node:assert/strict" );
 const path = require( "node:path" );
+const { spawnSync } = require( "node:child_process" );
 const JestTimingReporter = require( "../scripts/jest-timing-reporter.js" );
 const {
   fasJestArgs, fnJestExitCode, fzRunJest
@@ -27,6 +28,26 @@ const aPackage = require( "../../../package.json" );
   assert( vaCustom.includes( "json" ));
   assert( vaCustom.includes( sReporter ));
   assert( vaCustom.includes( "--json" ));
+  const vaEquals = fasJestArgs([
+    "--reporters=json", "test/a.test.js"
+  ], sReporter );
+  assert.deepEqual( vaEquals.slice( 0, 2 ), [ "test/a.test.js", "--reporters" ] );
+  assert.deepEqual( vaEquals.slice( 2 ), [ "json", "--reporters", sReporter ] );
+});
+
+// @proves s-n5x9d1
+/* {#ut-9c7m2t} */ test( "the run-jest CLI forwards its exit code and emits wall time", () => {
+  const sPathRunner = path.resolve(
+    "modules/module-df1928771e9f36ba/scripts/run-jest.js"
+  );
+  const aRun = spawnSync( process.execPath, [ sPathRunner, "--help" ], {
+    cwd: path.resolve( "." ), encoding: "utf8"
+  });
+  assert.equal( aRun.status, 0, aRun.stderr );
+  assert.match( aRun.stdout, /Usage: jest/ );
+  assert.match( aRun.stderr,
+    /Test command wall time: .*; exit 0\n/
+  );
 });
 
 // @proves s-n5x9d1
@@ -96,4 +117,22 @@ const aPackage = require( "../../../package.json" );
   new JestTimingReporter({ fWriteErr: ( s ) => { sStderr += s; }} )
     .onRunComplete( [], { testResults: [] });
   assert.equal( sStderr, "" );
+});
+
+// @proves s-w8xj3a
+/* {#ut-9c7m2q} */ test( "the suite-duration reporter defaults to stderr", () => {
+  const fWrite = jest.spyOn( process.stderr, "write" ).mockImplementation(() => true );
+  try{
+    new JestTimingReporter().onRunComplete( [], { testResults: [
+      { testFilePath: "test/default-writer.test.js", perfStats: { runtime: 23 }}
+    ]});
+    expect( fWrite ).toHaveBeenCalledTimes( 2 );
+    expect( fWrite.mock.calls[ 0 ][ 0 ]).toContain(
+      "Jest suite [test/default-writer.test.js]: 0.023s"
+    );
+    expect( fWrite.mock.calls[ 1 ][ 0 ]).toContain( "Jest suite duration sum" );
+  }
+  finally{
+    fWrite.mockRestore();
+  }
 });

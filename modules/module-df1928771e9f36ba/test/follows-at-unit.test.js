@@ -3,6 +3,7 @@
 const { faGuidanceReferenceAnalysis } = require(
   "../scripts/guidance-reference-analysis.js"
 );
+const { faGuidanceReferenceAt } = require( "../scripts/guidance-reference-at.js" );
 const { fvnLineStart } = require( "../scripts/source-text-utilities.js" );
 const { aFollowsSyntax } = require( "../scripts/guidance-reference-syntax.js" );
 
@@ -36,6 +37,15 @@ const { aFollowsSyntax } = require( "../scripts/guidance-reference-syntax.js" );
     nLine: 2, bWell: false, sId: "", sHash: ""
   });
   expect( fParse( "// an ordinary comment\n", false )).toBeNull();
+
+  const sDefaultText = "// @follows g-def001@abcdef0\n";
+  expect( faGuidanceReferenceAt()(
+    { sPath: "src/default.js", sText: sDefaultText },
+    fvnLineStart( sDefaultText.split( "\n" )), 0, false
+  )).toMatchObject({
+    sPath: "src/default.js", nLine: 1, bWell: true,
+    sId: "g-def001", sHash: "abcdef0"
+  });
 
   [
     [ "src/guide.ts", "// @follows g-type01@1234567\n", false, "//" ],

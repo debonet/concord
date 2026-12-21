@@ -5,8 +5,9 @@ const path = require( "path" );
 const { faLookupIndex } = require( "./tag-retrieval-cache.js" );
 const { faContextModel } = require( "./project-relationship-context.js" );
 const { faSpanForEntry, faPathForMove, faProjectedIntegrity,
-  fzAtomicReplace } = require( "./concord-move.js" );
-const { fClearCache } = require( "./parse-cache.js" );
+  fzAtomicReplace, faOriginalFiles, fsRestoreFiles } = require( "./concord-move.js" );
+const { fInvalidateCachedFiles } = require( "./parse-cache.js" );
+const { faAddDirty } = require( "./dirty-worklist.js" );
 
 // @implements s-rm0001
 // @implements s-rm0002
@@ -14,14 +15,20 @@ const { fClearCache } = require( "./parse-cache.js" );
 // @implements s-rm0004
 // @implements s-rm0005
 // @implements s-rm0006
-// @implements s-rm0007
+// @implements s-c6p2vk
+// @implements s-a9c4bw
 // @implements s-rm0009
 // @implements s-rm0010
-// @implements s-rm0013
-// @implements s-rm0017
 // @tested-by #ut-a1b2c3
 // @tested-by #ut-d4e5f6
 // @tested-by #ut-g7h8j9
+// @tested-by #ut-z7p0r3
+// @tested-by #ut-r8c2v6
+// @tested-by #ut-r9c3w7
+// @tested-by #ut-7s8j3m
+// @tested-by #ut-8t9k4n
+// @tested-by #ut-z8p1s4
+// @tested-by #ut-z9p2s5
 // @tested-by #it-k2m3n4
 // #im-56cea5ce
 const sUsage = "usage: concord remove <tag> [<tag> ...]\n";
@@ -214,15 +221,34 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
     fWriteErr( `concord remove: batch was not applied: ${aIntegrity.sProblem}\n` );
     return 1;
   }
-  const fInvalidate = aDeps.fClearCache || fClearCache;
-  try{ fInvalidate( sRoot );}
-  catch( xError ){
-    fWriteErr( `concord remove: unable to invalidate cache: ${xError.message}\n` );
-    return 1;
-  }
+  const maOriginal = ( aDeps.faOriginalFiles || faOriginalFiles )( maOutput );
   const aWrite = ( aDeps.fzAtomicReplace || fzAtomicReplace )( maOutput );
   if( aWrite.sProblem !== null ){
     fWriteErr( `concord remove: batch was not applied: ${aWrite.sProblem}\n` );
+    return 1;
+  }
+  try{
+    ( aDeps.fInvalidateCachedFiles || fInvalidateCachedFiles )(
+      sRoot, Array.from( maOutput.keys()).map(( sPath ) => path.relative( sRoot, sPath ))
+    );
+    const aDirty = ( aDeps.faAddDirty || faAddDirty )( sRoot, {
+      vaPath: Array.from( maOutput.keys()).map(( sPath ) => path.relative( sRoot, sPath )),
+      vaTag: vaRemove.map(( aItem ) => aItem.sTag)
+    });
+    if( aDirty.sProblem ){
+      const sRestoreProblem = ( aDeps.fsRestoreFiles || fsRestoreFiles )( maOriginal );
+      fWriteErr( `concord remove: files removed but dirty worklist update failed: ${aDirty.sProblem}\n` );
+      if( sRestoreProblem ){
+        fWriteErr( `concord remove: rollback failed: ${sRestoreProblem}\n` );
+      }
+      return 1;
+    }
+  } catch( xError ){
+    const sRestoreProblem = ( aDeps.fsRestoreFiles || fsRestoreFiles )( maOriginal );
+    fWriteErr( `concord remove: files removed but cache update failed: ${xError.message}\n` );
+    if( sRestoreProblem ){
+      fWriteErr( `concord remove: rollback failed: ${sRestoreProblem}\n` );
+    }
     return 1;
   }
   fWrite( vaRemove.map(( aItem ) => (

@@ -35,3 +35,31 @@ Statement ids: complete
 * {#s-kt4e0l <m-g3e2og} `concord propose-modules --prompt` prints its instructions, proposal schema version, stale-map flag, compact context metadata, and `current_modules`; it does not print expanded per-artifact, relationship, dependency, or remediation inventories.
 * {#s-mbjt9c <m-g3e2og} The proposal prompt directs the model to retrieve any needed specification, implementation, test, relationship, or dependency evidence with existing Concord commands instead of relying on duplicated inventories in the prompt output.
 * {#s-v2k9fj <m-z2mod1,arch} `concord propose-modules --prompt --module <module-id>` asks the model to refine only the named current module and to preserve every other module's id, artifact ownership, files, and dependencies in its complete proposed map; it may assign an initial name only to an unscoped module that has no saved name.
+
+## Worklist records and transitions
+
+* {#s-3jgvyu <arch} Creating the selected-module worklist runs module validation against the accepted map and current project; if the map is invalid, the command reports the findings and leaves any existing worklist unchanged.
+* {#s-u3k7p2 <arch} A persisted worklist is usable only when its schema version is 1, its `proposal_id` matches its file id, it contains module and selected-module arrays, and it contains a proposal snapshot; malformed JSON or any invalid required field is reported with the record path and is not replaced by a new worklist.
+* {#s-q9m4v6 <arch} If the worklist directory is absent, worklist discovery returns an empty set; if the directory or any record cannot be read, it reports the path and error rather than silently skipping that data.
+* {#s-k2p8w4 <arch} Initial selection reads the accepted module map and saved proposal record and requires the applied proposal id, map schema, recommendation id, and cycle-resolution-plan list to match; failure exits 2 without creating or changing a worklist.
+* {#s-x4m7q2 <arch} Selection of an unknown module id or an empty requested module list exits 2 and leaves any existing worklist unchanged; selecting already-selected modules is idempotent.
+* {#s-f6r2m9 <arch} Worklist JSON writes use a temporary sibling and atomic rename; on failure the command reports the write error, removes its temporary file when possible, and leaves the previous complete worklist intact.
+* {#s-v8k3p1 <arch} Worklist status transitions permit completion only after both validation stages and only from `in_progress`, permit blocking only from `in_progress`, and permit reopening only from `blocked` or `completed`; a rejected transition changes neither status nor history.
+* {#s-z5n2c8 <arch} Stage evidence is accepted only for the selected `in_progress` module and its current stage in order (`concord`, then `behavior`); a rejected stage claim does not change the worklist.
+
+## Proposal application planning
+
+* {#s-c7q4m2 <arch} Before producing automatic split operations, the planner verifies that every requested artifact exists at its indexed source and that each destination is project-relative, unoccupied or an allowed same-directory sibling, and unambiguous for every artifact group.
+* {#s-b9v3k6 <arch} The planner does not automatically move a source file when its dependency evidence is dynamic, unresolved, outside the project, or cannot be updated without ambiguity; it returns the affected file and actionable fixer work instead.
+* {#s-r2m8w5 <arch} The planner refuses an automatic file move when sidecar annotations or references make the move unsafe to apply mechanically; it reports the source and reason and retains the move as manual remediation.
+* {#s-h4p7x1 <arch} If the `concord move` batch fails, proposal application does not activate or write the accepted module map and reports the failed batch for correction and retry.
+* {#s-6x5r2m <arch} If the proposal-wide move batch succeeds but rebuilding the project context afterward fails, `concord propose-modules --apply` exits 2, reports that the moves completed and re-indexing failed, leaves the moved files in place, and does not write or activate the accepted module map.
+* {#s-3v7j9k <arch} When a proposal command cannot build the project context, it reports the context error and exits 2 before changing proposal records, the accepted module map, or worklists.
+
+## Proposal and module-map persistence
+
+* {#s-n8q4w3 <arch} A submitted proposal record is stored under its stable recommendation id; storing the same id and identical proposal is idempotent, while reuse of that id for different proposal content is rejected as a collision.
+* {#s-d2m6v8 <arch} Proposal discovery returns an empty current and stale set when its directory is absent, sorts records by filename, classifies each readable record as current or stale, and reports an unreadable record with its path instead of silently discarding it.
+* {#s-2bw62c <arch} If Concord cannot enumerate the proposal directory, it returns the directory path and read error as a proposal-discovery problem and does not treat the directory as empty.
+* {#s-w4p9k2 <arch} Proposal and accepted-module-map JSON records are written by temporary-sibling replacement; a failed write reports the error, cleans up the temporary file when possible, and does not leave a partial JSON destination.
+* {#s-x7c3m5 <arch} When the proposal workflow reads an accepted module map, it requires schema version 2, a modules array, a retired-modules array, unique module ids and directories, and each module's required name, purpose, dependency array, and safe project-relative directory; malformed or unreadable maps are reported with the map path.

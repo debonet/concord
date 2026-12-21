@@ -118,12 +118,8 @@ Statement ids: complete
   stale link stays stale. {#s-8ej89k <arch} **Read in statements only.** In a statement's text, outside a
   backtick code span and a fenced code block, any `{` directly followed by
   a lowercase letter and `-` is read as an inclusion, well formed or not.
-  {#s-8g5yno <arch,m-cujcht} **What remains required.** The checker still reports a
-  flagged statement with no proving test or no resolving `@implements`
-  reference, identifying its `not-yet-implemented` status. Those two missing
-  links do not fail complete-spec coverage or refuse a commit.
-  Every other completeness failure and every malformed, unresolved or stale
-  link is checked as usual.
+  {#s-77c431 <m-9f4e1c} `concord validate` requires every active specification statement to have implementation and unit-test evidence; `not-yet-implemented` statements are visible blocking findings until implemented.
+
 ## The three-way map
 
 
@@ -161,7 +157,8 @@ Statement ids: complete
 * {#s-9wbr29 <arch,m-e58y5d} **Never a proof.** A test-implementation reference
   proves nothing and links no test: it counts for no derived owner, no
   unlinked test (21) and no completeness failure.
-* {#s-aosgdr <arch,m-itacmk} List (43) reports every resolving `@implements` reference whose owned region lacks a resolving `#ut-` test-unit link proving the same statement. An integration-test or unclassified legacy test-unit link does not satisfy this finding. `validate` refuses each entry unless `--allow-uncovered-code` is supplied.
+* {#s-8c68b8 <m-9f4e1c} Every in-scope executable code region resolves to exactly one persistent `#im-` implementation group, and every implementation group names at least one active `#s-` statement.
+* {#s-6c6fce <m-9f4e1c} Every implementation region has a specific stable `#ut-` relationship whose test unit proves the same specification implemented by that region; integration tests do not satisfy this requirement.
 
 
 * {#s-ar1i87} **Placeholders.** A marker whose id part is `s-?`, alone

@@ -227,8 +227,10 @@ const faProgramForPath = ( sText, sPath ) => {
 };
 
 // @implements s-0fwl0f
+// @implements s-r4c7m2
 // #im-ecee2e1a
 // @tested-by #ut-vuzcv7
+// @tested-by #ut-j8k2mx
 const faDependenciesForProgram = ( aProgram ) => {
   const vaDependency = [], vaUnexamined = [];
   const fSource = ( x, sKind ) => {
@@ -266,6 +268,7 @@ const faDependenciesForProgram = ( aProgram ) => {
 
 // @implements s-0fwl0f
 // @tested-by #ut-atmhrq
+// @tested-by #ut-q9x1zd
 // #im-4df31d19
 const faDependenciesForJavaScript = ( sText, sPath ) => {
   try{
@@ -428,6 +431,9 @@ const fvsClassForReading = ( aReading ) => {
     ));
 };
 
+// @implements s-v8q2n5
+// @tested-by #ut-v8q2n5
+// #im-ba2226a7
 const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
   const vsLine = aFile.sText.split( "\n" );
   const vaRef = [];
@@ -445,16 +451,8 @@ const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
     const nLineEnd = nOffset + sLine.length;
     const vaComment = [];
     while( nCommentLine < vnCommentLine.length
-      && vnCommentLine[ nCommentLine ] < nOffset ){
-      nCommentLine++;
-    }
-    while( nCommentLine < vnCommentLine.length
       && vnCommentLine[ nCommentLine ] < nLineEnd ){
       vaComment.push([ vnCommentLine[ nCommentLine++ ], "line" ]);
-    }
-    while( nCommentBlock < vnCommentBlock.length
-      && vnCommentBlock[ nCommentBlock ] < nOffset ){
-      nCommentBlock++;
     }
     while( nCommentBlock < vnCommentBlock.length
       && vnCommentBlock[ nCommentBlock ] < nLineEnd ){
@@ -474,9 +472,6 @@ const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
       if( nLocal !== sLine.search( /\S/ )){ return;}
       const nClose = sType === "block"
         ? sLine.indexOf( "*/", nLocal + 2 ) : -1;
-      if( sType === "block" && (
-        nLocal !== sLine.search( /\S/ )
-      )){ return;}
       const sComment = sType === "line" ? sLine.slice( nLocal + 2 )
         : sLine.slice( nLocal + 2, nClose < 0 ? undefined : nClose );
       vaDirective.forEach(([ sKind, reText, reWell, reLoose ]) => {
@@ -627,6 +622,7 @@ const fCreate = ( f ) => ({
   // #im-47559d2f
   // @tested-by #ut-u5ymhm
   // @tested-by #ut-hsv2vf
+  // @tested-by #ut-q9x1ze
   fvaCodeReference: ( aFile ) => fvaCodeReferenceForJavaScript( aFile, f ),
   fvaFollows: ( aFile ) => f.fvaFollowsForCommentReader( aFile ),
   ftComments: ( aFile ) => {

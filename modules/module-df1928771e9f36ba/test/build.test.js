@@ -22,6 +22,17 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
   ))).toBe( true );
 });
 
+// @proves s-z9m3q2
+/* {#ut-mr3mli} */ test( "Jest ignores generated test fixtures under module tmp directories", () => {
+  const vaIgnore = aPackage.jest.testPathIgnorePatterns
+    .map(( sPattern ) => sPattern.replace( "<rootDir>", sRoot ));
+  const sModuleFixture = path.join(
+    sRoot, "modules", "module-example", "tmp", "generated.test.js"
+  );
+  expect( vaIgnore.some(( sPattern ) => new RegExp( sPattern ).test( sModuleFixture )))
+    .toBe( true );
+});
+
 // @proves s-p5xc9h
 /* {#ut-te4xor} */ test( "browser installation script installs Chromium", () => {
   expect( aPackage.scripts[ "install:website-browser" ] ).toContain(
@@ -46,7 +57,8 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
     env: {
       ...process.env,
       NPM_CONFIG_CACHE: path.join( sRoot, "tmp", "npm-cache" )
-    }
+    },
+    maxBuffer: 64 * 1024 * 1024
   });
   expect( aPack.status ).toBe( 0 );
   const vaPacked = JSON.parse( aPack.stdout )[ 0 ].files.map(( aFile ) => aFile.path );

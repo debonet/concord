@@ -34,11 +34,12 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( vsErr ).toEqual([ "usage: concord clean\n" ]);
 });
 
-// @proves s-rm0017
-/* {#ut-5q7w3n} */ test( "cache invalidation is limited to clean and source mutations", () => {
+// @proves s-c6p2vk
+/* {#it-r7v4kx} */ test( "full cache clearing is limited to clean while mutations invalidate files", () => {
   const vsCommandFile = [
     "clean.js", "diagnostics.js", "query.js", "validate.js", "remap.js",
-    "concord-migrate.js", "concord-move.js", "concord-remove.js"
+    "concord-migrate.js", "concord-move.js", "concord-remove.js",
+    "concord-set.js", "dirty-command.js"
   ];
   const sClearImport = /\{\s*fClearCache\s*\}\s*=\s*require\(/;
   const vsImporter = vsCommandFile.filter(( sName ) => (
@@ -46,6 +47,13 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
       path.join( __dirname, "..", "scripts", sName ), "utf8"
     ))
   ));
-  expect( vsImporter ).toEqual([ "clean.js", "concord-move.js",
-    "concord-remove.js" ]);
+  expect( vsImporter ).toEqual([ "clean.js" ]);
+  const vsInvalidateImporter = vsCommandFile.filter(( sName ) => (
+    /fInvalidateCachedFiles/u.test( fs.readFileSync(
+      path.join( __dirname, "..", "scripts", sName ), "utf8"
+    ))
+  ));
+  expect( vsInvalidateImporter ).toEqual([
+    "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
+  ]);
 });

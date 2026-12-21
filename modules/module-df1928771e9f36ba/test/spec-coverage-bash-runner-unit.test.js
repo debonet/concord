@@ -54,6 +54,14 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( aMixed.aSummary ).toMatchObject({ cPassed: 1, cFailed: 1 });
   expect( fvaRecordForRun( sDirRun, sDirRoot )).toHaveLength( 2 );
 
+  fs.rmSync( sDirRun, { recursive: true, force: true });
+  fs.mkdirSync( sDirRun, { recursive: true });
+  const aSelected = runner.faRunBash({
+    sSuite: "bash", sDirRel: "test", sRunner: "bash"
+  }, sDirRun, [ "test/two.test.sh" ]);
+  expect( aSelected.aSummary ).toMatchObject({ cPassed: 0, cFailed: 1 });
+  expect( fvaRecordForRun( sDirRun, sDirRoot )).toHaveLength( 1 );
+
   fs.mkdirSync( path.join( sDirRoot, "empty" ), { recursive: true });
   const aEmpty = runner.faRunBash({
     sSuite: "empty", sDirRel: "empty", sRunner: "bash"
@@ -63,5 +71,11 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     cFailed: 0,
     cSuiteRuntimeError: 1,
     vsPathSuiteError: [ path.join( sDirRoot, "empty" ) ]
+  });
+  const aMissing = runner.faRunBash({
+    sSuite: "missing", sDirRel: "does-not-exist", sRunner: "bash"
+  }, sDirRun );
+  expect( aMissing.aSummary ).toMatchObject({
+    cPassed: 0, cFailed: 0, cSuiteRuntimeError: 1
   });
 });

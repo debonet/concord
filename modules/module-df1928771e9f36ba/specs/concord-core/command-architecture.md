@@ -3,8 +3,6 @@
 Statement ids: complete
 
 {#s-3m8v2c <arch} `--restore-retired <s-id>` is a standalone `remap` operation and cannot be combined with `--assign` or another remapping operation.
-* {#s-49a72f <m-1eac59} `validate` invokes module validation only when an accepted module map is materialized, and pending model proposals do not affect its result.
-* {#s-rm0017 <m-c4n8zp} The `clean`, `move`, and `remove` command handlers may import the project-cache clearing operation; other canonical commands do not import it.
 
 ## Dependencies
 
@@ -22,7 +20,6 @@ Statement ids: complete
 ## Library interfaces
 
 * {#s-9zerrb <m-b4h874} `diagnostics [<spec path>]` owns the whole-project or per-spec relationship report and its informational completeness summary. It accepts no query, migration, remap, cache-control, or gate options.
-* {#s-ckdovv <m-b4h874} `validate` is the sole canonical gate. It validates the full project by default; `--allow-file-wide` and `--allow-uncovered-code` relax only their named policies.
 * {#s-f1np35 <arch} With no argument
   it reports (24) over the whole tree and exits 0; with a spec path, for
   that spec's motives.
@@ -46,3 +43,10 @@ Statement ids: complete
 * {#s-490nm3 <arch,m-t1m1ng} Timing reports do not write to or change standard output, command output formats, or command exit status.
 * {#s-xcy77w <arch,m-t1m1ng} A multi-phase command that builds the project model reports each measured phase to standard error as `Concord phase [<subcommand>]: <phase> <duration>` using the elapsed-time duration format; shared-context phases identify configuration/cache setup, source discovery and parsing, relationship indexing, analysis, and validation when those phases run.
 * {#s-1wdy1l <arch,m-t1m1ng} Phase timing uses monotonic measurements around existing work and does not reread project files or add work whose cost materially changes command runtime.
+
+## Dirty artifacts and direct mutation
+
+* {#s-w3k8vn <m-9f4e1c,m-z7q4c2} `concord validate` accepts `--help`, `--changed <tag-or-file> [<tag-or-file> ...]`, and `--dirty`; none of these options allows a required finding to pass.
+* {#s-m3q8zr <m-z7q4c2} `dirty` owns adding explicit tag and file roots to the durable incremental-validation worklist, and accepts one or more tag or project-relative file arguments.
+* {#s-p9n2cw <m-z7q4c2} `set` owns replacing or adding one complete tagged payload in a target file; it does not own reference repair or semantic refactoring.
+* {#s-b8v5jt <m-z7q4c2} `validate --dirty` is the command that consumes the durable dirty worklist; `validate --changed` remains a one-shot affected-closure check.

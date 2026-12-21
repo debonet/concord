@@ -100,8 +100,7 @@ const faMarkerEndOffsets = ( aModel, vaMarker ) => {
     va.sort(( aA, aB ) => aA.nOffset - aB.nOffset );
     const aFile = aModel.vaSpecParsed?.find(( aSpec ) => (
       aSpec.sPath === sPath
-    )) || aModel.vaCode?.find(( aCode ) => aCode.sPath === sPath)
-      || aModel.aFiles?.faFile?.( sPath );
+    ));
     va.forEach(( aMarker, n ) => {
       maEnd.set( aMarker, va[ n + 1 ]?.nOffset ?? aFile?.sText.length );
     });
@@ -128,8 +127,7 @@ const faIndex = ( aProject, aIdentity, fTree ) => {
     const sText = aMarker.sTextRaw || "";
     const aFile = aModel.vaSpecParsed?.find(( aSpec ) => (
       aSpec.sPath === aMarker.sPath
-    )) || aModel.vaCode?.find(( aCode ) => aCode.sPath === aMarker.sPath)
-      || aModel.aFiles?.faFile?.( aMarker.sPath );
+    ));
     const sSource = aFile?.sText || "";
     const bSpanKnown = Number.isInteger( aMarker.nOffset )
       && typeof aMarker.sToken === "string";

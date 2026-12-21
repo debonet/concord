@@ -57,6 +57,11 @@ const fModel = ( sTextRaw = "USER: \"keep this verbatim\"" ) => ({
   expect( JSON.parse( fs.readFileSync(
     path.join( sRoot, ".concord/motive-hashes.json" ), "utf8"
   )).motives[ "m-abc123" ].hash ).toBe( aSaved.motives[ "m-abc123" ].hash );
+
+  fs.writeFileSync( path.join( sRoot, ".concord/motive-hashes.json" ), "{ broken" );
+  const aUnreadable = faMotiveIntegrity( sRoot, fModel());
+  expect( aUnreadable.sProblem ).not.toBeNull();
+  expect( aUnreadable.aLedger ).toBeNull();
 });
 
 // @spec modules/module-df1928771e9f36ba/specs/specification-immutability.md
@@ -100,4 +105,21 @@ const fModel = ( sTextRaw = "USER: \"keep this verbatim\"" ) => ({
   );
   expect( sText.indexOf( "m-aaa111" )).toBeLessThan( sText.indexOf( "m-zzz999" ));
   expect( JSON.parse( sText ).version ).toBe( 1 );
+
+  const sPath = path.join( sRoot, ".concord/motive-hashes.json" );
+  const fRename = jest.spyOn( fs, "renameSync" ).mockImplementation(() => {
+    throw new Error( "rename denied" );
+  });
+  try{
+    expect(() => fzWriteMotiveIntegrity( sRoot, { aNext: { motives: {
+      "m-ccc333": { hash: "c".repeat( 64 ), status: "active" }
+    }}})).toThrow( "rename denied" );
+  }
+  finally{
+    fRename.mockRestore();
+  }
+  expect( fs.readFileSync( sPath, "utf8" )).toBe( sText );
+  expect( fs.readdirSync( path.dirname( sPath )).filter(( sName ) => (
+    sName.startsWith( "motive-hashes.json." ) && sName.endsWith( ".tmp" )
+  ))).toEqual([]);
 });

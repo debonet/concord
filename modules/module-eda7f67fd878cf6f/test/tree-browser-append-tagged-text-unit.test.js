@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -13,6 +15,13 @@ const nStart = sBrowserScript.indexOf(
 );
 const nEnd = sBrowserScript.indexOf( "\n}", nStart ) + 2;
 const sFunction = sBrowserScript.slice( nStart, nEnd );
+const nSnippetPartStart = sBrowserScript.indexOf(
+  "const fAppendSourceSnippetPart = ("
+);
+const nSnippetPartEnd = sBrowserScript.indexOf( "\n};", nSnippetPartStart ) + 3;
+const sSnippetPartFunction = sBrowserScript.slice(
+  nSnippetPartStart, nSnippetPartEnd
+);
 
 // @proves s-paybrj
 // @proves s-1uk931
@@ -38,6 +47,7 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
   ];
   const maNode = new Map( vaTokenNode );
   const vaSelected = [];
+  const vaLocalSelected = [];
   const aContext = {
     module: { exports: null },
     document: aDocument,
@@ -52,14 +62,13 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
       /^#?s-[a-z0-9]{6}@[a-f0-9]{7}$/.test( sToken )
         ? sToken.replace( /@[a-f0-9]{7}$/, "" ) : sToken
     ),
-    fAppendSourceSnippetPart: ( eTarget, sText ) => {
-      if( sText ){ eTarget.appendChild( aDocument.createTextNode( sText ));}
-    },
     fApplyModuleTagColor: () => {},
+    fSelectTag: ( ...vaArgs ) => vaLocalSelected.push( vaArgs ),
     fSelectNode: ( sNodeId, aOptions ) => vaSelected.push([ sNodeId, aOptions ])
   };
-  vm.runInNewContext(
-    sFunction + "\nmodule.exports = fAppendTaggedText;", aContext
+  fRunBrowserSnippet(
+    [ sFunction, sSnippetPartFunction ], aContext,
+    "module.exports = fAppendTaggedText;"
   );
   const sText = "{#s-current <#m-origin,s-target@1234567,#im-abcdef01,"
     + "#tu-legacy1,#ut-unit001,#it-integr1,#g-guide01,#i-check01,"
@@ -89,5 +98,16 @@ const sFunction = sBrowserScript.slice( nStart, nEnd );
 
   eLink[ 1 ].click();
   expect( vaSelected ).toEqual([[ "s:s-target", { bPushHistory: true } ]]);
+  const eNonCurrent = aDocument.createElement( "div" );
+  const aSource = { sPath: "src/example.js" };
+  const aLocalTag = { sToken: "#im-example" };
+  aContext.module.exports( eNonCurrent, "plain text", aSource, aLocalTag, 4, false );
+  const eLocalLink = eNonCurrent.querySelector( "a.source-tag-local" );
+  expect( eLocalLink.textContent ).toBe( "plain text" );
+  expect( eLocalLink.getAttribute( "href" )).toBe( "#source-snippet-4" );
+  eLocalLink.click();
+  expect( vaLocalSelected ).toEqual([[ aSource, aLocalTag, {
+    bPushHistory: true, bFromSource: true
+  }]]);
   aDom.window.close();
 });

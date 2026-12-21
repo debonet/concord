@@ -60,3 +60,29 @@ const fCreateJavaScript = require( "../scripts/languages/javascript.js" );
     }
   ]);
 });
+
+// @proves s-v8q2n5
+/* {#ut-v8q2n5} */ test( "JavaScript code-reference reader advances past multiline block comments", () => {
+  const aReader = fCreateJavaScript({
+    fsPosix: ( sPath ) => path.posix.normalize( sPath ),
+    fvaMisplacedForFile: () => [],
+    reImplementsText: /@implements\b/,
+    reImplementsLine: /^\s*\/\/ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
+    reTestedByText: /@tested-by\b/,
+    reTestedByLine: /^\s*\/\/ @tested-by \S+\s*$/,
+    reTestedByLoose: /@tested-by\s+(\S+)/,
+    reChecksText: /@checks\b/,
+    reChecksLine: /^\s*\/\/ @checks [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reChecksLoose: /@checks\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/
+  });
+  const aFile = {
+    sPath: "src/main.js",
+    sText: "/* comment begins\n * and ends here */\n"
+      + "// @implements s-abc123@1234567\n"
+  };
+  const vaReference = aReader.fvaCodeReference( aFile );
+  assert.equal( vaReference.length, 1 );
+  assert.equal( vaReference[ 0 ].nLine, 3 );
+  assert.equal( vaReference[ 0 ].sTarget, "s-abc123" );
+});

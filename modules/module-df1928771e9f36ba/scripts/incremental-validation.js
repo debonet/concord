@@ -16,11 +16,16 @@ const { faReadActiveModuleMap } = require( "./module-validation.js" );
 // @implements s-0qzdtr
 // @implements s-6j6qbn
 // @implements s-j1y46h
+// @implements s-v6h2kn
+// @implements s-a3j8wf
+// @implements s-t4c8mx
+// @implements s-g9w2rv
 // @implements s-5th05m
 // @implements s-n1onkx
 // @tested-by #ut-twqw37
 // @tested-by #ut-vapkxb
 // @tested-by #ut-xc40bv
+// @tested-by #ut-xc41bv
 // #im-cf519eba
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 const fsSnapshotPath = ( reader ) => path.join(
@@ -303,27 +308,50 @@ const faNodeChanges = ( aPrevious, aCurrent ) => {
 };
 
 const faAffected = ( aPrevious, aCurrent, vaInputPath, vaInputTag, vaChangedNode ) => {
-  const maAdjacency = new Map();
-  [ ...( aPrevious?.edges || []), ...aCurrent.edges ].forEach(([ sA, sB ]) => {
-    [ [ sA, sB ], [ sB, sA ] ].forEach(([ sFrom, sTo ]) => {
-      const vsNext = maAdjacency.get( sFrom ) || new Set();
-      vsNext.add( sTo ); maAdjacency.set( sFrom, vsNext );
-    });
+  const vaEdge = [ ...( aPrevious?.edges || []), ...aCurrent.edges ];
+  const maDependents = new Map();
+  const maArtifactsByFile = new Map();
+  vaEdge.forEach(([ sSource, sTarget ]) => {
+    if( sSource.startsWith( "file:" ) && sTarget.startsWith( "#" )){
+      const sPath = sSource.slice( 5 );
+      const vsArtifact = maArtifactsByFile.get( sPath ) || new Set();
+      vsArtifact.add( sTarget ); maArtifactsByFile.set( sPath, vsArtifact );
+    }
+    if( !sSource.startsWith( "#" ) || !sTarget.startsWith( "#" )){ return; }
+    const vsNext = maDependents.get( sTarget ) || new Set();
+    vsNext.add( sSource ); maDependents.set( sTarget, vsNext );
   });
-  const vsVisited = new Set([ ...vaInputPath.map(( sPath ) => "file:" + sPath), ...vaInputTag ]);
-  const vsSeed = new Set( vsVisited );
+  const vsVisited = new Set([ ...vaInputTag, ...vaChangedNode ]);
+  vaInputPath.forEach(( sPath ) => {
+    ( maArtifactsByFile.get( fsPosix( sPath )) || []).forEach(( sTag ) => (
+      vsVisited.add( sTag )
+    ));
+  });
   const vaQueue = Array.from( vsVisited );
   while( vaQueue.length ){
     const sCurrent = vaQueue.shift();
-    if( !vsSeed.has( sCurrent ) && !vaChangedNode.has( sCurrent ) ){ continue; }
-    ( maAdjacency.get( sCurrent ) || []).forEach(( sNext ) => {
+    ( maDependents.get( sCurrent ) || []).forEach(( sNext ) => {
       if( vsVisited.has( sNext )){ return; }
       vsVisited.add( sNext ); vaQueue.push( sNext );
     });
+    // An implementation's tested-by relationship points to the test it needs
+    // as evidence. Include those tests when implementation code changes.
+    if( /^#im-/u.test( sCurrent )){
+      vaEdge.forEach(([ sSource, sTarget ]) => {
+        if( sSource === sCurrent && /^#(?:ut|it)-/u.test( sTarget )
+          && !vsVisited.has( sTarget )
+        ){
+          vsVisited.add( sTarget ); vaQueue.push( sTarget );
+        }
+      });
+    }
   }
-  return Array.from( vsVisited ).filter(( sNode ) => !sNode.startsWith( "file:" )).sort();
+  return Array.from( vsVisited ).sort();
 };
 
+// @implements s-j6p4r8
+// @tested-by #ut-y5g6o1
+// #im-cca04211
 const faIncrementalState = ( reader, aModel, vsInput ) => {
   const aPrevious = faPreviousSnapshot( reader );
   const aCurrent = faSnapshot( reader, aModel );
@@ -368,7 +396,7 @@ const faIncrementalState = ( reader, aModel, vsInput ) => {
       sFallback: sFallback || "source fast-check metadata unavailable" };
   }
   if( !fzWriteSnapshot( reader, aCurrent )){
-    sFallback = sFallback || "relationship index cache could not be persisted";
+    sFallback = "relationship index cache could not be persisted";
     vaAffected = Object.keys( aCurrent.records )
       .filter(( sNode ) => !sNode.startsWith( "file:" )).sort();
   }
@@ -376,4 +404,6 @@ const faIncrementalState = ( reader, aModel, vsInput ) => {
     vaDeletedTag, bNoBaseline: aPrevious === null, sFallback };
 };
 
-module.exports = { faIncrementalState, faAffected };
+module.exports = { faIncrementalState, faAffected,
+  faResolveInputs: faInputs, faCurrentSnapshot: faSnapshot,
+  faPreviousSnapshot };

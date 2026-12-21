@@ -17,11 +17,14 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 // @proves s-ii54an
 // @proves s-46jkes
+// @proves s-g4m2qd
+// @proves s-jhyvxq
 /* {#ut-2kwr6j} */ test( "source enumeration includes every nested file in scope", () => {
   fWriteConcord( sDirRoot, {
+    ignored_directories: [ "node_modules", "tmp" ],
     aCoverage: {
       ...aCoverageFixture,
-      runs: [],
+      runs: [{ name: "root", directory: "." }],
       source_directories: [ "src", "packages/*/src", "missing" ]
     }
   });
@@ -29,6 +32,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   fs.writeFileSync( path.join( sDirRoot, "src", "main.js" ), "const a = 1;\n" );
   fs.writeFileSync(
     path.join( sDirRoot, "src", "nested", "child.js" ), "const b = 2;\n"
+  );
+  fs.mkdirSync( path.join( sDirRoot, "src", "tmp" ), { recursive: true });
+  fs.writeFileSync(
+    path.join( sDirRoot, "src", "tmp", "generated.js" ), "const ignored = 3;\n"
   );
   fs.mkdirSync( path.join( sDirRoot, "src", "node_modules", "pkg" ), {
     recursive: true
@@ -46,6 +53,13 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     path.join( sDirRoot, "packages", "web", "src", "nested", "child.js" ),
     "const child = 1;\n"
   );
+  fs.mkdirSync( path.join( sDirRoot, "packages", "web", "src", "tmp" ), {
+    recursive: true
+  });
+  fs.writeFileSync(
+    path.join( sDirRoot, "packages", "web", "src", "tmp", "generated.js" ),
+    "const ignored = 4;\n"
+  );
   fs.mkdirSync( path.join( sDirRoot, "packages", "web", "test" ), {
     recursive: true
   });
@@ -59,4 +73,11 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     "src/main.js",
     "src/nested/child.js"
   ]);
+  expect( fvsPathSourceInScope(
+    sDirRoot, [ "src", "packages/*/src", "missing" ], [ "src/main.js" ]
+  )).not.toContain( "src/main.js" );
+  expect(() => fvsPathSourceInScope(
+    sDirRoot, [ "src", "packages/*/src" ], [ "src/not-present.js" ]
+  )).toThrow( "coverage.excluded_source_files names files outside "
+    + "the measured source scope: src/not-present.js" );
 });

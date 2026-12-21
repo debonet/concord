@@ -60,6 +60,7 @@ const faParseInput = ( aFile ) => ({
 });
 
 // @implements s-lxo4qe
+// @implements s-k7r5mz
 // #im-b5cfad14
 // @tested-by #ut-89p0t6
 // @tested-by #ut-c0wefa
@@ -67,6 +68,7 @@ const fsPathCache = ( sDirRoot ) => {
   const sDirGit = path.join( sDirRoot, ".git" );
   try{
     if( fs.statSync( sDirGit ).isDirectory()){
+      fs.accessSync( sDirGit, fs.constants.W_OK );
       return path.join( sDirGit, "concord", "cache" );
     }
   }
@@ -78,12 +80,18 @@ const fsPathCache = ( sDirRoot ) => {
 // @implements s-55c4ab
 // @implements s-b80636
 // @implements s-rm0019
+// @implements s-cs7m2n
+// @implements s-aq5j0m
+// @implements s-yr6v2k
+// @implements s-u3j6cn
 // @tested-by #it-ce4f0q
 // @tested-by #it-7l2qvc
 // @tested-by #ut-svb891
 // @tested-by #ut-m3rd2x
+// @tested-by #ut-v6k3p9
+// @tested-by #ut-q8m2v6
 // #im-4e333b32
-const fClearCache = ( sDirRoot ) => {
+const fClearParseCache = ( sDirRoot ) => {
   const sDirGit = path.join( sDirRoot, ".git" );
   let bGitDirectory = false;
   try{ bGitDirectory = fs.statSync( sDirGit ).isDirectory();}
@@ -96,6 +104,49 @@ const fClearCache = ( sDirRoot ) => {
   vsPathCache.forEach(( sPath ) => fs.rmSync(
     sPath, { recursive: true, force: true }
   ));
+};
+
+const fClearCache = ( sDirRoot ) => {
+  fClearParseCache( sDirRoot );
+  fs.rmSync( path.join( sDirRoot, "tmp", "spec-coverage" ), {
+    recursive: true, force: true
+  });
+};
+
+// @implements s-c6p2vk
+// @implements s-k7r5mz
+// @tested-by #ut-353fio
+// @tested-by #ut-b4k7nx
+// #im-1dfc2e20
+const fInvalidateCachedFiles = ( sDirRoot, vsPath ) => {
+  const sDirGit = path.join( sDirRoot, ".git" );
+  let bGitDirectory = false;
+  try{ bGitDirectory = fs.statSync( sDirGit ).isDirectory();} catch{}
+  const vsCacheRoot = [
+    ...( bGitDirectory ? [ path.join( sDirGit, "concord", "cache" ) ] : [] ),
+    path.join( sDirRoot, "tmp", "concord", "cache" )
+  ];
+  const vsInput = new Set();
+  for( const sPath of vsPath ){
+    const sClean = fsPosix( sPath );
+    vsInput.add( sClean );
+    vsInput.add( sClean.endsWith( ".concord" )
+      ? sClean.slice( 0, -".concord".length ) : sClean + ".concord" );
+  }
+  for( const sCacheRoot of vsCacheRoot ){
+    if( !fs.existsSync( sCacheRoot )){ continue; }
+    try{ fs.accessSync( sCacheRoot, fs.constants.W_OK );}
+    catch{ continue; }
+    for( const aFingerprint of fs.readdirSync( sCacheRoot, { withFileTypes: true } )){
+      if( !aFingerprint.isDirectory() ){ continue; }
+      for( const sInput of vsInput ){
+        for( const sKind of [ "spec", "test", "code", "source-text" ] ){
+          fs.rmSync( path.join( sCacheRoot, aFingerprint.name,
+            fsDigest( sKind + "\0" + sInput ) + ".bin" ), { force: true });
+        }
+      }
+    }
+  }
 };
 
 const fsPathEntry = ( sPathCache, sFingerprint, sKind, sKey ) => path.join(
@@ -272,7 +323,7 @@ class ParseCache {
 
 // @implements s-9mxl0a
 // #im-2039cacd
-// @tested-by #ut-353fio
+// @tested-by #ut-p3k7qw
   fInvalidateFile( sPath ){
     const vsPath = [ fsPosix( sPath ) ];
     if( sPath.endsWith( ".concord" )){
@@ -297,4 +348,5 @@ class ParseCache {
 // @implements s-3uvhjm
 // @tested-by #ut-3s16kw
 // #im-f56dd99c
-module.exports = { ParseCache, fClearCache, fsFingerprintParser };
+module.exports = { ParseCache, fClearCache, fClearParseCache,
+  fInvalidateCachedFiles, fsFingerprintParser, fsPathCache };

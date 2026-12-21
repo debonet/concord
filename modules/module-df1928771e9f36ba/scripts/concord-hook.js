@@ -303,9 +303,11 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aEnv ) => {
   // @tested-by #ut-xd34mi
   const git = new Git( sDirRoot, fsProgramGit( aEnv ));
   const hook = new HookFile( sDirRoot );
+  const fRunGate = typeof aEnv?.fRunGate === "function"
+    ? aEnv.fRunGate : undefined;
   try{
     return vsArg[ 0 ] === "install"
-      ? fzInstall( git, hook, fWrite, fWriteErr )
+      ? fzInstall( git, hook, fWrite, fWriteErr, fRunGate )
       : fzCheck( git, hook, fWrite, fWriteErr );
   }
   catch( xErr ){

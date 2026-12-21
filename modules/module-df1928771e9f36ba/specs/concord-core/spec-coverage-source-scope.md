@@ -12,6 +12,8 @@ Statement ids: complete
   the project's declared coverage source directories, excluding test files,
   `node_modules` and build output. {#s-q7pnuf <arch} Bash test files and files under ignored directories are excluded
   from Bash source scope.
+* {#s-g4m2qd <arch} For every supported source language, coverage excludes files beneath directories named in the project's `ignored_directories` setting, at any depth.
+* {#s-jhyvxq <arch} `coverage.excluded_source_files` names exact project-relative files that remain indexed and validated but are omitted from runtime coverage; coverage reports list each configured exclusion, and an exclusion never suppresses structural link or module checks.
 
 ## Dependencies
 

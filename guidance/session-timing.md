@@ -1,0 +1,1 @@
+* {#g-2v9c4s <m-5c8x2z for=main via=prompt} Every final session timing table includes a `Total elapsed` row. Calculate it from the recorded session start and end timestamps; it includes unaccounted intervals and must not double-count parallel activity.

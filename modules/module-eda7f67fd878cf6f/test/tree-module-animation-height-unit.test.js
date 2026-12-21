@@ -1,8 +1,7 @@
 "use strict";
 
 const assert = require( "assert" );
-const { JSDOM } = require( "jsdom" );
-const { fsTreePage } = require( "../scripts/tree.js" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
 const faData = () => ({
   vaNode: [
@@ -31,9 +30,8 @@ const faData = () => ({
 const fCreateBrowser = () => {
   const vaAnimation = [];
   const vaFrame = [];
-  const aDom = new JSDOM( fsTreePage( faData()), {
-    runScripts: "dangerously",
-    beforeParse( aWindow ){
+  const { aDom, fClose } = fRunBrowserScript( faData(), {
+    fBeforeLoad( aWindow ){
       aWindow.matchMedia = () => ({ matches: false });
       aWindow.requestAnimationFrame = ( fCallback ) => {
         vaFrame.push( fCallback );
@@ -54,8 +52,7 @@ const fCreateBrowser = () => {
     }
   });
   return {
-    aDom,
-    vaAnimation,
+    aDom, vaAnimation, fClose,
     fFinishAnimations(){
       vaAnimation.forEach(( aAnimation ) => {
         aAnimation.playState = "finished";
@@ -67,7 +64,7 @@ const fCreateBrowser = () => {
 
 // @proves s-2jgq1p
 /* {#ut-f8d3xq} */ test( "completed module opening releases its fixed-height animation before nested expansion", () => {
-  const { aDom, vaAnimation, fFinishAnimations } = fCreateBrowser();
+  const { aDom, vaAnimation, fFinishAnimations, fClose } = fCreateBrowser();
   const aDoc = aDom.window.document;
   const fModule = () => aDoc.querySelector(
     '.module-entry[data-module-id="module-alpha"]'
@@ -90,5 +87,5 @@ const fCreateBrowser = () => {
     "the nested category expands after the module roll-down" );
   assert.strictEqual( eMembers.style.height, "",
     "nested content is not constrained by a stale animation height" );
-  aDom.window.close();
+  fClose();
 });

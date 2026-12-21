@@ -8,7 +8,6 @@ const fAddNodeModuleColor = ( sNodeId, sColor ) => {
   maModuleColorsByNode.set( sNodeId, vaColor );
 };
 // @implements s-zamzro
-// @implements s-qt3jkb
 // #im-7e27fff2
 // @tested-by #ut-iogswj
 ( aGraph.vaModule || []).forEach(( aModule ) => {
@@ -122,13 +121,16 @@ let sExpandedModuleId = null;
 let aExpandedModuleCategory = null;
 let aExpandedModuleHeadingPath = null;
 const fbSameCurrentSpec = ( sNodeId ) => maNode.get( sNodeId )?.sType === "s"
-  && sSelected === sNodeId && sActiveTab === sPreferredSpecTab;
+  && sSelected === sNodeId;
 const asExpandedFile = new Set();
 let aExpandedFileView = null;
 let nFileMotionId = 0;
 let vaFileAnimations = [];
 let vaFileMotionNodes = [];
 
+// @implements s-futoa8
+// #im-2dc9a396
+// @tested-by #ut-hew48n
 const fCancelFileTransition = () => {
   nFileMotionId++;
   vaFileAnimations.forEach(( aAnimation ) => aAnimation.cancel?.());
@@ -236,6 +238,11 @@ const faModuleFileGroups = ( aModule, sKind ) => {
     ))
   })).sort(( aA, aB ) => aA.sPath.localeCompare( aB.sPath ));
 };
+// @implements s-34hjvj
+// @implements s-lejmom
+// #im-85e5946f
+// @tested-by #ut-ktvxs3
+// @tested-by #ut-10vkks
 const fBindExclusiveDisclosures = ( vaDisclosure, fOnChange = () => {} ) => {
   vaDisclosure.forEach(( eDisclosure ) => {
     const fCloseSiblings = () => vaDisclosure.forEach(( eOther ) => {
@@ -525,6 +532,8 @@ const fAppendModuleSpecifications = ( eParent, aModule ) => {
 // #im-0333e97a
 // @tested-by #it-uwklao
 // @tested-by #ut-3ljvyt
+// @tested-by #ut-xj8qpm
+// @tested-by #ut-4wft43
 const fShowModule = ( aModule ) => {
   if( !aModule ){ return;}
   sSelectedModuleId = aModule.id;
@@ -907,6 +916,8 @@ const fsTagPreview = ( aSource, aTag ) => fsClipPreview(
 // @implements s-futoa8
 // #im-8ef8412e
 // @tested-by #ut-jlrhrd
+// @tested-by #ut-sdj7nk
+// @tested-by #ut-jxcfi0
 const fRenderFileTree = ( aMotion = null ) => {
   const nScrollTop = eLeftPane.scrollTop;
   const bFocusInside = eLeftPane.contains( document.activeElement );
@@ -983,12 +994,21 @@ const fRenderFileTree = ( aMotion = null ) => {
 // @implements s-hjhnid
 // @implements s-f9m3q2
 // @implements s-g8cw6n
+// @implements s-agwj07
+// @implements s-qz7m34
+// @implements s-qwagh7
+// @implements s-lejmom
+// @implements s-7vczkx
+// @implements s-0adtt0
 // #im-e4478d74
 // @tested-by #it-uwklao
 // @tested-by #ut-c8xdj0
 // @tested-by #ut-8rniax
 // @tested-by #it-abcze2
 // @tested-by #ut-nj6etv
+// @tested-by #ut-r8y50w
+// @tested-by #ut-otaaea
+// @tested-by #ut-ymdnkf
   if( sActiveTab === "modules" ){
     if( aGraph.sModuleReportStatus ){
       eFileTree.appendChild( fe( "li", aGraph.sModuleReportStatus, "module-notice" ));
@@ -1244,7 +1264,8 @@ const fRenderFileTree = ( aMotion = null ) => {
       eFileTree.appendChild( fe( "li", "No accepted modules.", "empty" ));
     }
     if( bFocusInside && sFocusModule ){
-      eFileTree.querySelector( '[data-module-id="' + sFocusModule + '"]' )
+      Array.from( eFileTree.querySelectorAll( ".module-button" ))
+        .find(( eModule ) => eModule.dataset.moduleId === sFocusModule )
         ?.focus({ preventScroll: true });
     }
     else if( bFocusInside && sFocusTab ){
@@ -1252,6 +1273,11 @@ const fRenderFileTree = ( aMotion = null ) => {
         ?.focus({ preventScroll: true });
     }
     eLeftPane.scrollTop = nScrollTop;
+    if( aMotion ){
+      aMotion.eAnchor = Array.from( eFileTree.querySelectorAll( ".module-button" ))
+        .find(( eModule ) => eModule.dataset.moduleId === aMotion.sAnchorModuleId )
+        || null;
+    }
     return;
   }
 // @implements s-z172jj
@@ -1260,6 +1286,7 @@ const fRenderFileTree = ( aMotion = null ) => {
 // @implements s-wxvbg6
 // @tested-by #ut-k4tzg8
 // @tested-by #it-htp6x4
+// @tested-by #ut-50s5tv
 // #im-6ddbc896
   if( sActiveTab === "suggested" ){
     ( aGraph.vaModuleProposal || []).forEach(( aProposal ) => {
@@ -1380,7 +1407,7 @@ const fRenderFileTree = ( aMotion = null ) => {
     return;
   }
 // @implements s-s906ft
-// @implements s-o5uz5a
+// @implements s-q8m2v5
 // @implements s-po5x3x
 // @implements s-0scbtx
 // @implements s-p7cquo
@@ -1534,13 +1561,9 @@ const fRenderFileTree = ( aMotion = null ) => {
   }
   eLeftPane.scrollTop = nScrollTop;
   if( aMotion ){
-    aMotion.eAnchor = aMotion.sAnchorModuleId
-      ? Array.from( eFileTree.querySelectorAll( ".module-button" )).find(
-        ( eModule ) => eModule.dataset.moduleId === aMotion.sAnchorModuleId
-      ) || null
-      : Array.from( eFileTree.querySelectorAll( ".file-button" )).find(
-        ( eFile ) => eFile.dataset.filePath === aMotion.sOpeningPath
-      ) || null;
+    aMotion.eAnchor = Array.from( eFileTree.querySelectorAll( ".file-button" ))
+      .find(( eFile ) => eFile.dataset.filePath === aMotion.sOpeningPath )
+      || null;
   }
 };
 
@@ -1549,8 +1572,9 @@ const fRenderFileTree = ( aMotion = null ) => {
 // @implements s-2jgq1p
 // #im-c66afd73
 // @tested-by #it-welhyr
-// @tested-by #ut-v8dgrd
+// @tested-by #ut-dvye3w
 // @tested-by #ut-f8d3xq
+// @tested-by #ut-ib40ml
 const fAnimateFileTransition = ( aMotion ) => {
   fCancelFileTransition();
   if( aMotion === null ){ return;}
@@ -1634,6 +1658,7 @@ const fAnimateFileTransition = ( aMotion ) => {
 
 // @implements s-vg8mup
 // @tested-by #ut-3wxggd
+// @tested-by #ut-6h4kpa
 // #im-ed9004aa
 const fSetHistory = ( aState, aOptions ) => {
   if( aOptions.bFromHistory ){ return;}
@@ -1653,9 +1678,6 @@ const fSetHistory = ( aState, aOptions ) => {
       + ( aState.nAnchorLine ? "&line=" + aState.nAnchorLine : "" );
   if( aOptions.bPushHistory ){
     window.history.pushState( aState, "", sHash );
-  }
-  else{
-    window.history.replaceState( aState, "", sHash );
   }
 };
 
@@ -1702,23 +1724,16 @@ const fPreserveLeftSelectionPosition = ( aOptions ) => {
 // @implements s-h4734p
 // @implements s-9o22fp
 // @implements s-y7h3u2
-// @implements s-mj7kdq
-// @implements s-46e2n8
 // @implements s-4ke08t
-// @implements s-futoa8
-// @implements s-pcwu6w
-// @implements s-9b815b
 // @implements s-po5x3x
 // @implements s-p7cquo
-// @implements s-vg8mup
-// @implements s-4dzcmn
 // @tested-by #it-48xluy
 // @tested-by #it-irdg8w
-// @tested-by #it-ovux5z
 // @tested-by #it-ohe6qc
-// @tested-by #it-welhyr
-// @tested-by #it-uwklao
 // @tested-by #ut-o5iofw
+// @tested-by #ut-y199qb
+// @tested-by #ut-gq0ehg
+// @tested-by #ut-5vzwqv
 // #im-800c9539
 const fSelectFile = ( sPath, aOptions = {}) => {
   const aSource = maSource.get( sPath );
@@ -1765,27 +1780,24 @@ const fSelectFile = ( sPath, aOptions = {}) => {
   fRenderFileTree( aMotion );
   if( aOptions.bFromTree ){ fPreserveLeftSelectionPosition( aOptions );}
   fAnimateFileTransition( aMotion );
-  fShowSource( sPath, null, false, false, aOptions.nAnchorLine || null );
+  fShowSource( sPath, aOptions.nAnchorLine || null );
   if( aOptions.bFromTree && !Number.isInteger( aOptions.nAnchorLine )){
     fScrollElementToThird( eSourceView, eSourceFile );
   }
 };
 
-// @implements s-mj7kdq
-// @implements s-46e2n8
 // @implements s-4ke08t
 // @implements s-m9y3o3
 // @implements s-hb9lk5
+// @implements s-9b815b
 // @implements s-p7cquo
 // @implements s-0jh0fh
 // @implements s-7d4b2m
 // @implements s-vg8mup
 // @implements s-4dzcmn
-// @tested-by #it-ovux5z
 // @tested-by #it-ohe6qc
 // @tested-by #it-uwklao
 // @tested-by #ut-0iex6a
-// @tested-by #ut-oxfwsv
 // @tested-by #ut-e2jv4m
 // #im-428459af
 const fSelectTag = ( aSource, aTag, aOptions = {}) => {
@@ -1851,9 +1863,11 @@ const fsClipPreview = ( sText ) => {
 };
 
 // @implements s-hb9lk5
+// @implements s-vt65jd
 // #im-0aa04d3b
 // @tested-by #it-uwklao
 // @tested-by #ut-jcgs6r
+// @tested-by #ut-4byn37
 function fSelectNode( sId, aOptions = {}){
   const aNode = maNode.get( sId );
   if( aNode === undefined ){ return;}
@@ -1918,14 +1932,10 @@ window.addEventListener( "popstate", ( e ) => {
   }
 });
 
-// @implements s-y7h3u2
 // @implements s-mj7kdq
 // #im-e1a6e934
-// @tested-by #it-48xluy
-// @tested-by #it-irdg8w
-// @tested-by #it-ovux5z
-// @tested-by #ut-gq0ehg
 // @tested-by #ut-di23qu
+// @tested-by #ut-lj4ehy
 const fScrollToSourceLine = ( aSource, nAnchorLine ) => {
   if( /\.(?:md|markdown)$/i.test( aSource.sPath )){
     ( aSource.vaNavigationGroup || []).filter(( aGroup ) => (
@@ -1951,9 +1961,10 @@ const fScrollToSourceLine = ( aSource, nAnchorLine ) => {
 // @tested-by #it-2yyvm5
 // @tested-by #it-93zh4n
 // @tested-by #ut-uqncjp
+// @tested-by #ut-rt1n4r
+// @tested-by #ut-dts3q5
 function fShowSource(
-  sPath, sFocusTagKey = null, bScrollToTag = false, bFocusTag = false,
-  nAnchorLine = null
+  sPath, nAnchorLine = null
 ){
   const aSource = maSource.get( sPath );
   if( aSource === undefined ){ return;}
@@ -1977,13 +1988,7 @@ function fShowSource(
     fRenderFullPlainSource( eSourceFile, aSource );
   }
   fLinkifySourceReferences( eSourceFile );
-  if( bScrollToTag && sFocusTagKey !== null ){
-    const eAnchor = Array.from( eSourceFile.querySelectorAll( "[data-tag-key]" ) )
-      .find(( eEntry ) => eEntry.dataset.tagKey === sFocusTagKey );
-    if( bFocusTag ){ eAnchor?.focus({ preventScroll: true });}
-    eAnchor?.scrollIntoView?.({ block: "nearest" });
-  }
-  else if( Number.isInteger( nAnchorLine )){
+  if( Number.isInteger( nAnchorLine )){
     fScrollToSourceLine( aSource, nAnchorLine );
   }
 }
@@ -2035,10 +2040,6 @@ function fRenderFullPlainSource( eParent, aSource ){
     eParent.appendChild( document.createTextNode(
       aSource.sText.slice( nAt, aTag.nStart )
     ));
-    if( aTag.bVirtual ){
-      nAt = aTag.nEnd;
-      return;
-    }
     eParent.appendChild( fSourceTagControl( aSource, aTag, nIndex ));
     nAt = aTag.nEnd;
   });
@@ -2506,10 +2507,6 @@ function fRenderMarkdownSnippet( eParent, sText ){
       vaParagraph.push( vaLine[ nLine ].trim() );
       nLine++;
     }
-    if( vaParagraph.length === 0 ){
-      vaParagraph.push( vaLine[ nLine ].trim() );
-      nLine++;
-    }
     const eParagraph = fe( "p", null );
     fAppendInlineMarkdown( eParagraph, vaParagraph.join( " " ));
     eParent.appendChild( eParagraph );
@@ -2705,6 +2702,7 @@ const asRelationLabel = {
 // @implements s-21fca6
 // #im-c44a4b24
 // @tested-by #ut-gp3o0l
+// @tested-by #ut-3xvjbl
 function fRenderTagRelationships( sSelectedId ){
   eNodeRelations.hidden = true;
   eNodeRelationsList.replaceChildren();

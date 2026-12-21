@@ -80,6 +80,7 @@ const fServices = ( aOverride = {}) => ({
 // @proves s-mifvnh
 // @proves s-723225
 // @proves s-89eb82
+// @proves s-vd3cy2
 /* {#ut-1j5sfj} */ test( "records a current human decision and refreshes the open proposal queue", () => {
   const aCandidate = fCandidate();
   const aState = fState();
@@ -102,4 +103,57 @@ const fServices = ( aOverride = {}) => ({
   expect( JSON.parse( aOutput[ 0 ] )).toMatchObject({
     recorded: true, recommendation_id: "mod-123", remaining_count: 0
   });
+
+  const aDeferredWrites = [];
+  const nDeferred = fzMark({
+    aOptions: fOptions({ sDisposition: "defer-and-ask-later" }),
+    vaRecommendation: [ aCandidate ], aState: fState(), aContext: fContext(),
+    vsIntentDir: [ "intent" ], sDirRoot: ".", fWrite: () => {},
+    fWriteErr: () => {},
+    aServices: fServices({
+      fsHead: () => "head-for-deferral",
+      fzWriteDecision: ( _sRoot, aRecord ) => aDeferredWrites.push( aRecord )
+    })
+  });
+  expect( nDeferred ).toBe( 0 );
+  expect( aDeferredWrites[ 0 ]).toMatchObject({
+    disposition: "defer-and-ask-later", head: "head-for-deferral"
+  });
+
+  let nWritesWithoutHead = 0, sNoHeadError = "";
+  const nNoHead = fzMark({
+    aOptions: fOptions({ sDisposition: "defer-and-ask-later" }),
+    vaRecommendation: [ aCandidate ], aState: fState(), aContext: fContext(),
+    vsIntentDir: [ "intent" ], sDirRoot: ".", fWrite: () => {},
+    fWriteErr: ( s ) => { sNoHeadError += s; },
+    aServices: fServices({
+      fsHead: () => null,
+      fzWriteDecision: () => { nWritesWithoutHead += 1; }
+    })
+  });
+  expect( nNoHead ).toBe( 2 );
+  expect( sNoHeadError ).toContain( "cannot defer because Git HEAD could not be determined" );
+  expect( nWritesWithoutHead ).toBe( 0 );
+
+  let sWriteError = "";
+  const nWriteFailure = fzMark({
+    aOptions: fOptions(), vaRecommendation: [ aCandidate ], aState: fState(),
+    aContext: fContext(), vsIntentDir: [ "intent" ], sDirRoot: ".",
+    fWrite: () => {}, fWriteErr: ( s ) => { sWriteError += s; },
+    aServices: fServices({ fzWriteDecision: () => { throw new Error( "read-only" ); } })
+  });
+  expect( nWriteFailure ).toBe( 2 );
+  expect( sWriteError ).toContain( "could not record disposition: read-only" );
+
+  let sRefreshError = "", nPersisted = 0;
+  const nRefreshFailure = fzMark({
+    aOptions: fOptions(), vaRecommendation: [ aCandidate ], aState: fState(),
+    aContext: fContext(), vsIntentDir: [ "intent" ], sDirRoot: ".",
+    fWrite: () => {}, fWriteErr: ( s ) => { sRefreshError += s; },
+    fWriteReport: () => { throw new Error( "report unavailable" ); },
+    aServices: fServices({ fzWriteDecision: () => { nPersisted += 1; } })
+  });
+  expect( nRefreshFailure ).toBe( 2 );
+  expect( nPersisted ).toBe( 1 );
+  expect( sRefreshError ).toContain( "could not refresh proposal view: report unavailable" );
 });

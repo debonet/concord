@@ -1,97 +1,49 @@
 "use strict";
 
-const fs = require( "fs" );
-const path = require( "path" );
-const vm = require( "vm" );
-
-const sBrowserScript = fs.readFileSync(
-  path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
-);
-const nStart = sBrowserScript.indexOf( "// @implements s-1xji25" );
-const sEndMarker = "\nfRenderFileTree();";
-const nEnd = sBrowserScript.indexOf( sEndMarker, nStart ) + sEndMarker.length;
-const sHandlers = sBrowserScript.slice( nStart, nEnd );
+const assert = require( "assert" );
+const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 
 // @proves s-1xji25
 // @proves s-492yro
-/* {#ut-hjp1a4} */ test( "artifact tab clicks and keyboard selection rerender the file tree", () => {
-  expect( nStart ).toBeGreaterThanOrEqual( 0 );
-  expect( nEnd ).toBeGreaterThan( nStart );
-
-  const vaCalls = [];
-  const vaTab = [ "modules", "m", "s", "g", "t", "c" ].map(( sKind ) => ({
-    dataset: { kind: sKind },
-    focus: ( aOptions ) => vaCalls.push([ "focus", sKind, aOptions ]),
-    click: () => fClick({ target: { closest: () => ({
-      dataset: { kind: sKind }
-    })}})
-  }));
-  const maHandler = new Map();
-  const aContext = {
-    eFileTabs: {
-      addEventListener: ( sType, fHandler ) => maHandler.set( sType, fHandler ),
-      querySelectorAll: () => vaTab
-    },
-    fCancelFileTransition: () => vaCalls.push([ "cancel" ]),
-    sActiveTab: "modules",
-    sPreferredSpecTab: "modules",
-    fRenderFileTree: () => vaCalls.push([ "render" ])
-  };
-  vm.runInNewContext( sHandlers, aContext );
-  const fClick = maHandler.get( "click" );
-  const fKeydown = maHandler.get( "keydown" );
-  vaCalls.splice( 0 );
-
-  fClick({ target: { closest: () => vaTab[ 2 ] }});
-  expect( aContext.sActiveTab ).toBe( "s" );
-  expect( vaCalls.splice( 0 )).toEqual([ [ "cancel" ], [ "render" ] ]);
-
-  fClick({ target: { closest: () => vaTab[ 0 ] }});
-  expect( aContext.sActiveTab ).toBe( "modules" );
-  expect( vaCalls.splice( 0 )).toEqual([ [ "cancel" ], [ "render" ] ]);
-
-  fClick({ target: { closest: () => null }});
-  expect( vaCalls ).toEqual([]);
-
-  let bPrevented = false;
-  fKeydown({
-    key: "ArrowRight",
-    target: { closest: () => vaTab[ 1 ] },
-    preventDefault: () => { bPrevented = true; }
+/* {#ut-hjp1a4} */ test( "artifact tabs respond to click and arrow-key navigation", () => {
+  const { aDom, fClose } = fRunBrowserScript({
+    vaNode: [], vaEdge: [], vaModule: [], vsUnassignedSpec: [],
+    vaModuleProposal: [], bHasModuleReport: false,
+    sModuleReportStatus: "", vaSource: []
   });
-  expect( bPrevented ).toBe( true );
-  expect( vaCalls.splice( 0 )).toEqual([
-    [ "focus", "s", { preventScroll: true } ], [ "cancel" ], [ "render" ]
-  ]);
-  expect( aContext.sActiveTab ).toBe( "s" );
+  try{
+    const aDoc = aDom.window.document;
+    const eTabs = aDoc.querySelector( "#file-tabs" );
+    const eSpecs = eTabs.querySelector( '[data-kind="s"]' );
+    const eMotives = eTabs.querySelector( '[data-kind="m"]' );
+    assert.ok( eTabs );
+    assert.ok( eSpecs );
+    assert.ok( eMotives );
 
-  bPrevented = false;
-  fKeydown({
-    key: "ArrowLeft",
-    target: { closest: () => vaTab[ 0 ] },
-    preventDefault: () => { bPrevented = true; }
-  });
-  expect( bPrevented ).toBe( true );
-  expect( vaCalls.splice( 0 )).toEqual([
-    [ "focus", "c", { preventScroll: true } ], [ "cancel" ], [ "render" ]
-  ]);
-  expect( aContext.sActiveTab ).toBe( "c" );
+    eSpecs.click();
+    assert.strictEqual( eSpecs.getAttribute( "aria-selected" ), "true" );
+    assert.strictEqual( eMotives.getAttribute( "aria-selected" ), "false" );
 
-  bPrevented = false;
-  fKeydown({
-    key: "Enter",
-    target: { closest: () => vaTab[ 2 ] },
-    preventDefault: () => { bPrevented = true; }
-  });
-  expect( bPrevented ).toBe( false );
-  expect( vaCalls ).toEqual([]);
+    eSpecs.focus();
+    eSpecs.dispatchEvent( new aDom.window.KeyboardEvent( "keydown", {
+      key: "ArrowLeft", bubbles: true
+    }));
+    assert.strictEqual( eMotives.getAttribute( "aria-selected" ), "true" );
+    assert.strictEqual( eSpecs.getAttribute( "aria-selected" ), "false" );
 
-  bPrevented = false;
-  fKeydown({
-    key: "ArrowRight",
-    target: { closest: () => null },
-    preventDefault: () => { bPrevented = true; }
-  });
-  expect( bPrevented ).toBe( false );
-  expect( vaCalls ).toEqual([]);
+    // Events that do not originate on a tab are ignored. This guards both
+    // delegated click handling and keyboard navigation's missing-tab case.
+    eTabs.dispatchEvent( new aDom.window.MouseEvent( "click", {
+      bubbles: true
+    }));
+    eTabs.dispatchEvent( new aDom.window.KeyboardEvent( "keydown", {
+      key: "ArrowRight", bubbles: true
+    }));
+    eTabs.dispatchEvent( new aDom.window.KeyboardEvent( "keydown", {
+      key: "Enter", bubbles: true
+    }));
+    assert.strictEqual( eMotives.getAttribute( "aria-selected" ), "true" );
+    assert.strictEqual( eSpecs.getAttribute( "aria-selected" ), "false" );
+  }
+  finally{ fClose(); }
 });

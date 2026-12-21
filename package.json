@@ -62,7 +62,8 @@
       "<rootDir>/test"
     ],
     "testPathIgnorePatterns": [
-      "<rootDir>/tmp/"
+      "<rootDir>/tmp/",
+      "<rootDir>/modules/.*/tmp/"
     ]
   }
 }

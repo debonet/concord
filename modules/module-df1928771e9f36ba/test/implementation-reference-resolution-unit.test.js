@@ -70,6 +70,58 @@ const fvaCodeReferenceForFile = faImplementationReferenceParsing({
   expect( vaResolved ).toEqual([
     aModel.vaCodeRef[ 0 ], aTestFileImplementation, aRefMisplaced
   ]);
+
+  const aInteractive = {
+    sId: "i-def456", sType: "i", sHash: "7654321",
+    sPath: "specs/example.md", nLine: 8
+  };
+  const aInteractiveModel = {
+    vaCode: [{
+      sPath: "src/checks.js",
+      sText: "// @checks i-def456\nrunCheck();\n",
+      vaRawReference: [{
+        sPath: "src/checks.js", nLine: 1, sKind: "checks",
+        sTarget: "i-def456", sStamp: "", bWell: true
+      }]
+    }],
+    vaTestParsed: [],
+    avaMarkerForId: new Map([[ aInteractive.sId, [ aInteractive ] ]]),
+    avaMarkerForBody: new Map()
+  };
+  const vaMissingCheckStamp = fvaCodeReferenceResolved(
+    aInteractiveModel, { fvaCodeReferenceForFile }
+  );
+  expect( vaMissingCheckStamp[ 0 ]).toMatchObject({
+    sKind: "checks", sReason: "malformed", sId: "i-def456"
+  });
+
+  const aLegacyHashedModel = {
+    vaCode: [{
+      sPath: "src/legacy.js",
+      sText: "// @implements s-abc123@1234567\nconst value = 1;\n",
+      vaRawReference: [{
+        sPath: "src/legacy.js", nLine: 1, sKind: "implements",
+        sTarget: "s-abc123", sStamp: "1234567", bWell: true
+      }]
+    }],
+    vaTestParsed: [],
+    avaMarkerForId: new Map([[ aStatement.sId, [ aStatement ] ]]),
+    avaMarkerForBody: new Map()
+  };
+  jest.useFakeTimers().setSystemTime( new Date( "2027-03-12T00:00:00Z" ));
+  try{
+    const vaLegacyHashed = fvaCodeReferenceResolved(
+      aLegacyHashedModel, { fvaCodeReferenceForFile }
+    );
+    expect( vaLegacyHashed[ 0 ]).toMatchObject({
+      sKind: "implements",
+      sReason: "hash-qualified specification reference is no longer supported",
+      sId: null
+    });
+  }
+  finally{
+    jest.useRealTimers();
+  }
 });
 
 // @proves s-3qxx5r

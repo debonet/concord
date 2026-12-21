@@ -19,9 +19,10 @@ const { fvsUntracedBashCommand } = require( "./spec-coverage-bash-untraced.js" )
 // @tested-by #it-t1q9sg
 // @tested-by #ut-zro9zn
 // @tested-by #ut-dyyqf7
-const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync }) => {
+const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync,
+  vsTestFile = null }) => {
   const sDirSuite = path.resolve( sDirRoot, aSuite.sDirRel );
-  const vsPathTest = fs.existsSync( sDirSuite )
+  const vsPathTestAll = fs.existsSync( sDirSuite )
     && fs.statSync( sDirSuite ).isDirectory()
     ? fs.readdirSync( sDirSuite, { recursive: true })
       .map(( sPath ) => path.join( sDirSuite, sPath ))
@@ -29,6 +30,11 @@ const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync }) => {
       .filter(( sPath ) => fCreateBash.fbIsTestPath( sPath ))
       .sort()
     : [];
+  const asSelected = vsTestFile === null ? null : new Set( vsTestFile.map(( sPath ) => (
+    path.resolve( sDirRoot, sPath )
+  )));
+  const vsPathTest = asSelected === null ? vsPathTestAll
+    : vsPathTestAll.filter(( sPath ) => asSelected.has( path.resolve( sPath )));
   let cPassed = 0;
   let cFailed = 0;
   let cSuiteRuntimeError = 0;
@@ -75,6 +81,11 @@ const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync }) => {
       sPathTest: fsPosix( path.relative( sDirRoot, sPathTest )),
       bWindow: false,
       vaTest: [],
+      aSummary: {
+        cPassed: aResult.status === 0 ? 1 : 0,
+        cFailed: aResult.status === 0 ? 0 : 1,
+        cSkipped: 0
+      },
       aFile,
       vaUnmeasured: fvsUntracedBashCommand( sTrace ).map(( sCommand ) => ({
         sKind: "bash",

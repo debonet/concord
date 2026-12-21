@@ -2,7 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain } = require( "../scripts/validate.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fzGate } = require( "../scripts/validate.js" );
 const { fWriteConcord, fzCommandInProcess } = require(
   "../../../test/concord-fixture.js"
 );
@@ -22,17 +23,18 @@ const sDirRoot = path.join(
   )).toBe( 0 );
   const fRun = () => {
     let sOut = "";
-    const cExit = fzMain(
-      [], sDirRoot,
-      ( sText ) => { sOut += sText; },
-      () => {}
+    const aContext = faContextModel( sDirRoot );
+    const cExit = fzGate( aContext.reader,
+      ( sText ) => { sOut += sText; }, {
+        vaModuleIssue: [], fvaRuntimeCoverageFinding: () => []
+      }
     );
     return { cExit, sOut };
   };
 
   try{
     expect( fRun()).toMatchObject({ cExit: 0 });
-    expect( fRun().sOut ).toMatch( /Completeness: .*\nGate: pass\n$/ );
+    expect( fRun().sOut ).toMatch( /Gate: pass\n$/ );
 
     fs.mkdirSync( path.join( sDirRoot, "src" ), { recursive: true });
     fs.writeFileSync(

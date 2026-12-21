@@ -90,3 +90,44 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     vnLineMap: [ 0, 1 ]
   });
 });
+
+// @proves s-6b1d9f
+/* {#ut-c4q7n2} */ test(
+  "source enumeration excludes verified generated copies and records mismatches",
+  () => {
+    const sSourcePath = path.join( sRoot, "src", "source.js" );
+    const sOutputPath = path.join( sRoot, "dist", "generated.js" );
+    fs.mkdirSync( path.dirname( sSourcePath ), { recursive: true });
+    fs.mkdirSync( path.dirname( sOutputPath ), { recursive: true });
+    const sTags = "// @implements s-abc123\n// #im-abc123\n";
+    fs.writeFileSync( sSourcePath, sTags );
+    fs.writeFileSync( sOutputPath,
+      "// @concord-generated-from src/source.js\n" + sTags );
+    const sMismatchPath = path.join( sRoot, "dist", "changed.js" );
+    fs.writeFileSync( sMismatchPath,
+      "// @concord-generated-from src/source.js\n"
+        + "// @implements s-other1\n" );
+    const reader = new aSource.TreeReader( sRoot, {
+      dirs_specs: [], dirs_intents: [], dirs_guidance: [],
+      vsDirIgnored: []
+    });
+
+    const vaFile = reader.fvaFile([
+      "src/source.js", "dist/generated.js", "dist/changed.js"
+    ]);
+
+    expect( vaFile.map(( aFile ) => aFile.sPath )).toEqual([
+      "src/source.js", "dist/changed.js"
+    ]);
+    expect( reader.vaGeneratedOutput ).toEqual([
+      expect.objectContaining({
+        path: "dist/generated.js", source_path: "src/source.js",
+        tags_match: true, bExcludeFromIndexes: true
+      }),
+      expect.objectContaining({
+        path: "dist/changed.js", source_path: "src/source.js",
+        tags_match: false, bExcludeFromIndexes: false
+      })
+    ]);
+  }
+);

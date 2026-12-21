@@ -22,17 +22,13 @@ Statement ids: complete
 
 ## Porting a project in place
 
-* {#s-1u8bef <m-b2shvm} **Everything else reports.** Every other entry of the
-  checker's whole-tree report leaves a commit allowed.
 * {#s-20r89c <m-msemdh} `concord get #im-<id>` returns the implementation group's owned source text, and `concord find #im-<id>` returns its current source range. The persistent ID resolves independently of the group's path and line range; before migration, the compatibility location-derived ID remains resolvable until its marker is materialized.
 * {#s-217nn4 <arch,m-2794qp} When the gate exits 0, its only line on stdout is `Gate: pass`.
 * {#s-21k5g0 <m-n38bsc} Before returning a result, `get` and `find` compare each indexed source file's recorded size and modification time with its current values; when a file changed, they reread and re-index that file only, update its tag entries, then resolve the requested tag against the refreshed index.
-* {#s-2bfaga <m-musv03} `concord validate` prints a non-blocking completeness summary immediately before its final `Gate:` line. The summary reports whole-project counts of incomplete specification files under `spec_directories`, placeholder statement ids, statements without test proof, statements without implementation evidence, and implementation regions without a specific test-unit link; it excludes documents under `intent_directories` and `guidance_directories` from the incomplete-specification count, includes findings from incomplete specifications, counts placeholders separately from missing test and implementation evidence, and excludes intentionally `not-yet-implemented` statements from the missing-implementation count.
 * {#s-2db8a8 <m-x6ducn} `clean` clears only the current project's persistent Concord parsing cache.
 * {#s-2dc54f <m-d89af7} When `concord.json` exists, `concord init` ensures `intent` is present in its `intent_directories` or legacy `dirs_intents` array, preserving every existing entry so project-owned motives remain indexed.
 * {#s-2fs4an <arch} A command that acts on a project, run where no
   `concord.json` is found, prints a line naming the missing file to stderr.
-* {#s-2ll81p <m-97esna} `concord validate --allow-file-wide --allow-uncovered-code` still checks all references, ids, hashes, required implementation links, and all other ordinary gate conditions.
 * {#s-34k0c2 <m-31dbd9} If hook installation refuses because the validation gate fails, `concord init` leaves the hook uninstalled.
 * {#s-36656r <m-fi6q34} A legacy-key warning does not make the settings invalid or change the command's result.
 * {#s-39o0xv <arch,m-f9xsif} **Master command usage.** With no arguments or `--help`,
@@ -40,6 +36,7 @@ Statement ids: complete
   its usage to standard error and exits 2. For a known utility, it passes all
   remaining arguments in order, preserves the working directory and standard
   streams, and exits with that utility's status.
+* {#s-6p4m8v <arch} `concord validate --help` prints validate usage to standard output and exits 0 without building the project context or running validation.
 * {#s-3kekog <arch} When deciding whether an existing build command invokes Concord, `concord init` counts only a command that shell execution can run; text in a shell comment, quoted string or here-document does not count.
 * {#s-3q9f1m <arch,m-58bbc0,m-p5u7hb} The worklist page is
   titled `<name> hand checks` with the project's declared name; AIOS's
@@ -67,7 +64,6 @@ Statement ids: complete
   recognition and content hashes follow the file's language reading, or the
   sidecar rules (`specs/artifact-markers.md`, Sidecar files).
 * {#s-5c8nup <m-vuxnnk} Each file named by `test_files` is read as a test file even when its location or name does not meet the configured language reading's normal test-file discovery rules.
-* {#s-5d2kk8 <m-97esna} `validate --allow-file-wide` permits otherwise valid file-wide code relationships while checking the rest of the project under the same rules.
 * {#s-5hdp8m <m-d89af7} When `concord init` adds `intent` to an existing project's configured intent-directory array, it creates the project's `intent/` directory when that path does not exist, before running remap.
 * {#s-62b8ec <m-f75zwe,m-1irlik} **Names carry nothing.** The checker reads no case id
   and no proof meaning in a test's name: it reports no id as untested and
@@ -82,6 +78,11 @@ Statement ids: complete
 
 ## What stops a commit
 
+* {#s-6bd66f <m-9f4e1c} `concord validate` builds or safely refreshes a current project index before evaluating the gate; an absent or stale index never contributes to a pass.
+* {#s-0efd39 <m-9f4e1c} `concord validate` fails on invalid settings, malformed or duplicate artifact identities, malformed references, dangling references, stale links, and specification or motive integrity violations.
+* {#s-174d2d <m-9f4e1c} Every active specification statement has valid provenance: a recorded motive root or an explicit `arch` root; motive supersession links resolve and contain no cycle.
+* {#s-211529 <m-9f4e1c} Every configured specification file is complete, every statement-shaped obligation has a stable non-placeholder `#s-` identity, and `concord validate` blocks an incomplete spec or placeholder identity.
+
 * {#s-682lab <m-iuiuhc} `concord get` and `concord find` each accept one or more tag ids as positional arguments and return one result for each argument in the same order.
 * {#s-6kb9rp <s-jhtp93,m-fi6q34} When present, `coverage` is an object.
 * {#s-6qvfw8 <s-jhtp93} **Invalid JSON problem.** When `concord.json` is not valid JSON, the settings parser returns the problem `concord.json is not one JSON object`.
@@ -93,10 +94,13 @@ Statement ids: complete
 * {#s-770aa4 <m-d89af7} Every project initialized by Concord receives the following modularity principle as guidance, not as a motive: “The objective should not be to maximize the number of independently deployable components. It should be to minimize the amount of the system that must be understood and revalidated when any individual component changes.”
 * {#s-78a219 <arch} A packaged default-guidance file conflict makes `concord init` return nonzero.
 * {#s-78d0d7 <m-d89af7} On every successful `concord init`, Concord installs each packaged default-guidance file that is missing from the adopting project's `guidance/concord-defaults/` directory, including when initialization is rerun on an existing project. Identical installed files are left unchanged, so the operation is idempotent and later Concord releases can add defaults as new files.
+* {#s-7p4m2k <arch} If the packaged default-guidance directory is missing or cannot be enumerated, `concord init` reports the error and exits nonzero without writing project setup files or creating declared directories.
 * {#s-79c54d <m-d89af7} When `concord.json` exists, `concord init` ensures `guidance` is present in its `guidance_directories` or legacy `dirs_guidance` array, preserving every existing directory entry.
 * {#s-7qhptx <arch} The command exits 2 before performing its project operation when no `concord.json` is found.
 * {#s-7uo4ag <m-msemdh} Future implementation groups receive persistent nonce-based identities from `concord remap`.
 * {#s-7wugmz <s-jhtp93,m-fi6q34} `source_directories` names the source in scope, with `*` interpreted as in `read_directories`.
+* {#s-c8n4kp <arch} The optional `coverage.excluded_source_files` member is an array of unique exact project-relative source paths; excluded files remain in Concord's index and all non-coverage validation, and the coverage report lists them.
+* {#s-5z7ahn <m-k8p3qv} The optional `coverage.environment_variables` member is an array of unique, non-empty environment variable names; each named variable's value participates in the incremental test and coverage environment fingerprint.
 * {#s-8e3cfe <m-x6ducn} A pointer target outside the spec set refuses the commit unless it is a valid project-collection target (`specs/artifact-markers.md`, Pointers); a malformed collection target refuses the commit as any malformed pointer target does.
 * {#s-8e5lcx <s-zstgty} **File-wide relationship exceptions.** `validate` does not refuse solely because a file-wide code relationship originates in a file listed in `file_wide_relationship_exceptions`.
 * {#s-91be28 <m-97esna} A validation failure prints each refusing entry and exits 1; entries for file-wide links direct the agent to `concord migrate link-refine --next`, and uncovered implementation regions direct it to `concord migrate test-refine --next`.
@@ -104,7 +108,6 @@ Statement ids: complete
   `agents-sync` acts on the adopting project whose root is its working directory.
 * {#s-9bq50s <m-kq3ywd} When `concord init` creates `concord.json`, it declares `guidance_directories: ["guidance"]`.
 * {#s-9xh4or <m-97esna} The `--guidance` lookup is available through `query`.
-* {#s-a6m648 <arch,m-itacmk} `concord validate` refuses every implementation region of a complete specification that has an explicit `#it-` integration-test link but no resolving `#ut-` unit-test link; `--allow-uncovered-code` permits this missing-unit-test finding without disabling other validation. Existing regions linked only to unresolved legacy `#t-` test units do not have current unit-test evidence.
 * {#s-ab7cb4 <arch} When a packaged default-guidance file conflicts with existing content, `concord init` does not create or modify `concord.json`.
 * {#s-ael0sz <m-31dbd9} After writing valid project settings and build commands, `concord init` invokes `concord concord-hook install`.
 * {#s-agm5l1 <m-f9xsif,m-31dbd9} `concord init` exits 1 when the validation gate or hook installation needs attention.
@@ -116,7 +119,6 @@ Statement ids: complete
 * {#s-bd65u8 <m-oxym3o} When present, `intent_directories` is an array of project-relative directory patterns.
   {#s-bj7aw1 <arch} `concord query --help` prints the query usage line to stdout and exits 0
   without running a query.
-* {#s-bpou6q <m-musv03} The completeness summary never changes the validation exit code. `Gate: pass` means only that no blocking findings remain; it does not claim that every specification is complete or fully evidenced. The final `Gate:` line remains the command's last output line and reports the blocking result and, on refusal, its entry count.
 * {#s-bpzckm <s-jhtp93,m-fi6q34} **Ignored directories.** `ignored_directories` is an array of directory
   names never read at any depth.
   {#s-bqv6fu <arch,s-jhtp93,m-fi6q34} **Rules files.** `rules_files` is optional.
@@ -134,7 +136,6 @@ Statement ids: complete
 * {#s-d0kwzd <m-kq3ywd} When `concord.json` already exists, `concord init` preserves its guidance-directory declaration.
 * {#s-d4cr5r <m-oxym3o} An `intent_directories` pattern follows the path syntax constraints for a `spec_directories` pattern.
   {#s-d4se09 <m-f9xsif,m-31dbd9} `concord init` exits 2 when the working directory is not an adopting project's root directory.
-* {#s-dawgi9 <m-97esna} `concord validate` refuses every reported file-wide code relationship by default and refuses every implementation region without a resolving specific test-unit link by default; `--allow-file-wide` and `--allow-uncovered-code` independently disable those two additional refusals.
 * {#s-dbf45f <m-x6ducn} **Inclusions refuse as root references do.** An entry of
   (13) for an inclusion (`specs/artifact-model.md`, Derived statements) naming
   an id no marker holds refuses a commit as the same entry for a root
@@ -250,7 +251,6 @@ Statement ids: complete
 * {#s-lvs6lm <arch} When `spec_directories` is absent and the root `specs` directory does not exist, the project has no specs and no Concord command fails or reports invalid settings for that absence.
 * {#s-m4jorm <arch,m-p5u7hb} Each adopting project has its own
   worklist page at its own address.
-* {#s-mlemao <m-97esna} `validate --allow-uncovered-code` permits implementation regions without a specific test-unit link while checking all other validation rules; combining it with `--allow-file-wide` is valid.
 * {#s-mrxt8t <m-f75zwe} **No named cases.** No spec of an adopting project lists
   required test names, under a `## Required cases` heading or after a
   `REQUIRED —` mark; every property a test must hold is a coded statement,
@@ -284,7 +284,6 @@ Statement ids: complete
 * {#s-od2axj <s-zstgty} `file_wide_relationship_exceptions` is an optional, non-empty array of project-relative source-file paths.
 * {#s-oezcv3 <m-f9xsif,m-31dbd9} `concord init` exits 2 when it receives arguments.
 * {#s-ofpack <m-97esna} **The canonical gate.** `concord validate` is the commit gate. It runs the whole-project checker and refuses the commit when any ordinary refusing entry or any strict validation entry remains.
-* {#s-oivfjt <arch,m-6pxcni} A statement with no implementation link refuses the commit when its spec is complete, unless it carries the `not-yet-implemented` flag.
 * {#s-ol2dmr <arch,m-r3llz8} An interactive check with no resolving `@checks` reference refuses the commit.
 * {#s-omxrw6 <s-jhtp93,m-fi6q34} No two suites have the same `name`.
 * {#s-p0hy2x <arch} Every configured file or directory path, including each `test_directories` or `test_files` entry, is relative to the project root and must not be absolute or escape the root through a `..` path segment.
@@ -337,9 +336,7 @@ Statement ids: complete
   @debonet/concord`.
 * {#s-tafb01 <m-fi6q34} A legacy-key warning has the form `concord.json: <legacy-path> is deprecated; use <canonical-path> (see specs/concord-process.md#the-settings-file)`.
 * {#s-tc24wl <arch} When `spec_directories` is absent, the project's spec directory defaults to `specs`, whether or not that directory exists.
-  {#s-tlkzzq <s-1u8bef,m-2794qp} **Only those.** An entry not named in The
-  refusing entries, of any list, never changes the gate's exit code and is
-  not printed by it.
+  {#s-c5ecd8 <m-9f4e1c} The final `Gate:` summary counts every refusal entry rendered before it.
 * {#s-tlwlzr <m-vuxnnk} A file in a test discovery directory is discovered when its configured language reading recognizes it as a test file.
 * {#s-toyshz <arch,m-ith31r,m-smey68,m-fi6q34} A `spec_directories` pattern with `*` may match no directory.
 * {#s-tyykqo <m-31dbd9} **Adoption line.** `concord init` writes the canonical standalone Concord adoption line to the root `AGENTS.md`, creating the file if needed.
@@ -371,7 +368,6 @@ Statement ids: complete
 * {#s-y64nb6 <s-jhtp93} **Schema problem location.** When a JSON object has a missing, invalid or unknown member, the settings parser's problem identifies the offending member or path.
 * {#s-y7klju <m-2794qp,m-u4pusr} `agents-sync`, `concord-hook`, `query`, `diagnostics`, `migrate` and `spec-coverage` are utility commands.
 * {#s-yajaf7 <m-97esna} Interactive-check actions are available through `query`.
-* {#s-ydk97y <arch,m-6pxcni} An implementation region with no unit-test link refuses the commit when it implements a statement in a complete spec.
 * {#s-yir92r <m-fi6q34} **Project-level legacy key name: `sPathObservations`.** At the project root, `sPathObservations` is accepted as an alias for `observations_file`.
 * {#s-yjs8mx <m-fi6q34} **Project-level legacy key name: `dirs_specs`.** At the project root, `dirs_specs` is accepted as an alias for `spec_directories`.
 * {#s-yk5sse <m-39ylta} The public command for conflict detection is `find-conflicts`; Concord does not expose a `spec-conflicts` command.

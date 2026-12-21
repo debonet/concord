@@ -77,6 +77,12 @@ const faModel = ( vaMarker, vaSpecParsed = [] ) => {
   });
 
   expect( aHasher.fsHash( "s-aaaaaa" )).toBe( "7654321" );
+  const aResolvedHasher = new TargetHasher( aModel, {
+    aFiles,
+    fbExists: () => true,
+    fvaTargetForModel: () => [{ sTarget: "s-aaaaaa", sReason: null }]
+  });
+  expect( aResolvedHasher.fsHash( "s-aaaaaa" )).toBe( "7654321" );
   expect( aHasher.fsHash( "src/a.js" )).toBe(
     fsHashForText( "const value = 1;\n" )
   );

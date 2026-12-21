@@ -15,6 +15,8 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
 // @proves s-gh2v4k
 // @proves s-7wugmz
 // @proves s-dyli1g
+// @proves s-c8n4kp
+// @proves s-5z7ahn
 /* {#ut-cpqjq3} */ test( "coverage schema validates the object and every configured member", () => {
   const fRead = ( aCoverage ) => faConfigForText( fsConcordJson({
     coverage: aCoverage
@@ -29,6 +31,9 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
   }).sProblem ).toBeNull();
   expect( fRead({
     ...aCoverageFixture, review_file: "reports/review.md"
+  }).sProblem ).toBeNull();
+  expect( fRead({
+    ...aCoverageFixture, excluded_source_files: [ "scripts/jest-setup.js" ]
   }).sProblem ).toBeNull();
 
   [ null, true, []].forEach(( aCoverage ) => {
@@ -48,6 +53,30 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
   expect( fRead({
     ...aCoverageFixture, review_file: "../outside/review.md"
   }).sProblem ).toContain( "coverage.review_file" );
+  expect( fRead({
+    ...aCoverageFixture, excluded_source_files: [ "../outside.js" ]
+  }).sProblem ).toContain( "coverage.excluded_source_files" );
+  expect( fRead({
+    ...aCoverageFixture, excluded_source_files: [ "src/*.js" ]
+  }).sProblem ).toContain( "coverage.excluded_source_files" );
+  expect( fRead({
+    ...aCoverageFixture, excluded_source_files: [ "src/a.js", "src/a.js" ]
+  }).sProblem ).toContain( "coverage.excluded_source_files" );
+  expect( fRead({
+    ...aCoverageFixture, environment_variables: [ "API_MODE", "TOKEN_2" ]
+  }).sProblem ).toBeNull();
+  expect( fRead({
+    ...aCoverageFixture, environment_variables: [ "API_MODE", "API_MODE" ]
+  }).sProblem ).toContain( "coverage.environment_variables" );
+  expect( fRead({
+    ...aCoverageFixture, environment_variables: [ "not-valid" ]
+  }).sProblem ).toContain( "coverage.environment_variables" );
+  expect( fRead({
+    ...aCoverageFixture, environment_variables: "API_MODE"
+  }).sProblem ).toContain( "coverage.environment_variables" );
+  expect( fRead({
+    ...aCoverageFixture, excluded_source_files: "src/a.js"
+  }).sProblem ).toContain( "coverage.excluded_source_files" );
 });
 
 // @proves s-3zm4so

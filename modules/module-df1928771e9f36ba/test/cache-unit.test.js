@@ -4,7 +4,10 @@ const fs = require( "fs" );
 const crypto = require( "crypto" );
 const path = require( "path" );
 const v8 = require( "v8" );
-const { ParseCache, fClearCache } = require( "../scripts/parse-cache.js" );
+const { ParseCache, fClearCache, fClearParseCache, fInvalidateCachedFiles,
+  fsPathCache } = require(
+  "../scripts/parse-cache.js"
+);
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, "../../.." );
@@ -67,6 +70,7 @@ afterAll(() => {
 });
 
 // @proves s-lxo4qe
+// @proves s-k7r5mz
 /* {#ut-c0wefa} */ test( "uses the temporary cache path when .git is a file", () => {
   fWriteTree();
   fs.writeFileSync( path.join( sDirFixture, ".git" ), "gitdir: ../.git/worktrees/x\n" );
@@ -76,6 +80,23 @@ afterAll(() => {
   expect( fs.existsSync( path.join(
     sDirFixture, "tmp", "concord", "cache"
   ))).toBe( true );
+
+  const sReadOnlyRoot = path.join( sDirFixture, "readonly-cache" );
+  fs.mkdirSync( path.join( sReadOnlyRoot, ".git" ), { recursive: true });
+  const fAccess = fs.accessSync;
+  const fSpy = jest.spyOn( fs, "accessSync" ).mockImplementation(( sPath, ...vaArg ) => {
+    if( sPath === path.join( sReadOnlyRoot, ".git" )){
+      const xError = new Error( "read-only Git metadata" );
+      xError.code = "EPERM";
+      throw xError;
+    }
+    return fAccess( sPath, ...vaArg );
+  });
+  try{
+    expect( fsPathCache( sReadOnlyRoot )).toBe(
+      path.join( sReadOnlyRoot, "tmp", "concord", "cache" )
+    );
+  } finally{ fSpy.mockRestore(); }
 });
 
 // @proves s-7wq05d
@@ -183,8 +204,28 @@ afterAll(() => {
   expect( fs.existsSync( sPathCacheDir )).toBe( false );
 });
 
+// @proves s-yr6v2k
+/* {#ut-q8m2v6} */ test( "parser-cache invalidation preserves incremental coverage records", () => {
+  fWriteTree();
+  const sPathParser = path.join( sDirFixture, "tmp", "concord", "cache",
+    "entry.bin" );
+  const sPathCompleted = path.join( sDirFixture, "tmp", "spec-coverage",
+    "incremental", "completed.json" );
+  fs.mkdirSync( path.dirname( sPathParser ), { recursive: true });
+  fs.mkdirSync( path.dirname( sPathCompleted ), { recursive: true });
+  fs.writeFileSync( sPathParser, "stale parser data" );
+  fs.writeFileSync( sPathCompleted, "completed test data" );
+
+  fClearParseCache( sDirFixture );
+
+  expect( fs.existsSync( sPathParser )).toBe( false );
+  expect( fs.readFileSync( sPathCompleted, "utf8" )).toBe(
+    "completed test data"
+  );
+});
+
 // @proves s-akhzjv
-// @proves s-9mxl0a
+// @proves s-c6p2vk
 /* {#ut-353fio} */ test( "invalidates only the rewritten file parse entries", () => {
   fWriteTree();
   const aCache = new ParseCache( sDirFixture, "remap-invalidation" );
@@ -207,11 +248,62 @@ afterAll(() => {
     fs.writeFileSync( sPath, "cache entry" );
   });
   fSeedEntries();
-  aCache.fInvalidateFile( "src/a.js.concord" );
+  fInvalidateCachedFiles( sDirFixture, [ "src/a.js.concord" ] );
   expect( vsPathEntry.map(( sPath ) => fs.existsSync( sPath )))
     .toEqual([ false, false, false, false, true ]);
   fSeedEntries();
-  aCache.fInvalidateFile( "src/a.js" );
+  fInvalidateCachedFiles( sDirFixture, [ "src/a.js" ] );
   expect( vsPathEntry.map(( sPath ) => fs.existsSync( sPath )))
     .toEqual([ false, false, false, false, true ]);
+});
+
+// @proves s-k7r5mz
+// @proves s-c6p2vk
+/* {#ut-b4k7nx} */ test( "skips the inactive read-only Git cache and invalidates the temporary cache", () => {
+  fWriteTree();
+  fs.mkdirSync( path.join( sDirFixture, ".git" ), { recursive: true });
+  const fsEntry = ( sRoot ) => path.join( sRoot, "fingerprint",
+    crypto.createHash( "sha256" ).update( "code\0src/a.js" ).digest( "hex" )
+      + ".bin" );
+  const sGitCache = path.join( sDirFixture, ".git/concord/cache" );
+  const sGitRoot = path.join( sDirFixture, ".git" );
+  const sTmpCache = path.join( sDirFixture, "tmp/concord/cache" );
+  const sGitEntry = fsEntry( sGitCache );
+  const sTmpEntry = fsEntry( sTmpCache );
+  [ sGitEntry, sTmpEntry ].forEach(( sPath ) => {
+    fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+    fs.writeFileSync( sPath, "cache entry" );
+  });
+  const fAccess = fs.accessSync;
+  const fSpy = jest.spyOn( fs, "accessSync" ).mockImplementation(( sPath, ...vaArg ) => {
+    if( sPath === sGitCache || sPath === sGitRoot ){
+      const xError = new Error( "read-only Git cache" );
+      xError.code = "EPERM";
+      throw xError;
+    }
+    return fAccess( sPath, ...vaArg );
+  });
+  try{
+    const aCache = new ParseCache( sDirFixture, "read-only-fallback" );
+    fInvalidateCachedFiles( sDirFixture, [ "src/a.js" ] );
+    expect( fs.existsSync( sGitEntry )).toBe( true );
+    expect( fs.existsSync( sTmpEntry )).toBe( false );
+    expect( aCache.sPath ).toBe( sTmpCache );
+  } finally{ fSpy.mockRestore(); }
+});
+
+// @proves s-9mxl0a
+/* {#ut-p3k7qw} */ test( "ParseCache invalidates a file entry and its sidecar pair", () => {
+  fWriteTree();
+  const aCache = new ParseCache( sDirFixture, "direct-file-invalidation" );
+  let cParse = 0;
+  const fxParse = ( aInput ) => { cParse++; return aInput.sText; };
+  const aInput = ( sPath ) => faCacheInput( sPath, "same", 1 );
+  expect( aCache.fxParse( "code", aInput( "src/a.js" ), fxParse )).toBe( "same" );
+  expect( aCache.fxParse( "code", aInput( "src/a.js.concord" ), fxParse )).toBe( "same" );
+  aCache.fInvalidateFile( "src/a.js" );
+  cParse = 0;
+  aCache.fxParse( "code", aInput( "src/a.js" ), fxParse );
+  aCache.fxParse( "code", aInput( "src/a.js.concord" ), fxParse );
+  expect( cParse ).toBe( 2 );
 });

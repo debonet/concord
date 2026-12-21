@@ -51,7 +51,8 @@ Statement ids: complete
 ## Navigation
 
 * {#s-s906ft <m-edoxhm} Expanding a Markdown file in the left pane shows its heading hierarchy as navigation groups, with each tag nested under the nearest heading that contains it; tags outside headings remain directly under the file.
-* {#s-o5uz5a <m-edoxhm} Expanding an implementation file in the left pane shows the named function or method declarations supplied by its language reading as navigation groups. A scoped code tag group appears under the innermost declaration whose source range overlaps the code region owned by that group; a file-wide tag or group with no matching declaration remains directly under the file.
+* {#s-q8m2v5 <m-edoxhm} Expanding an implementation file in the left pane shows the named function or method declarations supplied by its language reading as navigation groups. A scoped code tag group appears under the innermost declaration whose source range overlaps the code region owned by that group; a tag without a matching declaration remains directly under the file.
+* {#s-d5j9k3 <arch} In a source file that exposes heading navigation groups, a file-wide code tag or a code tag without source-line bounds appears under its nearest containing heading; if no heading contains it, it remains directly under the file.
 * {#s-y7h3u2 <m-edoxhm} Selecting a heading or function navigation group displays its enclosing full source file in the right pane and scrolls that view to the heading or declaration; it does not select a tag snippet.
 * {#s-g26vpi <m-9vv4ay} The left navigation pane and right content pane have independent scroll positions; scrolling one pane does not scroll the other.
 * {#s-mj7kdq <m-9vv4ay} After selecting a file, tag, or navigation group from the left pane, the corresponding source location is positioned about one-third of the way down the visible right pane. The location is the start of the full file for a file selection, the selected snippet for a tag selection, and the heading or declaration for a navigation-group selection.
@@ -98,6 +99,7 @@ Statement ids: complete
 * {#s-pibra6 <m-qjnly6} A selected Markdown snippet is rendered with Markdown formatting, and raw HTML in the Markdown remains visible as text.
 * {#s-7buwlw <m-qjnly6} A selected snippet from a recognized code-file extension is rendered with syntax highlighting for its Concord language, while an unrecognized extension is rendered as plain text.
 * {#s-77jgxd <m-thy101} Selecting a source file displays all of its content using the same extension-aware formatting as tag snippets. Recognized Concord marker tokens remain clickable links to their snippets, except the currently selected tag, which is a label; raw HTML remains inert text.
+* {#s-vt65jd <arch} If a selected graph node has an indexed source path but no matching parsed tag in that file, the tree opens the full source file and keeps the graph node selected in its breadcrumb.
 * {#s-les80t <m-sfmbo2} When a selected snippet has expanded motive or specification ancestors in its context path, each ancestor's content uses formatting appropriate to its source file, and raw HTML remains inert text.
 * {#s-ou7iko <m-sfmbo2} A Markdown blockquote in an expanded context card retains its quote formatting and has a visible left border that contrasts with the card background.
 * {#s-87u29g <m-l8c3oa} An indented continuation line in a Markdown list item remains part of that list item and does not render as a separate paragraph outside the list.

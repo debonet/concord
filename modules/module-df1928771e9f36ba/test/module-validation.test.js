@@ -123,6 +123,25 @@ describe( "accepted directory-root module validation", () => {
         aIssue.code === "missing-module-source-file"
           && aIssue.path === "site/missing"
       )));
+
+      aMap.modules[ 1 ].source_files = [ "../outside.js" ];
+      const aEscaping = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aEscaping.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-source-files" && aIssue.path === "../outside.js"
+      )));
+
+      aMap.modules[ 1 ].source_files = [ "site/CNAME", "./site/CNAME" ];
+      const aDuplicate = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aDuplicate.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-source-files" && aIssue.path === "site/CNAME"
+      )));
+
+      aMap.modules[ 1 ].source_files = [ `${sDirA}/src/a.js` ];
+      const aNestedOwner = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aNestedOwner.vaIssue.some(( aIssue ) => (
+        aIssue.code === "overlapping-module-source"
+          && aIssue.path === `${sDirA}/src/a.js`
+      )));
     }
     finally { fClean(); }
   });
@@ -137,8 +156,104 @@ describe( "accepted directory-root module validation", () => {
       assert.ok( aResult.vaIssue.some(( aIssue ) => (
         aIssue.code === "overlapping-module-directories"
       )));
+
+      aMap.modules[ 1 ].directory = "../outside";
+      const aEscapingRoot = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aEscapingRoot.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-directory"
+          && aIssue.message.includes( "project-relative root directory" )
+      )));
+
+      aMap.modules[ 1 ].directory = "missing/module";
+      const aMissingRoot = faValidateModuleMap( fModel(), aMap, { sRoot });
+      assert.ok( aMissingRoot.vaIssue.some(( aIssue ) => (
+        aIssue.code === "missing-module-directory"
+          && aIssue.path === "missing/module"
+      )));
     }
     finally { fClean(); }
+  });
+
+  // @proves s-y6c4p8
+  // @proves s-p8x4m2
+  // @proves s-m9r4w2
+  /* {#ut-mvld16} */ test( "rejects malformed and duplicate module entries", () => {
+    const aMalformedMap = faValidateModuleMap( fModel(), null );
+    assert.ok( aMalformedMap.vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-map-shape"
+    )));
+
+    const aNonObjectEntry = fMap();
+    aNonObjectEntry.modules[ 0 ] = null;
+    assert.ok( faValidateModuleMap( fModel(), aNonObjectEntry ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-shape"
+    )));
+
+    const aBadFields = fMap();
+    aBadFields.modules[ 0 ] = {
+      ...aBadFields.modules[ 0 ], name: " ",
+      purpose: "\t", directory: "../outside"
+    };
+    const aFieldResult = faValidateModuleMap( fModel(), aBadFields );
+    assert.ok( aFieldResult.vaIssue.some(( aIssue ) => aIssue.code === "module-name" ));
+    assert.ok( aFieldResult.vaIssue.some(( aIssue ) => aIssue.code === "module-purpose" ));
+    assert.ok( aFieldResult.vaIssue.some(( aIssue ) => aIssue.code === "module-directory" ));
+
+    const fResolve = path.resolve;
+    path.resolve = ( ...vaPath ) => vaPath.length === 2 && vaPath[ 1 ] === "C:/outside"
+      ? "/outside" : fResolve( ...vaPath );
+    try {
+      const aDrivePath = fMap();
+      aDrivePath.modules[ 0 ].directory = "C:/outside";
+      assert.ok( faValidateModuleMap( fModel(), aDrivePath ).vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-directory"
+          && aIssue.message.includes( "must be below the project root" )
+      )));
+    }
+    finally { path.resolve = fResolve; }
+
+    const aBadId = fMap();
+    aBadId.modules[ 0 ].id = "module-short";
+    assert.ok( faValidateModuleMap( fModel(), aBadId ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-id"
+    )));
+
+    const aLongName = fMap();
+    aLongName.modules[ 0 ].name = "one two three four five";
+    assert.ok( faValidateModuleMap( fModel(), aLongName ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-name"
+    )));
+
+    const aNonArrayDependencies = fMap();
+    aNonArrayDependencies.modules[ 0 ].dependencies = "module-b";
+    assert.ok( faValidateModuleMap( fModel(), aNonArrayDependencies ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-dependencies"
+    )));
+
+    const aNonStringDependency = fMap();
+    aNonStringDependency.modules[ 0 ].dependencies = [ 12 ];
+    assert.ok( faValidateModuleMap( fModel(), aNonStringDependency ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-dependencies"
+    )));
+
+    const aNonArraySourceFiles = fMap();
+    aNonArraySourceFiles.modules[ 0 ].source_files = "src/service.js";
+    assert.ok( faValidateModuleMap( fModel(), aNonArraySourceFiles ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-source-files"
+    )));
+
+    const aNonStringSourceFile = fMap();
+    aNonStringSourceFile.modules[ 0 ].source_files = [ "src/service.js", 12 ];
+    assert.ok( faValidateModuleMap( fModel(), aNonStringSourceFile ).vaIssue.some(( aIssue ) => (
+      aIssue.code === "module-source-files"
+    )));
+
+    const aDuplicateId = fMap();
+    aDuplicateId.modules[ 1 ].id = aDuplicateId.modules[ 0 ].id;
+    const aDuplicate = faValidateModuleMap( fModel(), aDuplicateId );
+    assert.strictEqual( aDuplicate.vaIssue.filter(( aIssue ) => (
+      aIssue.code === "duplicate-module-id"
+    )).length, 1 );
   });
 
   // @proves s-x6q3va
@@ -183,6 +298,13 @@ describe( "accepted directory-root module validation", () => {
         [ sModuleA, sModuleB ], [ sModuleB, sModuleA ]
       ]);
       assert.ok( aCycle.vaEdge.every(( aEdge ) => aEdge.path && aEdge.line ));
+
+      const aAcyclicModel = fModel({ maCode: { a: `import "${sAToB}";\n` }});
+      const aAcyclic = faValidateModuleMap( aAcyclicModel, fMap(), { sRoot });
+      assert.strictEqual( aAcyclic.vaCycles.length, 0 );
+      assert.deepStrictEqual( aAcyclic.vaDependency.map(( aEdge ) => [
+        aEdge.from, aEdge.to
+      ]), [[ sModuleA, sModuleB ]]);
     }
     finally { fClean(); }
   });
@@ -197,7 +319,10 @@ describe( "accepted directory-root module validation", () => {
 
   // @proves s-b4559b
   // @proves s-599976
-  /* {#ut-mvld06} */ test( "reads only the active map and distinguishes an absent map", () => {
+  // @proves s-k7m2v9
+  // @proves s-w8q3m1
+  // @proves s-a8q3n6
+  /* {#ut-mvld06} */ test( "reads the active map and distinguishes missing, retired, and malformed maps", () => {
     const { sRoot, fClean } = faRootProject();
     try {
       const aMissing = faReadActiveModuleMap( sRoot );
@@ -208,6 +333,40 @@ describe( "accepted directory-root module validation", () => {
       const aRead = faReadActiveModuleMap( sRoot );
       assert.strictEqual( aRead.sProblem, null );
       assert.deepStrictEqual( aRead.aMap.modules, []);
+
+      fs.writeFileSync( aRead.sPath, JSON.stringify({ schema_version: 1 }));
+      const aRetired = faReadActiveModuleMap( sRoot );
+      assert.match( aRetired.sProblem, /retired per-tag module map/ );
+      assert.match( aRetired.sProblem, /concord propose-modules --prompt/ );
+
+      fs.writeFileSync( aRead.sPath, "{ invalid json\n" );
+      const aMalformed = faReadActiveModuleMap( sRoot );
+      assert.match( aMalformed.sProblem, /invalid or unreadable JSON/ );
+      assert.ok( aMalformed.sProblem.includes( aRead.sPath ));
+
+      fs.writeFileSync( aRead.sPath, JSON.stringify({ schema_version: 2,
+        modules: "not-an-array" }));
+      const aInvalidSchema = faReadActiveModuleMap( sRoot );
+      assert.match( aInvalidSchema.sProblem, /invalid module-map schema/ );
+
+      fs.writeFileSync( aRead.sPath, JSON.stringify({ schema_version: 2,
+        modules: [{ source_files: [ 1 ] }] }));
+      const aInvalidSourceFiles = faReadActiveModuleMap( sRoot );
+      assert.match( aInvalidSourceFiles.sProblem, /invalid module-map schema/ );
+
+      fs.writeFileSync( aRead.sPath, JSON.stringify({ schema_version: 2,
+        modules: [], retired_modules: "not-an-array" }));
+      assert.match( faReadActiveModuleMap( sRoot ).sProblem, /invalid module-map schema/ );
+
+      fs.writeFileSync( aRead.sPath, JSON.stringify({ schema_version: 2,
+        modules: [], reviewed_external_dependencies: "not-an-array" }));
+      assert.match( faReadActiveModuleMap( sRoot ).sProblem, /invalid module-map schema/ );
+
+      fs.rmSync( aRead.sPath );
+      fs.mkdirSync( aRead.sPath );
+      const aUnreadable = faReadActiveModuleMap( sRoot );
+      assert.match( aUnreadable.sProblem, /invalid or unreadable JSON/ );
+      assert.ok( aUnreadable.sProblem.includes( aRead.sPath ));
     }
     finally { fClean(); }
   });
@@ -233,6 +392,8 @@ describe( "accepted directory-root module validation", () => {
   // @proves s-r4v8n2
   // @proves s-x6p3m9
   // @proves s-b7k2w4
+  // @proves s-p3v7k1
+  // @proves s-t8q2m5
   /* {#ut-mvld14} */ test( "accepts exact reviewed dependency evidence and rejects stale reviews", () => {
     const aModel = fModel({ maCode: { a: "require(makePath());\n" }});
     const aEvidence = require( "../scripts/modularization-dependencies.js" )
@@ -250,6 +411,21 @@ describe( "accepted directory-root module validation", () => {
     assert.strictEqual( aStale.bValid, false );
     assert.ok( aStale.vaIssue.some(( aIssue ) => (
       aIssue.code === "stale-reviewed-dependency"
+    )));
+
+    aMap.reviewed_external_dependencies = [{
+      path: aReview.path, line: aReview.line, reason: aReview.reason
+    }];
+    const aMalformedReview = faValidateModuleMap( aModel, aMap);
+    assert.ok( aMalformedReview.vaIssue.some(( aIssue ) => (
+      aIssue.code === "reviewed-dependency-shape"
+    )));
+
+    aMap.reviewed_external_dependencies = [ aReview, { ...aReview,
+      path: `./${aReview.path}` } ];
+    const aDuplicateReview = faValidateModuleMap( aModel, aMap);
+    assert.ok( aDuplicateReview.vaIssue.some(( aIssue ) => (
+      aIssue.code === "duplicate-reviewed-dependency"
     )));
   });
 
@@ -298,13 +474,30 @@ describe( "accepted directory-root module validation", () => {
         aIssue.code === "generated-tags-mismatch"
           && aIssue.path === "site/generated.js"
       )));
+
+      const aNoSource = { ...aModel, vaGeneratedOutput: [{
+        ...aModel.vaGeneratedOutput[ 0 ], source_paths: [], source_path: null
+      }] };
+      assert.ok( faValidateModuleMap( aNoSource, fMap(), { sRoot }).vaIssue.some(( aIssue ) => (
+        aIssue.code === "generated-source-reference"
+          && aIssue.message.includes( "exactly one" )
+      )));
+
+      const aInvalidSource = { ...aModel, vaGeneratedOutput: [{
+        ...aModel.vaGeneratedOutput[ 0 ], source_paths: [ "../outside.js" ],
+        source_path: "../outside.js"
+      }] };
+      assert.ok( faValidateModuleMap( aInvalidSource, fMap(), { sRoot }).vaIssue.some(( aIssue ) => (
+        aIssue.code === "generated-source-reference"
+          && aIssue.message.includes( "invalid generated source path" )
+      )));
     }
     finally { fClean(); }
   });
 });
 
 describe( "validate-modules command", () => {
-  // @proves s-5ad7c1
+  // @proves s-19b75a
   // @proves s-q3w7kp
   // @proves s-599976
   /* {#ut-mvld07} */ test( "reports a missing module map and directs setup", () => {

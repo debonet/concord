@@ -3,9 +3,10 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzWorklistCommand, faReadWorklist, fsWorklistPath } = require(
+const { fzWorklistCommand, faReadWorklist, fsWorklistPath, faOutput } = require(
   "../scripts/modularization-worklist.js"
 );
+const { faReadWorklists } = require( "../scripts/modularization-worklist.js" );
 
 const sTmp = path.join( __dirname, "../../../tmp" );
 fs.mkdirSync( sTmp, { recursive: true });
@@ -66,6 +67,15 @@ const fzRun = ( aOptions, sRoot ) => {
   return { nExit, sOut, sErr, aOutput: sOut ? JSON.parse( sOut ) : null };
 };
 
+// @proves s-704296
+/* {#ut-704296} */ test( "completed worklists direct the caller to recursive refinement", () => {
+  const aOut = faOutput({ proposal_id: sProposal,
+    modules: [{ id: sModuleA, name: "Artifact Parser", status: "completed" }] });
+  assert.match( aOut.next, /Ask the human whether to propose recursive refinement/ );
+  assert.deepStrictEqual( aOut.progress,
+    { selected: 1, pending: 0, in_progress: 0, completed: 1, blocked: 0, remaining: 0 });
+});
+
 // @proves s-78f9e4
 // @proves s-a4f4b9
 // @proves s-1df490
@@ -79,10 +89,23 @@ const fzRun = ( aOptions, sRoot ) => {
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     assert.strictEqual( aSelect.nExit, 0, aSelect.sErr );
     assert.deepStrictEqual( aSelect.aOutput.modules.map(( a ) => a.id ), [ sModuleA ]);
+    const aNotCurrent = fzRun({ sMode: "stage", sId: sProposal,
+      sModule: sModuleA, sStage: "concord", sNote: "No module is in progress yet." }, sRoot );
+    assert.strictEqual( aNotCurrent.nExit, 2 );
+    assert.match( aNotCurrent.sErr, /stage evidence requires the selected in-progress module/ );
+    assert.strictEqual( faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ].status,
+      "pending" );
+    fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    const aReselect = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aReselect.nExit, 0, aReselect.sErr );
+    assert.strictEqual( aReselect.aOutput.modules[ 0 ].status, "in_progress" );
     const aSelectMore = fzRun({ sMode: "select", sId: sProposal,
       bAll: false, vsModule: [ sModuleB ] }, sRoot );
     assert.strictEqual( aSelectMore.nExit, 0, aSelectMore.sErr );
-    assert.deepStrictEqual( aSelectMore.aOutput.modules.map(( a ) => a.id ), [ sModuleA, sModuleB ]);
+    assert.deepStrictEqual( aSelectMore.aOutput.modules.map(( a ) => [ a.id, a.status ]), [
+      [ sModuleA, "in_progress" ], [ sModuleB, "pending" ]
+    ]);
     assert.strictEqual( faReadWorklist( sRoot, sProposal ).aWorklist
       .proposal_snapshot.remediation_tasks[ 0 ].id, "split-artifact-file" );
     assert.deepStrictEqual( faReadWorklist( sRoot, sProposal ).aWorklist
@@ -108,6 +131,7 @@ const fzRun = ( aOptions, sRoot ) => {
 });
 
 // @proves s-55d0e3
+// @proves s-x4m7q2
 /* {#ut-84229a} */ test( "selection requires the matching applied proposal and rejects unknown modules", () => {
   const sRoot = fzRoot();
   try {
@@ -162,6 +186,31 @@ const fzRun = ( aOptions, sRoot ) => {
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
+// @proves s-h2m6r8
+// @proves s-j3k9c4
+// @proves s-n5c1w7
+// @proves s-208f17
+/* {#ut-h2m6r8} */ test( "next returns the current behavior-stage validation prompt", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.modules[ 0 ].status = "in_progress";
+    aWorklist.modules[ 0 ].validation_stage = "behavior";
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const aNext = fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    assert.strictEqual( aNext.nExit, 0, aNext.sErr );
+    assert.match( aNext.aOutput.current.prompt, /Validate behavior for this module/ );
+    assert.match( aNext.aOutput.current.prompt, /full declared test suite/ );
+    assert.match( aNext.aOutput.current.prompt, /concord validate-modules/ );
+    assert.strictEqual( aNext.aOutput.current.validation_stage, "behavior" );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
 // @proves s-317e77
 // @proves s-220379
 // @proves s-b6ebd2
@@ -173,8 +222,8 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-t6b9c3
 // @proves s-208f17
 // @proves s-704296
-// @proves s-d9k2w5
-/* {#ut-82692f} */ test( "completing a module advances the checklist and records the result", () => {
+// @proves s-317e77
+/* {#it-82692f} */ test( "completing a module advances the checklist and records the result", () => {
   const sRoot = fzRoot();
   try {
     fzMap( sRoot );
@@ -226,6 +275,7 @@ const fzRun = ( aOptions, sRoot ) => {
 });
 
 // @proves s-5cc766
+// @proves s-v8k3p1
 /* {#ut-21e957} */ test( "a blocked module is skipped so the next selected module can proceed", () => {
   const sRoot = fzRoot();
   try {
@@ -243,6 +293,7 @@ const fzRun = ( aOptions, sRoot ) => {
 });
 
 // @proves s-da05f1
+// @proves s-v8k3p1
 /* {#ut-f2730e} */ test( "reopening a completed module keeps its status history", () => {
   const sRoot = fzRoot();
   try {
@@ -270,6 +321,7 @@ const fzRun = ( aOptions, sRoot ) => {
 
 // @proves s-065855
 // @proves s-18b1c6
+// @proves s-220379
 /* {#ut-588539} */ test( "next falls back only when no worklist exists and errors for an unknown explicit id", () => {
   const sRoot = fzRoot();
   try {
@@ -277,6 +329,410 @@ const fzRun = ( aOptions, sRoot ) => {
     const aMissing = fzRun({ sMode: "next", sId: sProposal }, sRoot );
     assert.strictEqual( aMissing.nExit, 2 );
     assert.match( aMissing.sErr, /no worklist/ );
+
+    fzMap( sRoot, sProposal );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const aSingleEligible = fzRun({ sMode: "next", sId: null }, sRoot );
+    assert.strictEqual( aSingleEligible.nExit, 0, aSingleEligible.sErr );
+    assert.strictEqual( aSingleEligible.aOutput.current.id, sModuleA );
+    const sSecondProposal = "mod-5555555555555555";
+    fzMap( sRoot, sSecondProposal );
+    fzRun({ sMode: "select", sId: sSecondProposal,
+      bAll: false, vsModule: [ sModuleB ] }, sRoot );
+    const aAmbiguous = fzRun({ sMode: "next", sId: null }, sRoot );
+    assert.strictEqual( aAmbiguous.nExit, 0, aAmbiguous.sErr );
+    assert.deepStrictEqual(
+      aAmbiguous.aOutput.eligible_worklists.map(( aWorklist ) => aWorklist.proposal_id).sort(),
+      [ sProposal, sSecondProposal ].sort()
+    );
+    assert.match( aAmbiguous.aOutput.instruction, /choose a checklist explicitly/i );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-u3k7p2
+// @proves s-k2p8w4
+/* {#ut-z9k5p1} */ test( "invalid worklist and accepted proposal records are refused without creating a checklist", () => {
+  const sRoot = fzRoot();
+  try {
+    fs.mkdirSync( path.dirname( fsWorklistPath( sRoot, sProposal )), { recursive: true });
+    fs.writeFileSync( fsWorklistPath( sRoot, sProposal ), "{bad json", "utf8" );
+    const aBadWorklist = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aBadWorklist.nExit, 2 );
+    assert.match( aBadWorklist.sErr, /invalid or unreadable worklist/ );
+
+    fs.rmSync( fsWorklistPath( sRoot, sProposal ));
+    fzMap( sRoot );
+    fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ),
+      JSON.stringify({ schema_version: 2, accepted_proposal_id: sProposal, modules: [] }));
+    const aBadMap = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aBadMap.nExit, 2 );
+    assert.match( aBadMap.sErr, /requires the applied module map/ );
+    assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-f6r2m9
+/* {#ut-m2p7q4} */ test( "a failed atomic worklist rename preserves the previous complete checklist", () => {
+  const sRoot = fzRoot();
+  const fRename = fs.renameSync;
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    fs.renameSync = () => { throw new Error( "simulated rename failure" ); };
+    const aFailed = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleB ] }, sRoot );
+    fs.renameSync = fRename;
+    assert.strictEqual( aFailed.nExit, 2 );
+    assert.match( aFailed.sErr, /simulated rename failure/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+    assert.strictEqual( fs.readdirSync( path.dirname( sPath )).join( "," ),
+      sProposal + ".json" );
+  }
+  finally {
+    fs.renameSync = fRename;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-u3k7p2
+/* {#ut-u3k7p2} */ test( "worklist reader rejects invalid required fields and reports its path", () => {
+  const sRoot = fzRoot();
+  const sPath = fsWorklistPath( sRoot, sProposal );
+  const aValid = {
+    schema_version: 1, proposal_id: sProposal, modules: [],
+    selected_module_ids: [], proposal_snapshot: {}
+  };
+  const vaInvalid = [
+    { ...aValid, schema_version: 2 },
+    { ...aValid, proposal_id: "mod-9999999999999999" },
+    { ...aValid, modules: null },
+    { ...aValid, selected_module_ids: null },
+    { ...aValid, proposal_snapshot: null }
+  ];
+  try {
+    fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+    vaInvalid.forEach(( aInvalid ) => {
+      const sOriginal = JSON.stringify( aInvalid );
+      fs.writeFileSync( sPath, sOriginal, "utf8" );
+      const aRead = faReadWorklist( sRoot, sProposal );
+      assert.strictEqual( aRead.aWorklist, null );
+      assert.match( aRead.sProblem, /invalid worklist schema/ );
+      assert.ok( aRead.sProblem.includes( sPath ));
+      assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sOriginal );
+    });
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-k2p8w4
+// @proves s-x4m7q2
+/* {#ut-k2p8w4} */ test( "selection reports unreadable maps, missing or invalid proposals, and empty requests", () => {
+  const sRoot = fzRoot();
+  try {
+    let aResult = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aResult.nExit, 2 );
+    assert.match( aResult.sErr, /cannot read accepted module map/ );
+
+    fzMap( sRoot );
+    fs.rmSync( path.join( sRoot, ".concord/modularization-proposals",
+      sProposal + ".json" ));
+    aResult = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aResult.nExit, 2 );
+    assert.match( aResult.sErr, /cannot read saved proposal record/ );
+
+    fzMap( sRoot );
+    fs.writeFileSync( path.join( sRoot, ".concord/modularization-proposals",
+      sProposal + ".json" ), JSON.stringify({ recommendation_id: "wrong-id",
+        proposal: { cycle_resolution_plans: [] } }), "utf8" );
+    aResult = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aResult.nExit, 2 );
+    assert.match( aResult.sErr, /saved proposal record is invalid/ );
+
+    fzMap( sRoot );
+    aResult = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [] }, sRoot );
+    assert.strictEqual( aResult.nExit, 2 );
+    assert.match( aResult.sErr, /select at least one module/ );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-q9m4v6
+/* {#ut-q8m3v7} */ test( "next reports an unreadable discovered worklist instead of skipping it", () => {
+  const sRoot = fzRoot();
+  try {
+    fs.mkdirSync( path.dirname( fsWorklistPath( sRoot, sProposal )), { recursive: true });
+    fs.writeFileSync( fsWorklistPath( sRoot, sProposal ), "{bad json", "utf8" );
+    const aResult = fzRun({ sMode: "next", sId: null }, sRoot );
+    assert.strictEqual( aResult.nExit, 2 );
+    assert.match( aResult.sErr, /invalid or unreadable worklist/ );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-a4f4b9
+// @proves s-511430
+/* {#ut-a4f7n2} */ test( "next includes matching artifact groups when a remediation task has no directly matching ids", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.proposal_snapshot.remediation_tasks = [{
+      id: "group-only-task", kind: "file-split", description: "Split file.",
+      intended_result: "One module per file.", artifact_ids: [ "#im-unmatched" ],
+      artifact_groups: [{ module_id: sModuleA, target_path: "scripts/a.js",
+        artifact_ids: [ "#im-group-a" ] },
+      { module_id: sModuleB, target_path: "scripts/b.js",
+        artifact_ids: [ "#im-group-b", "#im-group-c" ] }]
+    }];
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const aNext = fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    assert.strictEqual( aNext.nExit, 0, aNext.sErr );
+    const aTask = aNext.aOutput.current.remediation_tasks[ 0 ];
+    assert.deepStrictEqual( aTask.artifact_ids, [ "#im-group-a" ] );
+    assert.deepStrictEqual( aTask.other_groups, [{ module_id: sModuleB,
+      target_path: "scripts/b.js", artifact_count: 2 }]);
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-3a57ef
+/* {#ut-b5g8p3} */ test( "next restores a missing validation stage and leaves state unchanged when the write fails", () => {
+  const sRoot = fzRoot();
+  const fRename = fs.renameSync;
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    let aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.modules[ 0 ].status = "in_progress";
+    delete aWorklist.modules[ 0 ].validation_stage;
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const aNext = fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    assert.strictEqual( aNext.nExit, 0, aNext.sErr );
+    assert.strictEqual( aNext.aOutput.current.validation_stage, "concord" );
+
+    aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.modules[ 0 ].status = "in_progress";
+    delete aWorklist.modules[ 0 ].validation_stage;
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const sBeforeInitializationFailure = fs.readFileSync( sPath, "utf8" );
+    fs.renameSync = () => { throw new Error( "simulated stage initialization failure" ); };
+    const aInitializationFailure = fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    fs.renameSync = fRename;
+    assert.strictEqual( aInitializationFailure.nExit, 2 );
+    assert.match( aInitializationFailure.sErr,
+      /could not initialize validation stages: simulated stage initialization failure/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBeforeInitializationFailure );
+
+    aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.modules[ 0 ].status = "pending";
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    fs.renameSync = () => { throw new Error( "simulated next write failure" ); };
+    const aFailed = fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    fs.renameSync = fRename;
+    assert.strictEqual( aFailed.nExit, 2 );
+    assert.match( aFailed.sErr, /simulated next write failure/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+  }
+  finally {
+    fs.renameSync = fRename;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-q9m4v6
+/* {#ut-q9m4v6} */ test( "worklist discovery treats an absent directory as empty and reports unreadable records", () => {
+  const sRoot = fzRoot();
+  const fReaddir = fs.readdirSync;
+  try {
+    assert.deepStrictEqual( faReadWorklists( sRoot ), { vaWorklist: [], sProblem: null });
+    const sDir = path.dirname( fsWorklistPath( sRoot, sProposal ));
+    fs.mkdirSync( sDir, { recursive: true });
+    fs.readdirSync = ( sPath, ...vaOption ) => {
+      if( sPath === sDir ){ throw new Error( "simulated directory read failure" ); }
+      return fReaddir.call( fs, sPath, ...vaOption );
+    };
+    const aUnreadableDirectory = faReadWorklists( sRoot );
+    assert.deepStrictEqual( aUnreadableDirectory.vaWorklist, [] );
+    assert.ok( aUnreadableDirectory.sProblem.includes( sDir ));
+    assert.match( aUnreadableDirectory.sProblem, /simulated directory read failure/ );
+    fs.readdirSync = fReaddir;
+    fs.mkdirSync( path.dirname( fsWorklistPath( sRoot, sProposal )), { recursive: true });
+    fs.writeFileSync( fsWorklistPath( sRoot, sProposal ), "{bad json", "utf8" );
+    const aRead = faReadWorklists( sRoot );
+    assert.deepStrictEqual( aRead.vaWorklist, [] );
+    assert.ok( aRead.sProblem.includes( fsWorklistPath( sRoot, sProposal )));
+    assert.match( aRead.sProblem, /invalid or unreadable worklist/ );
+  }
+  finally {
+    fs.readdirSync = fReaddir;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-v8k3p1
+// @proves s-317e77
+// @proves s-b6ebd2
+/* {#ut-v8k3p1} */ test( "worklist transition guards reject invalid status changes without altering history", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    const aBlocked = fzRun({ sMode: "block", sId: sProposal,
+      sModule: sModuleA, sNote: "Not started." }, sRoot );
+    assert.strictEqual( aBlocked.nExit, 2 );
+    assert.match( aBlocked.sErr, /only an in-progress module can be blocked/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+
+    fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    const aComplete = fzRun({ sMode: "complete", sId: sProposal,
+      sModule: sModuleA, sNote: "Stages incomplete." }, sRoot );
+    assert.strictEqual( aComplete.nExit, 2 );
+    assert.match( aComplete.sErr, /complete Concord and behavior validation stages/ );
+
+    const aSaved = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aSaved.modules[ 0 ].validation_stage = "complete";
+    fs.writeFileSync( fsWorklistPath( sRoot, sProposal ), JSON.stringify( aSaved ), "utf8" );
+    const aCompleted = fzRun({ sMode: "complete", sId: sProposal,
+      sModule: sModuleA, sNote: "Both checks passed." }, sRoot );
+    assert.strictEqual( aCompleted.nExit, 0, aCompleted.sErr );
+    const aCompletedRecord = faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ];
+    assert.strictEqual( aCompletedRecord.status, "completed" );
+    assert.strictEqual( aCompletedRecord.completion_note, "Both checks passed." );
+
+    const sCompletedState = fs.readFileSync( fsWorklistPath( sRoot, sProposal ), "utf8" );
+    const aRepeatCompletion = fzRun({ sMode: "complete", sId: sProposal,
+      sModule: sModuleA, sNote: "Repeated completion." }, sRoot );
+    assert.strictEqual( aRepeatCompletion.nExit, 2 );
+    assert.match( aRepeatCompletion.sErr,
+      /only an in-progress module can be completed/ );
+    assert.strictEqual( fs.readFileSync( fsWorklistPath( sRoot, sProposal ), "utf8" ),
+      sCompletedState );
+
+    const aReopen = fzRun({ sMode: "reopen", sId: sProposal,
+      sModule: sModuleA, sNote: "Revisit the completed module." }, sRoot );
+    assert.strictEqual( aReopen.nExit, 0, aReopen.sErr );
+    const sPendingState = fs.readFileSync( fsWorklistPath( sRoot, sProposal ), "utf8" );
+    const aRepeatReopen = fzRun({ sMode: "reopen", sId: sProposal,
+      sModule: sModuleA, sNote: "Already pending." }, sRoot );
+    assert.strictEqual( aRepeatReopen.nExit, 2 );
+    assert.match( aRepeatReopen.sErr,
+      /only a blocked or completed module can be reopened/ );
+    assert.strictEqual( fs.readFileSync( fsWorklistPath( sRoot, sProposal ), "utf8" ),
+      sPendingState );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v8k3p1
+/* {#ut-c6h9q4} */ test( "transition errors on unknown worklists and modules and preserves state after write failure", () => {
+  const sRoot = fzRoot();
+  const fRename = fs.renameSync;
+  try {
+    const aMissing = fzRun({ sMode: "block", sId: sProposal,
+      sModule: sModuleA, sNote: "Missing." }, sRoot );
+    assert.strictEqual( aMissing.nExit, 2 );
+    assert.match( aMissing.sErr, /no worklist for proposal/ );
+
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    let aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
+    aWorklist.modules[ 0 ].validation_stage = "complete";
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
+    const aUnknownModule = fzRun({ sMode: "block", sId: sProposal,
+      sModule: sModuleB, sNote: "Unknown selection." }, sRoot );
+    assert.strictEqual( aUnknownModule.nExit, 2 );
+    assert.match( aUnknownModule.sErr, /is not selected in this worklist/ );
+
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    fs.renameSync = () => { throw new Error( "simulated transition write failure" ); };
+    const aFailed = fzRun({ sMode: "complete", sId: sProposal,
+      sModule: sModuleA, sNote: "Done." }, sRoot );
+    fs.renameSync = fRename;
+    assert.strictEqual( aFailed.nExit, 2 );
+    assert.match( aFailed.sErr, /simulated transition write failure/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+  }
+  finally {
+    fs.renameSync = fRename;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-z5n2c8
+// @proves s-c1f4p9
+// @proves s-r8v2k6
+/* {#ut-z5n2c8} */ test( "stage evidence must match the current in-progress stage and rejected claims preserve the worklist", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    const aWrongStage = fzRun({ sMode: "stage", sId: sProposal,
+      sModule: sModuleA, sStage: "behavior", sNote: "Out of order." }, sRoot );
+    assert.strictEqual( aWrongStage.nExit, 2 );
+    assert.match( aWrongStage.sErr, /expected the `concord` validation stage/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+    const aRecorded = fzRun({ sMode: "stage", sId: sProposal,
+      sModule: sModuleA, sStage: "concord", sNote: "Gate passed." }, sRoot );
+    assert.strictEqual( aRecorded.nExit, 0, aRecorded.sErr );
+    assert.strictEqual( aRecorded.aOutput.current.validation_stage, "behavior" );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-z5n2c8
+/* {#ut-d7j0r5} */ test( "stage recording reports missing worklists and preserves records when atomic persistence fails", () => {
+  const sRoot = fzRoot();
+  const fRename = fs.renameSync;
+  try {
+    const aMissing = fzRun({ sMode: "stage", sId: sProposal,
+      sModule: sModuleA, sStage: "concord", sNote: "Missing." }, sRoot );
+    assert.strictEqual( aMissing.nExit, 2 );
+    assert.match( aMissing.sErr, /no worklist for proposal/ );
+
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleA ] }, sRoot );
+    fzRun({ sMode: "next", sId: sProposal }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const sBefore = fs.readFileSync( sPath, "utf8" );
+    fs.renameSync = () => { throw new Error( "simulated stage write failure" ); };
+    const aFailed = fzRun({ sMode: "stage", sId: sProposal,
+      sModule: sModuleA, sStage: "concord", sNote: "Gate passed." }, sRoot );
+    fs.renameSync = fRename;
+    assert.strictEqual( aFailed.nExit, 2 );
+    assert.match( aFailed.sErr, /simulated stage write failure/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+  }
+  finally {
+    fs.renameSync = fRename;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
 });

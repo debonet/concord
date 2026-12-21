@@ -32,6 +32,7 @@ const fModel = () => {
 };
 
 // @proves s-743ad6
+// @proves s-d2m6v8
 /* {#ut-9z4h8m} */ test( "reads a stored proposal with pending remediation into the current review queue", () => {
   const sTmp = path.join( require("path").resolve(__dirname, "../../../test"), "../tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -63,6 +64,25 @@ const fModel = () => {
     assert.strictEqual( aRead.vaCurrent.length, 1 );
     assert.strictEqual( JSON.stringify( aRead.vaCurrent[ 0 ].proposal.remediation_tasks ),
       JSON.stringify( aProposal.remediation_tasks ));
+
+    const sCorrupt = path.join( sRoot, ".concord/modularization-proposals/zz-corrupt.json" );
+    fs.writeFileSync( sCorrupt, "{" );
+    const aCorruptRead = faReadProposals( sRoot, aModel );
+    assert.match( aCorruptRead.sProblem, /zz-corrupt\.json/ );
+
+    fs.rmSync( sCorrupt );
+    fs.writeFileSync( path.join( sRoot, ".concord/modularization-proposals/zz-stale.json" ),
+      JSON.stringify({ ...JSON.parse( fs.readFileSync(
+        path.join( sRoot, ".concord/modularization-proposals/" + aRead.vaCurrent[ 0 ].id + ".json" ),
+        "utf8" )), recommendation_id: "mod-stale" }) );
+    const aStaleRead = faReadProposals( sRoot, aModel );
+    assert.strictEqual( aStaleRead.vaStale.length, 1 );
+    assert.strictEqual( aStaleRead.vaStale[ 0 ].recommendation_id, "mod-stale" );
+
+    const aAbsentRead = faReadProposals( path.join( sRoot, "absent" ), aModel );
+    assert.deepStrictEqual( aAbsentRead, {
+      vaCurrent: [], vaStale: [], sProblem: null
+    });
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });

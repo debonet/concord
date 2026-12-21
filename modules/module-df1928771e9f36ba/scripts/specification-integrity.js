@@ -14,8 +14,7 @@ const faRawMarkerSpan = ( aMarker, aModel ) => {
     || typeof aMarker.sToken !== "string" ){ return null; }
   const aFile = aModel.vaSpecParsed?.find(( aSpec ) => (
     aSpec.sPath === aMarker.sPath
-  )) || aModel.vaCode?.find(( aCode ) => aCode.sPath === aMarker.sPath)
-    || aModel.aFiles?.faFile?.( aMarker.sPath );
+  )) || aModel.aFiles?.faFile?.( aMarker.sPath );
   if( typeof aFile?.sText !== "string" ){ return null; }
   const aNext = aModel.vaMarker.filter(( aCandidate ) => (
     aCandidate.sPath === aMarker.sPath
@@ -57,6 +56,8 @@ const faRead = ( sDirRoot ) => {
 // @implements s-m4f9wx
 // @implements s-9v2k4f
 // @implements s-4c2q9z
+// @implements s-p5n8w2
+// @implements s-k3m7q9
 // @implements s-89075f
 // @implements s-49e640
 // @implements s-6518fa

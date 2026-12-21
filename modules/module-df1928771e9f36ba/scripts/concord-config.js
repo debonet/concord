@@ -248,6 +248,8 @@ const aSchemaRun = {
 // @implements s-q7nlcz
 // @implements s-gh2v4k
 // @implements s-7wugmz
+// @implements s-c8n4kp
+// @implements s-5z7ahn
 // @implements s-dyli1g
 // @tested-by #ut-cpqjq3
 // #im-0b71415e
@@ -258,6 +260,34 @@ const aSchemaCoverage = {
   vsCommandBefore: { bRequired: true, fsProblem: ffsProblemStrings( false )},
   vsDirSource: {
     bRequired: true, fsProblem: ffsProblemProjectRelativePaths( true )
+  },
+  vsPathExcludedSource: {
+    bRequired: false,
+    fsProblem: ( x ) => {
+      if( !Array.isArray( x )){
+        return "is not an array of exact project-relative source-file paths";
+      }
+      const sProblem = x.map( fsProblemFileWideExceptionPath ).find(( s ) => (
+        s !== null
+      ));
+      if( sProblem !== undefined ){ return "contains a path that " + sProblem;}
+      return new Set( x ).size === x.length
+        ? null : "contains duplicate paths";
+    }
+  },
+  vsEnvironment: {
+    bRequired: false,
+    fsProblem: ( x ) => {
+      if( !Array.isArray( x )){
+        return "is not an array of unique environment variable names";
+      }
+      if( x.some(( s ) => typeof s !== "string"
+        || !/^[A-Za-z_][A-Za-z0-9_]*$/u.test( s ))){
+        return "contains a value that is not an environment variable name";
+      }
+      return new Set( x ).size === x.length
+        ? null : "contains duplicate environment variable names";
+    }
   },
   sPathReview: { bRequired: true, fsProblem: fsProblemProjectRelativePath }
 };

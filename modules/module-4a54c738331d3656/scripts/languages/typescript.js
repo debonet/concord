@@ -130,6 +130,7 @@ const faReadingForPath = ( sText, sPath ) => {
 
 // @implements s-r1w009
 // @tested-by #ut-mg71hn
+// @tested-by #ut-q9x1zf
 // #im-04860d7a
 const faDependenciesForTypeScript = ( aFile ) => {
   const aProgram = faProgramForPath( aFile.sText, aFile.sPath );

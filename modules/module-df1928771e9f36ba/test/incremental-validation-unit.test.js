@@ -9,6 +9,7 @@ const { faIncrementalState, faAffected } = require(
 const { fzMain, fzChanged, fsChangedReport } = require(
   "../scripts/validate-command.js"
 );
+const { fbAffectedValidationLine } = require( "../scripts/validate.js" );
 const sTmp = path.join( __dirname, "../../../tmp" );
 
 const fModel = ( sText = "Before.\n", bFile = true ) => ({
@@ -36,6 +37,10 @@ const fReader = ( sRoot ) => {
 // @proves s-bjdptb
 // @proves s-00apys
 // @proves s-apekh3
+// @proves s-v6h2kn
+// @proves s-a3j8wf
+// @proves s-t4c8mx
+// @proves s-g9w2rv
 // @proves s-0qzdtr
 // @proves s-6j6qbn
 // @proves s-j1y46h
@@ -60,18 +65,54 @@ const fReader = ( sRoot ) => {
     assert.deepStrictEqual( aNext.vaDeletedTag, [] );
     assert.strictEqual( fs.readFileSync( path.join( sRoot, "spec/a.md" ), "utf8" ),
       "Source stays exact.\n" );
+
+    const aMissingMetadataReader = fReader( sRoot );
+    aMissingMetadataReader.aParseCache.sPath += "-missing-metadata";
+    faIncrementalState( aMissingMetadataReader, fModel(), [ "spec/a.md" ] );
+    aMissingMetadataReader.aSourceFile.nSize = undefined;
+    const aMissingMetadata = faIncrementalState(
+      aMissingMetadataReader, fModel(), [ "spec/a.md" ]
+    );
+    assert.match( aMissingMetadata.sFallback, /source fast-check metadata unavailable/ );
+    assert.ok( aMissingMetadata.vaAffected.includes( "#s-abc123" ));
+
+    const aSidecarReader = fReader( sRoot );
+    aSidecarReader.aParseCache.sPath += "-sidecar";
+    aSidecarReader.aSourceFile.bSide = true;
+    aSidecarReader.aSourceFile.sPathSidecar = "spec/a.md.concord";
+    const aSidecarModel = fModel();
+    aSidecarModel.vaSourceFastCheck = [ aSidecarReader.aSourceFile ];
+    faIncrementalState( aSidecarReader, aSidecarModel, [ "spec/a.md" ] );
+    fs.writeFileSync( path.join( sRoot, "spec/a.md.concord" ), "# sidecar appears\n" );
+    const aSidecarChanged = faIncrementalState(
+      aSidecarReader, aSidecarModel, [ "spec/a.md" ]
+    );
+    assert.ok( aSidecarChanged.vaChangedTag.includes( "#s-abc123" ));
     assert.deepStrictEqual( faAffected({
-      edges: [[ "#s-abc123", "#im-12345678" ],
-        [ "#im-12345678", "#ut-abcdef" ]],
+      edges: [[ "#im-12345678", "#s-abc123" ],
+        [ "#im-12345678", "#ut-abcdef" ],
+        [ "#ut-abcdef", "#s-abc123" ]],
       records: { "#s-abc123": "old", "#im-12345678": "same",
         "#ut-abcdef": "same" }
     }, {
-      edges: [[ "#s-abc123", "#im-12345678" ],
-        [ "#im-12345678", "#ut-abcdef" ]],
+      edges: [[ "#im-12345678", "#s-abc123" ],
+        [ "#im-12345678", "#ut-abcdef" ],
+        [ "#ut-abcdef", "#s-abc123" ]],
       records: { "#s-abc123": "new", "#im-12345678": "same",
         "#ut-abcdef": "same" }
     }, [], [ "#s-abc123" ], new Set([ "#s-abc123" ])), [
-      "#im-12345678", "#s-abc123"
+      "#im-12345678", "#s-abc123", "#ut-abcdef"
+    ] );
+    const aMotiveChain = { edges: [
+      [ "file:intent/request.md", "#m-abc123" ],
+      [ "#s-abc123", "#m-abc123" ],
+      [ "#im-12345678", "#s-abc123" ],
+      [ "#im-12345678", "#ut-abcdef" ]
+    ], records: { "#m-abc123": "same", "#s-abc123": "same",
+      "#im-12345678": "same", "#ut-abcdef": "same" } };
+    assert.deepStrictEqual( faAffected( aMotiveChain, aMotiveChain,
+      [ "intent/request.md" ], [], new Set()), [
+      "#im-12345678", "#m-abc123", "#s-abc123", "#ut-abcdef"
     ] );
     const aRootReader = fReader( sRoot );
     aRootReader.aParseCache.sPath += "-root";
@@ -88,6 +129,116 @@ const fReader = ( sRoot ) => {
     );
     assert.deepStrictEqual( aRootWalk.vaAffected,
       [ "#m-abc123", "#s-abc123" ] );
+
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-j6p4r8
+/* {#ut-y5g6o1} */ test( "snapshot persistence failure falls back across the complete in-memory index", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-incremental-persist-failure-" ));
+  try{
+    const aReader = fReader( sRoot );
+    const aSecondSource = { sPath: "spec/b.md", nSize: "8", sMtimeNs: "1" };
+    aReader.fvaSpec = () => [ aReader.aSourceFile, aSecondSource ];
+    const aModel = fModel();
+    aModel.vaSpecParsed.push({ sPath: "spec/b.md", sText: "Other source.\n" });
+    aModel.vaMarker.push({ sType: "s", sId: "s-def456", sPath: "spec/b.md" });
+    aReader.aParseCache.sPath = path.join( sRoot, "blocked-cache" );
+    fs.writeFileSync( aReader.aParseCache.sPath, "cache path is a file" );
+
+    const aPersistenceFallback = faIncrementalState(
+      aReader, aModel, [ "spec/a.md" ]
+    );
+    assert.strictEqual( aPersistenceFallback.sFallback,
+      "relationship index cache could not be persisted" );
+    assert.deepStrictEqual( aPersistenceFallback.vaAffected,
+      [ "#s-abc123", "#s-def456" ] );
+    assert.deepStrictEqual( Object.keys( aPersistenceFallback.aCurrent.records )
+      .filter(( sId ) => !sId.startsWith( "file:" )).sort(),
+    aPersistenceFallback.vaAffected );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-go6glv
+// @proves s-6j6qbn
+/* {#ut-xc41bv} */ test( "snapshots implementation, specification, and test relationships", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-incremental-graph-" ));
+  try{
+    const aReader = fReader( sRoot );
+    const aModel = fModel();
+    aModel.vaCode = [{ sPath: "src/service.js", sText: "export const value = 1;\n" }];
+    aModel.vaTestParsed = [
+      { sPath: "test/service.test.js", sText: "test body\n" },
+      { sPath: "test/reading.integration.test.js", sText: "integration test\n" }
+    ];
+    aModel.vaSourceFastCheck = [
+      { sPath: "spec/a.md", nSize: "9", sMtimeNs: "1" },
+      { sPath: "src/service.js", nSize: "25", sMtimeNs: "1" },
+      { sPath: "test/service.test.js", nSize: "10", sMtimeNs: "1" },
+      { sPath: "test/reading.integration.test.js", nSize: "17", sMtimeNs: "1" }
+    ];
+    aModel.aLines.vaImplements = [{
+      sReason: null, sPath: "src/service.js", sId: "s-abc123",
+      sImplementationId: "12345678", nSourceStartLine: 1, nSourceEndLine: 3
+    }];
+    aModel.aLines.vaTestedBy = [{
+      sReason: null, sPath: "src/service.js", sTestUnitId: "ut-abcdef",
+      sTestKind: "unit", sTestPath: "test/service.test.js",
+      nSourceStartLine: 1, nSourceEndLine: 3
+    }, {
+      sReason: null, sPath: "src/service.js", sTestUnitId: "it-abcdef",
+      sTestKind: "integration", sTestPath: "test/reading.integration.test.js",
+      nSourceStartLine: 1, nSourceEndLine: 3
+    }];
+    aModel.aRootRefs = {
+      vaList: [{ sReason: null, aMarker: { sId: "s-abc123" }, vaRef: [{
+        sReason: null, aTarget: { sId: "m-def456" }
+      }] }],
+      vaInclusion: [{ sReason: null, aMarker: { sId: "s-abc123" },
+        aTarget: { sId: "s-def456" } }]
+    };
+    aModel.vaSupersession = [{ sOld: "s-abc123", sNew: "s-def456" }];
+    aModel.vaCallTest = [{
+      sUnitId: "ut-abcdef", sPath: "test/service.test.js",
+      vaStmtLinked: [{ sId: "s-abc123" }]
+    }, {
+      sUnitId: "it-abcdef", sTestKind: "integration",
+      sPath: "test/reading.integration.test.js",
+      vaStmtLinked: [{ sId: "s-abc123" }]
+    }];
+
+    const sModuleMapPath = path.join( sRoot, ".concord/module-map.json" );
+    fs.mkdirSync( path.dirname( sModuleMapPath ), { recursive: true });
+    fs.writeFileSync( sModuleMapPath, JSON.stringify({
+      schema_version: 2,
+      modules: [
+        { id: "module-aaaaaaaaaaaaaaaa", directory: "src",
+          dependencies: [ "module-bbbbbbbbbbbbbbbb" ] },
+        { id: "module-bbbbbbbbbbbbbbbb", directory: "test", dependencies: [] }
+      ],
+      retired_modules: []
+    }) );
+
+    faIncrementalState( aReader, aModel, [ "src/service.js" ] );
+    const aSnapshot = JSON.parse( fs.readFileSync( path.join(
+      aReader.aParseCache.sPath, "validation-index.json"
+    ), "utf8" ));
+    expect( aSnapshot.edges ).toEqual(expect.arrayContaining([
+      [ "file:src/service.js", "#im-12345678" ],
+      [ "#im-12345678", "#s-abc123" ],
+      [ "#im-12345678", "#ut-abcdef" ],
+      [ "#im-12345678", "#it-abcdef" ],
+      [ "file:test/service.test.js", "#ut-abcdef" ],
+      [ "file:test/reading.integration.test.js", "#it-abcdef" ],
+      [ "#ut-abcdef", "#s-abc123" ],
+      [ "#s-abc123", "#m-def456" ],
+      [ "#s-abc123", "#s-def456" ],
+      [ "module:module-aaaaaaaaaaaaaaaa", "module:module-bbbbbbbbbbbbbbbb" ],
+      [ "file:src/service.js", "module:module-aaaaaaaaaaaaaaaa" ],
+      [ "file:test/service.test.js", "module:module-bbbbbbbbbbbbbbbb" ]
+    ]));
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
@@ -114,6 +265,8 @@ const fReader = ( sRoot ) => {
     assert.match( aUnsafe.vaProblem[ 0 ], /invalid project-relative path/ );
     const aAbsolute = faIncrementalState( aReader, aModel, [ "/outside.js" ] );
     assert.match( aAbsolute.vaProblem[ 0 ], /invalid project-relative path/ );
+    const aUnknownFile = faIncrementalState( aReader, aModel, [ "spec/missing.md" ] );
+    assert.match( aUnknownFile.vaProblem[ 0 ], /unknown project file spec\/missing\.md/ );
     const aConfigReader = fReader( sRoot );
     faIncrementalState( aConfigReader, fModel(), [ "spec/a.md" ] );
     aConfigReader.aConfig.dirs_specs = [ "spec", "other" ];
@@ -164,6 +317,21 @@ const fReader = ( sRoot ) => {
       aCorruptReader, fModel(), [ "spec/a.md" ]
     );
     assert.match( aCorruptIndex.sFallback, /absent or incompatible/ );
+
+    const aRecordsReader = fReader( sRoot );
+    aRecordsReader.aParseCache.sPath += "-records";
+    faIncrementalState( aRecordsReader, fModel(), [ "spec/a.md" ] );
+    const sRecordsSnapshotPath = path.join( aRecordsReader.aParseCache.sPath,
+      "validation-index.json" );
+    const aMalformedRecords = JSON.parse(
+      fs.readFileSync( sRecordsSnapshotPath, "utf8" )
+    );
+    aMalformedRecords.records = [];
+    fs.writeFileSync( sRecordsSnapshotPath, JSON.stringify( aMalformedRecords ));
+    const aInvalidRecords = faIncrementalState(
+      aRecordsReader, fModel(), [ "spec/a.md" ]
+    );
+    assert.match( aInvalidRecords.sFallback, /absent or incompatible/ );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
@@ -229,11 +397,14 @@ const fReader = ( sRoot ) => {
 });
 
 // @proves s-6lt364
+// @proves s-axxvxq
 // @proves s-h8x6hl
 // @proves s-5th05m
 // @proves s-rgsb4s
 // @proves s-vilgpl
 // @proves s-91lbrr
+// @proves s-q5f9da
+// @proves s-x8c3qf
 /* {#ut-xr6czn} */ test( "runs changed validation and refuses an unsafe context", () => {
   const aContext = { sProblem: null, reader: { aConfig: {} }, aModel: {} };
   const aState = {
@@ -266,6 +437,102 @@ const fReader = ( sRoot ) => {
     });
   assert.strictEqual( nExit, 2 );
   assert.match( sError, /cannot index safely/ );
+
+  sOutput = ""; sError = "";
+  assert.strictEqual( fzChanged( [ "--changed" ], "root",
+    ( s ) => { sOutput += s; }, ( s ) => { sError += s; }, aDeps ), 2 );
+  assert.match( sError, /usage: concord validate/ );
+
+  sError = "";
+  assert.strictEqual( fzChanged( [ "--changed", "--unsupported" ], "root",
+    () => {}, ( s ) => { sError += s; }, aDeps ), 2 );
+  assert.match( sError, /usage: concord validate/ );
+
+  sError = "";
+  assert.strictEqual( fzChanged( [ "--changed", "bad.js" ], "root",
+    () => {}, ( s ) => { sError += s; }, {
+      faContextModel: () => aContext,
+      faIncrementalState: () => ({ vaProblem: [ "unknown project file bad.js" ] })
+    }), 2 );
+  assert.match( sError, /validate --changed: unknown project file bad\.js/ );
+
+  let bCleared = false;
+  const aDirtyState = { ...aState, vaTag: [ "#m-abc123" ] };
+  const aDirtyDeps = {
+    ...aDeps,
+    faReadDirty: () => ({ sProblem: null, vaPath: [ "intent/request.md" ],
+      vaTag: [ "#m-abc123" ] }),
+    faIncrementalState: () => aDirtyState,
+    faAddDirty: ( sRoot, aQueued ) => ({ sProblem: null, aDirty: aQueued }),
+    fClearDirty: () => { bCleared = true; return null; }
+  };
+  assert.strictEqual( fzChanged([ "--changed", "intent/request.md" ], "root",
+    () => {}, () => {}, { ...aDirtyDeps, bConsumeDirty: true }), 0 );
+  assert.strictEqual( bCleared, true );
+  bCleared = false;
+  assert.strictEqual( fzChanged([ "--changed", "intent/request.md" ], "root",
+    () => {}, () => {}, { ...aDirtyDeps, bConsumeDirty: true,
+      fzGate: () => 1 }), 1 );
+  assert.strictEqual( bCleared, false );
+
+  let sDirtyError = "";
+  assert.strictEqual( fzChanged([ "--changed", "intent/request.md" ], "root",
+    () => {}, ( s ) => { sDirtyError += s; }, {
+      ...aDirtyDeps,
+      bConsumeDirty: true,
+      faReadDirty: () => ({ sProblem: "dirty file is unreadable", vaPath: [], vaTag: [] })
+    }), 1 );
+  assert.match( sDirtyError, /validate --dirty: dirty file is unreadable/u );
+
+  sDirtyError = "";
+  assert.strictEqual( fzChanged([ "--changed", "intent/request.md" ], "root",
+    () => {}, ( s ) => { sDirtyError += s; }, {
+      ...aDirtyDeps,
+      bConsumeDirty: true,
+      faAddDirty: () => ({ sProblem: "cannot persist affected roots" })
+    }), 1 );
+  assert.match( sDirtyError, /unable to persist affected work/u );
+
+  sDirtyError = "";
+  assert.strictEqual( fzChanged([ "--changed", "intent/request.md" ], "root",
+    () => {}, ( s ) => { sDirtyError += s; }, {
+      ...aDirtyDeps,
+      bConsumeDirty: true,
+      fClearDirty: () => "cannot clear worklist"
+    }), 1 );
+  assert.match( sDirtyError, /validation passed but the dirty worklist/u );
+});
+
+// @proves s-6lt364
+// @proves s-n7k4ce
+// @proves s-b8v5jt
+/* {#ut-q3n7dv} */ test( "dirty validation consumes queued roots and rejects a corrupt queue", () => {
+  const vaCalls = [];
+  const aDeps = {
+    faReadDirty: () => ({ sProblem: null, vaTag: [ "#m-abc123" ],
+      vaPath: [ "intent/request.md" ] }),
+    fzChanged: ( ...vaArg ) => { vaCalls.push( vaArg ); return 0; }
+  };
+  assert.strictEqual( fzMain([ "--dirty" ], "root", () => {}, () => {}, aDeps ), 0 );
+  assert.deepStrictEqual( vaCalls[ 0 ][ 0 ], [
+    "--changed", "#m-abc123", "intent/request.md"
+  ]);
+  assert.strictEqual( vaCalls[ 0 ][ 4 ].bConsumeDirty, true );
+
+  let sOutput = "";
+  assert.strictEqual( fzMain([ "--dirty" ], "root",
+    ( s ) => { sOutput += s; }, () => {}, {
+      faReadDirty: () => ({ sProblem: null, vaTag: [], vaPath: [] })
+    }), 0 );
+  assert.strictEqual( sOutput,
+    "Dirty incremental validation\nNo dirty inputs are queued.\n" );
+
+  let sError = "";
+  assert.strictEqual( fzMain([ "--dirty" ], "root", () => {},
+    ( s ) => { sError += s; }, { faReadDirty: () => ({
+      sProblem: "dirty worklist is malformed", vaTag: [], vaPath: []
+    }) }), 1 );
+  assert.match( sError, /dirty worklist is malformed/u );
 });
 
 // @proves s-6lt364
@@ -280,4 +547,28 @@ const fReader = ( sRoot ) => {
   assert.deepStrictEqual( vaCalls[ 0 ].slice( 0, 2 ), [
     [ "--changed", "#s-abc123", "src/a.js" ], "root"
   ]);
+});
+
+// @proves s-x8c3qf
+/* {#ut-z9v4qm} */ test( "filters incremental findings by affected tags and paths", () => {
+  assert.strictEqual( fbAffectedValidationLine( "(33) unrelated.js:2", null ), true );
+  assert.strictEqual( fbAffectedValidationLine( "(33) any.js:2", {
+    sFallback: "unsafe inputs", vaAffected: []
+  }), true );
+  const aState = {
+    vaPath: [ "src/direct.js" ],
+    vaAffected: [ "#s-abc123", "#s-badjson", "#s-recorded" ],
+    aCurrent: { records: {
+      "#s-recorded": JSON.stringify({ path: "src/from-record.json" }),
+      "#s-badjson": "{"
+    }}
+  };
+  assert.strictEqual( fbAffectedValidationLine( "(12) #s-abc123 missing", aState ), true );
+  assert.strictEqual( fbAffectedValidationLine( "(33) src/direct.js:3 problem", aState ), true );
+  assert.strictEqual( fbAffectedValidationLine(
+    "(33) src/from-record.json:8 problem", aState ), true );
+  assert.strictEqual( fbAffectedValidationLine( "(33) unrelated.js:2", aState ), false );
+  for( const nCode of [ 46, 66, 67 ] ){
+    assert.strictEqual( fbAffectedValidationLine( `(${nCode}) global issue`, aState ), true );
+  }
 });

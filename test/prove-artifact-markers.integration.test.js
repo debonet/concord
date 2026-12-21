@@ -190,15 +190,13 @@ afterAll(() => {
   const vsHead = [ "// @tested-by #ut-mpl001", sRef, "const a = 1;" ];
   fWriteMisplaced({ "src/a.js": vsHead.concat([ "" ]).join( "\n" ) });
   expect( faRun([ "remap" ]).cExit ).toBe( 0 );
-  const aFirstGate = faRun([
-    "validate", "--allow-file-wide", "--allow-uncovered-code"
-  ]);
-  expect( aFirstGate.cExit ).toBe( 0, aFirstGate.sStdout + aFirstGate.sStderr );
+  const aFirstGate = faRun([ "validate" ]);
+  expect( aFirstGate.cExit ).toBe( 1, aFirstGate.sStdout + aFirstGate.sStderr );
+  expect( aFirstGate.sStdout ).toContain( "no accepted module map" );
   fWriteMisplaced({ "src/a.js": vsHead.concat([ sRef, "" ]).join( "\n" ) });
   expect( faRun([ "remap" ]).cExit ).toBe( 0 );
-  const aGate = faRun([
-    "validate", "--allow-file-wide", "--allow-uncovered-code"
-  ]);
-  expect( aGate.cExit ).toBe( 0, aGate.sStdout + aGate.sStderr );
-  expect( aGate.sStdout ).toMatch( /Completeness: .*\nGate: pass\n$/ );
+  const aGate = faRun([ "validate" ]);
+  expect( aGate.cExit ).toBe( 1, aGate.sStdout + aGate.sStderr );
+  expect( aGate.sStdout ).toContain( "no accepted module map" );
+  expect( aGate.sStdout ).toContain( "project declares no runtime coverage" );
 });

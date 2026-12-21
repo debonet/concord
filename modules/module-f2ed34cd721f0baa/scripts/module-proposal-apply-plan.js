@@ -18,6 +18,9 @@ const fnHeadingLevel = ( aBlock ) => {
 // @implements s-f7p165
 // @implements s-9b0v9c
 // @implements s-dpw59n
+// @implements s-r2m8w5
+// @implements s-c7q4m2
+// @implements s-b9v3k6
 // @tested-by #ut-v5q2pd
 // @tested-by #ut-c6m3rb
 // #im-94d7a2bd
@@ -61,6 +64,10 @@ const faApplyPlan = ( sRoot, aModel, aProposal ) => {
           maTargetPath.set( sId, sTarget );
           vaEntries.push({ ...aArtifact, id: sId,
             module_id: aGroup.module_id || null, target_path: sTarget });
+        }
+        else{
+          vaManual.push({ source_path: sSource, artifact_id: sId,
+            reason: "requested artifact does not exist in the indexed project" });
         }
       });
     });

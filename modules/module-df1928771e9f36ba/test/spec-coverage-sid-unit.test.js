@@ -40,6 +40,7 @@ beforeEach(() => {
   });
   fWrite( "specs/widget.md", "# Widget\n\n"
     + "* {#s-aaaaaa <arch} " + sStatement + "\n"
+    + "* {#s-nottst <arch} The widget rejects a missing test.\n"
     + "* {#s-dupdup <arch} First duplicate.\n"
     + "* {#s-dupdup <arch} Second duplicate.\n" );
   fWrite( "src/widget.js", sSource );
@@ -51,6 +52,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-q18fnp
 // @proves s-lhwdqe
 // @proves s-f8r3w6
+// @proves s-8v5k2d
 /* {#ut-mld9ku} */ test( "--sid prints impact and rejects absent or duplicate ids", () => {
   const aConfigRead = new ConfigReader( sDirRoot ).faConfig();
   expect( aConfigRead.sProblem ).toBe( null );
@@ -97,6 +99,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( vaOut.join( "" )).toContain( "tests proving it (1):" );
   expect( vaOut.join( "" )).toContain( "src/widget.js:1-1" );
   expect( vaOut.join( "" )).not.toMatch( /s-aaaaaa@[a-f0-9]{7}/ );
+
+  vaOut.length = 0;
+  expect( fzSid( aCtx, aMeasurement, "s-nottst" )).toBe( 1 );
+  expect( vaOut.join( "" )).toContain( "no test proves s-nottst\n" );
 
   vaOut.length = 0;
   expect( fzSid( aCtx, aMeasurement, "s-zzzzzz" )).toBe( 1 );

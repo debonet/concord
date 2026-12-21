@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -58,7 +60,7 @@ const faHarness = () => {
     },
     fRenderFileTree: () => { nRenderCount++; }
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fShowProposal;", aContext );
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fShowProposal;", aContext );
   return { aDom, aContext, eSourceFile, eFileTree, vaAppendArtifact,
     vaAppendFile, fnRenderCount: () => nRenderCount };
 };
@@ -97,7 +99,10 @@ const faHarness = () => {
     recommendation_kind: "specification-file-split",
     result_modules: [{
       module_id: "module-core", module_name: "Core Module", color: "#aa0000",
-      specification_ids: [ "s-eeeeee" ], files: [ "specs/core.md" ]
+      specification_ids: [ "s-eeeeee" ],
+      test_unit_ids: [ "#ut-abcdef" ],
+      cross_module_test_unit_ids: [ "#it-ghijkl" ],
+      files: [ "specs/core.md" ]
     }, {
       files: [ "specs/unassigned.md" ]
     }],
@@ -158,6 +163,11 @@ const faHarness = () => {
       ePair.children, ( eColor ) => eColor.style.getPropertyValue( "--module-color" )
     ))).toEqual([ [ "#aa0000" ], [ "#64748b" ] ]);
     expect( a.vaAppendArtifact ).toContainEqual([ [ "s-eeeeee" ], "s" ]);
+    expect( a.vaAppendArtifact ).toContainEqual([ [ "ut-abcdef" ], "tu" ]);
+    expect( a.vaAppendArtifact ).toContainEqual([ [ "it-ghijkl" ], "tu" ]);
+    expect( a.eSourceFile.textContent ).toContain(
+      "Cross-module test units require human restructuring before this file can be pure."
+    );
     expect( a.vaAppendFile ).toContainEqual([ "specs/core.md" ]);
     expect( a.vaAppendFile ).toContainEqual([ "specs/unassigned.md" ]);
     expect( a.fnRenderCount()).toBe( 3 );

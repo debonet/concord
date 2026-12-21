@@ -95,6 +95,16 @@ const {
     ]);
   });
 
+  const sConfigPath = path.join( sDir, "concord.json" );
+  const sConfigBefore = fs.readFileSync( sConfigPath, "utf8" );
+  fs.writeFileSync( sConfigPath, "{ invalid json\n" );
+  const aUnreadableProject = fRun([ "--evaluate" ]);
+  expect([ aUnreadableProject.z, aUnreadableProject.sOut ])
+    .toEqual([ 2, "" ]);
+  expect( aUnreadableProject.sErr ).toMatch(/^link-propose: .+\n$/);
+  expect( fs.readFileSync( sConfigPath, "utf8" )).toBe( "{ invalid json\n" );
+  fs.writeFileSync( sConfigPath, sConfigBefore );
+
   fs.writeFileSync( path.join( sDir, "confirm.txt" ), "not a verdict\n" );
   const aMalformed = fRun([ "--apply", "confirm.txt" ]);
   expect([ aMalformed.z, aMalformed.sOut, aMalformed.sErr ]).toEqual([

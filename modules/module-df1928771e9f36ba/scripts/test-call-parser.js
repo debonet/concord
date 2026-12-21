@@ -36,7 +36,6 @@ const fnAfterTemplate = ( sText, nOpen ) => {
     if( sText[ n ] === "\\" ){ n++;}
     else if( sText[ n ] === "`" ){ return n + 1;}
   }
-  return sText.length;
 };
 
 // @implements s-k9c32y

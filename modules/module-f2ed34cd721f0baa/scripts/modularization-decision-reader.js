@@ -9,6 +9,8 @@ const { sDecisionDir, asDisposition, reId, reHash, reMotiveId, fss } = require(
 // @implements s-yz6h5a
 // @implements s-vbfb1e
 // @tested-by #ut-9d5m2b
+// @tested-by #ut-pdr7q1
+// @tested-by #ut-rdir01
 // #im-db3d6151
 const faReadDecisions = ( sRoot ) => {
   const sDir = path.join( sRoot, sDecisionDir );

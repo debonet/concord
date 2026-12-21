@@ -11,13 +11,145 @@ const { fWriteConcord } = require( "./concord-fixture.js" );
 const sTemp = path.resolve( __dirname, "../tmp" );
 fs.mkdirSync( sTemp, { recursive: true });
 
+// @proves s-k8m2vx
+/* {#it-mv24b2} */ test( "preserves a parsed test-unit payload through the projected index", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-test-unit-" ));
+  try{
+    fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });
+    fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });
+    fWriteConcord( sRoot, { spec_directories: [ "specs" ] });
+    fs.writeFileSync( path.join( sRoot, "specs/source.md" ),
+      "{#s-a1b2c3 <arch} The test span remains identical after a move.\n" );
+    const sTest = "/* {#ut-d4e5f6} */ test( \"retains source\", () => {\n"
+      + "  expect( true ).toBe( true );\n"
+      + "});";
+    fs.writeFileSync( path.join( sRoot, "test/source.test.js" ), sTest );
+    const fLookup = ( sDir ) => faLookupIndex(
+      sDir, ( sPath ) => faContextModel( sPath, { bUseParseCache: false })
+    );
+    let sErr = "";
+    const fOriginalLink = fs.linkSync;
+    fs.linkSync = () => { throw Object.assign( new Error( "cross-device" ), {
+      code: "EXDEV"
+    });};
+    let nExit;
+    try{
+      nExit = fzMain(
+        [ "#ut-d4e5f6", "test/moved.test.js" ], sRoot,
+        () => {}, ( sText ) => { sErr += sText;},
+        { faLookupIndex: fLookup }
+      );
+    }
+    finally{ fs.linkSync = fOriginalLink;}
+    expect( nExit ).toBe( 0 );
+    expect( sErr ).toBe( "" );
+    expect( fs.readFileSync( path.join( sRoot, "test/moved.test.js" ), "utf8" ))
+      .toBe( sTest );
+    expect( fs.readFileSync( path.join( sRoot, "test/source.test.js" ), "utf8" ))
+      .toBe( "" );
+  }
+  finally{
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-k8m2vx
+/* {#it-mv25b3} */ test( "rejects projected tag loss and changed marker integrity", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-projection-" ));
+  try{
+    fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });
+    fWriteConcord( sRoot, { spec_directories: [ "specs" ] });
+    const sSource = "{#s-a1b2c3 <arch} Immutable statement.\n";
+    fs.writeFileSync( path.join( sRoot, "specs/source.md" ), sSource );
+    const fLookup = ( sDir ) => faLookupIndex(
+      sDir, ( sPath ) => faContextModel( sPath, { bUseParseCache: false })
+    );
+    const fTamperedContext = ( fTamper ) => ( sDir, aOptions ) => {
+      const aParsed = faContextModel( sDir, aOptions );
+      return sDir === sRoot ? aParsed : fTamper( aParsed );
+    };
+    const fRun = ( faContext ) => {
+      let sErr = "";
+      const nExit = fzMain(
+        [ "#s-a1b2c3", "specs/moved.md" ], sRoot,
+        () => {}, ( sText ) => { sErr += sText;},
+        { faLookupIndex: fLookup, faContextModel: faContext }
+      );
+      return { nExit, sErr };
+    };
+    const aMissingIdentity = fRun( fTamperedContext(( aParsed ) => ({
+      ...aParsed,
+      aModel: { ...aParsed.aModel, vaMarker: [] }
+    })));
+    expect( aMissingIdentity.nExit ).toBe( 1 );
+    expect( aMissingIdentity.sErr ).toContain(
+      "projected files change the set of parsed tag identities"
+    );
+    const aChangedHash = fRun( fTamperedContext(( aParsed ) => ({
+      ...aParsed,
+      aModel: {
+        ...aParsed.aModel,
+        vaMarker: aParsed.aModel.vaMarker.map(( aMarker ) => ({
+          ...aMarker, bProbe: !aMarker.bProbe
+        }))
+      }
+    })));
+    expect( aChangedHash.nExit ).toBe( 1 );
+    expect( aChangedHash.sErr ).toContain( "immutable marker hash s-a1b2c3" );
+    expect( fs.readFileSync( path.join( sRoot, "specs/source.md" ), "utf8" ))
+      .toBe( sSource );
+    expect( fs.existsSync( path.join( sRoot, "specs/moved.md" ))).toBe( false );
+  }
+  finally{
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-k8m2vx
+/* {#it-mv26b4} */ test( "rejects a test payload changed during projected validation", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-race-" ));
+  try{
+    fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });
+    fs.mkdirSync( path.join( sRoot, "test" ), { recursive: true });
+    fWriteConcord( sRoot, { spec_directories: [ "specs" ] });
+    fs.writeFileSync( path.join( sRoot, "specs/source.md" ),
+      "{#s-a1b2c3 <arch} Moving preserves exact test bytes.\n" );
+    const sTest = "/* {#ut-d4e5f6} */ test( \"race\", () => {} );";
+    fs.writeFileSync( path.join( sRoot, "test/source.test.js" ), sTest );
+    const fLookup = ( sDir ) => faLookupIndex(
+      sDir, ( sPath ) => faContextModel( sPath, { bUseParseCache: false })
+    );
+    const fTamperProjected = ( sDir, aOptions ) => {
+      const aParsed = faContextModel( sDir, aOptions );
+      if( sDir !== sRoot ){
+        fs.writeFileSync( path.join( sDir, "test/moved.test.js" ), "changed" );
+      }
+      return aParsed;
+    };
+    let sErr = "";
+    const nExit = fzMain(
+      [ "#ut-d4e5f6", "test/moved.test.js" ], sRoot,
+      () => {}, ( sText ) => { sErr += sText;},
+      { faLookupIndex: fLookup, faContextModel: fTamperProjected }
+    );
+    expect( nExit ).toBe( 1 );
+    expect( sErr ).toContain( "projected files change the parsed payload" );
+    expect( fs.readFileSync( path.join( sRoot, "test/source.test.js" ), "utf8" ))
+      .toBe( sTest );
+    expect( fs.existsSync( path.join( sRoot, "test/moved.test.js" ))).toBe( false );
+  }
+  finally{
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
 // @proves s-c7f3ab
 // @proves s-h4t6cp
 // @proves s-k8m2vx
 // @proves s-d5w8ka
 // @proves s-8v2n6c
-// @proves s-rm0012
-// @proves s-rm0013
+// @proves s-c6p2vk
+// @proves s-a9c4bw
 /* {#it-rd0qei} */ test( "preserves parsed marker identities, hashes, and source locations", () => {
   const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-index-" ));
   try{
@@ -47,9 +179,6 @@ fs.mkdirSync( sTemp, { recursive: true });
     expect( nExit ).toBe( 0 );
     expect( sErr ).toBe( "" );
     expect( sOut ).toContain( "#s-a1b2c3 specs/source.md:L3-L3 -> specs/destination.md:L1-L1" );
-    expect( fs.existsSync( path.join(
-      sRoot, "tmp/concord/cache/tag-lookup.json"
-    ))).toBe( false );
     const aAfter = fLookup( sRoot ).aCache;
     const aAfterModel = faContextModel(
       sRoot, { bUseParseCache: false }

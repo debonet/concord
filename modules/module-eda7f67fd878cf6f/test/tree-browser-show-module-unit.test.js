@@ -4,6 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
 const { JSDOM } = require( "jsdom" );
+const { fRunBrowserScript, fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
 
 const sBrowserScript = fs.readFileSync(
   path.join( __dirname, "../scripts/tree-browser.js" ), "utf8"
@@ -25,13 +26,14 @@ const sFunctions = [
   fExtract( "const fColorDot = ( sColor, sLabel ) => {" ),
   sModuleName,
   fExtract( "const faModuleFileGroups = ( aModule, sKind ) => {" ),
+  fExtract( "const fBindExclusiveDisclosures = ( vaDisclosure, fOnChange = () => {} ) => {" ),
   fExtract( "const fAppendModuleCategory = ( eParent, sName, sKind, fAppend,\n  bInitiallyOpen = true ) => {" ),
   fExtract( "const fAppendModuleTagNodes = ( eParent, vaNode, bGrid, bFromTree ) => {" ),
   fExtract( "const fAppendModuleFileGroups = ( eParent, aModule, sKind, bFromTree ) => {" ),
   fExtract( "const fAppendArtifactLinks = ( eParent, vsId, sType ) => {" ),
   fExtract( "const fAppendModuleSpecifications = ( eParent, aModule ) => {" ),
   fExtract( "const fShowModule = ( aModule ) => {" ),
-  "module.exports = { faModuleFileGroups, fShowModule, fAppendModuleSpecifications };"
+  "module.exports = { faModuleFileGroups, fShowModule, fAppendModuleSpecifications, fAppendModuleFileGroups, fBindExclusiveDisclosures };"
 ].join( "\n" );
 
 const faHarness = () => {
@@ -120,10 +122,12 @@ const faHarness = () => {
       eParent.appendChild( eList );
     }
   };
-  vm.runInNewContext( sFunctions, aContext );
+  fRunBrowserSnippet( sFunctions, aContext );
   return {
     aContext, aDom, fShowModule: aContext.module.exports.fShowModule,
     faModuleFileGroups: aContext.module.exports.faModuleFileGroups,
+    fAppendModuleFileGroups: aContext.module.exports.fAppendModuleFileGroups,
+    fBindExclusiveDisclosures: aContext.module.exports.fBindExclusiveDisclosures,
     fAppendModuleSpecifications:
       aContext.module.exports.fAppendModuleSpecifications,
     eSourceFile, eSourceTitle, vaFileCall, vaSelectFileCall,
@@ -227,6 +231,103 @@ const faHarness = () => {
   a.aDom.window.close();
 });
 
+// @proves s-k7v3n9
+// @proves s-34hjvj
+/* {#ut-ktvxs3} */ test( "opening a native module detail disclosure closes an open sibling", () => {
+  const a = faHarness();
+  const eParent = a.aDom.window.document.createElement( "section" );
+  const vaDetails = [ "Specs", "Tests" ].map(( sName ) => {
+    const eDetails = a.aDom.window.document.createElement( "details" );
+    const eSummary = a.aDom.window.document.createElement( "summary" );
+    eSummary.textContent = sName;
+    eDetails.appendChild( eSummary );
+    eParent.appendChild( eDetails );
+    return eDetails;
+  });
+  a.fBindExclusiveDisclosures( vaDetails );
+  vaDetails[ 0 ].open = true;
+  vaDetails[ 0 ].dispatchEvent( new a.aDom.window.Event( "toggle" ));
+  expect( vaDetails.map(( eDetails ) => eDetails.open )).toEqual([ true, false ]);
+
+  vaDetails[ 1 ].open = true;
+  vaDetails[ 1 ].dispatchEvent( new a.aDom.window.Event( "toggle" ));
+  expect( vaDetails.map(( eDetails ) => eDetails.open )).toEqual([ false, true ]);
+  a.aDom.window.close();
+});
+
+// @proves s-qwagh7
+/* {#ut-xj8qpm} */ test( "selecting a module renders its grouped specification, test, and code evidence", () => {
+  const sSpecText = "# Storage\n{#s-read} Read values.\n## Boundary\n{#s-empty} Handle emptiness.\n## Errors\n{#s-error} Report failures.\n";
+  const faSpecTag = ( sId ) => {
+    const sToken = "{#" + sId + "}";
+    const nStart = sSpecText.indexOf( sToken );
+    return { sNodeId: "s:" + sId, sToken, nStart,
+      nEnd: nStart + sToken.length, nSnippetStart: nStart,
+      nSnippetEnd: sSpecText.length, sSnippetText: sSpecText.slice( nStart ) };
+  };
+  const { aDom, fClose } = fRunBrowserScript({
+    vaNode: [
+      { id: "s:s-read", sType: "s", sKey: "s-read", sPath: "specs/storage.md", nLine: 2 },
+      { id: "s:s-empty", sType: "s", sKey: "s-empty", sPath: "specs/storage.md", nLine: 4 },
+      { id: "s:s-error", sType: "s", sKey: "s-error", sPath: "specs/storage.md", nLine: 6 },
+      { id: "tu:ut-read", sType: "tu", sKey: "ut-read", sPath: "test/storage.test.js", nLine: 2 },
+      { id: "impl:#im-read", sType: "impl", sKey: "#im-read", sPath: "src/storage.js", nLine: 2 }
+    ], vaEdge: [], vaModule: [{ id: "module-named", name: "Storage Layer",
+      color: "#456789", specification_ids: [ "s-read", "s-empty", "s-error" ], files: [ "src/storage.js" ],
+      implementation_groups: [{ path: "src/storage.js", implementation_id: "#im-read",
+        test_unit_ids: [ "#ut-read" ], integration_test_unit_ids: [],
+        test_paths: [ "test/storage.test.js" ] }] }],
+    vsUnassignedSpec: [], vaModuleProposal: [], bHasModuleReport: true,
+    sModuleReportStatus: "", vaSource: [{ sPath: "specs/storage.md",
+      sText: sSpecText,
+      vaKind: [ "s" ], vaNavigationGroup: [
+        { sKey: "storage", sName: "Storage", sType: "heading",
+          sParentKey: null, nStartLine: 1, vaTag: [] },
+        { sKey: "boundary", sName: "Boundary", sType: "heading",
+          sParentKey: "storage", nStartLine: 3, vaTag: [] },
+        { sKey: "errors", sName: "Errors", sType: "heading",
+          sParentKey: "storage", nStartLine: 5, vaTag: [] }
+      ], vaTag: [
+        { ...faSpecTag( "s-read" ), sNavigationGroupKey: "storage" },
+        { ...faSpecTag( "s-empty" ), sNavigationGroupKey: "boundary" },
+        { ...faSpecTag( "s-error" ), sNavigationGroupKey: "errors" }
+      ] }]
+  });
+  try{
+    const aDoc = aDom.window.document;
+    aDoc.querySelector( ".module-button" ).click();
+    const eDetail = aDoc.querySelector( "#source-file" );
+    expect( aDoc.querySelector( "#source-title" ).textContent ).toBe( "Module · Storage Layer" );
+    expect( eDetail.textContent ).toContain( "#s-read" );
+    expect( eDetail.textContent ).toContain( "test/storage.test.js" );
+    expect( eDetail.textContent ).toContain( "src/storage.js" );
+    expect( eDetail.querySelector( '[data-module-kind="t"] .module-detail-file-link' ) ).not.toBeNull();
+    expect( eDetail.querySelector( '[data-module-kind="c"] .module-detail-file-link' ) ).not.toBeNull();
+    const vaHeading = Array.from( aDoc.querySelectorAll(
+      ".module-navigation-heading"
+    ));
+    expect( vaHeading.map(( eHeading ) => eHeading.dataset.moduleNavigationHeading ) )
+      .toEqual([ "Storage", "Boundary", "Errors" ]);
+    const eStorage = vaHeading[ 0 ];
+    expect( eStorage.querySelector(
+      ":scope > .module-disclosure-toggle"
+    ) ).toBeNull();
+    const eBoundary = Array.from( aDoc.querySelectorAll(
+      ".module-navigation-heading"
+    )).find(( eHeading ) => eHeading.dataset.moduleNavigationHeading === "Boundary" );
+    expect( eBoundary.querySelector( ".module-disclosure-children" ).hidden )
+      .toBe( true );
+    eBoundary.querySelector( ".module-disclosure-toggle" ).click();
+    expect( eBoundary.querySelector( ".module-disclosure-children" ).hidden )
+      .toBe( false );
+    eBoundary.querySelector( ".module-source-link" ).click();
+    expect( aDoc.querySelector( "#source-title" ).textContent )
+      .toBe( "specs/storage.md" );
+    expect( aDom.window.history.state.nAnchorLine ).toBe( 3 );
+  }
+  finally{ fClose(); }
+});
+
 // @spec specs/concord-tree-modules.md
 // @proves s-vz6gje
 // @proves s-4gldmr
@@ -297,5 +398,99 @@ const faHarness = () => {
   expect( vaCode ).toHaveLength( 1 );
   expect( vaCode[ 0 ].sPath ).toBe( "src/storage.js" );
   expect( vaCode[ 0 ].vaNode.map(( aNode ) => aNode.sKey )).toEqual([ "#im-read" ]);
+  a.aDom.window.close();
+});
+
+// @proves s-qwagh7
+// @proves s-lejmom
+/* {#ut-4wft43} */ test( "module artifact groups merge duplicate assignments and sort files and tags", () => {
+  const a = faHarness();
+  a.aContext.maNode.set( "tu:ut-z", { id: "tu:ut-z", sKey: "ut-z",
+    sType: "tu", sPath: "test/z.test.js", nLine: 9 } );
+  a.aContext.maNode.set( "tu:ut-a", { id: "tu:ut-a", sKey: "ut-a",
+    sType: "tu", sPath: "test/a.test.js", nLine: 4 } );
+  a.aContext.maNode.set( "tu:it-first", { id: "tu:it-first",
+    sKey: "it-first", sType: "tu", sPath: "test/a.test.js", nLine: 2 } );
+  a.aContext.maNode.set( "tu:it-second", { id: "tu:it-second",
+    sKey: "it-second", sType: "tu", sPath: "test/a.test.js", nLine: 4 } );
+  a.aContext.maNode.set( "impl:#im-z", { id: "impl:#im-z", sKey: "#im-z",
+    sType: "impl", sPath: "src/z.js", nLine: 8 } );
+  a.aContext.maNode.set( "impl:#im-a", { id: "impl:#im-a", sKey: "#im-a",
+    sType: "impl", sPath: "src/a.js", nLine: 1 } );
+
+  const aModule = { implementation_groups: [
+    { path: "src/z.js", implementation_id: "#im-z",
+      test_unit_ids: [ "#ut-z", "#ut-a" ],
+      integration_test_unit_ids: [ "#it-first" ] },
+    { path: "src/a.js", implementation_id: "#im-a",
+      test_unit_ids: [ "#ut-a", "#unknown" ],
+      integration_test_unit_ids: [ "#it-second", "#it-first" ] }
+  ] };
+
+  expect( a.faModuleFileGroups( aModule, "t" ) ).toEqual([
+    { sPath: "test/a.test.js", vaNode: [
+      a.aContext.maNode.get( "tu:it-first" ),
+      a.aContext.maNode.get( "tu:it-second" ),
+      a.aContext.maNode.get( "tu:ut-a" )
+    ] },
+    { sPath: "test/z.test.js", vaNode: [
+      a.aContext.maNode.get( "tu:ut-z" )
+    ] }
+  ]);
+  expect( a.faModuleFileGroups( aModule, "impl" ) ).toEqual([
+    { sPath: "src/a.js", vaNode: [ a.aContext.maNode.get( "impl:#im-a" ) ] },
+    { sPath: "src/z.js", vaNode: [ a.aContext.maNode.get( "impl:#im-z" ) ] }
+  ]);
+  a.aDom.window.close();
+});
+
+// @proves s-lejmom
+/* {#ut-10vkks} */ test( "tree module file disclosures start closed, toggle exclusively, and navigate to the full file", () => {
+  const a = faHarness();
+  a.aContext.maNode.set( "impl:#im-next", { id: "impl:#im-next",
+    sKey: "#im-next", sType: "impl", sPath: "src/next.js", nLine: 4 } );
+  const eParent = a.aDom.window.document.createElement( "section" );
+  a.fAppendModuleFileGroups( eParent, { implementation_groups: [
+    { path: "src/storage.js", implementation_id: "#im-read" },
+    { path: "src/next.js", implementation_id: "#im-next" }
+  ] }, "impl", true );
+
+  const vaFile = Array.from( eParent.querySelectorAll(
+    ".module-artifact-file-disclosure"
+  ));
+  expect( vaFile ).toHaveLength( 2 );
+  const vaToggle = vaFile.map(( eDisclosure ) => eDisclosure.querySelector(
+    ".module-disclosure-toggle"
+  ));
+  expect( vaToggle.map(( eToggle ) => [ eToggle.type,
+    eToggle.getAttribute( "aria-expanded" ), eToggle.getAttribute( "aria-label" ) ]) )
+    .toEqual([
+      [ "button", "false", "Toggle src/next.js" ],
+      [ "button", "false", "Toggle src/storage.js" ]
+    ]);
+  const vaContents = vaFile.map(( eDisclosure ) => eDisclosure.querySelector(
+    ".module-disclosure-children"
+  ));
+  expect( vaContents.map(( eContents ) => eContents.hidden )).toEqual([ true, true ]);
+
+  vaToggle[ 0 ].click();
+  expect( vaToggle.map(( eToggle ) => eToggle.getAttribute( "aria-expanded" )) )
+    .toEqual([ "true", "false" ]);
+  expect( vaContents.map(( eContents ) => eContents.hidden )).toEqual([ false, true ]);
+  vaToggle[ 1 ].click();
+  expect( vaToggle.map(( eToggle ) => eToggle.getAttribute( "aria-expanded" )) )
+    .toEqual([ "false", "true" ]);
+  expect( vaContents.map(( eContents ) => eContents.hidden )).toEqual([ true, false ]);
+  vaToggle[ 1 ].click();
+  expect( vaToggle.map(( eToggle ) => eToggle.getAttribute( "aria-expanded" )) )
+    .toEqual([ "false", "false" ]);
+  expect( vaContents.map(( eContents ) => eContents.hidden )).toEqual([ true, true ]);
+
+  const eFileLink = vaFile[ 0 ].querySelector( ".module-source-link" );
+  expect( eFileLink.getAttribute( "href" ) ).toBe( "#file=src%2Fnext.js" );
+  eFileLink.click();
+  expect( a.vaSelectFileCall ).toEqual([[ "src/next.js", {
+    bPushHistory: true, sTab: "c", bFromTree: true, nLeftViewportTop: 0
+  } ]]);
   a.aDom.window.close();
 });

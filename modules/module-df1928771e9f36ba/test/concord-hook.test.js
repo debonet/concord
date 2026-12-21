@@ -105,19 +105,18 @@ const fSetup = ( aOption ) => {
 };
 
 const faRun = ( vsArg, aEnv ) => {
-  const aResult = spawnSync(
-    process.execPath,
-    [ sPathHookCommand ].concat( vsArg ),
-    {
-      cwd: sDirProject,
-      encoding: "utf8",
-      env: { ...process.env, CONCORD_GIT: sPathGit, ...( aEnv || {}) }
+  let sStdout = "", sStderr = "";
+  const cExit = fzMain( vsArg, sDirProject,
+    ( s ) => { sStdout += s; }, ( s ) => { sStderr += s; }, {
+      CONCORD_GIT: sPathGit,
+      fRunGate: () => ({ cExit: 0, sOut: "" }),
+      ...( aEnv || {})
     }
   );
   return {
-    cExit: aResult.status,
-    sStdout: aResult.stdout,
-    sStderr: aResult.stderr
+    cExit,
+    sStdout,
+    sStderr
   };
 };
 
@@ -307,7 +306,8 @@ describe( "concord-hook — its forms", () => {
 
     expect( fzMain(
       [ "install" ], sDirProject, fWrite, fWriteErr,
-      { CONCORD_GIT: sPathGit }
+      { CONCORD_GIT: sPathGit,
+        fRunGate: () => ({ cExit: 0, sOut: "" }) }
     )).toBe( 0 );
     expect( fvaGitCall().length ).toBeGreaterThan( 0 );
     fvaGitCall().forEach(( aCall ) => (
@@ -318,7 +318,8 @@ describe( "concord-hook — its forms", () => {
 
     expect( fzMain(
       [ "check" ], sDirProject, fWrite, fWriteErr,
-      { CONCORD_GIT: sPathGit }
+      { CONCORD_GIT: sPathGit,
+        fRunGate: () => ({ cExit: 0, sOut: "" }) }
     )).toBe( 0 );
     expect( fvaGitCall().length ).toBeGreaterThan( 0 );
     fvaGitCall().forEach(( aCall ) => (
@@ -337,7 +338,8 @@ describe( "concord-hook — its forms", () => {
     } : undefined );
     const cExit = fzMain(
       [ sForm ], sDirProject, jest.fn(), jest.fn(),
-      { CONCORD_GIT: sPathGitOther }
+      { CONCORD_GIT: sPathGitOther,
+        fRunGate: () => ({ cExit: 0, sOut: "" }) }
     );
     expect( cExit ).toBe( 0 );
     const vaCall = fvaGitCall();

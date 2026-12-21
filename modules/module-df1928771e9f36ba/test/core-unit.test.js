@@ -486,7 +486,7 @@ const fvsNameLinkedForm = () => faRun([ "query", "--sid", "s-frm001" ]).sStdout
   assert.match( sUpdated, /\{#it-[a-z0-9]{6}\}/ );
 });
 
-// @proves s-2bfaga
+// @proves s-6e627b
 // @proves s-hwxj1z
 // @proves s-ebe9ee
 /* {#ut-2plz6g} */ test(
@@ -526,7 +526,7 @@ const fvsNameLinkedForm = () => faRun([ "query", "--sid", "s-frm001" ]).sStdout
   ));
 });
 
-// @proves s-2bfaga
+// @proves s-6e627b
 /* {#ut-htyt7z} */ test(
   "completeness counts only files under configured specification "
     + "directories", () => {

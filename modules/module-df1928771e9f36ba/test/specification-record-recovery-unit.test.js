@@ -108,6 +108,8 @@ beforeEach(() => {
 // @proves s-7x4m9p
 // @proves s-q2b7f5
 /* {#ut-rst003} */ test.each([
+  { sCase: "empty request", vsIds: [], vaMarker: [ faMarker() ], sExpected: "at least one specification id is required" },
+  { sCase: "invalid saved hash", vsIds: [ "s-abc123" ], vaMarker: [ faMarker() ], sExpected: "invalid saved integrity record", bInvalidRecord: true },
   { sCase: "unknown id", vsIds: [ "s-unk001" ], vaMarker: [ faMarker() ], sExpected: "unknown specification id" },
   { sCase: "active id", vsIds: [ "s-abc123" ], vaMarker: [ faMarker() ], sExpected: "not retired", sStatus: "active" },
   { sCase: "duplicate request", vsIds: [ "s-abc123", "s-abc123" ], vaMarker: [ faMarker() ], sExpected: "duplicate requested id" },
@@ -115,11 +117,11 @@ beforeEach(() => {
   { sCase: "changed text", vsIds: [ "s-abc123" ], vaMarker: [ faMarker({ sTextRaw: "changed\n" }) ], sExpected: "does not match" },
   { sCase: "changed roots", vsIds: [ "s-abc123" ], vaMarker: [ faMarker({ sList: "m-other1" }) ], sExpected: "does not match" },
   { sCase: "changed flag", vsIds: [ "s-abc123" ], vaMarker: [ faMarker({ sSurface: "web" }) ], sExpected: "does not match" }
-])( "refuses invalid restore candidate: $sCase", ({ vsIds, vaMarker, sExpected, sStatus }) => {
+])( "refuses invalid restore candidate: $sCase", ({ vsIds, vaMarker, sExpected, sStatus, bInvalidRecord }) => {
   const aOriginal = faMarker();
   const aLedger = { version: 2, statements: {
     "s-abc123": {
-      hash: fsHash( aOriginal ),
+      hash: bInvalidRecord ? "not-a-sha256-hash" : fsHash( aOriginal ),
       status: sStatus || "retired", algorithmVersion: 2
     }
   }};

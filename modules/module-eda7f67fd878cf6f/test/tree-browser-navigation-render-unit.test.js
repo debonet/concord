@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -24,9 +26,16 @@ const faRenderHarness = ( sPath, sKind, vaNavigationGroup, vaTag, aOptions = {} 
   const aDom = new JSDOM( "<div id='tabs'></div><ul id='tree'></ul>" );
   const document = aDom.window.document;
   const eLeftPane = document.createElement( "div" );
+  document.body.appendChild( eLeftPane );
   eLeftPane.scrollTop = 23;
   const eFileTree = document.querySelector( "#tree" );
   const eFileTabs = document.querySelector( "#tabs" );
+  eLeftPane.appendChild( eFileTabs );
+  eLeftPane.appendChild( eFileTree );
+  const eTab = document.createElement( "button" );
+  eTab.dataset.kind = sKind;
+  eTab.textContent = sKind;
+  eFileTabs.appendChild( eTab );
   const aSource = {
     sPath,
     sText: "source text",
@@ -38,7 +47,7 @@ const faRenderHarness = ( sPath, sKind, vaNavigationGroup, vaTag, aOptions = {} 
     aNode.id, aNode
   ]));
   const aLabelContext = { module: { exports: null }, maNode };
-  vm.runInNewContext( sNodeLabel + "\n" + sTreeLabel
+  fRunBrowserSnippet( sNodeLabel + "\n" + sTreeLabel
     + "\nmodule.exports = fsTreeTagDisplay;", aLabelContext );
   const vaSelected = [];
   const vaFileSelected = [];
@@ -59,14 +68,14 @@ const faRenderHarness = ( sPath, sKind, vaNavigationGroup, vaTag, aOptions = {} 
     sActiveTab: sKind,
     sCurrentPath: sPath,
     sSelectedTagKey: aOptions.sSelectedTagKey || null,
-    sSelectedNavigationGroupKey: null,
+    sSelectedNavigationGroupKey: aOptions.sSelectedNavigationGroupKey || null,
     sSelected: aOptions.sSelected || null,
     sSelectedModuleId: null,
     sSelectedProposalId: null,
     sExpandedModuleId: null,
     asExpandedFile: new Set([ sPath ]),
     aExpandedFileView: null,
-    aGraph: { vaSource: [ aSource ] },
+    aGraph: { vaSource: aOptions.vaSource || [ aSource ] },
     maNode,
     fsTreeTagDisplay: aLabelContext.module.exports,
     fsTagKey: ( sSourcePath, aTag ) => sSourcePath + "#" + aTag.nStart,
@@ -78,9 +87,10 @@ const faRenderHarness = ( sPath, sKind, vaNavigationGroup, vaTag, aOptions = {} 
     fSelectFile: ( ...vaArg ) => vaFileSelected.push( vaArg ),
     fe
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fRenderFileTree;", aContext );
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fRenderFileTree;", aContext );
   aContext.module.exports();
-  return { aDom, eFileTree, eLeftPane, vaSelected, vaFileSelected };
+  return { aDom, eFileTree, eFileTabs, eLeftPane, vaSelected, vaFileSelected,
+    fRender: aContext.module.exports };
 };
 
 const faGroup = ( sKey, sName, sType, sParentKey, vaTag = [] ) => ({
@@ -100,7 +110,7 @@ const faTag = ( sToken, nStart, sNavigationGroupKey ) => ({
 });
 
 // @proves s-s906ft
-// @proves s-o5uz5a
+// @proves s-q8m2v5
 // @proves s-po5x3x
 // @proves s-0scbtx
 // @proves s-p7cquo
@@ -128,6 +138,16 @@ const faTag = ( sToken, nStart, sNavigationGroupKey ) => ({
     faTag( "#s-cccccc", 3, "heading:3" )
   ]);
   try{
+    const eFileButton = aMarkdown.eFileTree.querySelector( ".file-button" );
+    expect( eFileButton.getAttribute( "aria-expanded" )).toBe( "true" );
+    expect( eFileButton.getAttribute( "aria-current" )).toBe( "true" );
+    eFileButton.getBoundingClientRect = () => ({ top: 17 });
+    eFileButton.click();
+    expect( aMarkdown.vaFileSelected[ 0 ]).toEqual([
+      "specs/example.md", {
+        bPushHistory: true, bFromTree: true, nLeftViewportTop: 17
+      }
+    ]);
     const eHeadings = aMarkdown.eFileTree.querySelectorAll(
       ".navigation-group-button"
     );
@@ -148,6 +168,17 @@ const faTag = ( sToken, nStart, sNavigationGroupKey ) => ({
     expect( ePurpose.parentElement.textContent ).toContain( "#s-aaaaaa" );
     expect( eDetails.parentElement.textContent ).toContain( "#s-bbbbbb" );
     expect( eNested.parentElement.textContent ).toContain( "#s-cccccc" );
+    expect( ePurpose.getAttribute( "aria-label" )).toBe( "Open heading Purpose" );
+    expect( ePurpose.href ).toContain( "#file=specs%2Fexample.md&line=1" );
+    eDetails.getBoundingClientRect = () => ({ top: 31 });
+    eDetails.click();
+    expect( aMarkdown.vaFileSelected[ 1 ]).toEqual([
+      "specs/example.md", {
+        bPushHistory: true, nAnchorLine: 1,
+        sNavigationGroupKey: "heading:2", bFromTree: true,
+        nLeftViewportTop: 31
+      }
+    ]);
   } finally{
     aMarkdown.aDom.window.close();
   }
@@ -200,8 +231,12 @@ const faTag = ( sToken, nStart, sNavigationGroupKey ) => ({
     expect( eTag.getAttribute( "aria-label" )).toBe(
       "#g-guide01 in guidance/example.md"
     );
+    eTag.getBoundingClientRect = () => ({ top: 42 });
     eTag.click();
     expect( aGuidance.vaSelected[ 0 ][ 1 ].sToken ).toBe( "#g-guide01" );
+    expect( aGuidance.vaSelected[ 0 ][ 2 ]).toEqual({
+      bPushHistory: true, bFromTree: true, nLeftViewportTop: 42
+    });
   } finally{
     aGuidance.aDom.window.close();
   }
@@ -245,4 +280,78 @@ const faTag = ( sToken, nStart, sNavigationGroupKey ) => ({
   } finally{
     aDirectiveCode.aDom.window.close();
   }
+
+  const aGrouped = faRenderHarness( "specs/grouped.md", "s", [
+    faGroup( "heading:current", "Current", "heading", null, [
+      faTag( "#s-current", 1, "heading:current" )
+    ]),
+    faGroup( "heading:empty", "Empty", "heading", null, [] ),
+    faGroup( "heading:orphan-child", "Orphan child", "heading",
+      "heading:missing", [ faTag( "#s-hidden", 2, "heading:orphan-child" ) ])
+  ], [
+    { ...faTag( "#im-persistent", 3, null ), sNodeId: "impl:#im-persistent",
+      bPseudo: true },
+    { ...faTag( "#im-persistent", 4, null ), sNodeId: "impl:#im-persistent",
+      bPseudo: true },
+    faTag( "@proves s-current", 5, null ),
+    faTag( "#s-current", 6, "heading:current" )
+  ], { vaNode: [{ id: "impl:#im-persistent", sType: "impl",
+    sKey: "#im-persistent" }, { id: "s:s-current", sType: "s",
+    sKey: "s-current" }], sCurrentPath: "specs/grouped.md",
+    sSelectedNavigationGroupKey: "heading:current", sSelected: "s:s-current" });
+  try{
+    expect( Array.from( aGrouped.eFileTree.querySelectorAll( ".tag-button" ))
+      .filter(( eTag ) => eTag.textContent === "#im-persistent" )).toHaveLength( 1 );
+    expect( aGrouped.eFileTree.querySelector( ".navigation-group-button" )
+      .tagName ).toBe( "SPAN" );
+    expect( aGrouped.eFileTree.textContent ).not.toContain( "@proves" );
+    expect( aGrouped.eFileTree.textContent ).not.toContain( "Orphan child" );
+  } finally{
+    aGrouped.aDom.window.close();
+  }
+
+  const aEmptyCategory = faRenderHarness( "specs/unused.md", "s", [], [], {
+    vaSource: []
+  });
+  try{
+    expect( aEmptyCategory.eFileTree.textContent )
+      .toContain( "No files in this category." );
+  } finally{
+    aEmptyCategory.aDom.window.close();
+  }
+
+  const vaFocusCases = [
+    [ "tag", [ faGroup( "heading:focus", "Focus", "heading", null, [
+      faTag( "#s-focus", 1, "heading:focus" )
+    ]) ], [ faTag( "#s-focus", 1, "heading:focus" ) ],
+      '[data-tag-key="specs/focus.md#1"]',
+      ( aFocused ) => aFocused.eFileTree.querySelector(
+        '[data-tag-key="specs/focus.md#1"]' ) ],
+    [ "group", [ faGroup( "heading:focus", "Focus", "heading", null ) ],
+      [], '[data-navigation-group="heading:focus"]',
+      ( aFocused ) => aFocused.eFileTree.querySelector(
+        '[data-navigation-group="heading:focus"]' ) ],
+    [ "file", [], [], '.file-button[data-file-path="specs/focus.md"]',
+      ( aFocused ) => aFocused.eFileTree.querySelector( ".file-button" ) ],
+    [ "tab", [], [], '[data-kind="specs"]',
+      ( aFocused ) => aFocused.eFileTabs.querySelector( '[data-kind="specs"]' ) ]
+  ];
+  vaFocusCases.forEach(([ sFocusTarget, vaGroup, vaTag, sSelector, fTarget ]) => {
+    const aFocused = faRenderHarness( "specs/focus.md", "specs", vaGroup,
+      vaTag );
+    try{
+      const eSelectedTarget = fTarget( aFocused );
+      eSelectedTarget.getBoundingClientRect = () => ({ top: 9 });
+      eSelectedTarget.focus();
+      eSelectedTarget.click();
+      aFocused.fRender();
+      const eRestored = aFocused.aDom.window.document.activeElement;
+      expect({ sFocusTarget, bMatched: eRestored.matches( sSelector ) })
+        .toEqual({ sFocusTarget, bMatched: true });
+      expect( eRestored === eSelectedTarget ).toBe( sFocusTarget === "tab" );
+    } finally{
+      aFocused.aDom.window.close();
+    }
+  });
+
 });

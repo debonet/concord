@@ -71,6 +71,10 @@ function faAnswerForCard( sId ){
 
 // @implements s-kglaz5
 // @tested-by #ut-9fdgcg
+// @tested-by #ut-wps001
+// @tested-by #ut-wps002
+// @tested-by #ut-8aasii
+// @tested-by #ut-j7zuvy
 // @tested-by #it-c94c2q
 // #im-c78a4a27
 async function fpSave( sId ){
@@ -161,6 +165,9 @@ eSendNow.addEventListener( "click", () => fpSend( true ));
 
 // @implements s-6zslo8
 // @tested-by #ut-ykkkwg
+// @tested-by #ut-cx6w4n
+// @tested-by #ut-wps003
+// @tested-by #ut-vbueww
 // @tested-by #it-c94c2q
 // #im-15726562
 ( async () => {

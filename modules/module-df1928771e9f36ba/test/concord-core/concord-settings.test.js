@@ -16,7 +16,7 @@ const sDirFixture = path.join(
 const fvaFiles = ( sDirectory ) => fs.readdirSync( sDirectory, {
   withFileTypes: true
 }).flatMap(( aEntry ) => {
-  if( aEntry.name === "test" ){ return []; }
+  if( [ "test", "tmp" ].includes( aEntry.name )){ return []; }
   const sPath = path.join( sDirectory, aEntry.name );
   return aEntry.isDirectory() ? fvaFiles( sPath )
     : aEntry.isFile() ? [ sPath ] : [];

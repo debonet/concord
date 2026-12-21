@@ -39,6 +39,7 @@ class AgentDir {
   // @implements s-s0yl79
   // #im-b64bea92
   // @tested-by #ut-p7ykfg
+  // @tested-by #ut-92ks1w
   fsNameFailed( vaWrite ){
     for( const aWrite of vaWrite ){
       const sPath = path.join( this.sDir, aWrite.sName );

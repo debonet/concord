@@ -5,7 +5,6 @@ const { fClearCache } = require( "./parse-cache.js" );
 const sUsage = "usage: concord clean\n";
 
 // @implements s-t7f2gm
-// @implements s-rm0017
 // @implements s-ep4f5k
 // @implements s-itrb42
 // @implements s-55c4ab
@@ -16,7 +15,6 @@ const sUsage = "usage: concord clean\n";
 // @implements s-e2926d
 // @implements s-e2926d
 // @tested-by #ut-n50ivx
-// @tested-by #ut-5q7w3n
 // @tested-by #ut-faf66j
 // @tested-by #ut-vmkc5e
 // @tested-by #ut-0sc6us

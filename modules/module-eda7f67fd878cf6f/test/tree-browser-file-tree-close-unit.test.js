@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -57,7 +59,7 @@ const faHarness = () => {
       return eElement;
     }
   };
-  vm.runInNewContext( sFunction + "\nmodule.exports = fRenderFileTree;", aContext );
+  fRunBrowserSnippet( sFunction + "\nmodule.exports = fRenderFileTree;", aContext );
   return { aDom, aContext, eFileTree };
 };
 
@@ -76,6 +78,46 @@ const faHarness = () => {
     expect( aMotion.eClosingTags.inert ).toBe( true );
     expect( eOriginal.classList.contains( "file-tags-rolling-up" )).toBe( false );
     expect( eOriginal.hasAttribute( "aria-hidden" )).toBe( false );
+  } finally{
+    a.aDom.window.close();
+  }
+});
+
+// @proves s-futoa8
+/* {#ut-sdj7nk} */ test( "closing a cached expanded file uses a separate inert copy", () => {
+  const a = faHarness();
+  try{
+    a.eFileTree.replaceChildren();
+    const eCachedTags = a.aContext.document.createElement( "ul" );
+    eCachedTags.className = "file-tags";
+    eCachedTags.textContent = "cached file content";
+    a.aContext.aExpandedFileView = {
+      sPath: "src/old.js", eTags: eCachedTags
+    };
+
+    const aMotion = { sClosingPath: "src/old.js" };
+    a.aContext.module.exports( aMotion );
+
+    expect( aMotion.eClosingTags ).not.toBe( eCachedTags );
+    expect( aMotion.eClosingTags.textContent ).toBe( "cached file content" );
+    expect( aMotion.eClosingTags.classList.contains( "file-tags-rolling-up" )).toBe( true );
+    expect( aMotion.eClosingTags.getAttribute( "aria-hidden" )).toBe( "true" );
+    expect( aMotion.eClosingTags.inert ).toBe( true );
+    expect( eCachedTags.classList.contains( "file-tags-rolling-up" )).toBe( false );
+    expect( eCachedTags.hasAttribute( "aria-hidden" )).toBe( false );
+  } finally{
+    a.aDom.window.close();
+  }
+});
+
+// @proves s-futoa8
+/* {#ut-jxcfi0} */ test( "closing a file with no current or cached contents produces no animation copy", () => {
+  const a = faHarness();
+  try{
+    const aMotion = { sClosingPath: "src/missing.js" };
+    a.aContext.module.exports( aMotion );
+
+    expect( aMotion.eClosingTags ).toBeNull();
   } finally{
     a.aDom.window.close();
   }

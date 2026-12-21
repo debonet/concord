@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -40,7 +42,7 @@ const sHandler = sBrowserScript.slice( nStart, nEnd );
     fSelectFile: ( ...vaArg ) => vaCall.push([ "file", ...vaArg ]),
     fSelectTag: ( ...vaArg ) => vaCall.push([ "tag", ...vaArg ])
   };
-  vm.runInNewContext( sHandler, aContext );
+  fRunBrowserSnippet( sHandler, aContext );
 
   fPopState({ state: {
     sPath: aSpec.sPath, sTab: "s", sNodeId: "spec-node",

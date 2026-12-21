@@ -30,7 +30,22 @@ const fJavaScript = require( "../scripts/languages/javascript.js" );
   assert.match( aMalformed.vaUnexamined[ 0 ].sReason, /^could not parse src\/a\.js:/ );
 });
 
+// @proves s-r4c7m2
+/* {#ut-j8k2mx} */ test( "JavaScript dependency reader reports string-literal dynamic imports", () => {
+  const aRead = fJavaScript.faDependenciesForPath(
+    'async function load(){ return import("./lazy.js"); }', "src/a.js"
+  );
+  assert.deepStrictEqual( aRead, {
+    bParsed: true,
+    vaDependency: [
+      { sSpecifier: "./lazy.js", nLine: 1, sKind: "dynamic import" }
+    ],
+    vaUnexamined: []
+  });
+});
+
 // @proves s-0fwl0f
+// @proves s-r4c7m2
 /* {#ut-vuzcv7} */ test( "JavaScript AST reader returns dependency references", () => {
   const aProgram = {
     type: "Program",
@@ -41,11 +56,21 @@ const fJavaScript = require( "../scripts/languages/javascript.js" );
         value: "./local.js",
         loc: { start: { line: 1 }}
       }
+    }, {
+      type: "ImportExpression",
+      source: {
+        type: "StringLiteral",
+        value: "./lazy.js",
+        loc: { start: { line: 2 }}
+      }
     }]
   };
   assert.deepStrictEqual(
     fJavaScript.faDependenciesForProgram( aProgram ).vaDependency,
-    [{ sSpecifier: "./local.js", nLine: 1, sKind: "ImportDeclaration" }]
+    [
+      { sSpecifier: "./local.js", nLine: 1, sKind: "ImportDeclaration" },
+      { sSpecifier: "./lazy.js", nLine: 2, sKind: "dynamic import" }
+    ]
   );
 });
 

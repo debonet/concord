@@ -23,6 +23,10 @@ const sUsage = "usage: concord migrate [--split-parts | --strip-motive-hashes]\n
 // @implements s-mig022
 // @tested-by #ut-mvcli1
 // @tested-by #ut-mvh002
+// @tested-by #ut-86h2xv
+// @tested-by #ut-86h2yv
+// @tested-by #ut-86h2yw
+// @tested-by #ut-86h2yx
 // #im-6913fb59
 const fzStripMotiveHashes = ( sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   try{
@@ -168,6 +172,7 @@ const fzAdoptionMarker = ( sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @tested-by #ut-8kn5k0
 // @tested-by #ut-p97g7t
 // @tested-by #ut-3i8dh4
+// @tested-by #ut-86h2xu
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   const fError = fWriteErr || fWrite;
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){

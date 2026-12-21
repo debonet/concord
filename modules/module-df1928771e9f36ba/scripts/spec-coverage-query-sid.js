@@ -6,6 +6,7 @@ const { faMapForRoot } = require( "./spec-coverage-query-map.js" );
 // @implements s-q18fnp
 // @implements s-lhwdqe
 // @implements s-f8r3w6
+// @implements s-8v5k2d
 // #im-af335da5
 // @tested-by #it-hz4ze6
 // @tested-by #it-gzzc7m
@@ -25,8 +26,9 @@ const fzSid = ( aCtx, aMeasurement, sId ) => {
     aCtx.fWriteErr( fsProblemForId( sId, vaMarker.length ));
     return 1;
   }
-  aCtx.fWrite( fsSid( aMap, vaMarker[ 0 ]));
-  return 0;
+  const sReport = fsSid( aMap, vaMarker[ 0 ]);
+  aCtx.fWrite( sReport );
+  return sReport.includes( "no test proves " + sId + "\n" ) ? 1 : 0;
 };
 
 module.exports = { fzSid };

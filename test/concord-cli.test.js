@@ -158,7 +158,9 @@ const fInit = (
   assert.match( sOut, /specs\/concord-process\.md/ );
   const sRoot = fInitFixture();
   try{
-    assert.strictEqual( fInit( sRoot ).cExit, 0 );
+    assert.strictEqual( fInit( sRoot, undefined,
+      { bSkipHookInstall: true }
+    ).cExit, 0 );
     const aRemap = fRunBinary( "remap", [], sRoot );
     assert.strictEqual( aRemap.status, 0, aRemap.stderr );
     sOut = "";
@@ -584,7 +586,8 @@ const fInit = (
     env: {
       ...process.env,
       NPM_CONFIG_CACHE: path.join( sDirRepo, "tmp", "npm-cache" )
-    }
+    },
+    maxBuffer: 64 * 1024 * 1024
   });
   assert.strictEqual( aPack.status, 0, aPack.stderr );
   const vaPackedFile = JSON.parse( aPack.stdout )[ 0 ].files
@@ -1080,7 +1083,9 @@ const fInit = (
     try{
       fs.writeFileSync( path.join( sRoot, "AGENTS.md" ), sOldLine );
       fs.writeFileSync( path.join( sRoot, "package.json" ), "{}\n" );
-      const { cExit, sOut } = fInit( sRoot );
+      const { cExit, sOut } = fInit( sRoot, undefined,
+        { bSkipHookInstall: true }
+      );
       assert.strictEqual( cExit, 0 );
       assert.match( sOut, /updated AGENTS\.md adoption line/ );
       const sAgents = fs.readFileSync( path.join( sRoot, "AGENTS.md" ), "utf8" );
@@ -1159,7 +1164,9 @@ const fInit = (
 /* {#it-kksd4y} */ test( "concord init creates a Makefile and missing test directory when needed", () => {
   const sRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "concord-init-make-" ));
   try{
-    const { cExit, sOut } = fInit( sRoot );
+    const { cExit, sOut } = fInit( sRoot, undefined,
+      { bSkipHookInstall: true }
+    );
     assert.strictEqual( cExit, 0 );
     assert.match( sOut, /created test\// );
     assert.match( sOut, /created intent\// );
@@ -1315,15 +1322,17 @@ const fInit = (
 
 // @proves s-ualukl
 // @proves s-tyykqo
-/* {#it-ale9ry} */ test( "the concord-init bin wrapper reports successful setup on stdout", () => {
+/* {#it-ale9ry} */ test( "the concord-init wrapper reports incomplete gate prerequisites", () => {
   const sRoot = fInitFixture();
   fs.mkdirSync( path.join( sRoot, ".git" ), { recursive: true });
   try{
     const aResult = fRunBinary( "concord-init", [], sRoot );
-    assert.strictEqual( aResult.status, 0, aResult.stderr + aResult.stdout );
+    assert.strictEqual( aResult.status, 1, aResult.stderr + aResult.stdout );
     assert.match( aResult.stdout, /created concord\.json/ );
     assert.match( aResult.stdout, /created AGENTS\.md adoption line/ );
-    assert.strictEqual( aResult.stderr, "" );
+    assert.match( aResult.stdout, /no accepted module map/ );
+    assert.match( aResult.stdout, /project declares no runtime coverage/ );
+    assert.match( aResult.stdout, /Gate: refused/ );
   } finally{
     fs.rmSync( sRoot, { recursive: true, force: true });
   }

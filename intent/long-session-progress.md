@@ -1,0 +1,1 @@
+{#m-7p4x2k} USER: “That's a good report. But next time, show me durations, not timestamps. I generally don't care about when things happened, I want to know how long they took. Can we add the timestamping and time reporting (as I just described) to the standard output a long session of fixing concord issues produces?”

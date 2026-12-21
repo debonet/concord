@@ -17,6 +17,7 @@ const fbInside = ( sPath, sDirectory ) => sPath === sDirectory
 // @implements s-h2k6mv
 // @implements s-r7k2mc
 // @tested-by #ut-r7cm2k
+// @tested-by #ut-amap02
 // #im-c6457856
 const faModulesFromAcceptedMap = ( aModel, aMap ) => {
   const vaSpec = ( aModel.vaMarker || []).filter(( aMarker ) => (

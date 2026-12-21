@@ -14,6 +14,7 @@ const fs = require( "fs" );
 // @implements s-08fa10
 // @implements s-2dc54f
 // @implements s-1c92e8
+// @implements s-7p4m2k
 // #im-aac5d305
 // @tested-by #it-do4s5n
 // @tested-by #it-5pi631
@@ -23,12 +24,34 @@ const fs = require( "fs" );
 // @tested-by #ut-rn9trm
 // @tested-by #ut-62e636
 // @tested-by #ut-249fad
+// @tested-by #ut-86h2xx
+// @tested-by #ut-86h2ya
+// @tested-by #ut-86h2yc
+// @tested-by #ut-86h2yd
 const fcDefaultGuidanceUpdateForFiles = ( fvsFilesUnder ) => (
   ( sRoot, sPackageRoot, aConfig, fExists, fRead, fMkdir = fs.mkdirSync ) => {
     const sDirectory = path.join( "guidance", "concord-defaults" );
     const sPackagedDirectory = path.join( sPackageRoot, sDirectory );
     if( !fExists( sPackagedDirectory )){
-      return { vaWrite: [], vsChange: [], vsProblem: [], bConfigWrite: false };
+      return {
+        vaWrite: [], vsChange: [],
+        vsProblem: [ "packaged default guidance directory is missing: " + sDirectory ],
+        bConfigWrite: false
+      };
+    }
+
+    let vsPackaged;
+    try{
+      vsPackaged = fvsFilesUnder( sPackageRoot, sDirectory )
+        .filter(( sPath ) => sPath.endsWith( ".md" ));
+    } catch( xError ){
+      return {
+        vaWrite: [], vsChange: [],
+        vsProblem: [
+          "unable to read packaged default guidance: " + xError.message
+        ],
+        bConfigWrite: false
+      };
     }
 
     const vsProblem = [];
@@ -66,19 +89,6 @@ const fcDefaultGuidanceUpdateForFiles = ( fvsFilesUnder ) => (
     fEnsureDirectory( "guidance_directories", "dirs_guidance", "guidance" );
 
     const vaWrite = [];
-    let vsPackaged;
-    try{
-      vsPackaged = fvsFilesUnder( sPackageRoot, sDirectory )
-        .filter(( sPath ) => sPath.endsWith( ".md" ));
-    } catch( xError ){
-      return {
-        vaWrite, vsChange,
-        vsProblem: vsProblem.concat(
-          "unable to read packaged default guidance: " + xError.message
-        ),
-        bConfigWrite
-      };
-    }
     vsPackaged.forEach(( sRelative ) => {
       const sTarget = path.join( sRoot, sRelative );
       if( !fExists( sTarget )){

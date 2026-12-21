@@ -19,11 +19,6 @@ const faLineForId = ( aIndex, sId ) => {
   };
 };
 
-const fsReasonRetyped = ( sIdRetyped ) => (
-  "retyped: now " + sIdRetyped + ", a line of type "
-  + fsTypeLine( sIdRetyped[ 0 ])
-);
-
 // @implements s-bw4530
 // @implements s-271vlg
 // @implements s-tghouh
@@ -91,6 +86,7 @@ const fvaCodeReferenceResolved = ( aModel, aProviders = {}) => {
     // @implements s-bqioq5
     // #im-5bc59012
     // @tested-by #ut-b3v745
+    // @tested-by #ut-fq4cjz
     const vsId = aRef.sTarget.match( /^([a-z]-[a-z0-9]{6})$/ );
     const vsStamped = ( aRef.sTarget + "@" + aRef.sStamp ).match(
       /^([a-z]-[a-z0-9]{6})@([0-9a-f]{7})$/
@@ -114,10 +110,6 @@ const fvaCodeReferenceResolved = ( aModel, aProviders = {}) => {
         }
         else if( sExpectedType === "i" && vsStamped === null ){
           sReason = "malformed";
-        }
-        else if( sExpectedType === "s" && aRef.sStamp !== ""
-          && !fbLegacySpecificationLinkHashes()){
-          sReason = "hash-qualified specification reference is no longer supported";
         }
         else if( aRef.sStamp !== "" && aLine.sHash !== aRef.sStamp ){
           sReason = "stale hash";

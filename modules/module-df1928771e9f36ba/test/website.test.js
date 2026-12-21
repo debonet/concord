@@ -206,7 +206,8 @@ afterAll( async() => {
   const aPacked = JSON.parse( execFileSync( "npm", [
     "pack", "--dry-run", "--json", "--cache", sNpmCache
   ], {
-    cwd: sRoot, encoding: "utf8", stdio: [ "ignore", "pipe", "pipe" ]
+    cwd: sRoot, encoding: "utf8", stdio: [ "ignore", "pipe", "pipe" ],
+    maxBuffer: 64 * 1024 * 1024
   }))[ 0 ];
   assert.ok( aPacked.files.length > 0 );
   assert.ok( !aPacked.files.some(( aFile ) => aFile.path.startsWith( "site/" ) ) );

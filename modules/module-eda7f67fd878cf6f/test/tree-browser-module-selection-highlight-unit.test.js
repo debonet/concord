@@ -1,5 +1,7 @@
 "use strict";
 
+const { fRunBrowserSnippet } = require( "./tree-browser-runner.js" );
+
 const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
@@ -121,7 +123,7 @@ const sRender = sBrowser.slice( nStart, nEnd );
     fApplyModuleTagColor: () => {},
     fSelectNode: () => {}
   };
-  vm.runInNewContext( sRender + "\nmodule.exports = fRenderFileTree;", aContext );
+  fRunBrowserSnippet( sRender + "\nmodule.exports = fRenderFileTree;", aContext );
   aContext.module.exports();
 
   const eCurrent = eFileTree.querySelector(

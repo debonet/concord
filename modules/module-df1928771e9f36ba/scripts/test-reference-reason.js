@@ -16,8 +16,10 @@ const sReasonPartLink = (
 
 // @implements s-i6cch2
 // @implements s-dnhtza
+// @implements s-c0f8db
 // @tested-by #it-mznspq
 // @tested-by #ut-8s0808
+// @tested-by #ut-7d4wq2
 // #im-cf13e4c1
 const fsReasonForLink = ( aLink, aIndex ) => {
   if( !aLink.bWell ){

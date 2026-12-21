@@ -3,6 +3,7 @@
 const {
   faTargetParsed, vtReasonForTarget, reTarget
 } = require( "../scripts/observations.js" );
+const { fsReasonForTargets } = require( "../scripts/observation-entries.js" );
 
 const faKit = ( aMarkerForId = () => ({ sId: "s-abc123" })) => ({
   faMarkerForId: jest.fn( aMarkerForId ),
@@ -73,4 +74,16 @@ const faKit = ( aMarkerForId = () => ({ sId: "s-abc123" })) => ({
   )).toBe( true );
   expect( vtReasonForTarget[ 2 ][ 1 ]( aDuplicate ))
     .toBe( "target s-abc123 named twice" );
+});
+
+// @proves s-k9m4v2
+/* {#ut-7m4r2x} */ test( "strict target validation rejects stamped specification references", () => {
+  const aStampedSpec = {
+    bForm: true, sId: "s-abc123", sType: "s", sStamp: "0123456"
+  };
+  expect( fsReasonForTargets([ aStampedSpec ], {
+    fbLegacySpecificationLinkHashes: () => false,
+    faMarkerForId: () => ({ sId: "s-abc123" }),
+    fsTypeLine: () => "statement"
+  })).toBe( "hash-qualified specification reference is no longer supported" );
 });

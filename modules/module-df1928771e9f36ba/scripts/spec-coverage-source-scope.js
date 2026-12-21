@@ -31,7 +31,7 @@ const fnPrefixInScope = ( vsPart, vsDirSource ) => vsDirSource
 // @tested-by #it-jvpl25
 // @tested-by #ut-24ux4s
 // #im-e3c66dcb
-const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot ) => {
+const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot, vsDirIgnored = [] ) => {
   const vsPart = sPathRel.split( "/" );
   const nPrefix = fnPrefixInScope( vsPart, vsDirSource );
   return (
@@ -41,6 +41,7 @@ const fbPathInScope = ( sPathRel, vsDirSource, sDirRoot ) => {
       || fbNodeSourcePath( sPathRel, sDirRoot ))
     && !reTestFile.test( sPathRel )
     && !fCreateBash.fbIsTestPath( sPathRel )
+    && !vsPart.slice( nPrefix, -1 ).some(( sPart ) => vsDirIgnored.includes( sPart ))
     && !vsPart.slice( nPrefix, -1 ).some(( sPart ) => asDirSkip.has( sPart ))
   );
 };

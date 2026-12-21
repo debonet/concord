@@ -8,17 +8,23 @@ const fsLineComment = ( sLine ) => sLine.replace( /^\s*#\s?/, "" );
 
 // @implements s-s58i23
 // @implements s-ux7w2m
+// @implements s-r98w2a
 // @tested-by #ut-jazs5j
 // @tested-by #ut-420pr2
+// @tested-by #ut-q7c4vd
 // #im-06abefc4
 const faDependenciesForBash = ( sText ) => {
-  const [ sMasked ] = ftMaskBash( sText );
+  const vsClass = fvsClassBash( sText );
   const vaDependency = [], vaUnexamined = [];
   const reSource = /(?:^|[;&|]\s*)(?:source|\.)\s+(?:(["'])(.*?)\1|([^\s;$|&]+))/gm;
   for( const aMatch of sText.matchAll( reSource )){
     const sCommand = aMatch[ 0 ].match( /(?:source|\.)\s+/ );
     const nCommand = aMatch.index + ( sCommand?.index || 0 );
-    if( sMasked.slice( nCommand, nCommand + ( sCommand?.[ 0 ].length || 0 )).trim() === "" ){
+    const sCommandWord = sCommand?.[ 0 ].trim() || "";
+    if( sCommandWord === ""
+      || !vsClass.slice( nCommand, nCommand + sCommandWord.length )
+        .every(( sClass ) => sClass === "c" )
+    ){
       continue;
     }
     const sSpecifier = aMatch[ 2 ] ?? aMatch[ 3 ];

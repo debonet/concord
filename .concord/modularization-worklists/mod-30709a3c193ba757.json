@@ -3,7 +3,7 @@
   "proposal_id": "mod-30709a3c193ba757",
   "source_fingerprint": "8d2bec48b3be935c975d32a6f9a52b340ba156a7718a75cc175e12f42bc43cea",
   "created_at": "2026-12-15T23:02:26.667Z",
-  "updated_at": "2026-12-16T12:32:08.753Z",
+  "updated_at": "2026-12-18T18:50:46.624Z",
   "selected_module_ids": [
     "module-a8976e5bcf0afaf4",
     "module-cce193eb9bd6091d",
@@ -929,15 +929,44 @@
         "test/typescript-type-erasure.test.js"
       ],
       "dependencies": [],
-      "status": "in_progress",
+      "status": "completed",
       "history": [
         {
           "status": "in_progress",
           "at": "2026-12-16T10:12:41.273Z"
+        },
+        {
+          "status": "validation:concord",
+          "at": "2026-12-18T18:39:44.989Z",
+          "note": "bin/concord validate passes; bin/concord validate-modules reports Module map: valid; current indexed module graph has been checked."
+        },
+        {
+          "status": "validation:behavior",
+          "at": "2026-12-18T18:42:48.846Z",
+          "note": "Full npm test passed: 1098 suites, 2855 tests. Fresh bin/concord validate-modules reports Module map: valid; bin/concord validate reports Gate: pass. Reviewed the current Language Readers file-split and specification-boundary items against indexed locations; stale snapshot items already reside under assigned roots or refer to Core-owned boundaries, and the only remaining cross-root spec move was rejected by module validation and restored."
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-18T18:42:48.940Z",
+          "note": "Language Readers module structure and behavior checks complete; current map is valid and all tests and Concord validation pass."
         }
       ],
       "started_at": "2026-12-16T10:12:41.273Z",
-      "validation_stage": "concord"
+      "validation_stage": "complete",
+      "validation_notes": [
+        {
+          "stage": "concord",
+          "at": "2026-12-18T18:39:44.989Z",
+          "note": "bin/concord validate passes; bin/concord validate-modules reports Module map: valid; current indexed module graph has been checked."
+        },
+        {
+          "stage": "behavior",
+          "at": "2026-12-18T18:42:48.846Z",
+          "note": "Full npm test passed: 1098 suites, 2855 tests. Fresh bin/concord validate-modules reports Module map: valid; bin/concord validate reports Gate: pass. Reviewed the current Language Readers file-split and specification-boundary items against indexed locations; stale snapshot items already reside under assigned roots or refer to Core-owned boundaries, and the only remaining cross-root spec move was rejected by module validation and restored."
+        }
+      ],
+      "completed_at": "2026-12-18T18:42:48.940Z",
+      "completion_note": "Language Readers module structure and behavior checks complete; current map is valid and all tests and Concord validation pass."
     },
     {
       "id": "module-eda7f67fd878cf6f",
@@ -1411,8 +1440,44 @@
         "module-df1928771e9f36ba",
         "module-f2ed34cd721f0baa"
       ],
-      "status": "pending",
-      "history": []
+      "status": "completed",
+      "history": [
+        {
+          "status": "in_progress",
+          "at": "2026-12-18T18:42:49.034Z"
+        },
+        {
+          "status": "validation:concord",
+          "at": "2026-12-18T18:45:23.280Z",
+          "note": "Fresh bin/concord validate reports Gate: pass and zero incomplete/link/coverage findings; bin/concord validate-modules reports Module map: valid. Rechecked the accepted Tree Context remediation snapshot with concord find/get: listed tree/context spans are already in the accepted Tree Context root; the mixed test and sidecar-boundary entries resolve to Core-owned files/specs in the current map. No remaining safe move is indicated by the live index."
+        },
+        {
+          "status": "validation:behavior",
+          "at": "2026-12-18T18:47:24.997Z",
+          "note": "Full npm test passed: 1100 suites, 2857 tests. Fresh bin/concord validate reports Gate: pass with 0 incomplete specs, 0 placeholder IDs, 0 missing test/spec/code evidence, and 0 uncovered implementation regions; bin/concord validate-modules reports Module map: valid. Current paths confirm the Tree Context assigned spans are already within its accepted root; stale snapshot entries resolve to Core-owned artifacts."
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-18T18:47:25.094Z",
+          "note": "Tree Context current directory ownership and behavior checks are complete; proposal snapshot discrepancies were checked against live artifact locations, with no unsafe moves applied."
+        }
+      ],
+      "started_at": "2026-12-18T18:42:49.034Z",
+      "validation_stage": "complete",
+      "validation_notes": [
+        {
+          "stage": "concord",
+          "at": "2026-12-18T18:45:23.280Z",
+          "note": "Fresh bin/concord validate reports Gate: pass and zero incomplete/link/coverage findings; bin/concord validate-modules reports Module map: valid. Rechecked the accepted Tree Context remediation snapshot with concord find/get: listed tree/context spans are already in the accepted Tree Context root; the mixed test and sidecar-boundary entries resolve to Core-owned files/specs in the current map. No remaining safe move is indicated by the live index."
+        },
+        {
+          "stage": "behavior",
+          "at": "2026-12-18T18:47:24.997Z",
+          "note": "Full npm test passed: 1100 suites, 2857 tests. Fresh bin/concord validate reports Gate: pass with 0 incomplete specs, 0 placeholder IDs, 0 missing test/spec/code evidence, and 0 uncovered implementation regions; bin/concord validate-modules reports Module map: valid. Current paths confirm the Tree Context assigned spans are already within its accepted root; stale snapshot entries resolve to Core-owned artifacts."
+        }
+      ],
+      "completed_at": "2026-12-18T18:47:25.094Z",
+      "completion_note": "Tree Context current directory ownership and behavior checks are complete; proposal snapshot discrepancies were checked against live artifact locations, with no unsafe moves applied."
     },
     {
       "id": "module-f2ed34cd721f0baa",
@@ -1586,8 +1651,44 @@
         "module-4a54c738331d3656",
         "module-df1928771e9f36ba"
       ],
-      "status": "pending",
-      "history": []
+      "status": "completed",
+      "history": [
+        {
+          "status": "in_progress",
+          "at": "2026-12-18T18:47:25.197Z"
+        },
+        {
+          "status": "validation:concord",
+          "at": "2026-12-18T18:48:44.976Z",
+          "note": "Fresh bin/concord validate reports Gate: pass with zero completeness, relationship, and coverage findings; bin/concord validate-modules reports Module map: valid. Current indexed proposal specs, implementation files, and validation unit tests are already beneath the Proposal Workflow directory. Snapshot boundary entries for shared executable wrappers point to the Core build-entry specification, so they are not Proposal Workflow artifacts."
+        },
+        {
+          "status": "validation:behavior",
+          "at": "2026-12-18T18:50:46.531Z",
+          "note": "Full npm test passed: 1102 suites, 2859 tests. Fresh bin/concord validate reports Gate: pass with zero incomplete specs, placeholders, missing test/spec/code evidence, or uncovered implementation regions; bin/concord validate-modules reports Module map: valid. Current proposal-workflow artifacts are already under their accepted directory root, and the stored recommendation paths and boundary claims were checked against current locations."
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-18T18:50:46.624Z",
+          "note": "Proposal Workflow current ownership and behavior checks are complete; all selected worklist modules now pass their module and Concord gates."
+        }
+      ],
+      "started_at": "2026-12-18T18:47:25.197Z",
+      "validation_stage": "complete",
+      "validation_notes": [
+        {
+          "stage": "concord",
+          "at": "2026-12-18T18:48:44.976Z",
+          "note": "Fresh bin/concord validate reports Gate: pass with zero completeness, relationship, and coverage findings; bin/concord validate-modules reports Module map: valid. Current indexed proposal specs, implementation files, and validation unit tests are already beneath the Proposal Workflow directory. Snapshot boundary entries for shared executable wrappers point to the Core build-entry specification, so they are not Proposal Workflow artifacts."
+        },
+        {
+          "stage": "behavior",
+          "at": "2026-12-18T18:50:46.531Z",
+          "note": "Full npm test passed: 1102 suites, 2859 tests. Fresh bin/concord validate reports Gate: pass with zero incomplete specs, placeholders, missing test/spec/code evidence, or uncovered implementation regions; bin/concord validate-modules reports Module map: valid. Current proposal-workflow artifacts are already under their accepted directory root, and the stored recommendation paths and boundary claims were checked against current locations."
+        }
+      ],
+      "completed_at": "2026-12-18T18:50:46.624Z",
+      "completion_note": "Proposal Workflow current ownership and behavior checks are complete; all selected worklist modules now pass their module and Concord gates."
     }
   ],
   "proposal_snapshot": {

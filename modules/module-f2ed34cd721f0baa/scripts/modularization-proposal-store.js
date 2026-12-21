@@ -28,6 +28,8 @@ const fzAtomicJson = ( sPath, aValue ) => {
 
 // @implements s-9bc47b
 // @implements s-743ad6
+// @implements s-n8q4w3
+// @implements s-w4p9k2
 // @tested-by #ut-pst8k2
 // #im-edad068f
 const fzStoreProposal = ( sRoot, aValidation ) => {
@@ -58,9 +60,12 @@ const fzStoreProposal = ( sRoot, aValidation ) => {
 // @implements s-3kzmb4
 // @implements s-54432f
 // @implements s-743ad6
+// @implements s-d2m6v8
+// @implements s-2bw62c
 // @implements s-d3w9cx
 // @tested-by #ut-rd8p1x
 // @tested-by #ut-9z4h8m
+// @tested-by #ut-prdir1
 // #im-9d5b04a6
 const faReadProposals = ( sRoot, aModel, aOptions = {}) => {
   const sDir = path.join( sRoot, sProposalDir );
@@ -106,7 +111,11 @@ const faReadProposals = ( sRoot, aModel, aOptions = {}) => {
 // @implements s-rsopgh
 // @implements s-c5b8qd
 // @implements s-y3c7mn
+// @implements s-w4p9k2
 // @tested-by #ut-fxy4ba
+// @tested-by #ut-w4p9k2
+// @tested-by #ut-mpr004
+// @tested-by #ut-rtr001
 // #im-74b045de
 const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,
   aPending = {}) => {
@@ -140,6 +149,7 @@ const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,
 };
 
 // @implements s-xc16s7
+// @implements s-x7c3m5
 // @tested-by #ut-k7d3vp
 // #im-894f3ac8
 const faReadModuleMap = ( sRoot, aModel, aOptions = {}) => {

@@ -190,6 +190,7 @@ const faReportComposition = () => {
   // @implements s-cbasgi
   // #im-7dcb1202
   // @tested-by #ut-2r1waz
+  // @tested-by #ut-9c7m2v
   const aListImplementationIdentityBad = {
     nList: 45,
     sKey: "vaImplementationIdentityBad",
@@ -246,9 +247,11 @@ const faReportComposition = () => {
   // #im-bf768cb9
   const vtListRefusing = [
     ...faGuardRefusalRules(),
+    [ aListUnproved, fbAlways ], [ aListIncomplete, fbAlways ],
+    [ aListNoCode, fbAlways ], [ aListNoImplementation, fbAlways ],
     [ aListRootBad, fbIdAbsent ], [ aListRederive, fbAlways ],
     [ aListFollowsBad, ( aEntry ) => aEntry.bStale || aEntry.bIdAbsent ],
-    [ aListNoCode, fbAlways ], [ aListCodeRefBad, fbAlways ],
+    [ aListCodeRefBad, fbAlways ],
     [ aListDangling, fbAlways ], [ aListObsBad, fbAlways ],
     [ aListCitationDangling, fbAlways ], [ aListStatusConflict, fbAlways ],
     [ aListSupersessionBad, fbAlways ], [ aListSideBad, fbAlways ],

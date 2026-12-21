@@ -5,7 +5,7 @@ const { faDiagnosticMarkerDanglingSections } = require(
 );
 const { fsLineForMarker } = faDiagnosticMarkerDanglingSections();
 
-// @proves s-8g5yno
+// @proves s-77c431
 // @proves s-emmdvh
 /* {#ut-klsutz} */ test( "renders marker identity, location, and pending implementation status", () => {
   expect( fsLineForMarker({

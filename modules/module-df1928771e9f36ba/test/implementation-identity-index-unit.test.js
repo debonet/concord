@@ -140,6 +140,31 @@ const faFile = ( sText ) => ({
   expect( aVersionOneState.vaImplementationIdentityBad.map(( aIssue ) => (
     aIssue.sProblem
   ))).toEqual([ "implementation group has no persistent #im- identity marker" ]);
+
+  expect(() => faImplementationIdentityState(
+    [], [], {}
+  )).toThrow( new TypeError( "faLanguageForPath is required" ));
+
+  const aMalformedMarkerState = faImplementationIdentityState(
+    [ faFile( "// malformed #im-short" ) ], [], faConfig( 1 )
+  );
+  expect( aMalformedMarkerState.vaImplementationIdentityBad ).toEqual([{
+    sPath: "src/example.js", nLine: 1,
+    sProblem: "malformed implementation-group identity marker"
+  }]);
+
+  const aWrongIndent = faFile([
+    "// @implements s-abc123@1234567",
+    "  // #im-1234abcd",
+    "const value = 1;"
+  ].join( "\n" ));
+  const aWrongIndentState = faImplementationIdentityState(
+    [ aWrongIndent ], [ faRef( 1, 0, 40 ) ], faConfig( 1 )
+  );
+  expect( aWrongIndentState.vaImplementationIdentityBad ).toContainEqual({
+    sPath: "src/example.js", nLine: 2,
+    sProblem: "implementation-group identity marker has the wrong indentation"
+  });
 });
 
 // @proves s-e86s05

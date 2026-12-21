@@ -17,10 +17,11 @@ const faRunSuite = ({
   sPathSetup,
   sPathReporter,
   sPathTransform,
-  sPathEnvironment
+  sPathEnvironment,
+  vsTestFile = null
 }) => {
   if( aSuite.sRunner === "bash" ){
-    return faRunBash( aSuite, sDirRun );
+    return faRunBash( aSuite, sDirRun, vsTestFile );
   }
   return faRunJestSuite({
     aSuite,
@@ -31,7 +32,8 @@ const faRunSuite = ({
     sPathSetup,
     sPathReporter,
     sPathTransform,
-    sPathEnvironment
+    sPathEnvironment,
+    vsTestFile
   });
 };
 

@@ -38,4 +38,35 @@ const { faStripMotiveHashes } = require( "../scripts/motive-hash-migration.js" )
   expect( faStripMotiveHashes( sRoot )).toMatchObject({
     cFiles: 0, cReferences: 0, vaChanged: []
   });
+
+  const sProtectedPath = path.join( sRoot, "intent/protected.md" );
+  const sHumanText = "m-def456@1234567";
+  const sProtectedOriginal = `USER: keep ${sHumanText}; link ${sHumanText}\n`;
+  fs.writeFileSync( sProtectedPath, sProtectedOriginal );
+  expect( faStripMotiveHashes( sRoot, { maProtectedTextSpan: new Map([
+    [ "intent/protected.md", [{
+      nStart: sProtectedOriginal.indexOf( sHumanText ),
+      nEnd: sProtectedOriginal.indexOf( sHumanText ) + sHumanText.length
+    }]]
+  ])})).toMatchObject({ cFiles: 1, cReferences: 1 });
+  expect( fs.readFileSync( sProtectedPath, "utf8" )).toBe(
+    `USER: keep ${sHumanText}; link m-def456\n`
+  );
+
+  const sFailedPath = path.join( sRoot, "intent/failed.md" );
+  const sOriginal = "{#s-abc123 <m-def456@1234567}\n";
+  fs.writeFileSync( sFailedPath, sOriginal );
+  const fRename = jest.spyOn( fs, "renameSync" ).mockImplementation(() => {
+    throw new Error( "rename denied" );
+  });
+  try{
+    expect(() => faStripMotiveHashes( sRoot )).toThrow( "rename denied" );
+  }
+  finally{
+    fRename.mockRestore();
+  }
+  expect( fs.readFileSync( sFailedPath, "utf8" )).toBe( sOriginal );
+  expect( fs.readdirSync( path.dirname( sFailedPath )).filter(( sName ) => (
+    sName.startsWith( "failed.md." ) && sName.endsWith( ".tmp" )
+  ))).toEqual([]);
 });

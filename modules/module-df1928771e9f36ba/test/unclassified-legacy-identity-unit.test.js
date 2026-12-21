@@ -117,6 +117,62 @@ const faModel = (
   expect( aMinters.fsId ).not.toHaveBeenCalled();
 });
 
+// @proves s-1u0xd1
+/* {#ut-ni2ifj} */ test( "missing inline identity insertion capability refuses before writes", () => {
+  const vaWrite = [];
+  const aCall = { sKind: "test", sName: "plain test", sUnitId: null,
+    sLegacyUnitId: "tu-inline1", nFirstLine: 1, nLine: 1, vaIdentity: [] };
+  const aModel = {
+    vaTestParsed: [{ sPath: "test/plain.test.js", sText: "test( 'plain' );\n",
+      bSide: false, vaCall: [ aCall ] }],
+    vaCodeRef: [
+      { sKind: "tested-by", sTarget: "test/plain.test.js#tu-inline1",
+        sReason: null, sPathCode: "src/plain.js", nSourceStartLine: 1,
+        nSourceEndLine: 2 },
+      { sKind: "implements", sReason: null, sId: "s-plain01",
+        sPathCode: "src/plain.js", nSourceStartLine: 1,
+        nSourceEndLine: 2 }
+    ]
+  };
+  expect(() => faAssignTestIdentity({
+    fWriteText: ( ...vaArg ) => vaWrite.push( vaArg ),
+    faLanguageForPath: () => null
+  }, aModel, { fsId: () => "ut-plain01" })).toThrow(
+    /no test identity marker insertion is defined for test\/plain\.test\.js/
+  );
+  expect( vaWrite ).toEqual([]);
+});
+
+// @proves s-vk5myd
+/* {#ut-2cekc1} */ test( "two sidecar test identities on one line refuse before sidecar writes", () => {
+  const sPath = "test/shared-line.test.js";
+  const sSidecar = sPath + ".concord";
+  const vaWrite = [], vaDiff = [];
+  const aCall = ( sId, sName ) => ({ sKind: "test", sName, sUnitId: null,
+    sLegacyUnitId: sId, nFirstLine: 1, nLine: 1, vaIdentity: [] });
+  const aTest = { sPath, sPathSidecar: sSidecar,
+    sText: "test('first'); test('second');\n",
+    sTextTarget: "test('first'); test('second');\n", bSide: true,
+    vnLineMap: [ 1 ], vaOverlayDirective: [],
+    vaCall: [ aCall( "tu-first1", "first" ), aCall( "tu-second1", "second" ) ] };
+  const vaCodeRef = [ "tu-first1", "tu-second1" ].map(( sId ) => ({
+    sKind: "tested-by", sTarget: sPath + "#" + sId, sReason: null,
+    sPathCode: "src/shared-line.js", nSourceStartLine: 1,
+    nSourceEndLine: 2
+  })).concat([{ sKind: "implements", sReason: null, sId: "s-shared1",
+    sPathCode: "src/shared-line.js", nSourceStartLine: 1,
+    nSourceEndLine: 2 }]);
+  expect(() => faAssignTestIdentity({
+    fWriteText: ( ...vaArg ) => vaWrite.push( vaArg ),
+    faLanguageForPath: () => null,
+    fsDiffForOverlay: ( ...vaArg ) => { vaDiff.push( vaArg ); return "diff"; }
+  }, { vaTestParsed: [ aTest ], vaCodeRef }, {
+    fsId: ( sPrefix ) => sPrefix + "-new001"
+  })).toThrow( /test\/shared-line\.test\.js\.concord:1/ );
+  expect( vaWrite ).toEqual([]);
+  expect( vaDiff ).toEqual([]);
+});
+
 const faModelForLegacyAssignment = ({
   sTestPath, sTestName, vaRegion, bSide = false, sText, aCallExtra = {},
   sPathSidecar, sTextTarget, vnLineMap, vaOverlayDirective
@@ -257,6 +313,7 @@ const faModelForLegacyAssignment = ({
 // @proves s-96pfa4
 // @proves s-noboua
 // @proves s-9cq3pa
+// @proves s-04499s
 /* {#ut-245753} */ test( "maps both explicit legacy kinds and preserves current identities", () => {
   const sText = "{#t-old001 kind=unit} test( \"old unit\", () => {} );\n";
   const aMarker = {
@@ -283,11 +340,34 @@ const faModelForLegacyAssignment = ({
       nFirstLine: 1, vaIdentity: [ aIntegrationMarker ]
     }]
   };
+  const aSidecarMarker = {
+    sId: "t-old003", sKind: "unit", bLegacy: true, bSide: true,
+    sText: "{#t-old003 kind=unit}", nLine: 1
+  };
+  const aSidecarTest = {
+    sPath: "test/sidecar.test.js",
+    sPathSidecar: "test/sidecar.test.js.concord",
+    sText: "{#t-old003 kind=unit}\ntest( \"sidecar legacy\", () => {} );\n",
+    sTextTarget: "test( \"sidecar legacy\", () => {} );\n",
+    bSide: true, vnLineMap: [ null, 1, 2 ],
+    vaOverlayDirective: [{ nVirtualLine: 1 }],
+    vaTestIdentity: [ aSidecarMarker ],
+    vaCall: [{
+      sKind: "test", sName: "sidecar legacy", sUnitId: "t-old003",
+      sLegacyUnitId: "tu-hash03", nFirstLine: 2, nLine: 1,
+      vaIdentity: [ aSidecarMarker ]
+    }]
+  };
   const vaWrite = [];
+  const vaSidecarDiff = [];
   const aResult = faAssignTestIdentity(
     { fWriteText: ( ...vaArg ) => vaWrite.push( vaArg ),
-      faLanguageForPath: () => null },
-    { vaTestParsed: [ aTest, aIntegrationTest ], vaCodeRef: [] },
+      faLanguageForPath: () => null,
+      fsDiffForOverlay: ( ...vaArg ) => {
+        vaSidecarDiff.push( vaArg );
+        return "sidecar migration diff";
+      } },
+    { vaTestParsed: [ aTest, aIntegrationTest, aSidecarTest ], vaCodeRef: [] },
     { fsId: jest.fn() }
   );
 
@@ -297,17 +377,28 @@ const faModelForLegacyAssignment = ({
   ], [
     "test/integration.test.js",
     "{#it-old002} test( \"old integration\", () => {} );\n"
+  ], [
+    "test/sidecar.test.js.concord", "sidecar migration diff"
   ]]);
   expect( aResult.maLegacyTarget ).toEqual(new Map([
     [ "test/legacy.test.js#tu-hash01", "#ut-old001" ],
     [ "#t-old001", "#ut-old001" ],
     [ "test/integration.test.js#tu-hash02", "#it-old002" ],
-    [ "#t-old002", "#it-old002" ]
+    [ "#t-old002", "#it-old002" ],
+    [ "test/sidecar.test.js#tu-hash03", "#ut-old003" ],
+    [ "#t-old003", "#ut-old003" ]
   ]));
   expect( aResult.vsOutput ).toEqual([
     "test/legacy.test.js:1  ut-old001\n",
-    "test/integration.test.js:1  it-old002\n"
+    "test/integration.test.js:1  it-old002\n",
+    "test/sidecar.test.js:2  ut-old003\n"
   ]);
+  expect( vaSidecarDiff ).toEqual([[
+    aSidecarTest.sTextTarget,
+    aSidecarTest.sPath,
+    "{#ut-old003}\ntest( \"sidecar legacy\", () => {} );\n",
+    aSidecarTest.vnLineMap
+  ]]);
 
   const faCurrentTest = ( sId, sKind ) => {
     const sMarker = "{#" + sId + "}";

@@ -50,6 +50,7 @@ Statement ids: complete
 
 * {#s-v3qk8m <m-97esna,m-xaxdow} The `concord` entry point dispatches `validate`, `remap`, `clean` and `find-conflicts` to the checker, assignment, cache and conflict-detection implementations.
 * {#s-wkn4ht <arch} `npm test` runs the complete Jest suite, including the browser-based website test.
+* {#s-z9m3q2 <arch} Jest excludes generated fixture files under every project-root or module-root `tmp/` directory from the project's test suites.
 * {#s-zrgt7e <arch} A command resolves every npm module it loads from Concord's
   own dependencies, except that `spec-coverage` starts each declared jest
   run with the `jest` its run directory resolves, so the adopting project's
@@ -64,3 +65,4 @@ Statement ids: complete
 * {#s-6bmxne <arch,m-t1m1ng} After a Jest run completes, its timing report includes the sum of completed-suite durations, labels that sum separately from wrapper wall time, and states that suite durations may overlap when Jest runs suites in parallel.
 * {#s-w8xj3a <arch,m-t1m1ng} Test timing diagnostics are written to standard error so Jest JSON and other machine-readable standard output remains unchanged.
 * {#s-5e00cr <arch,m-t1m1ng} If Jest fails before producing suite results, the wrapper still reports wall time and preserves the runner's failure details and nonzero exit status; no suite-duration sum is reported when no suite results exist.
+* {#s-br6k1n <m-k8p3qv} The `concord` entry point dispatches `test --changed` to the incremental test runner; this command does not change the full-run behavior of `npm test`.

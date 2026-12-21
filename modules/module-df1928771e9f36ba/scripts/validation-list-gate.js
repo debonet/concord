@@ -1,13 +1,10 @@
 "use strict";
 
-// @implements s-tlkzzq
+// @implements s-c5ecd8
+// @implements s-a15876
 // @tested-by #ut-s3rcat
 // #im-5bf2bd69
 const fvaGateForList = ( aMap, aList, fbRefuses ) => aMap[ aList.sKey ]
-  .filter(( aEntry ) => !(
-    ( aList.sKey === "vaUnproved" || aList.sKey === "vaNoImplementation" )
-    && aEntry.bNotImplemented
-  ))
   .filter( fbRefuses )
   .map(( aEntry ) => ({
     nList: aList.nList,

@@ -23,7 +23,6 @@ Statement ids: complete
 ## Rebuild and verification
 
 * {#s-55c4ab <m-9cpj4x} `concord clean` removes the parsed-source and tag-location indexes; the next project-wide command rebuilds the required index from the current configured files.
-* {#s-rm0013 <m-c4n8zp} A Concord command that successfully mutates indexed source artifacts clears the parsed-source, tag-location, and relationship-index caches before returning, ensuring later commands rebuild from the changed files.
 * {#s-b80636 <m-9cpj4x} To verify index-backed results against a full rebuild, record the command's output, run `concord clean`, rerun the same command, and compare its output and exit status; a full rebuild reads current source files and reconstructs all file records and cross-file aggregates.
 * {#s-2541a9 <m-9cpj4x} Concord's source-index freshness, cache-hit, changed-file, deleted-file, fallback, and full-rebuild behavior is covered by tests that count raw source-file reads and verify cross-file relationships after updates.
 

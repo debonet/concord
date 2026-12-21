@@ -44,11 +44,16 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
 // @implements s-599976
 // @implements s-5a1772
 // @implements s-q3w7kp
-// @implements s-5ad7c1
+// @implements s-19b75a
 // @implements s-b02258
 // @implements s-c3r9vt
 // @implements s-v7qc2x
 // @implements s-a9m6k3
+// @implements s-4j5n8q
+// @implements s-k7m2v9
+// @implements s-w8q3m1
+// @implements s-a8q3n6
+// @implements s-mv1cre
 // @implements s-c3r9vt
 // @implements s-a3bc17
 // @implements s-q3w7kp
