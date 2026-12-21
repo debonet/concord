@@ -555,6 +555,9 @@ records, and measurement revision; it replaces the stored measurement only
 after the merged view is complete. Use `concord clean` to discard incremental
 records and the completed coverage measurement; the next incremental command
 will rebuild the baseline with a full run.
+Documentation-only changes outside the runtime input inventory do not by
+themselves make a completed runtime coverage measurement stale; Concord still
+checks their links and integrity during validation.
 
 Every `concord <subcommand>` invocation also writes one line to stderr in the
 form `Concord elapsed [<subcommand>]: 1.234s (1234 ms)`. Long-running commands
