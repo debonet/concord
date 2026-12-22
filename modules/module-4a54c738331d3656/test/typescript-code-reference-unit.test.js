@@ -9,7 +9,7 @@
   }));
   try{
     jest.isolateModules(() => {
-      const fCreateTypeScript = require( "../scripts/languages/typescript" );
+      const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
       const aReader = fCreateTypeScript({});
       const sHiddenComment = "/* @implements s-hidden@1234567 */";
       const sText = "const view = <Panel>{" + sHiddenComment + "}</Panel>;\n"

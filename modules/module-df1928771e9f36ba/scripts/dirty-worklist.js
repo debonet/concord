@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
-const { fsPathCache } = require( "./parse-cache.js" );
+const { fsPathCache } = require( "../project-index/scripts/parse-cache.js" );
 
 const fsDirtyPath = ( sRoot ) => path.join( fsPathCache( sRoot ), "dirty-worklist.json" );
 const faEmpty = () => ({ nSchema: 1, vaPath: [], vaTag: [] });

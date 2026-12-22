@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateTypeScript = require( "../scripts/languages/typescript" );
+const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-qkq11z
 /* {#it-yt0pcf} */ test( "TypeScript test-unit reader delegates to JavaScript test-call discovery", () => {

@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faModel } = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
+const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
 const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
 const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/link-propose.js" );
 const { fsSha1 } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-collect.js" );

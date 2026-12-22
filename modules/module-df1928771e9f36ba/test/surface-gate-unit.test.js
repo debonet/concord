@@ -6,7 +6,7 @@ const path = require( "path" );
 const { fWriteConcord, fzCommandInProcess } = require(
   "../../../test/concord-fixture.js"
 );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 
 const { fzGate } = require( "../scripts/validate.js" );
 

@@ -1,6 +1,6 @@
 "use strict";
 
-const { faOwnership } = require( "../scripts/test-owner-analysis.js" );
+const { faOwnership } = require( "../project-index/scripts/test-owner-analysis.js" );
 const { fvsSectionOwner } = require( "../../../test/diagnostic-test-api.js" );
 
 // @proves s-98jxk4

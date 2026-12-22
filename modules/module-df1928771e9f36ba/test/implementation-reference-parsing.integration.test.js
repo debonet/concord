@@ -2,7 +2,7 @@
 
 const {
   aFormImplements, aFormTestedBy, aFormChecks
-} = require( "../scripts/implementation-directive-syntax.js" );
+} = require( "../project-index/scripts/implementation-directive-syntax.js" );
 
 // @proves s-wu4wc8
 // @proves s-c7n91p

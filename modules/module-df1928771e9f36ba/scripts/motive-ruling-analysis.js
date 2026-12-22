@@ -1,9 +1,9 @@
 "use strict";
 
 const { fvtSpanForText, fbInSpan } = require(
-  "./artifact-markdown-structure.js"
+  "../artifact-model/scripts/artifact-markdown-structure.js"
 );
-const { fvnMarkerForText } = require( "./artifact-reference-syntax.js" );
+const { fvnMarkerForText } = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
 
 // @implements s-7m3p9c
 // #im-1d6bc376

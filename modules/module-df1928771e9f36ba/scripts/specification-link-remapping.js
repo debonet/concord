@@ -1,7 +1,7 @@
 "use strict";
 
 const { fbLegacySpecificationLinkHashes } = require(
-  "./specification-link-policy.js"
+  "../artifact-model/scripts/specification-link-policy.js"
 );
 
 const fsTextRetyped = ( sText, vaRef ) => sText.split( "\n" )

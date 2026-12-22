@@ -8,7 +8,7 @@ const { faSpecificationIntegrity } = require(
 const { fzWriteSpecificationIntegrity } = require(
   "../scripts/specification-integrity-writer.js"
 );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 

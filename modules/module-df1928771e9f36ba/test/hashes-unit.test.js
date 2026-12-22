@@ -1,12 +1,12 @@
 "use strict";
 
 const { fzHashes } = require( "../../../test/query-test-api.js" );
-const { faParser } = require( "../scripts/artifact-parser.js" );
+const { faParser } = require( "../artifact-model/scripts/artifact-parser.js" );
 const aMarkdownStructure = require(
-  "../scripts/artifact-markdown-structure.js"
+  "../artifact-model/scripts/artifact-markdown-structure.js"
 );
 const aReferenceSyntax = require(
-  "../scripts/artifact-reference-syntax.js"
+  "../artifact-model/scripts/artifact-reference-syntax.js"
 );
 const faParseSpecForExpected = faParser({
   aMarkdownStructure, aReferenceSyntax

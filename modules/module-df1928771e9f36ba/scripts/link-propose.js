@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 const { ProjectReading } = require( "./link-propose-reading.js" );
 const {

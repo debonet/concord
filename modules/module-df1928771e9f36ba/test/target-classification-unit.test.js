@@ -1,10 +1,10 @@
 "use strict";
 
 const { fsKindForTarget } = require(
-  "../scripts/artifact-target-syntax.js"
+  "../artifact-model/scripts/artifact-target-syntax.js"
 );
 const { fsPathClean, fbCodeTarget } = require(
-  "../scripts/artifact-target-resolution.js"
+  "../project-index/scripts/artifact-target-resolution.js"
 );
 
 // @proves s-en1xk7

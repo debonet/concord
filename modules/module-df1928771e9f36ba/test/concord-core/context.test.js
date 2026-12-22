@@ -12,9 +12,9 @@ const {
 } = require(
   "../../scripts/context.js"
 );
-const { faContextModel } = require( "../../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
 const { fsHashForText, fsNormal } = require(
-  "../../scripts/artifact-text-identity.js"
+  "../../artifact-model/scripts/artifact-text-identity.js"
 );
 const { fsDetail } = require( "../../scripts/context/context-pack.js" );
 const { fWriteConcord } = require( "../../../../test/concord-fixture.js" );

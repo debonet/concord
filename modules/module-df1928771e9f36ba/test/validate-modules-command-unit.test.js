@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain } = require( "../scripts/validate-modules.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faDependenciesByFile } = require( "../scripts/modularization-dependencies.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 

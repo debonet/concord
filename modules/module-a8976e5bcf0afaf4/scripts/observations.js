@@ -1,7 +1,7 @@
 "use strict";
 
 const { fvaLikeForLine, fvaLikeForRules } = require(
-  "./observation-rules"
+  "./observation-rules.js"
 );
 const { faAssignObservations, faEditForEntry, fsTextEdited } = require(
   "./observation-assignment.js"

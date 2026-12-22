@@ -161,9 +161,9 @@ shows it fixed.
 
 ## Dependencies
 
-* {#p-m3kqgs >modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md,specs/human-checks.md}
+* {#p-m3kqgs >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md,specs/human-checks.md}
   The checker's markers, text hash, satisfaction of statements and hand
   checks, and the assign command.
-* {#p-urjcuw >modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#the-settings-file,modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#what-stops-a-commit}
+* {#p-urjcuw >modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#the-settings-file,modules/module-df1928771e9f36ba/project-index/specs/concord-core/concord-process.md#what-stops-a-commit}
   The settings that declare the observations file and the rules files, and
   the gate.

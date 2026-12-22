@@ -94,7 +94,7 @@ pre-commit hook kept under version control that runs `concord validate`.
   exits 1.
 
 
-* {#p-00n7bt >modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#what-stops-a-commit} The gate: which
+* {#p-00n7bt >modules/module-df1928771e9f36ba/project-index/specs/concord-core/concord-process.md#what-stops-a-commit} The gate: which
   entries refuse a commit, its output and its exit codes.
 * {#p-68ddr1 >modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#the-settings-file} A missing or bad
   `concord.json` ends a run as it ends any command that acts on a project.

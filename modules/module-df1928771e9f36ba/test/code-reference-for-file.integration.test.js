@@ -1,10 +1,10 @@
 "use strict";
 
 const { faImplementationReferenceParsing } = require(
-  "../scripts/implementation-reference-parsing.js"
+  "../project-index/scripts/implementation-reference-parsing.js"
 );
 const { fvaRegionScope } = require(
-  "../scripts/implementation-region-index.js"
+  "../project-index/scripts/implementation-region-index.js"
 );
 const fvaCodeReferenceForFile = faImplementationReferenceParsing({
   faLanguageForPath: ( sPath, sText ) => ({

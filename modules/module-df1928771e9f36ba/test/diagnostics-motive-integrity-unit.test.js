@@ -4,7 +4,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const { faContextModel } = require(
-  "../scripts/project-relationship-context.js"
+  "../project-index/scripts/project-relationship-context.js"
 );
 const { faSpecificationIntegrity } = require(
   "../scripts/specification-integrity.js"

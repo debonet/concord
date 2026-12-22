@@ -13,8 +13,8 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../artifact-model/scripts/artifact-text-identity.js" );
 const { fvaCandidate, fsReviewId } = require( "../scripts/test-refine.js" );
 
 const sDirRepo = path.join( __dirname, "../../.." );

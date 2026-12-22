@@ -82,13 +82,24 @@ const fsHashVersion2WhitespaceFallback = ( aMarker, aRootRefs, maAssignedId ) =>
   )
 );
 
+// @implements s-v4n8c2
+// @tested-by #ut-kor9ez
+// #im-6eeb5088
 const faHashVersion2RawSpanCandidates = (
   aMarker, aRootRefs, maAssignedId, sRawSpan
 ) => {
   const sCanonical = fsTextCanonical(
     aMarker, aRootRefs, maAssignedId, sRawSpan
   );
-  return [ sCanonical, sCanonical.replace( /\s+$/u, "" ) ]
+  const sLegacyListBoundary = sCanonical.replace(
+    /\n[ \t]*(?:\*|-)\s*$/u, "\n  "
+  );
+  return [
+    sCanonical,
+    sCanonical.replace( /\s+$/u, "" ),
+    sLegacyListBoundary,
+    sLegacyListBoundary.replace( /\s+$/u, "" )
+  ]
     .map(( sText ) => fsHashWithText(
       aMarker, aRootRefs, maAssignedId, sText
     ));

@@ -1,7 +1,7 @@
 "use strict";
 
-const { fsPlace } = require( "./artifact-model-helpers.js" );
-const { fsWords } = require( "./source-text-utilities.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
+const { fsWords } = require( "../artifact-model/scripts/source-text-utilities.js" );
 const sArch = "arch";
 
 // @implements s-m1i1rs

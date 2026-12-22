@@ -1,7 +1,7 @@
 "use strict";
 
 const { faReportSections } = require( "./diagnostic-sections.js" );
-const { fsWords } = require( "./source-text-utilities.js" );
+const { fsWords } = require( "../artifact-model/scripts/source-text-utilities.js" );
 const { faObservationLists } = require(
   "./diagnostic-observation-lists.js"
 );

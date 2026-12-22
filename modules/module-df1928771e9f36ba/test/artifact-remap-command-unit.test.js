@@ -3,9 +3,9 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
-const { faModel } = require( "../scripts/relationship-index.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
+const { faModel } = require( "../project-index/scripts/relationship-index.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../artifact-model/scripts/artifact-text-identity.js" );
 const { faRemapOperation } = require( "../scripts/artifact-remapping.js" );
 const {
   faSpecificationIntegrity, fsHashVersion1

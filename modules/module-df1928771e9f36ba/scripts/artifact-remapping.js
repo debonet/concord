@@ -1,8 +1,8 @@
 "use strict";
 
-const { faModel } = require( "./relationship-index.js" );
-const { faRoots } = require( "./specification-roots.js" );
-const { fasBodyTaken, IdMinter } = require( "./artifact-id-minting.js" );
+const { faModel } = require( "../project-index/scripts/relationship-index.js" );
+const { faRoots } = require( "../artifact-model/scripts/specification-roots.js" );
+const { fasBodyTaken, IdMinter } = require( "../artifact-model/scripts/artifact-id-minting.js" );
 const {
   fvsPreflightImplementationIdentity,
   fvsLineImplementationIdentity
@@ -22,16 +22,16 @@ const { fvsLineAssignObservations } = require(
   "../../module-a8976e5bcf0afaf4/scripts/observation-remapping.js"
 );
 const { fbLegacySpecificationLinkHashes } = require(
-  "./specification-link-policy.js"
+  "../artifact-model/scripts/specification-link-policy.js"
 );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
-} = require( "./artifact-markdown-structure.js" );
+} = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
 const { fvnLineStart, fnLineAt, fsWords } = require(
-  "./source-text-utilities.js"
+  "../artifact-model/scripts/source-text-utilities.js"
 );
-const { fsTypeLine } = require( "./artifact-reference-syntax.js" );
-const { faInputForReader } = require( "./project-source-assembly.js" );
+const { fsTypeLine } = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
+const { faInputForReader } = require( "../project-index/scripts/project-source-assembly.js" );
 const { faSpecificationIntegrity } = require( "./specification-integrity.js" );
 const { faMotiveIntegrity } = require( "./motive-integrity.js" );
 const {
@@ -39,7 +39,7 @@ const {
   sFile: sIntegrityFile
 } = require( "./specification-integrity-writer.js" );
 const { fzWriteMotiveIntegrity } = require( "./motive-integrity-writer.js" );
-const { fsPlace } = require( "./artifact-model-helpers.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 const faModelForReader = ( reader ) => faModel(
   faInputForReader( reader, reader.fvaSpec())

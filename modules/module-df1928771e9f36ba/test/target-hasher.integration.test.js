@@ -1,7 +1,7 @@
 "use strict";
 
-const { fsHashForText, fsNormal } = require( "../scripts/artifact-text-identity.js" );
-const { TargetHasher } = require( "../scripts/artifact-target-hashing.js" );
+const { fsHashForText, fsNormal } = require( "../artifact-model/scripts/artifact-text-identity.js" );
+const { TargetHasher } = require( "../project-index/scripts/artifact-target-hashing.js" );
 
 const faModel = ( vaMarker, vaSpecParsed = [] ) => {
   const avaMarkerForId = new Map();

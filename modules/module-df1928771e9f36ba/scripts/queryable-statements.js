@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvaLineOfType } = require( "./specification-statements.js" );
+const { fvaLineOfType } = require( "../project-index/scripts/specification-statements.js" );
 
 // @implements s-xfu66l
 // @implements s-nb9o4b

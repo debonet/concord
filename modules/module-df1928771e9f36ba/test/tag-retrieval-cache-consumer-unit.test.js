@@ -5,19 +5,19 @@ const path = require( "path" );
 
 const mockParserBytes = [ Buffer.from( "first parser module" ),
   Buffer.from( "second parser module" ) ];
-jest.mock( "../scripts/parser-module-inventory.js", () => ({
+jest.mock( "../project-index/scripts/parser-module-inventory.js", () => ({
   faParserModuleBytes: jest.fn(() => mockParserBytes),
   fvaParserModulePaths: jest.fn(() => [])
 }));
-jest.mock( "../scripts/parse-cache.js", () => ({
+jest.mock( "../project-index/scripts/parse-cache.js", () => ({
   fsFingerprintParser: jest.fn(() => "fixture fingerprint"),
-  fsPathCache: jest.requireActual( "../scripts/parse-cache.js" ).fsPathCache
+  fsPathCache: jest.requireActual( "../project-index/scripts/parse-cache.js" ).fsPathCache
 }));
 
 const { faParserModuleBytes } = require(
-  "../scripts/parser-module-inventory.js"
+  "../project-index/scripts/parser-module-inventory.js"
 );
-const { fsFingerprintParser } = require( "../scripts/parse-cache.js" );
+const { fsFingerprintParser } = require( "../project-index/scripts/parse-cache.js" );
 const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
 
 // @spec modules/module-df1928771e9f36ba/specs/tag-retrieval.md

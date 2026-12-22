@@ -4,8 +4,8 @@ const fs = require( "fs" );
 const crypto = require( "crypto" );
 const path = require( "path" );
 const { spawn, spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
 const {
   faReviewContext, fvaCandidate, faMarkCandidate, faNextResult, faMarkResult,
   fzMain: fzLinkRefine

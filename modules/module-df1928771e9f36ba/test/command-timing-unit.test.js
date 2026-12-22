@@ -5,7 +5,7 @@ const { spawnSync } = require( "node:child_process" );
 const path = require( "node:path" );
 const {
   fsDuration, fnTimedInvocation
-} = require( "../scripts/command-timing.js" );
+} = require( "../project-index/scripts/command-timing.js" );
 
 const sRoot = path.resolve( __dirname, "../../.." );
 
@@ -91,7 +91,7 @@ const sRoot = path.resolve( __dirname, "../../.." );
 // @proves s-xcy77w
 // @proves s-1wdy1l
 /* {#ut-2x38l2} */ test( "phase timing emits each phase once with accumulated elapsed duration", () => {
-  const sTimingPath = require.resolve( "../scripts/command-timing.js" );
+  const sTimingPath = require.resolve( "../project-index/scripts/command-timing.js" );
   const sEntry = "/fixture/concord-command.js";
   const sCode = `
     process.argv[1] = ${JSON.stringify( sEntry )};

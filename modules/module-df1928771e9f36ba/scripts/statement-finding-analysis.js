@@ -1,13 +1,13 @@
 "use strict";
 
 const { faRoots, fasIdProved, fasMarkerRoot } = require(
-  "./specification-roots.js"
+  "../artifact-model/scripts/specification-roots.js"
 );
 const {
   fvaIncompleteForSpec, fvaIncompleteForTypes, fvaPlaceholderForMarker
 } = require( "./specification-analysis.js" );
-const { fvaMarkerBad } = require( "./artifact-marker-validation.js" );
-const { fvaTestIdentityBad } = require( "./test-identity-analysis.js" );
+const { fvaMarkerBad } = require( "../artifact-model/scripts/artifact-marker-validation.js" );
+const { fvaTestIdentityBad } = require( "../project-index/scripts/test-identity-analysis.js" );
 const { fvaUnitTestStructureBad } = require(
   "./unit-test-structure-analysis.js"
 );
@@ -15,7 +15,7 @@ const { faTypeLists } = require( "./diagnostic-finding-lists.js" );
 const { fvaLegacyTestUnitForScope } = require(
   "./legacy-test-unit-scope.js"
 );
-const { fvaUnprovedForModel } = require( "./statement-root-analysis.js" );
+const { fvaUnprovedForModel } = require( "../project-index/scripts/statement-root-analysis.js" );
 const { fvaStmtForModel } = require( "./queryable-statements.js" );
 
 const path = require( "node:path" );

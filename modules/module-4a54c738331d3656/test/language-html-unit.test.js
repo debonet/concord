@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateHtml = require( "../scripts/languages/html" );
+const fCreateHtml = require( "../scripts/languages/html.js" );
 
 const fDepsHtml = () => ({
   fsNormal: ( sText ) => sText,

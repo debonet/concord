@@ -6,18 +6,12 @@ Statement ids: complete
 
 * {#s-89075f <m-100ceb,m-4c6636} A specification statement is immutable after it is created: its requirement text, statement id, roots, and statement flags are never edited in place.
 * {#s-49e640 <m-100ceb,m-4c6636} When any part of a specification statement must change, remove the old statement and author a replacement statement with a new unique `#s-` id; never reuse the old id for the replacement.
-* {#s-2a7d9c <m-e43adf} A newly authored statement id is an opaque unique value chosen from the six-character lowercase-letter-or-digit id space; the author checks it against all indexed ids and chooses another value on collision. Its value is not derived from statement text, so editing or moving other artifacts cannot recalculate it.
 * {#s-31ec08 <m-4c6636} Moving an unchanged statement to another file or module preserves its existing id, text, roots, and flags.
 * {#s-6518fa <m-4c6636} Deleting a statement removes its id from the active specification set; Concord creates no redirect, alias, or inferred replacement for that id.
 
 ## Deleted statements and their links
 
-* {#s-2e7f59 <m-4c6636} A relationship that names a deleted specification id is dangling even when the author created a replacement statement; the replacement does not inherit the old id.
 * {#s-l8v5cx <m-4c6636} `concord validate` refuses each dangling specification relationship and identifies it by source file, source line, relationship kind, and missing `#s-` id.
-* {#s-7a11b1 <arch,m-4c6636} Concord never automatically redirects a dangling specification reference to a replacement based on text similarity, position, shared roots, or a supplied replacement list.
-
-## Durable integrity records
-
 * {#s-418c79 <m-8z7q2p} Concord stores a durable integrity hash for each specification statement id in the project-managed `.concord/specification-hashes.json` file; this file is committed with the project and is separate from links and disposable parse caches.
 * {#s-c987d2 <m-8z7q2p} A statement integrity hash covers its stable `s-` id, exact statement text, normalized root ids, and statement flags, but excludes its file path and line location; moving an unchanged statement therefore preserves its hash.
 * {#s-r8c2vn <m-8z7q2p} For statement integrity, exact statement text is canonicalized by replacing each well-formed inclusion that resolves to one active marker with that marker's bare stable id; the inclusion's written placeholder label or id spelling and any legacy content-hash suffix do not affect the integrity hash.
@@ -29,6 +23,7 @@ Statement ids: complete
 * {#s-n8p4va <m-8z7q2p} Only when the exact version-1 comparison differs may Concord retry after removing terminal whitespace from the parsed statement text; the retry changes no other text, root, or flag input and validates the record only when its hash matches.
 * {#s-9v2k4f <arch} For active integrity records of any supported algorithm version, diagnostics, validation, and remap first compare the exact parser-produced marker text; only if that differs may they compare the exact raw marker span and then that span with terminal whitespace removed, allowing file-boundary separators to change without normalizing any other text, root, flag, or identity.
 * {#s-4c2q9z <arch} Version-2 integrity hashes continue to use the exact parser-produced statement text; raw-span and terminal-whitespace alternatives are comparison-only compatibility checks and never replace or rewrite the saved hash.
+* {#s-v4n8c2 <arch} For a version-2 statement whose raw span ends immediately before the next Markdown list marker, the integrity comparison also tries a comparison-only boundary candidate that replaces that next marker's list prefix (`* ` or `- `, with its indentation) with the legacy two-space separator `  `; this candidate never changes the saved hash or any statement text.
 * {#s-zd4t1n <m-8z7q2p} A version-2 integrity ledger records the hash algorithm version with each active or retired statement record, so a record remains verifiable using the algorithm that created its hash.
 * {#s-p5n8w2 <arch} A version-2 statement-integrity record has status `active` or `retired`, a 64-character lowercase hexadecimal hash, and algorithm version 1 or 2; any invalid field is reported as an invalid specification integrity record for that statement id.
 * {#s-k3m7q9 <arch} A specification-integrity ledger is valid only when its top-level version is 1 or 2 and `statements` is a non-null object that is not an array; malformed JSON or schema is reported with the ledger path and is never treated as an empty baseline.
@@ -50,7 +45,6 @@ Statement ids: complete
 
 * {#s-moti01 <m-moti11} A human motive is immutable after it is recorded: its stable `#m-` id and exact human-authored text are never edited in place.
 * {#s-v8c3m1 <m-100ceb} When a human changes or clarifies recorded intent, record the changed or clarified intent as a new motive with a new stable `#m-` id.
-* {#s-a4k7q2 <m-100ceb} When a new motive makes an earlier motive no longer applicable, the earlier motive's direct supersession relationship names the new motive.
 * {#s-moti03 <arch} Concord stores a durable integrity hash for every motive id in the committed `.concord/motive-hashes.json`; the hash covers the stable id and exact motive text, and excludes file path, line location, and supersession metadata.
 * {#s-moti04 <arch} `concord remap` creates integrity records for newly indexed motives and retires records for removed motives; it never replaces a recorded hash for an existing motive id.
 * {#s-mig034 <arch} `concord diagnostics` and `concord validate` report a missing motive-hash ledger when at least one motive is indexed, and report malformed, changed, duplicated, and retired motive identities using the source location and applicable ledger path.

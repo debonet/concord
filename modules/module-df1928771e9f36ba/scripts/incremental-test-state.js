@@ -40,12 +40,12 @@ const crypto = require( "crypto" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faDependenciesForPath } = require(
   "../../module-4a54c738331d3656/scripts/languages"
 );
 const { faReadActiveModuleMap } = require( "./module-validation.js" );
-const { fClearParseCache } = require( "./parse-cache.js" );
+const { fClearParseCache } = require( "../project-index/scripts/parse-cache.js" );
 
 const sIncrementalFile = path.join(
   "tmp", "spec-coverage", "incremental", "completed.json"

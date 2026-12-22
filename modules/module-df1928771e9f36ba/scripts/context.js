@@ -1,6 +1,6 @@
 "use strict";
 
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const {
   faGraph, faLegacyTestNode,
   fsCodeRegionKey, fsRegionDetail, fsFileDetail

@@ -1,6 +1,6 @@
 "use strict";
 
-const { faEntryForHeading } = require( "../scripts/observation-entries" );
+const { faEntryForHeading } = require( "../scripts/observation-entries.js" );
 
 const faEntry = ( sLine, aKit ) => faEntryForHeading({
   sPath: "observations.md",

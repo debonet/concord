@@ -5,7 +5,7 @@ const path = require( "path" );
 const {
   fsDirTree, fsHashOf, faRun, fsDiagnostics, fvsSection, fsText, fRemoveFixtures
 } = require( "../../../test/link-propose-fixture.js" );
-const { faModel } = require( "../scripts/relationship-index.js" );
+const { faModel } = require( "../project-index/scripts/relationship-index.js" );
 const { LinkWriter } = require( "../scripts/link-propose-apply.js" );
 const { fvaResolvedCodeReference } = require(
   "../../../test/implementation-reference-test-api.js"

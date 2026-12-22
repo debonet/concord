@@ -2,7 +2,7 @@
 
 const {
   faInclusionResolved, fvaInclusionForMarker, faRefParsed
-} = require( "../scripts/specification-roots.js" );
+} = require( "../artifact-model/scripts/specification-roots.js" );
 
 const faMotive = ( sId ) => ({
   sId,

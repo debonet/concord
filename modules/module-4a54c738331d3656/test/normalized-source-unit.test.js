@@ -3,16 +3,16 @@
 const { faCreateLanguageRegistry } = require(
   "../scripts/language-registry.js"
 );
-const { fsCodeNormal } = require( "../../module-df1928771e9f36ba/scripts/code-text-normalization.js" );
-const { fsNormal } = require( "../../module-df1928771e9f36ba/scripts/source-text-normalization.js" );
+const { fsCodeNormal } = require( "../../module-df1928771e9f36ba/project-index/scripts/code-text-normalization.js" );
+const { fsNormal } = require( "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-normalization.js" );
 const { fvnLineStart, fnLineAt } = require(
-  "../../module-df1928771e9f36ba/scripts/source-text-utilities.js"
+  "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
 );
 const {
   aFormImplements, aFormTestedBy, aFormChecks
-} = require( "../../module-df1928771e9f36ba/scripts/implementation-directive-syntax.js" );
+} = require( "../../module-df1928771e9f36ba/project-index/scripts/implementation-directive-syntax.js" );
 const { aFormLink, aFormGuard } = require(
-  "../../module-df1928771e9f36ba/scripts/test-directive-syntax.js"
+  "../../module-df1928771e9f36ba/project-index/scripts/test-directive-syntax.js"
 );
 
 const fRegexesFor = ( aForm, sPrefix ) => ({

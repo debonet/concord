@@ -6,7 +6,7 @@ const {
   fsDirOut, fsPathMeasurement, SuiteRunner, fzMeasure
 } = require( "./spec-coverage-measure.js" );
 const { fzReport, fzQuery } = require( "./spec-coverage-query.js" );
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { faIncrementalStateRead } = require( "./incremental-test-state.js" );
 
 // @implements s-c4ht17

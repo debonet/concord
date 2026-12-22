@@ -6,7 +6,7 @@ const { spawnSync } = require( "child_process" );
 const {
   sFileSummary, fsPathRecord, fsPosix, fbPathInScope
 } = require( "./spec-coverage-collect.js" );
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const fCreateBash = require( "../../module-4a54c738331d3656/scripts/languages/bash.js" );
 const { fvsUntracedBashCommand } = require( "./spec-coverage-bash-untraced.js" );
 

@@ -1,6 +1,6 @@
 "use strict";
 
-const { faContextModel } = require( "../../module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../../module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const { faReadActiveModuleMap, faValidateModuleMap, fsModuleValidationIssue } = require(
   "../../module-df1928771e9f36ba/scripts/module-validation.js"
 );

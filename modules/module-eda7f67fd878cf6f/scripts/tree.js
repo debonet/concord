@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../../module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../../module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const { faProposedChanges } = require( "./tree-proposal-preview.js" );
 const { faReadModuleMap, faReadProposals } =
   require( "../../module-f2ed34cd721f0baa/scripts/modularization-proposal-store.js" );

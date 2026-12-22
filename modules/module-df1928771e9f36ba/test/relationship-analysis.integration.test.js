@@ -8,7 +8,7 @@ const {
   faStatements: faStatementsDirect
 } = require( "../scripts/statement-finding-analysis.js" );
 const { fvaUnprovedForModel, fasMarkerSatisfiedOwn } = require(
-  "../scripts/statement-root-analysis.js"
+  "../project-index/scripts/statement-root-analysis.js"
 );
 
 const faAnalysisFor = ( aOverrides = {}) => faCreateAnalysis({

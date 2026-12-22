@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsTypeLine } = require( "./artifact-reference-syntax.js" );
+const { fsTypeLine } = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
 
 // @implements s-61yxwb
 // #im-d9c77270

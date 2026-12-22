@@ -3,15 +3,15 @@
 const fs = require( "fs" );
 const path = require( "path" );
 
-jest.mock( "../scripts/parse-cache.js", () => ({
-  ...jest.requireActual( "../scripts/parse-cache.js" ),
+jest.mock( "../project-index/scripts/parse-cache.js", () => ({
+  ...jest.requireActual( "../project-index/scripts/parse-cache.js" ),
   fsFingerprintParser: jest.fn(() => "fixture-fingerprint")
 }));
 
-const { fsFingerprintParser } = require( "../scripts/parse-cache.js" );
+const { fsFingerprintParser } = require( "../project-index/scripts/parse-cache.js" );
 const { faLookupIndex } = require( "../scripts/tag-retrieval-cache.js" );
 const { faParserModuleBytes, fvaParserModulePaths } = require(
-  "../scripts/parser-module-inventory.js"
+  "../project-index/scripts/parser-module-inventory.js"
 );
 
 // @spec modules/module-df1928771e9f36ba/specs/parse-cache.md

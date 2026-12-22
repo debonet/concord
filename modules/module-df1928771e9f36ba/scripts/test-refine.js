@@ -12,7 +12,7 @@
 const fs = require( "fs" );
 const crypto = require( "crypto" );
 const path = require( "path" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 
 // @implements s-9s9ypf
 // #im-15698f8b

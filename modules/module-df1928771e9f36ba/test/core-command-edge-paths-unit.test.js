@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { fnTimedInvocation } = require( "../scripts/command-timing.js" );
+const { fnTimedInvocation } = require( "../project-index/scripts/command-timing.js" );
 const {
   faDefaultGuidanceUpdate, fzMain: fzInit
 } = require( "../scripts/concord-init.js" );
@@ -115,7 +115,7 @@ const faRunInitForPackageRoot = ( sPackageRoot ) => {
   }
 });
 
-// @spec modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md
+// @spec modules/module-df1928771e9f36ba/project-index/specs/concord-core/concord-process.md
 // @proves s-7p4m2k
 /* {#ut-86h2yc} */ test( "init refuses a missing packaged defaults directory before setup writes", () => {
   const sPackageRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "package-no-defaults-" ));
@@ -139,7 +139,7 @@ const faRunInitForPackageRoot = ( sPackageRoot ) => {
   }
 });
 
-// @spec modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md
+// @spec modules/module-df1928771e9f36ba/project-index/specs/concord-core/concord-process.md
 // @proves s-7p4m2k
 /* {#ut-86h2yd} */ test( "init refuses packaged default enumeration errors before creating directories", () => {
   const sPackageRoot = fs.mkdtempSync( path.join( sDirRepo, "tmp", "package-bad-defaults-" ));

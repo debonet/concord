@@ -5,7 +5,7 @@ const path = require( "path" );
 const { faLookupIndex } = require( "./tag-retrieval-cache.js" );
 const { faSpanForEntry, faPathForMove, faProjectedIntegrity,
   fzAtomicReplace, faOriginalFiles, fsRestoreFiles } = require( "./concord-move.js" );
-const { fInvalidateCachedFiles } = require( "./parse-cache.js" );
+const { fInvalidateCachedFiles } = require( "../project-index/scripts/parse-cache.js" );
 const { faAddDirty } = require( "./dirty-worklist.js" );
 
 const sUsage = "usage: concord set <tag> <file> <string>\n";

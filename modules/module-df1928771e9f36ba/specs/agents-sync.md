@@ -156,7 +156,7 @@ and writes nothing that is already current.
 
 ## Dependencies
 
-* {#p-shlwl6 >modules/module-df1928771e9f36ba/specs/concord-core/concord-process.md#agent-instructions} The role texts, each
+* {#p-shlwl6 >modules/module-df1928771e9f36ba/project-index/specs/concord-core/concord-process.md#agent-instructions} The role texts, each
   tool's metadata, and the rule that a generated agent file is never edited
   by hand.
 

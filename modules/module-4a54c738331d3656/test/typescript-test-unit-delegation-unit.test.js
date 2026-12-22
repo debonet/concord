@@ -15,7 +15,7 @@
   }));
   try{
     jest.isolateModules(() => {
-      const fCreateTypeScript = require( "../scripts/languages/typescript" );
+      const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
       const aReader = fCreateTypeScript({});
 
       expect( aReader.fvaTestUnit( aSource )).toBe( vaExpected );

@@ -26,7 +26,6 @@ Statement ids: complete
 * {#s-f4i8dl <m-b4h874} `--hash`, `--sid`, `--candidates`, `--root`, `--supersession`, `--hashes`, `--cross-suite`, `--probes`, and `--guidance [--for <label>]` belong to `query` with the same arguments.
 * {#s-hbugc9 <m-b4h874} `query` also owns interactive-check listing and verdicts (`--interactive`, `--pass`, `--fail`, `--unable`, `--reopen`), worklist generation (`--worklist`), and answer import (`--answers`). These operations are ongoing queries or observations, not project migrations.
 * {#s-hd60nn <arch,m-b4h874} `query` accepts no positional spec path; a positional path prints query usage to standard error, writes no project files and exits 2.
-* {#s-k4md8p <m-b4h874} The relationship-index API exposes relationship data only and has no dependency on report-rendering functions; report composition imports diagnostic section renderers directly from the report-rendering module.
 * {#s-kfjm7a <m-b4h874} `remap` owns id assignment, hash and reference refresh, placeholder assignment, and the explicit `--migrate-implementation-identities` operation.
 * {#s-mv1cre <m-b4h874} Each canonical command accepts only options assigned to it here and in its owning specification. A misplaced option prints that command's usage to standard error, changes no project files, and exits 2.
 * {#s-otio7w <m-b4h874} `migrate` owns transformations and link migrations, including `--split-parts`, `link-propose`, `link-refine`, and `test-refine`.
@@ -37,15 +36,7 @@ Statement ids: complete
 
 ## Invocation timing
 
-* {#s-is13sj <arch,m-t1m1ng} The top-level `concord <subcommand>` invocation measures elapsed time with a monotonic clock from before dispatch until the selected utility returns or fails.
-* {#s-cql1ka <arch,m-t1m1ng} Every top-level `concord <subcommand>` invocation writes exactly one elapsed-time report to standard error, including successful commands, usage and other early exits, dispatch failures, and utility failures; calls among internal command functions do not emit additional elapsed-time reports.
-* {#s-x7yalr <arch,m-t1m1ng} The elapsed-time report has the form `Concord elapsed [<subcommand>]: <duration>`, where `<duration>` uses hours and minutes only when needed, always includes seconds with millisecond precision, and includes the exact total milliseconds in parentheses.
-* {#s-490nm3 <arch,m-t1m1ng} Timing reports do not write to or change standard output, command output formats, or command exit status.
 * {#s-xcy77w <arch,m-t1m1ng} A multi-phase command that builds the project model reports each measured phase to standard error as `Concord phase [<subcommand>]: <phase> <duration>` using the elapsed-time duration format; shared-context phases identify configuration/cache setup, source discovery and parsing, relationship indexing, analysis, and validation when those phases run.
-* {#s-1wdy1l <arch,m-t1m1ng} Phase timing uses monotonic measurements around existing work and does not reread project files or add work whose cost materially changes command runtime.
-
-## Dirty artifacts and direct mutation
-
 * {#s-w3k8vn <m-9f4e1c,m-z7q4c2} `concord validate` accepts `--help`, `--changed <tag-or-file> [<tag-or-file> ...]`, and `--dirty`; none of these options allows a required finding to pass.
 * {#s-m3q8zr <m-z7q4c2} `dirty` owns adding explicit tag and file roots to the durable incremental-validation worklist, and accepts one or more tag or project-relative file arguments.
 * {#s-p9n2cw <m-z7q4c2} `set` owns replacing or adding one complete tagged payload in a target file; it does not own reference repair or semantic refactoring.

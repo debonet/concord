@@ -12,13 +12,13 @@ const {
 } = require(
   "./concord-fixture.js"
 );
-const { faModel } = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
+const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
 const { faContextModel } = require(
-  "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js"
+  "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js"
 );
-const { IdMinter } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-id-minting.js" );
-const { fvaTestIdentityBad } = require( "../modules/module-df1928771e9f36ba/scripts/test-identity-analysis.js" );
-const { fvaNoUnitCoverage } = require( "../modules/module-df1928771e9f36ba/scripts/unit-coverage-analysis.js" );
+const { IdMinter } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-id-minting.js" );
+const { fvaTestIdentityBad } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/test-identity-analysis.js" );
+const { fvaNoUnitCoverage } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/unit-coverage-analysis.js" );
 const { fsCompletenessLine } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-completeness.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

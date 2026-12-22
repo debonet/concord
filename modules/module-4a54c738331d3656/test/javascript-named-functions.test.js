@@ -1,7 +1,7 @@
 "use strict";
 
-const { fvaNamedFunctionForPath } = require( "../scripts/languages/javascript" );
-const fJavascript = require( "../scripts/languages/javascript" );
+const { fvaNamedFunctionForPath } = require( "../scripts/languages/javascript.js" );
+const fJavascript = require( "../scripts/languages/javascript.js" );
 
 // @proves s-5sx69i
 /* {#ut-7t8p4k} */ test( "JavaScript named-function regions preserve nesting and physical lines", () => {

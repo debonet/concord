@@ -2,8 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faSourceReader } = require( "../modules/module-df1928771e9f36ba/scripts/project-source-reader.js" );
-const { faOverlay } = require( "../modules/module-df1928771e9f36ba/scripts/concord-overlay.js" );
+const { faSourceReader } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-source-reader.js" );
+const { faOverlay } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-overlay.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

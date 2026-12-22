@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsPlace } = require( "./artifact-model-helpers.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
 const { fsRegion, fsSection } = require( "./diagnostic-section-formatting.js" );
 
 const faTestCodeCoverageSections = ({ fsLineForMarker, fsLineForBad }) => {

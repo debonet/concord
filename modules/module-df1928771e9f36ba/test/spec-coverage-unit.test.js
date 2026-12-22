@@ -14,7 +14,7 @@ const { faReview, fsReport } = require( "../scripts/spec-coverage-map.js" );
 const { faMapFile, fsFile, fsSid } = require(
   "../scripts/spec-coverage-map-query.js"
 );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const SpecCoverageReporter = require( "../scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
@@ -28,7 +28,7 @@ const { TestWindows } = require( "../scripts/spec-coverage-window-tracker.js" );
 const { fInstallWindowHooks } = require(
   "../scripts/spec-coverage-setup.js"
 );
-const { ConfigReader } = require( "../scripts/concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const {
   fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
 } = require(

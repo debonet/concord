@@ -34,7 +34,7 @@ const sBin = path.join( __dirname, "../bin/concord" );
       if( sRequest === "../scripts/concord.js" ){
         return { fzMain };
       }
-      if( sRequest === "../scripts/command-timing.js" ){
+      if( sRequest === "../project-index/scripts/command-timing.js" ){
         return { fnTimedInvocation };
       }
       throw new Error( `Unexpected module request ${sRequest}` );

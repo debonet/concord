@@ -88,7 +88,7 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 
 // @proves s-ovyl2e
 /* {#ut-ap0yzl} */ test( "JavaScript source masking preserves literals and reports only comments", () => {
-  const fJavaScript = require( "../scripts/languages/javascript" );
+  const fJavaScript = require( "../scripts/languages/javascript.js" );
   const sSource = "const s = \"/* string */\"; // line comment\n"
     + "const escaped = \"a\\\" b\";\n"
     + "const template = `raw // text ${({ value: \"}\" /* nested */ }).value}`;\n"

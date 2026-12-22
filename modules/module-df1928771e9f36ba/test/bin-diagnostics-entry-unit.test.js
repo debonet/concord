@@ -4,7 +4,7 @@ const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require(
   "../scripts/specification-integrity.js"
 );

@@ -4,7 +4,7 @@ const { faCreateLanguageRegistry } = require(
   "../scripts/language-registry.js"
 );
 const { fvnLineStart, fnLineAt } = require(
-  "../../module-df1928771e9f36ba/scripts/source-text-utilities.js"
+  "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
 );
 const aRegistry = faCreateLanguageRegistry({
   ftCommentAt: jest.fn(() => [ 0, "// note", " note" ]),

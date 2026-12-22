@@ -17,7 +17,7 @@ const sCompositionSource = fs.readFileSync( sPathComposition, "utf8" );
   );
 });
 
-// @spec modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md
+// @spec modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md
 // @proves s-cbasgi
 /* {#ut-9c7m2v} */ test( "implementation identity diagnostics format their location and retain the affected entry", () => {
   const { faReportComposition } = require(

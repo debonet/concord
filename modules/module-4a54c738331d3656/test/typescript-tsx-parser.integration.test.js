@@ -1,6 +1,6 @@
 "use strict";
 
-const fTypeScript = require( "../scripts/languages/typescript" );
+const fTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-6iteu3
 /* {#it-2vm1rl} */ test( "the TypeScript parser preserves TSX text and attribute strings", () => {

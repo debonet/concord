@@ -4,12 +4,12 @@ const {
   faResolvedForCodeRef,
   faResolvedForTestedByRef,
   fvaCodeReferenceResolved
-} = require( "../modules/module-df1928771e9f36ba/scripts/implementation-reference-resolution.js" );
+} = require( "../modules/module-df1928771e9f36ba/project-index/scripts/implementation-reference-resolution.js" );
 const { faImplementationReferenceParsing } = require(
-  "../modules/module-df1928771e9f36ba/scripts/implementation-reference-parsing.js"
+  "../modules/module-df1928771e9f36ba/project-index/scripts/implementation-reference-parsing.js"
 );
 const { fvaRegionScope } = require(
-  "../modules/module-df1928771e9f36ba/scripts/implementation-region-index.js"
+  "../modules/module-df1928771e9f36ba/project-index/scripts/implementation-region-index.js"
 );
 
 const fvaRawReference = ( aFile ) => aFile.sText.split( "\n" )

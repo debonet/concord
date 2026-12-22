@@ -1,7 +1,7 @@
 "use strict";
 
-const { faRoots, fasIdProved } = require( "./specification-roots.js" );
-const { fsWords } = require( "./source-text-utilities.js" );
+const { faRoots, fasIdProved } = require( "../artifact-model/scripts/specification-roots.js" );
+const { fsWords } = require( "../artifact-model/scripts/source-text-utilities.js" );
 const {
   sMarkStale, fsMarkStale, fsPlaceRegion, fvsLineHeader, fsHeading
 } = require( "./spec-coverage-map-report.js" );

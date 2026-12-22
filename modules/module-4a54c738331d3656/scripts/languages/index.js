@@ -3,14 +3,14 @@
 // @implements s-65x8qd
 // @tested-by #ut-z2yli4
 // #im-20f816d5
-const fCreateRust = require( "./rust" );
+const fCreateRust = require( "./rust.js" );
 const afCreateReader = [
-  require( "./javascript" ),
-  require( "./typescript" ),
-  require( "./css" ),
-  require( "./html" ),
+  require( "./javascript.js" ),
+  require( "./typescript.js" ),
+  require( "./css.js" ),
+  require( "./html.js" ),
   fCreateRust,
-  require( "./bash" )
+  require( "./bash.js" )
 ];
 
 const asLanguageName = afCreateReader.map(( fCreate ) => (

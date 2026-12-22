@@ -4,9 +4,11 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { faLookupIndex } = require( "./tag-retrieval-cache.js" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faIndex } = require( "./tag-retrieval-index.js" );
-const { fsHash } = require( "./specification-integrity-hash.js" );
+const { fsHash, fsHashVersion2WhitespaceFallback } = require(
+  "./specification-integrity-hash.js"
+);
 
 const sUsage = "usage: concord move <tag> [<tag> ...] <destination-file> "
   + "[<tag> [<tag> ...] <destination-file> ...]\n";
@@ -101,6 +103,7 @@ const faPathForMove = ( sRoot, sRelative, { bMustExist = false } = {}) => {
 // @implements s-b9v5cz
 // @implements s-x8m4q2
 // @implements s-8v2n6c
+// @implements s-a43d91
 // @tested-by #ut-9tapyi
 // @tested-by #ut-nq91vq
 // @tested-by #ut-q0vxv2
@@ -108,6 +111,7 @@ const faPathForMove = ( sRoot, sRelative, { bMustExist = false } = {}) => {
 // @tested-by #ut-mv13a1
 // @tested-by #ut-w207af
 // @tested-by #ut-z5p8r1
+// @tested-by #ut-9d0c1f
 // @tested-by #ut-w6lwr6
 // #im-3ddc76c8
 const faSpanForEntry = ( aEntry, sRoot ) => {
@@ -145,6 +149,25 @@ const faSpanForEntry = ( aEntry, sRoot ) => {
     }
   }
   if( aEntry.sArtifactKind === "test" ){
+    const nIdentityLineStart = sText.lastIndexOf( "\n", nStartOffset - 1 ) + 1;
+    let nProbeEnd = nIdentityLineStart;
+    let nProvesStart = null;
+    while( nProbeEnd > 0 ){
+      const nLineEnd = nProbeEnd - 1;
+      const nLineStart = sText.lastIndexOf( "\n", nLineEnd - 1 ) + 1;
+      const sLine = sText.slice( nLineStart, nLineEnd ).replace( /\r$/u, "" );
+      if( sLine.trim() === "" ){
+        nProbeEnd = nLineStart;
+        continue;
+      }
+      if( /@proves\b/u.test( sLine )){
+        nProvesStart = nLineStart;
+        nProbeEnd = nLineStart;
+        continue;
+      }
+      break;
+    }
+    if( nProvesStart !== null ){ nStartOffset = nProvesStart; }
     const vsTerminator = /^[\t ]*;/.exec( sText.slice( nEndOffset ));
     if( vsTerminator !== null ){ nEndOffset += vsTerminator[ 0 ].length;}
   }
@@ -167,11 +190,6 @@ const faSpanForEntry = ( aEntry, sRoot ) => {
 const fnLineForOffset = ( aBuffer, nOffset ) => (
   aBuffer.subarray( 0, nOffset ).toString( "utf8" ).split( "\n" ).length
 );
-
-const fnPayloadLineCount = ( aBuffer ) => {
-  const sText = aBuffer.toString( "utf8" ).replace( /\r?\n+$/u, "" );
-  return Math.max( 1, sText.split( "\n" ).length );
-};
 
 const faTestPayloadBytes = ( aEntry, sText ) => {
   let nEndOffset = aEntry.nEndOffset;
@@ -203,7 +221,22 @@ const fzAppendMovedMarker = ( aExisting, aPayload ) => {
     : Buffer.concat([ aExisting, aPayload ]);
 };
 
+// @implements s-a43d93
+// @tested-by #ut-n2f7x4
+// #im-6c7a9f31
+const fsHeaderSeparatorForPath = ( sPath ) => {
+  const sExt = path.extname( sPath ).toLowerCase();
+  if([ ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".rs" ].includes( sExt )){
+    return "// @------\n";
+  }
+  if([ ".sh", ".bash" ].includes( sExt )){ return "# @------\n"; }
+  if( sExt === ".css" ){ return "/* @------ */\n"; }
+  if([ ".html", ".htm" ].includes( sExt )){ return "<!-- @------ -->\n"; }
+  return null;
+};
+
 // @implements s-k8m2vx
+// @implements s-7c4a91
 // @tested-by #ut-p0z0kl
 // @tested-by #it-rd0qei
 // @tested-by #ut-qq77tc
@@ -312,10 +345,8 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
           continue;
         }
         const bMarker = aEntry.sArtifactKind === "marker";
-        const bMarkerChanged = bMarker
-          && ( aEntry.sHash !== undefined
-            ? aExpected.sHash !== aEntry.sHash
-            : aExpected.sText !== aEntry.sText );
+        const bMarkerChanged = bMarker && aEntry.sHash !== undefined
+          && aExpected.sHash !== aEntry.sHash;
         if( bMarkerChanged || ( !bMarker
           && ( aExpected.sText !== aEntry.sText
             || aExpected.sHash !== aEntry.sHash ))){
@@ -363,9 +394,16 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
           aCandidate.sPath === sExpectedPath
             && aCandidate.sType === aMarker.sType
         ));
-        if( !aAfter || fsHash( aMarker, aBeforeParsed.aModel.aRootRefs )
-          !== fsHash( aAfter, aProjected.aModel.aRootRefs )
-        ){
+        const bSameHash = aAfter && (
+          fsHash( aMarker, aBeforeParsed.aModel.aRootRefs )
+            === fsHash( aAfter, aProjected.aModel.aRootRefs )
+          || fsHashVersion2WhitespaceFallback(
+            aMarker, aBeforeParsed.aModel.aRootRefs
+          ) === fsHashVersion2WhitespaceFallback(
+            aAfter, aProjected.aModel.aRootRefs
+          )
+        );
+        if( !bSameHash ){
           return { sProblem: `projected files change the immutable marker hash ${sId}` };
         }
       }
@@ -511,11 +549,15 @@ const fsRestoreFiles = ( maOriginal ) => {
 // @implements s-5y3brj
 // @implements s-r9d4vx
 // @implements s-8q1m3f
+// @implements s-a43d94
+// @implements s-z8t5q2
 // @tested-by #ut-464h5w
 // @tested-by #ut-04kquz
 // @tested-by #ut-r8m4vc
 // @tested-by #ut-r8m4vd
 // @tested-by #ut-r8m4ve
+// @tested-by #ut-4f62ab
+// @tested-by #ut-z8t5q2
 // #im-c5867d4d
 const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
   if( vsArg.length === 1 && vsArg[0] === "--help" ){
@@ -569,6 +611,38 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
         sDestinationFull: aDestination.sFull });
     }
   }
+  // @implements s-36fbc1
+  // @implements s-9011d6
+  // @tested-by #ut-e3760f
+  // #im-1ee882d0
+  const vaMoveForIntegrity = vaMove.slice();
+  const maSpanGroup = new Map();
+  const vaMoveGrouped = [];
+  for( const aMove of vaMoveForIntegrity ){
+    const sKey = JSON.stringify([
+      aMove.sPath, aMove.sDestinationFull,
+      aMove.aEntry.sArtifactKind
+    ]);
+    const va = maSpanGroup.get( sKey ) || [];
+    va.push( aMove );
+    maSpanGroup.set( sKey, va );
+  }
+  for( const vaSpan of maSpanGroup.values() ){
+    vaSpan.sort(( aA, aB ) => aA.nStart - aB.nStart || aB.nEnd - aA.nEnd );
+    let aGrouped = null;
+    for( const aMove of vaSpan ){
+      if( aGrouped && aMove.nStart < aGrouped.nEnd
+        && aMove.nEnd <= aGrouped.nEnd
+      ){
+        aGrouped.vaMember.push( aMove );
+        aGrouped.vsTag.push( aMove.sTag );
+        continue;
+      }
+      aGrouped = { ...aMove, vaMember: [ aMove ], vsTag: [ aMove.sTag ] };
+      vaMoveGrouped.push( aGrouped );
+    }
+  }
+  vaMove.splice( 0, vaMove.length, ...vaMoveGrouped );
   const asSource = new Set( vaMove.map(( aMove ) => aMove.sPath ));
   for( const aMove of vaMove ){
     if( asSource.has( aMove.sDestinationFull )){
@@ -599,7 +673,7 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
         && aEntry.sPath === aMove.sPathRelative
         && aEntry.nStartOffset < aMove.aEntry.nStartOffset
       ));
-      const asMoveTag = new Set( vaMove.map(( aItem ) => aItem.sTag ));
+      const asMoveTag = new Set( vaMoveForIntegrity.map(( aItem ) => aItem.sTag ));
       const aMissing = vaPrevious.find(( aEntry ) => !asMoveTag.has( aEntry.sId ));
       if( aMissing ){
         fWriteErr( `concord move: moving ${aMove.sTag} would change the parsed payload hash of preceding ${aMissing.sId}; include it in the batch\n` );
@@ -651,32 +725,53 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
         sRelative: aMove.sDestination,
         aBuffer: fs.existsSync( aMove.sDestinationFull )
           ? fs.readFileSync( aMove.sDestinationFull ) : Buffer.alloc( 0 ),
-        bHasMovedMarker: false
+        bHasMovedMarker: false, bLastMarkerImmutable: false
       };
+      if( aDestination.aBuffer.length === 0
+        && ( aMove.aEntry.sArtifactKind === "test"
+          || ( aMove.aEntry.sArtifactKind === "implementation"
+            && aMove.aEntry.bFileWide === false ))
+      ){
+        const sSeparator = fsHeaderSeparatorForPath( aMove.sDestination );
+        if( sSeparator === null ){
+          fWriteErr( `concord move: cannot preserve region scope in ${aMove.sDestination}; target language has no known header separator\n` );
+          return 1;
+        }
+        aDestination.aBuffer = Buffer.from( sSeparator );
+      }
       maDestination.set( aMove.sDestinationFull, aDestination );
     }
     const bMarker = aMove.aEntry.sArtifactKind === "marker";
-    const aWithSeparator = bMarker && aDestination.bHasMovedMarker
-      ? fzAppendMovedMarker( aDestination.aBuffer, aMove.sPayload )
-      : fzAppend( aDestination.aBuffer, aMove.sPayload );
+    const bImmutablePreviousMarker = bMarker
+      && aDestination.bHasMovedMarker && aDestination.bLastMarkerImmutable;
+    const aWithSeparator = bImmutablePreviousMarker
+      ? Buffer.concat([ aDestination.aBuffer, aMove.sPayload ])
+      : bMarker && aDestination.bHasMovedMarker
+        ? fzAppendMovedMarker( aDestination.aBuffer, aMove.sPayload )
+        : fzAppend( aDestination.aBuffer, aMove.sPayload );
     const nStartByte = aWithSeparator.length - aMove.sPayload.length;
     aDestination.aBuffer = aWithSeparator;
     aDestination.bHasMovedMarker ||= bMarker;
+    aDestination.bLastMarkerImmutable = bMarker
+      && ( aMove.sTag.startsWith( "#s-" ) || aMove.sTag.startsWith( "#m-" ));
     maOutput.set( aMove.sDestinationFull, aDestination.aBuffer );
-    vaReport.push({
-      sTag: aMove.sTag,
-      sSource: aMove.sPathRelative,
-      nSourceLine: aMove.nSourceLine,
-      nSourceEndLine: aMove.nSourceEndLine,
-      sDestination: aMove.sDestination,
-      nDestinationLine: fnLineForOffset( aDestination.aBuffer, nStartByte ),
-      nDestinationEndLine: fnLineForOffset( aDestination.aBuffer, nStartByte )
-        + fnPayloadLineCount( aMove.sPayload ) - 1
+    aMove.vaMember.forEach(( aMember ) => {
+      const nMemberStart = nStartByte + aMember.nStart - aMove.nStart;
+      const nMemberEnd = nStartByte + aMember.nEnd - aMove.nStart;
+      vaReport.push({
+        sTag: aMember.sTag,
+        sSource: aMember.sPathRelative,
+        nSourceLine: aMember.nSourceLine,
+        nSourceEndLine: aMember.nSourceEndLine,
+        sDestination: aMember.sDestination,
+        nDestinationLine: fnLineForOffset( aDestination.aBuffer, nMemberStart ),
+        nDestinationEndLine: fnLineForOffset( aDestination.aBuffer, nMemberEnd - 1 )
+      });
     });
   }
   const fIntegrity = aDeps.faProjectedIntegrity || faProjectedIntegrity;
   const aIntegrity = fIntegrity(
-    sRoot, maOutput, aCache, vaMove, aDeps
+    sRoot, maOutput, aCache, vaMoveForIntegrity, aDeps
   );
   if( aIntegrity.sProblem !== null ){
     fWriteErr( `concord move: batch was not applied: ${aIntegrity.sProblem}\n` );
@@ -699,7 +794,7 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
   }
   try{
     const fInvalidateCachedFiles = aDeps.fInvalidateCachedFiles
-      || require( "./parse-cache.js" ).fInvalidateCachedFiles;
+      || require( "../project-index/scripts/parse-cache.js" ).fInvalidateCachedFiles;
     const faAddDirty = aDeps.faAddDirty
       || require( "./dirty-worklist.js" ).faAddDirty;
     fInvalidateCachedFiles( sRoot, Array.from( new Set([
@@ -710,7 +805,7 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
       vaPath: Array.from( new Set(vaMove.flatMap(( aMove ) => [
         aMove.sPathRelative, aMove.sDestination
       ]))),
-      vaTag: vaMove.map(( aMove ) => aMove.sTag)
+      vaTag: vaMoveForIntegrity.map(( aMove ) => aMove.sTag)
     });
     if( aDirty.sProblem ){
       const sRestoreProblem = ( aDeps.fsRestoreFiles || fsRestoreFiles )( maOriginal );
@@ -738,4 +833,4 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr, aDeps = {}) => {
 
 module.exports = { fzMain, faGroups, faSpanForEntry, faPathForMove,
   faProjectedIntegrity, fzAtomicReplace, faOriginalFiles, fsRestoreFiles,
-  faTestPayloadBytes, sUsage };
+  faTestPayloadBytes, fsHeaderSeparatorForPath, sUsage };

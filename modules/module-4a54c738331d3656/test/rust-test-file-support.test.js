@@ -3,7 +3,7 @@
 // @proves s-rdpnaf
 // @proves s-2t4tbs
 /* {#ut-rq3h7k} */ test( "Rust reader enables configured test-file discovery", () => {
-  const aRustReader = require( "../scripts/languages/rust" )({});
+  const aRustReader = require( "../scripts/languages/rust.js" )({});
 
   expect( aRustReader.fbHasTestFiles()).toBe( true );
 });
@@ -11,7 +11,7 @@
 // @proves s-jqqjjj
 // @proves s-xp3ei7
 /* {#ut-vropj4} */ test( "Rust reader registers Rust source files by extension", () => {
-  const aRustReader = require( "../scripts/languages/rust" )({});
+  const aRustReader = require( "../scripts/languages/rust.js" )({});
 
   expect( aRustReader.vsExtension ).toEqual([ ".rs" ]);
 });
@@ -19,7 +19,7 @@
 // @proves s-rdpnaf
 // @proves s-2t4tbs
 /* {#ut-jgdx42} */ test( "Rust reader configures .rs files as test files", () => {
-  const aRustReader = require( "../scripts/languages/rust" )({});
+  const aRustReader = require( "../scripts/languages/rust.js" )({});
 
   expect( aRustReader.vsTestSuffix ).toEqual([ "rs" ]);
 });
@@ -45,7 +45,7 @@
   const fLineAt = ( vnStarts, n ) => vnStarts.reduce(
     ( nLine, nStart, nIndex ) => n >= nStart ? nIndex : nLine, 0
   );
-  const aRustReader = require( "../scripts/languages/rust" )({
+  const aRustReader = require( "../scripts/languages/rust.js" )({
     fnLineAt: fLineAt
   });
 

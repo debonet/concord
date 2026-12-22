@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsHashForText, fsNormal } = require( "./artifact-text-identity.js" );
+const { fsHashForText, fsNormal } = require( "../artifact-model/scripts/artifact-text-identity.js" );
 
 const fsHashForRegion = ( vsLine, nFirst, nLast ) => fsHashForText(
   fsNormal( vsLine.slice( nFirst - 1, nLast ).join( "\n" ))

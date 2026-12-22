@@ -14,7 +14,7 @@ const {
 } = require( "../scripts/incremental-test-state.js" );
 const { fzMain } = require( "../scripts/incremental-test-command.js" );
 const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
-const { fClearCache } = require( "../scripts/parse-cache.js" );
+const { fClearCache } = require( "../project-index/scripts/parse-cache.js" );
 const {
   faCurrentRunState, faTestUnitsFromModel
 } = require( "../scripts/incremental-test-state.js" );
@@ -596,9 +596,12 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       aLines: { vaImplements: [{ sImplementationId: "12345678",
       sPathCode: "src/implemented.js" }] }
     };
-    jest.doMock( "../scripts/project-relationship-context.js", () => ({
+    jest.doMock(
+      "../project-index/scripts/project-relationship-context.js",
+      () => ({
       faContextModel: () => ({ reader: aReader, aModel })
-    }));
+      })
+    );
     jest.doMock( "../../module-4a54c738331d3656/scripts/languages", () => ({
       faDependenciesForPath: ( sText ) => {
         if( sText.includes( "dynamic dependency" )){
@@ -635,7 +638,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     const aModelRun = faModelRunState( sModelRoot, {}, {
       ftGit: () => ({ sRevision: sModelRevision })
     });
-    jest.dontMock( "../scripts/project-relationship-context.js" );
+    jest.dontMock( "../project-index/scripts/project-relationship-context.js" );
     jest.dontMock( "../../module-4a54c738331d3656/scripts/languages" );
     assert.strictEqual( aModelRun.sProblem, null );
     expect( aModelRun.aReachable[ "test/one.test.js" ]).toEqual(
@@ -666,7 +669,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     assert.match( aMissingSidecar.sProblem,
       /project parse index disagrees with current file content/ );
   } finally {
-    jest.dontMock( "../scripts/project-relationship-context.js" );
+    jest.dontMock( "../project-index/scripts/project-relationship-context.js" );
     jest.dontMock( "../../module-4a54c738331d3656/scripts/languages" );
     fs.rmSync( sModelRoot, { recursive: true, force: true });
   }

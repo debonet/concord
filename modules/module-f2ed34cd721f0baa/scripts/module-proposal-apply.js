@@ -4,28 +4,34 @@ const { fzWriteModuleMap } = require(
   "./modularization-proposal-store.js"
 );
 const { faProposalContext } = require( "./modularization-proposal-context.js" );
-const { faContextModel } = require( "../../module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../../module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const { fzMain: fzMove } = require( "../../module-df1928771e9f36ba/scripts/concord-move.js" );
 
 // @implements s-q6n7w2
 // @implements s-v4h8c1
+// @implements s-k3f9x2
 // @tested-by #ut-qm42w8
 // #im-003dfc2c
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 const faProposalMoveArgs = ( aModel, aProposal ) => {
   const maPath = new Map();
+  const maLine = new Map();
   ( aModel.vaMarker || []).forEach(( aMarker ) => {
     maPath.set( aMarker.sId, fsPosix( aMarker.sPath ));
+    maLine.set( aMarker.sId, aMarker.nLine || 0 );
   });
   ( aModel.aLines?.vaImplements || []).forEach(( aRef ) => {
     if( aRef.sReason === null && aRef.sImplementationId ){
-      maPath.set( "#im-" + aRef.sImplementationId.replace( /^#?im-/, "" ),
-        fsPosix( aRef.sPathCode || aRef.sPath ));
+      const sTag = "#im-" + aRef.sImplementationId.replace( /^#?im-/, "" );
+      maPath.set( sTag, fsPosix( aRef.sPathCode || aRef.sPath ));
+      maLine.set( sTag, aRef.nLine || 0 );
     }
   });
   ( aModel.vaCallTest || []).forEach(( aCall ) => {
     if( aCall.sUnitId ){
-      maPath.set( "#" + aCall.sUnitId.replace( /^#/, "" ), fsPosix( aCall.sPath ));
+      const sTag = "#" + aCall.sUnitId.replace( /^#/, "" );
+      maPath.set( sTag, fsPosix( aCall.sPath ));
+      maLine.set( sTag, aCall.nFirstLine || aCall.nLine || 0 );
     }
   });
   const maDestination = new Map();
@@ -38,6 +44,7 @@ const faProposalMoveArgs = ( aModel, aProposal ) => {
   ];
   for( const aTask of vaSplit ){
     for( const aGroup of aTask.artifact_groups || [] ){
+      if( aGroup.application === "manual" ){ continue; }
       if( typeof aGroup.target_path !== "string" || !aGroup.target_path.trim() ){
         return { vaArg: [], vaMove: [], sProblem:
           "a file-split group has no destination path" };
@@ -70,7 +77,12 @@ const faProposalMoveArgs = ( aModel, aProposal ) => {
     }
   }
   const vaMove = Array.from( maDestination, ([ sDestination, vsTag ]) => ({
-    destination: sDestination, tags: vsTag
+    destination: sDestination,
+    tags: vsTag.slice().sort(( sA, sB ) => (
+      ( maPath.get( sA ) || "" ).localeCompare( maPath.get( sB ) || "" )
+      || ( maLine.get( sA ) || 0 ) - ( maLine.get( sB ) || 0 )
+      || sA.localeCompare( sB )
+    ))
   }));
   return { vaMove, vaArg: vaMove.flatMap(( aGroup ) => [
     ...aGroup.tags, aGroup.destination

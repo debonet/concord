@@ -1,13 +1,13 @@
 "use strict";
 
-const { reBlockBullet } = require( "./artifact-markdown-structure.js" );
-const { IdMinter, fasBodyTaken } = require( "./artifact-id-minting.js" );
-const { faInputForReader } = require( "./project-source-assembly.js" );
-const { fsHashForText, fsNormal } = require( "./artifact-text-identity.js" );
-const { fvnLineStart } = require( "./source-text-utilities.js" );
+const { reBlockBullet } = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
+const { IdMinter, fasBodyTaken } = require( "../artifact-model/scripts/artifact-id-minting.js" );
+const { faInputForReader } = require( "../project-index/scripts/project-source-assembly.js" );
+const { fsHashForText, fsNormal } = require( "../artifact-model/scripts/artifact-text-identity.js" );
+const { fvnLineStart } = require( "../artifact-model/scripts/source-text-utilities.js" );
 
 const faModel = ( aInput ) => (
-  require( "./relationship-index.js" ).faModel( aInput )
+  require( "../project-index/scripts/relationship-index.js" ).faModel( aInput )
 );
 
 // @implements s-618f2a

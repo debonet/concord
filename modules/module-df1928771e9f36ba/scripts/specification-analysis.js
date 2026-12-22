@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsWords } = require( "./source-text-utilities.js" );
+const { fsWords } = require( "../artifact-model/scripts/source-text-utilities.js" );
 
 // @implements s-u2lhta
 // @implements s-8q4m2v

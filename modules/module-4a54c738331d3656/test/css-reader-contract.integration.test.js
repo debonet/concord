@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateCss = require( "../scripts/languages/css" );
+const fCreateCss = require( "../scripts/languages/css.js" );
 
 // @proves s-rh750h
 // @proves s-k9xdwy

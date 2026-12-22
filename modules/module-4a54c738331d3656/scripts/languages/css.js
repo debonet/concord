@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateJavaScript = require( "./javascript" );
+const fCreateJavaScript = require( "./javascript.js" );
 
 class CssClassifier {
   constructor( sText ){

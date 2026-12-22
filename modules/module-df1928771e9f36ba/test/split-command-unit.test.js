@@ -2,8 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../artifact-model/scripts/artifact-text-identity.js" );
 const { fzSplitParts } = require( "../../../test/migration-test-api.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 

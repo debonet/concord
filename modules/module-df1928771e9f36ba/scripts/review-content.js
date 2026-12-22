@@ -89,7 +89,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   let vaCandidate;
   try{
     const fBuildCandidateIndex = aDeps.faBuildCandidateIndex || (() => {
-      const { faContextModel } = require( "./project-relationship-context.js" );
+      const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
       const { reader, aModel, sProblem } = faContextModel( sDirRoot );
       if( sProblem !== null ){
         const aError = new Error( sProblem );

@@ -3,8 +3,8 @@
 const { fvaRulingForModel } = require( "./motive-ruling-analysis.js" );
 const {
   fvaProblemForChecks, fvaNoCodeForChecks
-} = require( "./human-check-analysis.js" );
-const { fvaLineOfType } = require( "./specification-statements.js" );
+} = require( "../project-index/scripts/human-check-analysis.js" );
+const { fvaLineOfType } = require( "../project-index/scripts/specification-statements.js" );
 
 // @implements s-2d9c1a
 // @tested-by #ut-qh8nox

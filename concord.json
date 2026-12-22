@@ -20,7 +20,9 @@
         "modules/module-df1928771e9f36ba/test",
         "modules/module-eda7f67fd878cf6f/test",
         "modules/module-f2ed34cd721f0baa/test",
-        "test"
+        "test",
+        "modules/module-df1928771e9f36ba/artifact-model/test",
+        "modules/module-df1928771e9f36ba/project-index/test"
       ]
     }
   ],

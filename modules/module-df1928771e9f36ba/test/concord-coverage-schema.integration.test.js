@@ -1,6 +1,6 @@
 "use strict";
 
-const { faConfigForText } = require( "../scripts/concord-config.js" );
+const { faConfigForText } = require( "../project-index/scripts/concord-config.js" );
 const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixture.js" );
 
 // @proves s-q7nlcz

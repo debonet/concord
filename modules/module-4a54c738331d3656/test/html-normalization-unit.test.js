@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateHtml = require( "../scripts/languages/html" );
+const fCreateHtml = require( "../scripts/languages/html.js" );
 
 // @spec specs/concord-process.md
 // @proves s-zsxa7g

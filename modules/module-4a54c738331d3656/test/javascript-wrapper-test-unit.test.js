@@ -1,7 +1,7 @@
 "use strict";
 
 const fJavascript = require( "../scripts/languages/javascript.js" );
-const { fvaCallForRe } = require( "../../module-df1928771e9f36ba/scripts/test-call-parser.js" );
+const { fvaCallForRe } = require( "../../module-df1928771e9f36ba/project-index/scripts/test-call-parser.js" );
 
 // @proves s-cn3oqp
 // @proves s-24nin4

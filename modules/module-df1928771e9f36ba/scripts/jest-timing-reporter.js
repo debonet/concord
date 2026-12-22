@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsDuration } = require( "./command-timing.js" );
+const { fsDuration } = require( "../project-index/scripts/command-timing.js" );
 
 // @implements s-pusubv
 // @implements s-6bmxne

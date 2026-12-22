@@ -5,11 +5,20 @@ const path = require( "path" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirModules = path.join( sDirRepo, "modules" );
+const fvaFileUnder = ( sDir, sName ) => {
+  if( !fs.existsSync( sDir )){ return []; }
+  return fs.readdirSync( sDir, { withFileTypes: true }).flatMap(( aEntry ) => {
+    const sPath = path.join( sDir, aEntry.name );
+    return aEntry.isFile() && aEntry.name === sName ? [ sPath ]
+      : aEntry.isDirectory() ? fvaFileUnder( sPath, sName ) : [];
+  });
+};
 const fsModuleScriptPath = ( sName ) => {
   const vaPath = fs.readdirSync( sDirModules )
     .filter(( sNameModule ) => sNameModule.startsWith( "module-" ))
-    .map(( sNameModule ) => path.join( sDirModules, sNameModule, "scripts", sName ))
-    .filter(( sPath ) => fs.existsSync( sPath ));
+    .flatMap(( sNameModule ) => fvaFileUnder(
+      path.join( sDirModules, sNameModule ), sName
+    ));
   if( vaPath.length !== 1 ){
     throw new Error( `expected one module script ${sName}, found ${vaPath.length}` );
   }
@@ -39,8 +48,8 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
 // @proves s-k4md8p
 // @proves s-v7n4cz
 /* {#it-lwls1o} */ test( "relationship indexing exposes only its model and no reader or report renderer", () => {
-  const aIndex = require( "../modules/module-df1928771e9f36ba/scripts/relationship-index.js" );
-  const aContext = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+  const aIndex = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
+  const aContext = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
   const sSource = fsScript( "relationship-index.js" );
   expect( typeof aIndex.faModel ).toBe( "function" );
   expect( Object.keys( aIndex )).toEqual([ "faModel" ]);
@@ -114,7 +123,7 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   expect( vsMutationImporter ).toEqual([
     "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
   ]);
-  expect( typeof require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" ).fClearCache )
+  expect( typeof require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" ).fClearCache )
     .toBe( "function" );
 });
 
@@ -122,7 +131,7 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   const aObservations = require( "../modules/module-a8976e5bcf0afaf4/scripts/observations.js" );
   const aModuleValidation = require( "../modules/module-df1928771e9f36ba/scripts/module-validation.js" );
   const aWorklist = require( "../modules/module-df1928771e9f36ba/scripts/worklist-page-rendering.js" );
-  const aOverlay = require( "../modules/module-df1928771e9f36ba/scripts/concord-overlay.js" );
+  const aOverlay = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-overlay.js" );
   const aLanguages = require( "../modules/module-4a54c738331d3656/scripts/languages" );
   expect( typeof aObservations.faObservations ).toBe( "function" );
   expect( typeof aModuleValidation.faValidateModuleMap ).toBe( "function" );

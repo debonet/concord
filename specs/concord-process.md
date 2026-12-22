@@ -58,15 +58,15 @@ Concord where it stands.
 
 ## The rules every adopting project follows
 
-* {#p-vzsvdw >modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md,specs/human-checks.md}
+* {#p-vzsvdw >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md,specs/human-checks.md}
   The rules Concord holds an adopting project's files to are those of
   `specs/artifact-model.md`, `specs/artifact-markers.md` and
   `specs/human-checks.md`, in every adopting project as written,
   except where a section of this spec (What varies by project, Language
   readings) replaces a part of them that is AIOS's own or JavaScript's own.
-* {#p-uovly3 >modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md#line-types} The six line types, their
+* {#p-uovly3 >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md#line-types} The six line types, their
   markers, placeholders, retyping and the satisfaction of each type.
-* {#p-gdbw3z >modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md#statement-ids,modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md#statement-roots,modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md#derived-statements}
+* {#p-gdbw3z >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md#statement-ids,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md#statement-roots,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md#derived-statements}
   Statement ids, the text hash, test links, implementation links, what each link covers, derived
   owners, completeness, roots and conclusions, and derived statements.
 * {#p-34ub8h >modules/module-4a54c738331d3656/specs/concord-core/artifact-model-shared-contracts.md#test-files-and-owner-lines} Owner lines, where
@@ -76,7 +76,7 @@ Concord where it stands.
   verdicts, their status and the worklist page.
 * {#p-cjkg4m >s-k4mfcb,s-w2zn7d,s-aw5cvb,g-8luxyf} Guidance: audiences, delivery
   by prompt, guidance references, and which spec holds a guidance line.
-* {#p-wmy83x >modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md#the-three-way-map,modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md#code-references,specs/artifact-model.md#statements-that-describe-a-test} The reverse links from tests and implementation files, the implementation references a test file carries for a statement that describes a test, and the map that checks coverage.
+* {#p-wmy83x >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md#the-three-way-map,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md#code-references,specs/artifact-model.md#statements-that-describe-a-test} The reverse links from tests and implementation files, the implementation references a test file carries for a statement that describes a test, and the map that checks coverage.
 * {#p-ph98jc >s-e287lm,s-3pkw1n,s-b8vvpd,s-xuw25u} What a run with no argument
   reports and what a run with one spec's path, that spec's fence, fails on.
 
@@ -107,14 +107,14 @@ Concord where it stands.
   `observations_file` holds no observations, so every observation citation
   in it is dangling.
 * {#p-1xpgkz >g-d5i1wu} Motive handling during retroactive adoption follows this guidance.
-* {#p-pfvicr >modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md#retyping-a-spec} A ported spec's lines
+* {#p-pfvicr >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md#retyping-a-spec} A ported spec's lines
   are typed by the guidance of Retyping a spec, in whatever project they sit.
 * {#p-i5ffmn >g-qm3hj7} Every porting batch ends with the assign command and a
   fixer that re-stamps the links the batch left stale, as in AIOS.
 
 ## Dependencies
 
-* {#p-at2wkv >modules/module-df1928771e9f36ba/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md,specs/human-checks.md}
+* {#p-at2wkv >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-model.md,modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md,specs/human-checks.md}
   The three Concord specs, whose sections this spec cites by name with no
   file.
 * {#p-nevd9z >specs/build.md} `specs/build.md`, the build spec of the

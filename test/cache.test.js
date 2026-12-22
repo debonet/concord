@@ -5,7 +5,7 @@ const crypto = require( "crypto" );
 const path = require( "path" );
 const v8 = require( "v8" );
 const { spawn } = require( "child_process" );
-const { ParseCache, fClearCache } = require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" );
+const { ParseCache, fClearCache } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" );
 const { fWriteConcord, fsWithoutConcordTiming } = require(
   "./concord-fixture.js"
 );

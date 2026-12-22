@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { ParseCache } = require( "../scripts/parse-cache.js" );
+const { ParseCache } = require( "../project-index/scripts/parse-cache.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
 const sDirFixture = path.join(

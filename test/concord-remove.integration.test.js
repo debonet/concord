@@ -6,7 +6,7 @@ const { faLookupIndex } = require(
   "../modules/module-df1928771e9f36ba/scripts/tag-retrieval-cache.js"
 );
 const { faContextModel } = require(
-  "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js"
+  "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js"
 );
 const { fzMain } = require(
   "../modules/module-df1928771e9f36ba/scripts/concord-remove.js"
@@ -80,7 +80,7 @@ fs.mkdirSync( sTmp, { recursive: true });
     const aRemoved = fRun([ "#s-aaa111", "#m-abc123" ], {
       fInvalidateCachedFiles: ( sPath, vsPath ) => {
         bCleared = true;
-        require( "../modules/module-df1928771e9f36ba/scripts/parse-cache.js" )
+        require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" )
           .fInvalidateCachedFiles( sPath, vsPath );
       }
     });

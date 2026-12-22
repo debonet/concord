@@ -42,7 +42,7 @@ const { fvsSectionLegacyTestedBy } = require(
 const { fvsSectionTestIdentityBad } = require(
   "./diagnostic-test-identity-section.js"
 );
-const { fsPlace } = require( "./artifact-model-helpers.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
 
 const faReportSections = ( a ) => {
   const { fsWords, fvsLineGrouped } = a;

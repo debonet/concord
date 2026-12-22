@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateHtml = require( "../scripts/languages/html" );
+const fCreateHtml = require( "../scripts/languages/html.js" );
 
 // @proves s-zsxa7g
 /* {#it-9pclib} */ test( "HTML normalization removes comments and normalizes whitespace", () => {

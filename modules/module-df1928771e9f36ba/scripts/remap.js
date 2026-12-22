@@ -5,7 +5,7 @@ const { faSpecificationIntegrity } = require( "./specification-integrity.js" );
 const { fzRestoreRetiredSpecificationRecords } = require(
   "./specification-record-recovery.js"
 );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { fzAssign } = faRemapOperation();
 const { fzWriteSpecificationIntegrity } = require( "./specification-integrity-writer.js" );
 

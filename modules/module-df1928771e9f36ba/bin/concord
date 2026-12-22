@@ -2,7 +2,9 @@
 "use strict";
 
 const { fzMain } = require( "../scripts/concord.js" );
-const { fnTimedInvocation } = require( "../scripts/command-timing.js" );
+const { fnTimedInvocation } = require(
+  "../project-index/scripts/command-timing.js"
+);
 
 const vsArg = process.argv.slice( 2 );
 const sCommand = vsArg[ 0 ] === "migrate" && vsArg[ 1 ]

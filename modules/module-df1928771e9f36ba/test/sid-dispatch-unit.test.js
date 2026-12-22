@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const aReport = require( "../../../test/diagnostic-test-api.js" );
 const { faQueryOperations } = require( "../scripts/query-operations.js" );
 const { fsProblemForId, fsProblemForType } = require(

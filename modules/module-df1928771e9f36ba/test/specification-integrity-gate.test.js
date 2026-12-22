@@ -5,7 +5,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require( "../scripts/specification-integrity.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 

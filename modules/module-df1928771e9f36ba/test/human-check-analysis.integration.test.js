@@ -1,7 +1,7 @@
 "use strict";
 
 const { fsStatusForRecord } = require(
-  "../scripts/human-check-analysis.js"
+  "../project-index/scripts/human-check-analysis.js"
 );
 
 // @proves s-l6e4lf

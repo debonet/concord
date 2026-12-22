@@ -5,7 +5,8 @@ const os = require( "os" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { fzMain, faGroups, fzAtomicReplace, faTestPayloadBytes,
-  faProjectedIntegrity, faSpanForEntry, fsRestoreFiles } = require(
+  faProjectedIntegrity, faSpanForEntry, fsHeaderSeparatorForPath,
+  fsRestoreFiles } = require(
   "../scripts/concord-move.js"
 );
 
@@ -104,6 +105,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
 });
 
 // @proves s-k8m2vx
+// @proves s-7c4a91
 /* {#ut-qq77tc} */ test( "refuses when projected parsing retains a removed identity", () => {
   const a = faProject();
   try{
@@ -172,7 +174,41 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " changed" ) ],
       vaSpecParsed: [], aRootRefs: {} };
     expect( fCheck({ ...aMarkerEntry, sText: " old" }).sProblem ).toBe(
-      "projected files change the parsed payload of #s-aaaaaa"
+      "projected files change the immutable marker hash s-aaaaaa"
+    );
+
+    aBeforeModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " marker" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " marker\n" ) ],
+      vaSpecParsed: [], aRootRefs: {} };
+    expect( fCheck( aMarkerEntry ).sProblem ).toBe( null );
+
+    const sImplementation = "src/implementation.js";
+    fs.mkdirSync( path.join( a.sRoot, "src" ), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, sImplementation ), "before\n" );
+    const aImplementation = { sId: "#im-aaaaaaaa", sPath: sImplementation,
+      sArtifactKind: "implementation", sText: "before" };
+    const aModelWithImplementation = ( sText ) => ({
+      vaMarker: [],
+      vaCode: [{ sPath: sImplementation, sText }],
+      aLines: { vaImplements: [] }
+    });
+    const fImplementationModel = ( sRoot ) => ({ sProblem: null,
+      aModel: aModelWithImplementation( sRoot === a.sRoot ? "before" : "after" ),
+      reader: { sDirRoot: sRoot }
+    });
+    const aImplementationTree = () => ({ vaNode: [{
+      sType: "impl", sKey: "#im-aaaaaaaa", sPath: sImplementation,
+      nLine: 1, nEndLine: 1, nSnippetStart: 0, nSnippetEnd: 6,
+      sText: "after"
+    }] });
+    expect( faProjectedIntegrity( a.sRoot,
+      new Map([[ path.join( a.sRoot, sImplementation ), Buffer.from( "after\n" ) ]]),
+      { vaById: [[ "#im-aaaaaaaa", [ aImplementation ]]] }, [], {
+        faContextModel: fImplementationModel, faTreeData: aImplementationTree
+      }
+    ).sProblem ).toBe(
+      "projected files change the parsed payload of #im-aaaaaaaa"
     );
   }
   finally{ fClean( a );}
@@ -320,12 +356,16 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
 /* {#ut-k8d5yw} */ test( "separates adjacent marker payloads only when a line break is needed", () => {
   const a = faProject();
   try{
-    const sOne = "{#s-aaaaaa <m-111111} First.";
-    const sTwo = "{#p-bbbbbb >target.md} Second.";
-    a.faAdd( "#s-aaaaaa", "spec/one.md", sOne, 0, sOne.length );
-    a.faAdd( "#p-bbbbbb", "spec/two.md", sTwo, 0, sTwo.length );
+    const sOne = "{#p-bbbbbb >target.md} First.";
+    const sTwo = "{#g-cccccc} Second.";
+    a.faAdd( "#p-bbbbbb", "spec/one.md", sOne, 0, sOne.length, {
+      sMarkerType: "p"
+    });
+    a.faAdd( "#g-cccccc", "spec/two.md", sTwo, 0, sTwo.length, {
+      sMarkerType: "g"
+    });
     const aResult = a.fz([
-      "#s-aaaaaa", "#p-bbbbbb", "spec/moved.md"
+      "#p-bbbbbb", "#g-cccccc", "spec/moved.md"
     ]);
     expect( aResult.nExit ).toBe( 0 );
     expect( fs.readFileSync( path.join( a.sRoot, "spec/moved.md" ), "utf8" ))
@@ -333,6 +373,26 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
   }
   finally{ fClean( a );}
 })
+
+// @proves s-a43d94
+/* {#ut-4f62ab} */ test( "adds no bytes after an immutable marker payload", () => {
+  const a = faProject();
+  try{
+    const sOne = "{#s-aaaaaa <m-111111} First.";
+    const sTwo = "{#p-bbbbbb >target.md} Second.";
+    a.faAdd( "#s-aaaaaa", "spec/one.md", sOne, 0, sOne.length, {
+      sMarkerType: "s"
+    });
+    a.faAdd( "#p-bbbbbb", "spec/two.md", sTwo, 0, sTwo.length, {
+      sMarkerType: "p"
+    });
+    const aResult = a.fz([ "#s-aaaaaa", "#p-bbbbbb", "spec/moved.md" ]);
+    expect( aResult.nExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( a.sRoot, "spec/moved.md" ), "utf8" ))
+      .toBe( sOne + sTwo );
+  }
+  finally{ fClean( a );}
+});
 
 // @proves s-e3q7mk
 // @proves s-g6p3b8
@@ -397,7 +457,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     const aResult = a.fz([ sTag, "src/moved.js" ]);
     expect( aResult.nExit ).toBe( 0 );
     expect( fs.readFileSync( path.join( a.sRoot, "src/moved.js" ), "utf8" ))
-      .toBe( sText );
+      .toBe(( sKind === "test" ? "// @------\n\n" : "" ) + sText);
     expect( fs.readFileSync( path.join( a.sRoot, "src/source.js" ), "utf8" ))
       .toBe( "" );
   }
@@ -414,10 +474,11 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     a.faAdd( "#ut-bbbbbb", "src/source.js", sText, 0, nEnd, {
       sArtifactKind: "test"
     });
+
     const aResult = a.fz([ "#ut-bbbbbb", "src/moved.js" ]);
     expect( aResult.nExit ).toBe( 0 );
     expect( fs.readFileSync( path.join( a.sRoot, "src/moved.js" ), "utf8" ))
-      .toBe( sText.slice( 0, nEnd + 1 ));
+      .toBe( "// @------\n\n" + sText.slice( 0, nEnd + 1 ));
     expect( fs.readFileSync( path.join( a.sRoot, "src/source.js" ), "utf8" ))
       .toBe( "\nconst helperForFollowingTests = true;\n" );
     expect( faTestPayloadBytes({ nStartOffset: 0, nEndOffset: nEnd }, sText )
@@ -425,6 +486,68 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
   }
   finally{ fClean( a );}
 })
+
+// @proves s-a43d91
+/* {#ut-9d0c1f} */ test( "moves the @proves group immediately before a test unit with its identity", () => {
+  const a = faProject();
+  try{
+    const sText = "// preceding comment\n// @proves s-aaaaaa\n\n"
+      + "/* {#ut-bbbbbb} */ test( \"works\", () => {} );\n";
+    fs.mkdirSync( path.join( a.sRoot, "test" ), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, "test/source.js" ), sText );
+    const nStart = sText.indexOf( "/* {#ut-bbbbbb}" );
+    const aSpan = faSpanForEntry({
+      sId: "#ut-bbbbbb", sPath: "test/source.js", nLine: 2, nEndLine: 2,
+      sArtifactKind: "test", nStartOffset: nStart, nEndOffset: sText.length,
+      bSide: false
+    }, a.sRoot );
+    expect( aSpan.sProblem ).toBeUndefined();
+    expect( aSpan.sPayload.toString( "utf8" )).toBe(
+      sText.slice( sText.indexOf( "// @proves" ))
+    );
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-a43d93
+/* {#ut-n2f7x4} */ test( "keeps a moved implementation group region-scoped at a new file header", () => {
+  const a = faProject();
+  try{
+    expect( fsHeaderSeparatorForPath( "src/file.sh" )).toBe( "# @------\n" );
+    expect( fsHeaderSeparatorForPath( "src/file.bash" )).toBe( "# @------\n" );
+    expect( fsHeaderSeparatorForPath( "src/file.css" )).toBe( "/* @------ */\n" );
+    expect( fsHeaderSeparatorForPath( "src/file.html" )).toBe( "<!-- @------ -->\n" );
+    expect( fsHeaderSeparatorForPath( "src/file.htm" )).toBe( "<!-- @------ -->\n" );
+    expect( fsHeaderSeparatorForPath( "src/file.json" )).toBe( null );
+    const sText = "// @implements s-aaaaaa\nfunction work() {}\n";
+    a.faAdd( "#im-aaaaaaaa", "src/source.js", sText, 0, sText.length, {
+      sArtifactKind: "implementation", bFileWide: false
+    });
+    const aResult = a.fz([ "#im-aaaaaaaa", "src/moved.js" ]);
+    expect( aResult.nExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( a.sRoot, "src/moved.js" ), "utf8" ))
+      .toBe( "// @------\n\n" + sText );
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-z8t5q2
+/* {#ut-z8t5q2} */ test( "refuses a scoped move when the destination has no known header separator", () => {
+  const a = faProject();
+  try{
+    const sText = "// @implements s-aaaaaa\nfunction work() {}\n";
+    a.faAdd( "#im-aaaaaaaa", "src/source.js", sText, 0, sText.length, {
+      sArtifactKind: "implementation", bFileWide: false
+    });
+    const aResult = a.fz([ "#im-aaaaaaaa", "src/moved.json" ]);
+    expect( aResult.nExit ).toBe( 1 );
+    expect( aResult.sErr ).toContain( "cannot preserve region scope" );
+    expect( fs.existsSync( path.join( a.sRoot, "src/moved.json" ))).toBe( false );
+    expect( fs.readFileSync( path.join( a.sRoot, "src/source.js" ), "utf8" ))
+      .toBe( sText );
+  }
+  finally{ fClean( a );}
+});
 
 // @proves s-p6k2nw
 // @proves s-e3q7mk
@@ -520,6 +643,83 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
       expect( aBatchCycle.sErr ).toContain( "also a source in this batch" );
     }
     finally{ fClean( c );}
+  }
+  finally{ fClean( a );}
+})
+
+// @proves s-36fbc1
+// @proves s-9011d6
+/* {#ut-e3760f} */ test( "moves identical co-owned spans once and reports every tag", () => {
+  const a = faProject();
+  try{
+    const sText = "// shared implementation bytes\nfunction f() { return 1; }\n";
+    const sPath = "src/shared.js";
+    fs.mkdirSync( path.dirname( path.join( a.sRoot, sPath )), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, sPath ), sText );
+    const faEntry = ( sId ) => ({
+      sId, sPath, nLine: 1, nEndLine: 2,
+      sArtifactKind: "implementation", nStartOffset: 0,
+      nEndOffset: sText.length, bSide: false, bFileWide: true
+    });
+    a.maEntry.set( "#im-11111111", [ faEntry( "#im-11111111" ) ]);
+    a.maEntry.set( "#im-22222222", [ faEntry( "#im-22222222" ) ]);
+    let vaChecked = [], vaDirty = [];
+    const aResult = a.fz([
+      "#im-11111111", "#im-22222222", "src/moved.js"
+    ], {
+      faProjectedIntegrity: ( _sRoot, _maOutput, _aCache, vaMove ) => {
+        vaChecked = vaMove.map(( aMove ) => aMove.sTag );
+        return { sProblem: null };
+      },
+      fInvalidateCachedFiles: () => {},
+      faAddDirty: ( _sRoot, aDirty ) => {
+        vaDirty = aDirty.vaTag;
+        return { sProblem: null };
+      }
+    });
+    expect( aResult.nExit ).toBe( 0 );
+    expect( fs.readFileSync( path.join( a.sRoot, "src/moved.js" ), "utf8" ))
+      .toBe( sText );
+    expect( vaChecked.sort()).toEqual([ "#im-11111111", "#im-22222222" ]);
+    expect( vaDirty.sort()).toEqual([ "#im-11111111", "#im-22222222" ]);
+    expect( aResult.sOut ).toContain( "#im-11111111 src/shared.js:L1-L2" );
+    expect( aResult.sOut ).toContain( "#im-22222222 src/shared.js:L1-L2" );
+
+    const sNested = "function f() {\n  return 1;\n}\n";
+    const nInnerStart = sNested.indexOf( "  return 1;" );
+    fs.writeFileSync( path.join( a.sRoot, "src/nested.js" ), sNested );
+    const faNestedEntry = ( sId, nStartOffset, nEndOffset, nLine, nEndLine ) => ({
+      sId, sPath: "src/nested.js", nLine, nEndLine,
+      sArtifactKind: "implementation", nStartOffset, nEndOffset, bSide: false
+    });
+    a.maEntry.set( "#im-33333333", [ faNestedEntry(
+      "#im-33333333", 0, sNested.length, 1, 3
+    ) ]);
+    a.maEntry.set( "#im-44444444", [ faNestedEntry(
+      "#im-44444444", nInnerStart, nInnerStart + "  return 1;".length, 2, 2
+    ) ]);
+    vaChecked = [];
+    const aNested = a.fz([
+      "#im-33333333", "#im-44444444", "src/nested-moved.js"
+    ], {
+      faProjectedIntegrity: ( _sRoot, _maOutput, _aCache, vaMove ) => {
+        vaChecked = vaMove.map(( aMove ) => aMove.sTag );
+        return { sProblem: null };
+      },
+      fInvalidateCachedFiles: () => {},
+      faAddDirty: () => ({ sProblem: null })
+    });
+    expect( aNested.nExit ).toBe( 0 );
+    expect( fs.readFileSync(
+      path.join( a.sRoot, "src/nested-moved.js" ), "utf8"
+    )).toBe( sNested );
+    expect( vaChecked.sort()).toEqual([ "#im-33333333", "#im-44444444" ]);
+    expect( aNested.sOut ).toContain(
+      "#im-33333333 src/nested.js:L1-L3 -> src/nested-moved.js:L1-L3"
+    );
+    expect( aNested.sOut ).toContain(
+      "#im-44444444 src/nested.js:L2-L2 -> src/nested-moved.js:L2-L2"
+    );
   }
   finally{ fClean( a );}
 })

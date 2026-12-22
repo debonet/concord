@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 
 const sPathConcord = path.join( __dirname, "../bin/concord" );
 const sDirHooks = ".githooks";

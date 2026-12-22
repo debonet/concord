@@ -1,6 +1,6 @@
 "use strict";
 
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { SuiteRunner } = require( "./spec-coverage-suite-runner.js" );
 const { fzMeasure } = require( "./spec-coverage-measure.js" );
 const { faIncrementalStateRead } = require( "./incremental-test-state.js" );

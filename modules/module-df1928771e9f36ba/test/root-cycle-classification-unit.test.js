@@ -2,7 +2,7 @@
 
 const {
   faRootRefsCycleMarked, faInclusionResolved
-} = require( "../scripts/specification-roots.js" );
+} = require( "../artifact-model/scripts/specification-roots.js" );
 
 // @proves s-2r9d5w
 // @proves s-6p3k8a

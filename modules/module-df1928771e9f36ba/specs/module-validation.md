@@ -17,14 +17,11 @@ Statement ids: complete
 * {#s-y6p2c4 <m-h4v9kx,m-3x7kqv} Every current `#s-`, `#im-`, and `#ut-` artifact's source file belongs to exactly one module, either beneath that module's root directory or as an explicitly listed project-relative source file; integration-test files may remain unassigned.
 * {#s-r8m5v1 <m-h4v9kx,m-3x7kqv} Module roots contain all files beneath them, and each module may list project-relative source files outside its root for project-level files that cannot be moved beneath it; each such file belongs to exactly one module and cannot also lie beneath another module root.
 * {#s-r6w2qy <m-h4v9kx} A `.concord` sidecar contributes its parsed tags to the module root containing its target source file and is not assigned a separate module root.
-* {#s-j9w4c2 <m-3x7kqv} A generated project file outside module roots identifies its module-owned source with a Concord-generated-from comment; Concord treats copied Concord tags in that output as non-owning copies, not separate artifacts.
 * {#s-k6b2p8 <m-3x7kqv} A generated-file source reference resolves to exactly one existing file inside a declared module root; an absent, ambiguous, or out-of-module source is a module-validation finding.
 * {#s-n4r8v1 <m-3x7kqv} A generated file's copied Concord tags match the module-owned source tags; stale or altered copies are a module-validation finding.
 * {#s-q8c4m6 <m-3x7kqv} Module validation checks ownership, link closure, and dependencies on the module-owned source of a generated project file, not on its copied output tags.
 * {#s-9c3a7f <m-3x7kqv} An accepted module entry may list `source_files`, a list of exact project-relative files outside its root directory that belong to that module.
 * {#s-4d8b1c <m-3x7kqv} Each `source_files` path is normalized, exists, is unique across module entries, and is not beneath any other module's root directory; invalid, duplicate, or overlapping assignments are module-validation findings.
-* {#s-5a7c2e <m-3x7kqv} A generated output file declares its source with a language-appropriate comment containing `@concord-generated-from <project-relative-source-path>`; the source is an explicitly assigned module source or lies beneath exactly one module root.
-* {#s-6b1d9f <m-3x7kqv} Concord excludes the generated output's copied tags from artifact ownership, relationship, coverage, and query indexes after verifying that its parsed tags match the declared source's tags.
 * {#s-7ad418 <m-1eac59} A valid module map has no directed dependency cycle between its modules.
 * {#s-755698 <m-1eac59} Integration tests remain unassigned and do not create module ownership or unit-test coverage.
 * {#s-55ace7 <m-1eac59} An artifact or file not assigned to a module is reported separately from an identity or file shared by multiple modules.

@@ -13,7 +13,6 @@ Render diagnostic sections for specification statements, pointers, and artifact 
 ## Observable Behaviour
 
 * {#s-d2n4qy <m-4c6636} `concord diagnostics` identifies each dangling specification relationship by source file, source line, relationship kind, and missing `#s-` id.
-* {#s-efa04a <m-4c6636} If no active statement holds a well-formed `s-xxxxxx` target, Concord reports a dangling specification reference with the source file, line, relationship kind, and missing id; a replacement statement does not resolve the old id.
 * {#s-r3w7mp <m-4c6636} For a dangling specification relationship, Concord's diagnostic directs the agent to inspect the original obligation, retarget the relationship only when it still applies to a current statement, or remove it when no current statement supports it.
 * {#s-d4m8y2 <m-4c6636} `concord diagnostics` displays each specification relationship using its bare stable `s-xxxxxx` id, including when it reads a legacy stamped link during the migration period.
 * {#s-e7n2k5 <m-4c6636} `concord validate` displays each specification relationship using its bare stable `s-xxxxxx` id, including when it reads a legacy stamped link during the migration period.

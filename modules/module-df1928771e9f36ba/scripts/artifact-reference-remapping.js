@@ -1,7 +1,7 @@
 "use strict";
 
 const { fsRefRetyped } = require( "./specification-remapping.js" );
-const { faLineForId } = require( "./artifact-target-resolution.js" );
+const { faLineForId } = require( "../project-index/scripts/artifact-target-resolution.js" );
 
 // @implements s-kfjm7a
 // #im-972a73c9

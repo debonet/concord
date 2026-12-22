@@ -1,18 +1,18 @@
 "use strict";
 
 const path = require( "path" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 const { faImplementationReferenceParsing } = require(
-  "./implementation-reference-parsing.js"
+  "../project-index/scripts/implementation-reference-parsing.js"
 );
 const {
   fvaCodeReferenceResolved,
   faResolvedForCodeRef,
   faResolvedForTestedByRef
-} = require( "./implementation-reference-resolution.js" );
-const { faLineForId } = require( "./artifact-target-resolution.js" );
-const { fvaRegionScope } = require( "./implementation-region-index.js" );
+} = require( "../project-index/scripts/implementation-reference-resolution.js" );
+const { faLineForId } = require( "../project-index/scripts/artifact-target-resolution.js" );
+const { fvaRegionScope } = require( "../project-index/scripts/implementation-region-index.js" );
 const {
   CoverageReader, LoadGraph, EvidenceReader, faExecution,
   faTestUnitExecution

@@ -1,7 +1,7 @@
 "use strict";
 
 const { fvsTermForText } = require( "./query-term-analysis.js" );
-const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { faRoots, fasIdProved } = require( "../artifact-model/scripts/specification-roots.js" );
 const { TermIndex } = require( "./link-propose-source.js" );
 const { fAddTo } = require( "./link-propose-evidence.js" );
 

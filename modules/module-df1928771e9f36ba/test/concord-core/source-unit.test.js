@@ -1,6 +1,6 @@
 "use strict";
 
-const { faModel } = require( "../../scripts/relationship-index.js" );
+const { faModel } = require( "../../project-index/scripts/relationship-index.js" );
 const { faWorklistPageRenderers } = require(
   "../../scripts/worklist-page-rendering.js"
 );

@@ -2,11 +2,7 @@
 
 Statement ids: complete
 
-{#s-0eydbi <m-k55xs4} **Do and look for.** An `i` line tells the CEO how to
-  check a behaviour by hand and what to look for: its text holds the bold
-  label `**Do:**` and, after it, the bold label `**Look for:**`, each
-  followed by text before the next label or the line's end.
-  {#s-1r46le <arch} It prints one line naming the id of
+{#s-1r46le <arch} It prints one line naming the id of
   each answer whose `sHash` or target hashes differ from the check's
   current ones, since such a pass leaves the check `stale`.
   {#s-21250a <arch} When the file is not such an array, or any answer names an
@@ -15,9 +11,6 @@ Statement ids: complete
 
 
 * {#s-31cdr2 <arch} No status changes any run's exit code.
-* {#s-32o5r7 <m-58bbc0} **Rewording resets a check.** Rewording an `i` line
-  changes its hash, so a pass recorded before any rewording leaves the
-  check `stale` and puts it back on the worklist (The worklist, below).
 * {#s-3m5iin <m-58bbc0} Each card shows the check's text after
   `**Do:**` as what to do and its text after `**Look for:**` as what to
   look for, then three radio options, `Pass — ` followed by the look-for
@@ -36,10 +29,7 @@ Statement ids: complete
   error to standard error, exits non-zero and does not create or replace the
   worklist page at `<path>`.
 * {#s-97jgxt <m-p5u7hb} within that group and the rest, checks run by reset date,
-  oldest first, then by spec path and line. {#s-b0mknl <arch} It then writes the
-  worklist page to `<path>`, creating or replacing that file, prints
-  `Worklist: <n> checks written to <path>`, writes no other file, and
-  exits 0. {#s-bxs0rr <arch} With no
+  oldest first, then by spec path and line. {#s-bxs0rr <arch} With no
   argument it reports (28) over the whole tree and exits 0; with a spec
   path it reports (28) for that spec's checks and exits non-zero when it
   holds an entry.
@@ -49,18 +39,12 @@ Statement ids: complete
   them, `sVerdict` `reset`, `sDate`, an empty `sNote`, and `sReason`,
   which is `reworded` when its last pass's `sHash` differs from the
   check's current hash, `code` when only target content hashes differ,
-  and `new` when no record named it. {#s-ddsepn <arch} **Problems.** A check's last verdict is its last record whose
-  `sVerdict` is not `reset`; it has an open problem when that verdict is
-  `fail`, or is `pass` or `unable` with a non-empty note, and a `reopen`
-  verdict closes it. {#s-ezm2c1 <arch} A page written with no check on
+  and `new` when no record named it. {#s-ezm2c1 <arch} A page written with no check on
   the worklist says there is nothing to check.
 * {#s-g8h2jz <arch} A card whose check's last reset has reason `reworded` says the
   check was reworded since its pass on that pass's date, and one with
   reason `code` says the code it checks changed since that date.
-  {#s-g8vx0p <m-yj1h1y} `**Do:**` tells the human what action to perform, and
-  `**Look for:**` states the observable result that counts as correct.
-
-* {#s-ggobif <arch} `concord query --unable <id>`,
+  * {#s-ggobif <arch} `concord query --unable <id>`,
   optionally followed by `--note <text>`, and `concord query --reopen <id>` append one line in the same form
   whose `sVerdict` is `unable` or `reopen`, under the same refusals.
   {#s-hiu3ve <m-58bbc0} **Recording answers.** `concord query --answers <file>` reads a JSON array
@@ -75,10 +59,6 @@ Statement ids: complete
   its status is `unchecked` or `stale`, and only then; a failed check
   leaves it until a `reopen` record follows its fail.
   Worklists track ongoing human verification, not project migration.
-* {#s-ipidyd <m-yj1h1y} A recorded pass becomes stale when the instruction or the
-  linked implementation changes, so the human can repeat the check against
-  current behavior.
-
 * {#s-j0u6oi <arch} They
   write nothing else and exit 0; for an id that is not an `i` line held
   by exactly one marker they name the problem on stderr, write nothing
@@ -94,24 +74,10 @@ Statement ids: complete
   resolving `@checks` reference to the check, its current content hash
   (Target content hashes, below). {#s-khy3o7 <arch} It
   writes nothing.
-* {#s-lgrhug <m-xjun0a,m-2xr2e6}
-  So the checks a change touches are those named by `@checks` references in
-  changed implementation regions, and checks whose text or linked statement
-  changed.
-* {#s-m544u1 <m-xjun0a,m-2xr2e6} **What a check covers.** An `i` line carries no
-  target list. An implementation file names a check it supports with
-  `// @checks i-xxxxxx@hhhhhhh`; the check's related implementation regions
-  are exactly the source regions with a resolving reference to its id, with
-  an initial header reference covering the whole file. {#s-ocpfpw <arch} Beside the other lists Concord reports (28)
+{#s-ocpfpw <arch} Beside the other lists Concord reports (28)
   each `i` line that has a target list or no resolving `@checks` reference,
   naming the spec, line and id, under the heading `interactive checks with
-  no implementation link`. {#s-oy6kxo <m-58bbc0,m-p5u7hb,m-2xr2e6} **Status.** A check's status is read from the last line of
-  that file naming its id: `passed` when it records a pass whose `sHash`
-  is the check's current hash and whose `asHashForTarget` holds, for every
-  implementation file with a resolving `@checks` reference to the id, the
-  current hash of the source lines owned by those references; `stale` when it records any other pass; `failed` when it
-  records a fail; and `unchecked` when it records `unable`, `reopen` or
-  `reset`, or when no line names the id. {#s-pclybh <arch} Run a second time over the same tree and records on
+  no implementation link`. {#s-pclybh <arch} Run a second time over the same tree and records on
   the same date, it appends no record and writes the same bytes.
 * {#s-q7m4bx <arch} The worklist page writer resolves its
   packaged page template and companion script from the Concord installation,
@@ -125,15 +91,9 @@ Statement ids: complete
   each check with an open problem, naming the spec, the line, the id, the
   verdict, its date and its note, over the whole tree with no argument
   and for that spec's checks with a spec path; (29) never changes the
-  exit code. {#s-tclcd8 <m-p5u7hb} A target that does
-  not resolve has no current content hash, so a pass recorded while it
-  resolved is stale once it does not.
-  {#s-vhci8f <m-k55xs4} It is never a jest test: no test link resolves to it.
-* {#s-w0n91e <m-yj1h1y} An interactive check records a manual action and
+  exit code. {#s-w0n91e <m-yj1h1y} An interactive check records a manual action and
   expected observable result for a human to judge; Concord exposes both as
   check text.
-* {#s-wmc3ut <m-yj1h1y} An interactive check is not an automated test and does not
-  replace one.
 * {#s-4d7ac3 <m-9f4e1c} Every declared interactive check is required manual evidence. `concord validate` lists each check's current status and refuses unless the check has a current recorded pass.
 * {#s-xsbw7s <arch} `concord query --interactive` prints (29) after its summary line.
 * {#s-yu6zet <m-p5u7hb} **Order.** A check's reset date is the date of its last
@@ -141,16 +101,4 @@ Statement ids: complete
   {#s-z7gbzu <m-p5u7hb} `concord query --worklist <path> --work <file>`, the file listing paths
   relative to the repo root one per line, puts first every check named by a
   resolving `@checks` reference in a listed implementation file;
-  {#s-zac0m4 <arch} An `i` line lacking either label, holding them in the other
-  order, or with no text after either is malformed, reported in (6).
-  {#s-zunww7 <m-yj1h1y} `reopen` returns a check to the unchecked worklist so it can
-  be performed again.
-* 
-
-* {#s-wp3dpp <arch} So a
-  change to a checked region that only adds, removes or edits
-  comments, or only changes whitespace outside literals, keeps its content
-  hash and leaves every check covering it as it was; any other change to
-  its text changes the hash and makes a passed check covering it `stale`.
-
-{#p-n8m5z2 >specs/human-check-code-normalization.md} The normalization applied to source regions when hashing human-check evidence.
+  {#p-n8m5z2 >specs/human-check-code-normalization.md} The normalization applied to source regions when hashing human-check evidence.

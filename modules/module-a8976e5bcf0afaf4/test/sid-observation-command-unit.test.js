@@ -3,11 +3,11 @@
 const { fzSidObservation } = require( "../scripts/query-observation.js" );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
-} = require( "../../module-df1928771e9f36ba/scripts/artifact-markdown-structure.js" );
+} = require( "../../module-df1928771e9f36ba/artifact-model/scripts/artifact-markdown-structure.js" );
 const { fvnLineStart, fnLineAt, fsWords } = require(
-  "../../module-df1928771e9f36ba/scripts/source-text-utilities.js"
+  "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
 );
-const { fsTypeLine } = require( "../../module-df1928771e9f36ba/scripts/artifact-reference-syntax.js" );
+const { fsTypeLine } = require( "../../module-df1928771e9f36ba/artifact-model/scripts/artifact-reference-syntax.js" );
 
 const aServices = {
   faModelForReader: ( reader ) => ({

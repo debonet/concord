@@ -2,7 +2,7 @@
 
 const fCreate = require( "../scripts/languages/bash.js" );
 const { fsCodeNormal } = require(
-  "../../module-df1928771e9f36ba/scripts/code-text-normalization.js"
+  "../../module-df1928771e9f36ba/project-index/scripts/code-text-normalization.js"
 );
 
 // @proves s-k9xdwy

@@ -1,9 +1,9 @@
 "use strict";
 
 const { fnLineAt, fvnLineStart } = require(
-  "./source-text-utilities.js"
+  "../artifact-model/scripts/source-text-utilities.js"
 );
-const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { faRoots, fasIdProved } = require( "../artifact-model/scripts/specification-roots.js" );
 const { fvsTermForText } = require( "./query-term-analysis.js" );
 const {
   fsSha1, fxJsonRead

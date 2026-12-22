@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { faLookupIndex } = require( "../modules/module-df1928771e9f36ba/scripts/tag-retrieval-cache.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/concord-move.js" );
 const { fsHash } = require( "../modules/module-df1928771e9f36ba/scripts/specification-integrity-hash.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
@@ -44,7 +44,7 @@ fs.mkdirSync( sTemp, { recursive: true });
     expect( nExit ).toBe( 0 );
     expect( sErr ).toBe( "" );
     expect( fs.readFileSync( path.join( sRoot, "test/moved.test.js" ), "utf8" ))
-      .toBe( sTest );
+      .toBe( "// @------\n\n" + sTest );
     expect( fs.readFileSync( path.join( sRoot, "test/source.test.js" ), "utf8" ))
       .toBe( "" );
   }

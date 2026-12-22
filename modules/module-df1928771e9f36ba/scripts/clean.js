@@ -1,6 +1,6 @@
 "use strict";
 
-const { fClearCache } = require( "./parse-cache.js" );
+const { fClearCache } = require( "../project-index/scripts/parse-cache.js" );
 
 const sUsage = "usage: concord clean\n";
 

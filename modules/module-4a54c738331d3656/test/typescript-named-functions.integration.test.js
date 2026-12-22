@@ -1,6 +1,6 @@
 "use strict";
 
-const { faReaders } = require( "../scripts/languages/index" );
+const { faReaders } = require( "../scripts/languages/index.js" );
 
 // @proves s-5sx69i
 /* {#it-kr0c1h} */ test( "TypeScript reader returns named functions and methods with source ranges", () => {

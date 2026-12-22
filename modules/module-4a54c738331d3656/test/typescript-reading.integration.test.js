@@ -1,6 +1,6 @@
 "use strict";
 
-const fTypeScript = require( "../scripts/languages/typescript" );
+const fTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @spec specs/concord-process.md
 // @proves s-6iteu3

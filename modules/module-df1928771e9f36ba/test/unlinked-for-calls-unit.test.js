@@ -1,7 +1,7 @@
 "use strict";
 
 const { faUnlinkedForCalls } = require(
-  "../scripts/test-proof-resolution.js"
+  "../project-index/scripts/test-proof-resolution.js"
 );
 const { fbInScope } = require( "../scripts/path-scope.js" );
 const { fasPathNaming } = require(

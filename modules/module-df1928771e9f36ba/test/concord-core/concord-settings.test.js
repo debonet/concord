@@ -7,7 +7,7 @@ const {
 } = require( "../../../../test/concord-fixture.js" );
 const {
   ConfigReader, faConfigForText
-} = require( "../../scripts/concord-config.js" );
+} = require( "../../project-index/scripts/concord-config.js" );
 
 const sDirRepo = path.join( __dirname, "../../../.." );
 const sDirFixture = path.join(

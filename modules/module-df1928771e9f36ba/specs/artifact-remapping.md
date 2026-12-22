@@ -9,14 +9,6 @@ Apply explicit identity and reference migrations to the indexed Concord project.
 ## Observable Behaviour
 
 * {#s-q3b9vc <arch,m-97esna,m-xaxdow} **Assigning ids.** `concord remap` replaces every placeholder of every line type in the specs under the project's declared spec directories with a fresh id of its type, rewriting in place each spec that held one and changing no other character of it beside the root references it stamps (`specs/specification-roots.md`) and the retyped references it re-aims (`specs/artifact-markers.md`, Retyping a spec); a placeholder written inside a code span or a fenced code block, such as `{#s-?}` or `{#m-?}`, is not a placeholder and stays as written. 
-* {#s-2deigh <arch} Each fresh id is the placeholder's type letter,
-  `-`, and a body of six characters drawn from `a` to `z` and `0` to `9`
-  by a cryptographically secure random source; no marker anywhere in the
-  tree holds that body under any type letter before the run, and the run
-  gives it to exactly one placeholder.
-
-## API
-
 * {#s-qanmto <m-x6ducn} Remapping operations consume the configured source reader and indexed model, return the set of required artifact writes and user-visible remap results, and preserve identities that the migration contract says are stable.
 * {#s-7b4e2c <arch} `faRemapOperation()` imports its required model, root-analysis, identity-preflight, marker-edit, id-minting, reference-rewrite, reader, and text/path capabilities from their responsibility modules and returns `{fzAssign}`; it accepts no generic dependency object.
 * {#s-4c06a8 <arch} The remapping operation uses `IdMinter` and `fasBodyTaken` from artifact-id-minting for globally unused artifact IDs.

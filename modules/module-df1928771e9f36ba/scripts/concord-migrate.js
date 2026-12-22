@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faSplitParts } = require( "./artifact-split-parts.js" );
 const { faSpecificationIntegrity } = require( "./specification-integrity.js" );
 const { fzWriteSpecificationIntegrity } = require( "./specification-integrity-writer.js" );

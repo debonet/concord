@@ -1,11 +1,11 @@
 "use strict";
 
-const { faParser } = require( "../scripts/artifact-parser.js" );
+const { faParser } = require( "../artifact-model/scripts/artifact-parser.js" );
 const aMarkdownStructure = require(
-  "../scripts/artifact-markdown-structure.js"
+  "../artifact-model/scripts/artifact-markdown-structure.js"
 );
-const aReferenceSyntax = require( "../scripts/artifact-reference-syntax.js" );
-const { fvnLineStart } = require( "../scripts/source-text-utilities.js" );
+const aReferenceSyntax = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
+const { fvnLineStart } = require( "../artifact-model/scripts/source-text-utilities.js" );
 const { faParseSpec } = faParser({
   aMarkdownStructure: { ...aMarkdownStructure, fvnLineStart },
   aReferenceSyntax

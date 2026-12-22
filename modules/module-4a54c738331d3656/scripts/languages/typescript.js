@@ -1,7 +1,7 @@
 "use strict";
 
 const babelParser = require( "@babel/parser" );
-const fCreateJavaScript = require( "./javascript" );
+const fCreateJavaScript = require( "./javascript.js" );
 const asTypeOnly = new Set([
   "TSTypeAnnotation", "TSTypeParameterDeclaration",
   "TSTypeParameterInstantiation", "TSInterfaceDeclaration",

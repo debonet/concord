@@ -57,7 +57,7 @@ tests prove one.
   interrupt ended, then a restart, makes one continuation; paired, the same
   block moved past makes none": the test that is that case carries it out,
   and no implementation file does.
-* {#p-d023qi >modules/module-df1928771e9f36ba/specs/concord-core/artifact-markers.md,specs/human-checks.md} The
+* {#p-d023qi >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md,specs/human-checks.md} The
   rest of Concord: `specs/artifact-markers.md` holds the line types
   beside the statement (pointers, definitions, motives, guidance) and the
   rules for retyping a spec; `specs/human-checks.md` holds the

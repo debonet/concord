@@ -4,7 +4,7 @@ const { spawnSync } = require( "node:child_process" );
 const os = require( "node:os" );
 const { performance } = require( "node:perf_hooks" );
 const path = require( "node:path" );
-const { fsDuration } = require( "./command-timing.js" );
+const { fsDuration } = require( "../project-index/scripts/command-timing.js" );
 
 // @implements s-n5x9d1
 // @implements s-w8xj3a

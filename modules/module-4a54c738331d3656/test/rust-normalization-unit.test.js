@@ -2,7 +2,7 @@
 
 const fCreateRust = require( "../scripts/languages/rust.js" );
 const { fsCodeNormal } = require(
-  "../../module-df1928771e9f36ba/scripts/code-text-normalization.js"
+  "../../module-df1928771e9f36ba/project-index/scripts/code-text-normalization.js"
 );
 
 // @spec specs/concord-process.md

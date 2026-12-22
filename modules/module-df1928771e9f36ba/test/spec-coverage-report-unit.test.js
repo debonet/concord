@@ -3,7 +3,7 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { ConfigReader } = require( "../scripts/concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { fzReport } = require( "../scripts/spec-coverage-query.js" );
 const {
   faMeasurementForRecords, fsHashForRegion

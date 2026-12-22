@@ -1,7 +1,7 @@
 "use strict";
 
-const { faContextModel } = require( "./project-relationship-context.js" );
-const { fvnLineStart, fnLineAt } = require( "./source-text-utilities.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
+const { fvnLineStart, fnLineAt } = require( "../artifact-model/scripts/source-text-utilities.js" );
 const { fsPosix } = require( "./spec-coverage-collect.js" );
 
 const faTestIndex = ( aModel, vaTestText ) => {

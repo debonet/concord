@@ -1,6 +1,6 @@
 "use strict";
 
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { fzGate, sUsage } = require( "./validate.js" );
 const { faIncrementalState } = require( "./incremental-validation.js" );
 const { faReadDirty, faAddDirty, fClearDirty } = require( "./dirty-worklist.js" );

@@ -7,7 +7,7 @@
 // @proves s-r6j3cp
 const {
   faCreateTestProofResolution
-} = require( "../scripts/test-proof-resolution.js" );
+} = require( "../project-index/scripts/test-proof-resolution.js" );
 
 const aStatement = {
   sId: "s-abc123", sType: "s", sHash: "current", sPath: "specs/a.md"

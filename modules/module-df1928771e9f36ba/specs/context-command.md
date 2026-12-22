@@ -41,7 +41,6 @@ Statement ids: complete
 * 
 * 
 * {#s-6i2eqi <m-yzk3ge,m-akl3xi,m-djixd2} The command exits 0 when it produces a pack, 1 when the available budget cannot hold the required context manifest, and 2 for invalid arguments, invalid project configuration, or when no recorded motives match the supplied intent.
-* {#s-abvpic <m-yzk3ge,m-akl3xi,m-djixd2} The command reads Concord artifacts from its working directory.
 * {#s-cejf8l <arch} Before motive matching, Concord rejects an intent that contains fewer than two non-empty paragraphs separated by a blank line.
 * {#s-fhtsx6 <m-ys83wz,m-akl3xi} If the supplied description, complete pointer manifest, and required pack metadata cannot fit the budget, the command exits 1 without emitting a partial pack.
 * 
@@ -61,7 +60,6 @@ Statement ids: complete
 * 
 * 
 {#s-kwrho8 <arch} When Concord rejects a sparse intent, it emits no context pack and exits 2.
-* {#s-n9ifqc <m-yzk3ge,m-akl3xi,m-djixd2} The command reads project configuration from its working directory.
 * {#s-nota3s <arch} Before motive matching, Concord rejects an intent that contains fewer than 20 distinct content tokens under the motive-matching tokenizer.
 * {#s-rs19jb <m-yzk3ge,m-akl3xi,m-djixd2} When it produces a context pack, the command writes the pack to standard output.
 * {#s-vl9z7f <m-ys83wz,m-akl3xi} Concord discovers the complete reachable graph independently of the detail budget.

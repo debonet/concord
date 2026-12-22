@@ -990,7 +990,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-19q3kw
   // @proves s-9bc47b
   // @proves s-p8m4cz
-  /* {#it-papp1y} */ test( "accepted application submits tagged relocations as one batch before activating the target map", () => {
+  /* {#it-papp1y} */ test( "accepted application leaves manual tagged relocations for fixer work", () => {
     const sTmp = path.join( __dirname, "../../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
     const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-propose-apply-pending-" ));
@@ -1030,7 +1030,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
           faReadModuleNames: () => ({ aNames: {}, sProblem: null }),
           fzMove: ( vsArg ) => { vaMoveArg = vsArg; return 0; }
         }), 0, sErr );
-      assert.deepStrictEqual( vaMoveArg, [ "#im-00000001", "src/module-a/a.js" ] );
+      assert.strictEqual( vaMoveArg, null );
       assert.strictEqual( JSON.parse( sOut ).applied, true );
       const aMap = JSON.parse( fs.readFileSync(
         path.join( sRoot, ".concord/module-map.json" ), "utf8"

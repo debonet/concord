@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvtSpanForText } = require( "./artifact-markdown-structure.js" );
+const { fvtSpanForText } = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
 
 const cTermMin = 3;
 const reQuoted = /"([^"]*)"/g;

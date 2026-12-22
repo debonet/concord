@@ -4,7 +4,7 @@ const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { faContextModel } = require(
-  "../scripts/project-relationship-context.js"
+  "../project-index/scripts/project-relationship-context.js"
 );
 const { fzGate } = require( "../scripts/validate.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );

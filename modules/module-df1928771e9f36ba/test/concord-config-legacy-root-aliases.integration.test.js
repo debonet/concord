@@ -1,6 +1,6 @@
 "use strict";
 
-const { faConfigForText } = require( "../scripts/concord-config.js" );
+const { faConfigForText } = require( "../project-index/scripts/concord-config.js" );
 
 const aConfigReadable = {
   name: "Fixture",

@@ -1,6 +1,6 @@
 "use strict";
 
-const { faReaders } = require( "../scripts/languages/index" );
+const { faReaders } = require( "../scripts/languages/index.js" );
 const aHtmlModule = require( "../scripts/languages/html.js" );
 
 // @proves s-nachij

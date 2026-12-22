@@ -1,7 +1,7 @@
 "use strict";
 
 const { spawnSync } = require( "child_process" );
-const fCreateBash = require( "../scripts/languages/bash" );
+const fCreateBash = require( "../scripts/languages/bash.js" );
 
 const aBash = fCreateBash(new Proxy({}, { get: () => () => ({}) }));
 

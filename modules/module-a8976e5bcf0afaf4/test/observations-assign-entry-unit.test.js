@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvnLineStart } = require( "../../module-df1928771e9f36ba/scripts/source-text-utilities.js" );
+const { fvnLineStart } = require( "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js" );
 const { faAssignObservations } = require(
   "../scripts/observations.js"
 );

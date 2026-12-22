@@ -4,8 +4,8 @@ jest.mock( "../scripts/languages/javascript", () => jest.fn(() => ({
   faHeader: ( aSource ) => ({ ...aSource, bDelegated: true })
 })));
 
-const fCreateTypeScript = require( "../scripts/languages/typescript" );
-const fCreateJavaScript = require( "../scripts/languages/javascript" );
+const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
+const fCreateJavaScript = require( "../scripts/languages/javascript.js" );
 
 // @proves s-ynddle
 /* {#ut-kkyuw5} */ test(

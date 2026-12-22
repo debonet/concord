@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { ConfigReader } = require( "../scripts/concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { fsConcordJson } = require( "../../../test/concord-fixture.js" );
 
 // @proves s-jrmhcf

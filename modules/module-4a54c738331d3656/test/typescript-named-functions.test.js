@@ -1,7 +1,7 @@
 "use strict";
 
 const { faReaders } = require( "../scripts/languages" );
-const fCreateTypescript = require( "../scripts/languages/typescript" );
+const fCreateTypescript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-5sx69i
 /* {#ut-vhwv56} */ test( "TypeScript path reader returns named regions and rejects invalid source", () => {

@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { ConfigReader } = require( "../scripts/concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
 const sRoot = path.join(

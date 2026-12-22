@@ -5,7 +5,7 @@ const { fvaEditForSpec } = require(
 );
 const fs = require( "fs" );
 const path = require( "path" );
-const { faSourceReader } = require( "../scripts/project-source-reader.js" );
+const { faSourceReader } = require( "../project-index/scripts/project-source-reader.js" );
 const aSource = faSourceReader({
   ConfigReader: class {},
   fsPosix: ( sPath ) => sPath.split( path.sep ).join( "/" ),

@@ -77,7 +77,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
     require: ( sRequest ) => {
       if( sRequest === "fs" ){ return fs; }
       if( sRequest === "path" ){ return path; }
-      if( sRequest === "./project-relationship-context.js" ){
+      if( sRequest === "../project-index/scripts/project-relationship-context.js" ){
         return { faContextModel: () => ({ sProblem: null, reader: aReader }) };
       }
       if( sRequest === "./artifact-split-parts.js" ){
@@ -93,19 +93,19 @@ const sDirRepo = path.join( __dirname, "../../.." );
         return { faStripMotiveHashes: () => ({ cFiles: 0, cReferences: 0 }) };
       }
       if( sRequest === "./artifact-id-minting.js" ){
-        return require( "../scripts/artifact-id-minting.js" );
+        return require( "../artifact-model/scripts/artifact-id-minting.js" );
       }
       if( sRequest === "./project-source-reader.js" ){
-        return require( "../scripts/project-source-reader.js" );
+        return require( "../project-index/scripts/project-source-reader.js" );
       }
       if( sRequest === "./artifact-text-identity.js" ){
-        return require( "../scripts/artifact-text-identity.js" );
+        return require( "../artifact-model/scripts/artifact-text-identity.js" );
       }
       if( sRequest === "./source-text-utilities.js" ){
-        return require( "../scripts/source-text-utilities.js" );
+        return require( "../artifact-model/scripts/source-text-utilities.js" );
       }
       if( sRequest === "./artifact-markdown-structure.js" ){
-        return require( "../scripts/artifact-markdown-structure.js" );
+        return require( "../artifact-model/scripts/artifact-markdown-structure.js" );
       }
       throw new Error( "unexpected module: " + sRequest );
     }

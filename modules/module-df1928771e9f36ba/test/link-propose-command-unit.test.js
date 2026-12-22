@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const childProcess = require( "child_process" );
-const { ConfigReader } = require( "../scripts/concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const {
   Proposer
 } = require( "../scripts/link-propose-evidence.js" );

@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateBash = require( "../scripts/languages/bash" );
+const fCreateBash = require( "../scripts/languages/bash.js" );
 
 // @proves s-j8h3ks
 /* {#ut-jmr6fo} */ test( "Bash executable-line reader excludes shell syntax and continued lines", () => {

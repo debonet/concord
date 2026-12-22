@@ -12,7 +12,6 @@ Derive statement-level and scope-filtered findings from the indexed relationship
 * {#s-337iwc <arch} `faStatements(aModel)` returns all `faTypeLists(aModel, aRoots)` fields plus `{fbSatisfied, vaStmt, vaRootBad, vaRoot, vaArch, vaRederive, vaUnstamped, vaMarkerBad, vaUnproved, vaLinkBad, vaStale, vaUnbacked, vaStaleSibling, vaIncomplete, vaPlaceholder, vaFenceUnclosed, vaUnitTestStructureBad}`; it obtains `vaMarkerBad` from `artifact-marker-validation.fvaMarkerBad(aModel)`.
 * {#s-d3148c <arch} `faStatements(aModel)` obtains `vaUnitTestStructureBad` from `fvaUnitTestStructureBad(aModel)` in unit-coverage-analysis; this structural finding is distinct from test-identity findings.
 * {#s-c3fd10 <arch} `faStatementsScoped(aStatementList, aScope, aModel)` preserves every key of `faStatements` and adds `vaFileWide` and `vaLegacyTestUnit`; it filters `vaTestIdentityBad` and `vaUnitTestStructureBad` by scoped test paths, leaves `vaImplementationIdentityBad` and `vaSupersessionBad` unfiltered, leaves `vaSideBad` empty, and applies each other array's owning specification, test, or path scope.
-* {#s-0c4ef8 <arch} `fvaUnprovedForModel(vaStmt, asIdProved, asMarkerRoot)` returns statement markers absent from both the proved-id set and marker-root set; `fasMarkerSatisfiedOwn(aModel, aLines)` returns a `Set` of valid `p` and `g` markers without bad targets, valid used definitions, and passed checks.
 * {#s-xfu66l <arch} `fvaStmtForModel(aModel)` returns the model's `s` markers with non-null `sId` that resolve uniquely in `aModel.avaMarkerForId`.
 
 ## Dependencies

@@ -1,6 +1,6 @@
 "use strict";
 
-const fTypeScript = require( "../scripts/languages/typescript" );
+const fTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-lwbls1
 /* {#ut-15907i} */ test( "TypeScript reading classifies TSX literals and leaves expressions as code", () => {

@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateTypeScript = require( "../scripts/languages/typescript" );
+const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-rh750h
 /* {#ut-cn9gms} */ test( "TypeScript reading is exported by its own language module", () => {

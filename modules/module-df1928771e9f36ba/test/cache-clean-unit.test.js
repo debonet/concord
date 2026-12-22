@@ -3,7 +3,7 @@
 const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fClearCache } = require( "../scripts/parse-cache.js" );
+const { fClearCache } = require( "../project-index/scripts/parse-cache.js" );
 
 const sRoot = path.join( __dirname, "..", "tmp",
   `concord-cache-clean-unit-${process.pid}` );

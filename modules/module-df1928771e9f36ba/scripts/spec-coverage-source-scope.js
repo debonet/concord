@@ -1,7 +1,7 @@
 "use strict";
 
 const path = require( "path" );
-const { fnPrefixMatched, configStore } = require( "./concord-config.js" );
+const { fnPrefixMatched, configStore } = require( "../project-index/scripts/concord-config.js" );
 const fCreateBash = require( "../../module-4a54c738331d3656/scripts/languages/bash.js" );
 const fbBashSourcePath = fCreateBash.fbCoverageSourcePath;
 const { fbNodeSourcePath } = require( "./spec-coverage-node-source-scope.js" );

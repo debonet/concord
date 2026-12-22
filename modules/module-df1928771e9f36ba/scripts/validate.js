@@ -1,18 +1,18 @@
 "use strict";
 
-const { faModel } = require( "./relationship-index.js" );
+const { faModel } = require( "../project-index/scripts/relationship-index.js" );
 const {
   fsGatePassFooter, fsGateRefusalFooter
 } = require( "./gate-footer-rendering.js" );
-const { faInputForReader } = require( "./project-source-assembly.js" );
+const { faInputForReader } = require( "../project-index/scripts/project-source-assembly.js" );
 const { faCreateAnalysis } = require( "./relationship-analysis.js" );
 const { fbInScope } = require( "./path-scope.js" );
 const { faStatements, faStatementsScoped } = require(
   "./statement-finding-analysis.js"
 );
-const { faUnlinkedForCalls } = require( "./test-proof-resolution.js" );
+const { faUnlinkedForCalls } = require( "../project-index/scripts/test-proof-resolution.js" );
 const { faOwnership, faOwnershipScoped } = require(
-  "./test-owner-analysis.js"
+  "../project-index/scripts/test-owner-analysis.js"
 );
 const {
   fasIdStmtForSpec, fasPathNaming, fasPathLinking
@@ -23,16 +23,16 @@ const { faCreateObservationAnalysis } = require(
 );
 const { faObservations } = require( "../../module-a8976e5bcf0afaf4/scripts/observations.js" );
 const { fbLegacySpecificationLinkHashes } = require(
-  "./specification-link-policy.js"
+  "../artifact-model/scripts/specification-link-policy.js"
 );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
-} = require( "./artifact-markdown-structure.js" );
+} = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
 const { fvnLineStart, fnLineAt, fsWords } = require(
-  "./source-text-utilities.js"
+  "../artifact-model/scripts/source-text-utilities.js"
 );
-const { fsTypeLine } = require( "./artifact-reference-syntax.js" );
-const { fRunPhase } = require( "./command-timing.js" );
+const { fsTypeLine } = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
+const { fRunPhase } = require( "../project-index/scripts/command-timing.js" );
 const { faCreateLanguageRegistry } = require( "../../module-4a54c738331d3656/scripts/language-registry.js" );
 const { faAnalysis, faMapForModel } = faCreateAnalysis({
   faOwnership,

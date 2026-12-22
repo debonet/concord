@@ -1,11 +1,11 @@
 "use strict";
 
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faResolveInputs, faCurrentSnapshot, faPreviousSnapshot } = require(
   "./incremental-validation.js"
 );
 const { faAddDirty } = require( "./dirty-worklist.js" );
-const { fInvalidateCachedFiles } = require( "./parse-cache.js" );
+const { fInvalidateCachedFiles } = require( "../project-index/scripts/parse-cache.js" );
 
 const sUsage = "usage: concord dirty <tag-or-file> [<tag-or-file> ...]\n";
 

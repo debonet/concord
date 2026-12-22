@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faSourceReader } = require( "../../module-df1928771e9f36ba/scripts/project-source-reader.js" );
+const { faSourceReader } = require( "../../module-df1928771e9f36ba/project-index/scripts/project-source-reader.js" );
 
 class ConfigReader {
   fvsDirExpanded( sPattern ){ return [ sPattern ]; }

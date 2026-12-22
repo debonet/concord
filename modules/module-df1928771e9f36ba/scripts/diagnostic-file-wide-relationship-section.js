@@ -1,7 +1,7 @@
 "use strict";
 
 const { fsSection, fsRegion } = require( "./diagnostic-section-formatting.js" );
-const { fsPlace } = require( "./artifact-model-helpers.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
 
 // @implements s-ykjtns
 // @tested-by #ut-9x6k1y

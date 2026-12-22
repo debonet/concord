@@ -13,7 +13,7 @@ const { fzWriteMapFile } = require( "../modules/module-df1928771e9f36ba/scripts/
 const {
   faMapFile, faReview, fsReport, fsSid, fsFile
 } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-map.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const SpecCoverageReporter = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
@@ -24,7 +24,7 @@ const {
   fvnLineFrameForStack, fvaSourcePositionFrameForStack
 } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-window.js" );
 const { TestWindows } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-window-tracker.js" );
-const { ConfigReader } = require( "../modules/module-df1928771e9f36ba/scripts/concord-config.js" );
+const { ConfigReader } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-config.js" );
 const {
   fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
 } = require(

@@ -69,6 +69,17 @@ beforeEach(() => {
   expect( fsHash( faMarker({ sList: "m-aaa111,s-ccc333@1234567" })) ).not.toBe( sHash );
 });
 
+// @proves s-v4n8c2
+/* {#ut-kor9ez} */ test( "matches the legacy two-space boundary before a following Markdown list marker", () => {
+  const sHash = fsHash( faMarker({ sTextRaw: " obligation text\n  " }));
+  expect( faHashVersion2RawSpanCandidates( faMarker({
+    sTextRaw: " obligation text"
+  }), null, null, " obligation text\n  * " )).toContain( sHash );
+  expect( faHashVersion2RawSpanCandidates( faMarker({
+    sTextRaw: " obligation text"
+  }), null, null, " obligation text\n- " )).toContain( sHash );
+});
+
 // @proves s-r4d8qm
 // @proves s-n8p4va
 // @proves s-4c2q9z

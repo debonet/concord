@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateTypeScript = require( "../scripts/languages/typescript" );
+const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
 
 // @proves s-ghis6o
 // @proves s-2t4tbs

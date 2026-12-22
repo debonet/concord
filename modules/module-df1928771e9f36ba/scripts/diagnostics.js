@@ -1,15 +1,15 @@
 "use strict";
 
 const path = require( "path" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faCreateAnalysis } = require( "./relationship-analysis.js" );
 const { fbInScope } = require( "./path-scope.js" );
 const { faStatements, faStatementsScoped } = require(
   "./statement-finding-analysis.js"
 );
-const { faUnlinkedForCalls } = require( "./test-proof-resolution.js" );
+const { faUnlinkedForCalls } = require( "../project-index/scripts/test-proof-resolution.js" );
 const { faOwnership, faOwnershipScoped } = require(
-  "./test-owner-analysis.js"
+  "../project-index/scripts/test-owner-analysis.js"
 );
 const {
   fasIdStmtForSpec, fasPathNaming, fasPathLinking
@@ -20,15 +20,15 @@ const { faCreateObservationAnalysis } = require(
 );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
-} = require( "./artifact-markdown-structure.js" );
+} = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
 const { fvnLineStart, fnLineAt, fsWords } = require(
-  "./source-text-utilities.js"
+  "../artifact-model/scripts/source-text-utilities.js"
 );
-const { fsTypeLine } = require( "./artifact-reference-syntax.js" );
+const { fsTypeLine } = require( "../artifact-model/scripts/artifact-reference-syntax.js" );
 const { faCreateLanguageRegistry } = require( "../../module-4a54c738331d3656/scripts/language-registry.js" );
 const { faObservations } = require( "../../module-a8976e5bcf0afaf4/scripts/observations.js" );
 const { fbLegacySpecificationLinkHashes } = require(
-  "./specification-link-policy.js"
+  "../artifact-model/scripts/specification-link-policy.js"
 );
 const { faObsLists } = faCreateObservationAnalysis({
   faObservations,
@@ -66,7 +66,7 @@ const fsReport = fCreateReport( aReport );
 const { fsCompletenessLine } = require( "./diagnostic-completeness.js" );
 const { faSpecificationIntegrity, sFile: sIntegrityFile } = require( "./specification-integrity.js" );
 const { faMotiveIntegrity, sFile: sMotiveIntegrityFile } = require( "./motive-integrity.js" );
-const { fRunPhase } = require( "./command-timing.js" );
+const { fRunPhase } = require( "../project-index/scripts/command-timing.js" );
 
 const sUsage = "usage: concord diagnostics [<spec path>]\n";
 

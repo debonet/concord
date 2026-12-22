@@ -8,7 +8,7 @@ const {
   fnCountAvailable, fzMark
 } = require( "./find-conflicts-workflow.js" );
 const { fsReportHuman, fsReportCount } = require( "./find-conflicts-report.js" );
-const { faRoots } = require( "../../module-df1928771e9f36ba/scripts/specification-roots.js" );
+const { faRoots } = require( "../../module-df1928771e9f36ba/artifact-model/scripts/specification-roots.js" );
 
 const cReportDefault = 100;
 const cReportMax = 1000;
@@ -123,7 +123,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
   if( aOptions.sMode === "count" ){
     return fzCount( sDirRoot, aReviewRead.aReview, aOptions.nSince, fWrite, fWriteError );
   }
-  const { faContextModel } = require( "../../module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+  const { faContextModel } = require( "../../module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
   const aContext = faContextModel( sDirRoot );
   if( aContext.sProblem !== null ){
     fWriteError( "find-conflicts: " + aContext.sProblem + "\n" );

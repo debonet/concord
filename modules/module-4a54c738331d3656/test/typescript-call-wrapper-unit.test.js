@@ -10,7 +10,7 @@
   }));
   try{
     jest.isolateModules(() => {
-      const fCreateTypeScript = require( "../scripts/languages/typescript" );
+      const fCreateTypeScript = require( "../scripts/languages/typescript.js" );
       const aReader = fCreateTypeScript({});
       const aSource = { asnComment: new Set([ 2 ]) };
       const aHeader = { nLineCode: 4, nLineDoc: 1 };

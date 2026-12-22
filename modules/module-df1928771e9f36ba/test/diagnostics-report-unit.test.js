@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { fzMain: fzDiagnostics } = require( "../scripts/diagnostics.js" );
 const fzReport = ( reader, sPath, fWrite ) => fzDiagnostics(
   sPath === undefined ? [] : [ sPath ], reader.sDirRoot, fWrite, fWrite

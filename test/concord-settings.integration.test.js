@@ -14,7 +14,7 @@ const {
 } = require( "./concord-fixture.js" );
 const {
   ConfigReader, faConfigForText, fnPrefixMatched
-} = require( "../modules/module-df1928771e9f36ba/scripts/concord-config.js" );
+} = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-config.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -1773,7 +1773,9 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
       "modules/module-df1928771e9f36ba/test",
       "modules/module-eda7f67fd878cf6f/test",
       "modules/module-f2ed34cd721f0baa/test",
-      "test"
+      "test",
+      "modules/module-df1928771e9f36ba/artifact-model/test",
+      "modules/module-df1928771e9f36ba/project-index/test"
     ]}],
     languages: [ "javascript", "html", "bash" ],
     read_directories: [ ".", "bin", "modules" ],

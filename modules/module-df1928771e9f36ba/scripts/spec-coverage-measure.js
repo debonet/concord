@@ -5,7 +5,7 @@ const path = require( "path" );
 const { performance } = require( "perf_hooks" );
 const { SourceIndex, fxJsonRead } = require( "./spec-coverage-collect.js" );
 const { ChildCoverage } = require( "./spec-coverage-v8.js" );
-const { ConfigReader } = require( "./concord-config.js" );
+const { ConfigReader } = require( "../project-index/scripts/concord-config.js" );
 const { fsWhyIncomplete } = require( "./spec-coverage-run-result.js" );
 const {
   fsEnvironmentResolved, fsPathModuleResolved, fvsUntracedBashCommand,

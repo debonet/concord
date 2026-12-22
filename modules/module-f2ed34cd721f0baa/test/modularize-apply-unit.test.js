@@ -36,6 +36,7 @@ const fModelWithTwoSpecs = ( sRoot ) => {
 
 // @proves s-q6n7w2
 // @proves s-v4h8c1
+// @proves s-k3f9x2
 // @proves s-a7d2e5
 /* {#ut-qm42w8} */ test( "proposal move plan combines all relocated identities by destination", () => {
   const aModel = { vaMarker: [{ sId: "s-alpha", sPath: "spec/mixed.md" },
@@ -61,6 +62,12 @@ const fModelWithTwoSpecs = ( sRoot ) => {
   ]);
   assert.deepStrictEqual( aPlan.vaArg, [ "#s-alpha", "#s-beta", "spec/alpha.md",
     "#im-12345678", "src/impl.js", "#ut-test01", "test/test01.test.js" ] );
+  const aManual = faProposalMoveArgs( aModel, { remediation_tasks: [{
+    kind: "file-split", artifact_groups: [{ application: "manual",
+      artifact_ids: [ "#im-12345678" ], target_path: "src/impl.js" }]
+  }] });
+  assert.deepStrictEqual( aManual.vaMove, [] );
+  assert.deepStrictEqual( aManual.vaArg, [] );
   const aUnresolved = faProposalMoveArgs( aModel, { remediation_tasks: [{
     kind: "file-split", artifact_groups: [{
       artifact_ids: [ "s-not-indexed" ], target_path: "spec/missing.md"

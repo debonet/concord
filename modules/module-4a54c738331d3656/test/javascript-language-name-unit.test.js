@@ -1,6 +1,6 @@
 "use strict";
 
-const fCreateJavaScript = require( "../scripts/languages/javascript" );
+const fCreateJavaScript = require( "../scripts/languages/javascript.js" );
 
 // @proves s-dnog08
 // @proves s-k9xdwy

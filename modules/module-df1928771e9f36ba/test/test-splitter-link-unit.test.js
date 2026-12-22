@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsHashForText } = require( "../scripts/artifact-text-identity.js" );
+const { fsHashForText } = require( "../artifact-model/scripts/artifact-text-identity.js" );
 const { TestSplitter } = require( "../../../test/migration-test-api.js" );
 
 // @spec specs/artifact-model.md

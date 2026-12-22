@@ -1,6 +1,6 @@
 "use strict";
 
-const { faEntryForHeading } = require( "../scripts/observation-entries" );
+const { faEntryForHeading } = require( "../scripts/observation-entries.js" );
 
 const aKit = {
   faMarkerForId: ( sId ) => sId === "s-zzz999"

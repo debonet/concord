@@ -4,7 +4,7 @@ const { fvaCitationForMarkdown } = require(
   "../scripts/observations.js"
 );
 const { fvnLineStart, fnLineAt } = require(
-  "../../module-df1928771e9f36ba/scripts/source-text-utilities.js"
+  "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
 );
 
 // @proves s-h01tkj

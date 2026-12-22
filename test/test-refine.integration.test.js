@@ -13,7 +13,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js" );
+const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
 const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

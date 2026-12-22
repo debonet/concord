@@ -1,32 +1,32 @@
 "use strict";
 
 const path = require( "path" );
-const { faModel } = require( "./relationship-index.js" );
-const { faContextModel } = require( "./project-relationship-context.js" );
+const { faModel } = require( "../project-index/scripts/relationship-index.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faReportComposition } = require(
   "./diagnostic-report-composition.js"
 );
 const { faQueryReportOperations } = require(
   "./query-report-composition.js"
 );
-const { fnPrefixMatched } = require( "./concord-path-scope.js" );
-const { fbCallCoveredBy, fsPlace } = require( "./artifact-model-helpers.js" );
-const { faModelForReader } = require( "./project-source-assembly.js" );
-const { fvaLineOfType } = require( "./specification-statements.js" );
-const { faRoots, fasIdProved } = require( "./specification-roots.js" );
+const { fnPrefixMatched } = require( "../project-index/scripts/concord-path-scope.js" );
+const { fbCallCoveredBy, fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
+const { faModelForReader } = require( "../project-index/scripts/project-source-assembly.js" );
+const { fvaLineOfType } = require( "../project-index/scripts/specification-statements.js" );
+const { faRoots, fasIdProved } = require( "../artifact-model/scripts/specification-roots.js" );
 const { fsTypeLine, asNameForType } = require(
-  "./artifact-reference-syntax.js"
+  "../artifact-model/scripts/artifact-reference-syntax.js"
 );
 const { fbLegacySpecificationLinkHashes } = require(
-  "./specification-link-policy.js"
+  "../artifact-model/scripts/specification-link-policy.js"
 );
 const { fvaProblemForChecks, fbRecordCurrent } = require(
-  "./human-check-analysis.js"
+  "../project-index/scripts/human-check-analysis.js"
 );
-const { fsPathClean } = require( "./artifact-target-resolution.js" );
+const { fsPathClean } = require( "../project-index/scripts/artifact-target-resolution.js" );
 const {
   fsWords, fvnLineStart, fnLineAt
-} = require( "./source-text-utilities.js" );
+} = require( "../artifact-model/scripts/source-text-utilities.js" );
 const { fvsTermForText } = require( "./query-term-analysis.js" );
 const { fsProblemForId, fsProblemForType } = require(
   "./query-id-problems.js"
@@ -43,7 +43,7 @@ const {
 );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
-} = require( "./artifact-markdown-structure.js" );
+} = require( "../artifact-model/scripts/artifact-markdown-structure.js" );
 const { faCreateLanguageRegistry } = require( "../../module-4a54c738331d3656/scripts/language-registry.js" );
 const { faQueryOperations } = require( "./query-operations.js" );
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );

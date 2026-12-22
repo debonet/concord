@@ -4,7 +4,7 @@ const { fvaCitationForBlock } = require(
   "../scripts/observations.js"
 );
 const { fvnLineStart, fnLineAt } = require(
-  "../../module-df1928771e9f36ba/scripts/source-text-utilities.js"
+  "../../module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
 );
 
 const sText = "See [o-abc123] and `[o-hid123]`.\nAlso [o-z9x8y7].";

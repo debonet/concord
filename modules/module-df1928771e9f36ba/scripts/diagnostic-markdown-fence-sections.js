@@ -1,6 +1,6 @@
 "use strict";
 
-const { fsPlace } = require( "./artifact-model-helpers.js" );
+const { fsPlace } = require( "../artifact-model/scripts/artifact-model-helpers.js" );
 
 // @implements s-du4nns
 // #im-0fc64430

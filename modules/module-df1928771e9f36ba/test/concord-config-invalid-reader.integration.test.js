@@ -2,7 +2,7 @@
 
 const fs = require( "node:fs" );
 const path = require( "node:path" );
-const { ConfigReader, faConfigForText } = require( "../scripts/concord-config.js" );
+const { ConfigReader, faConfigForText } = require( "../project-index/scripts/concord-config.js" );
 const { fsConcordJson } = require( "../../../test/concord-fixture.js" );
 
 const sDirRoot = fs.mkdtempSync(

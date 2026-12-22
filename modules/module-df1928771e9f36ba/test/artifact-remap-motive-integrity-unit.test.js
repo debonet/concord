@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
 const { faRemapOperation } = require( "../scripts/artifact-remapping.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 

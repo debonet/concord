@@ -39,13 +39,13 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     "javascript", "typescript", "css", "html", "rust", "bash"
   ]);
   expect( faProgramForPath( "plain text", "README.md" )).toBe( null );
-  const aRustModule = require( "../modules/module-4a54c738331d3656/scripts/languages/rust" );
+  const aRustModule = require( "../modules/module-4a54c738331d3656/scripts/languages/rust.js" );
   expect( ftMaskRust ).toBe( aRustModule.ftMaskRust );
   expect( fvsClassRust ).toBe( aRustModule.fvsClassRust );
   expect( fnRustBlockEnd ).toBe( aRustModule.fnRustBlockEnd );
   expect( fvaCallForRust ).toBe( aRustModule.fvaCallForRust );
   const sInvalidJsx = "const = ; <div />";
-  const fJavascript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript" );
+  const fJavascript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript.js" );
   expect( fJavascript.faProgramForPath( sInvalidJsx, "src/bad.jsx" )).toBe( null );
   jest.doMock( "../modules/module-4a54c738331d3656/scripts/languages/javascript", () => () => ({ sName: "no-path-reader" }));
   try {
@@ -224,15 +224,15 @@ const sTitleOwnerBad = "owner lines that do not resolve";
 () => {
   const sHereDocument = "cat <<'EOF'\n# not a directive\nEOF\n"
     + "# @implements s-lng005@0000000\n";
-  const [ , vnCommentBash ] = require( "../modules/module-4a54c738331d3656/scripts/languages/bash" )
+  const [ , vnCommentBash ] = require( "../modules/module-4a54c738331d3656/scripts/languages/bash.js" )
     .ftMaskBash( sHereDocument );
   expect( vnCommentBash ).toEqual([ sHereDocument.lastIndexOf( "#" ) ]);
   const sHereString = "cat <<< \"$s_input\"\n# @implements s-lng005@0000000\necho done\n";
-  const [ , vnCommentHereString ] = require( "../modules/module-4a54c738331d3656/scripts/languages/bash" )
+  const [ , vnCommentHereString ] = require( "../modules/module-4a54c738331d3656/scripts/languages/bash.js" )
     .ftMaskBash( sHereString );
   expect( vnCommentHereString ).toEqual([ sHereString.indexOf( "#" ) ]);
-  const fMaskBash = require( "../modules/module-4a54c738331d3656/scripts/languages/bash" ).ftMaskBash;
-  const aMap = require( "../modules/module-df1928771e9f36ba/scripts/source-text-utilities.js" );
+  const fMaskBash = require( "../modules/module-4a54c738331d3656/scripts/languages/bash.js" ).ftMaskBash;
+  const aMap = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js" );
   const aBashReader = faReaders({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
     fsPosix: path.posix.normalize,
@@ -396,7 +396,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
 // @proves s-55ezqi
 // @proves s-1cabsl
 /* {#it-hua4fu} */ test( "Bash reader recognizes executable paths, identities, and coverage traces", () => {
-  const aBashModule = require( "../modules/module-4a54c738331d3656/scripts/languages/bash" );
+  const aBashModule = require( "../modules/module-4a54c738331d3656/scripts/languages/bash.js" );
   const aBash = faReaders({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
     fvaFollowsForCommentReader: ( aFile ) => [ aFile ],
@@ -996,7 +996,7 @@ describe( "language-readings — the HTML reading's files", () => {
   const aHtmlReader = faReaders(
     new Proxy({}, { get: () => () => ({}) })
   ).get( "html" );
-  const aHtmlModule = require( "../modules/module-4a54c738331d3656/scripts/languages/html" );
+  const aHtmlModule = require( "../modules/module-4a54c738331d3656/scripts/languages/html.js" );
   const sMarkup = "<!DOCTYPE html><div title=\">\"><!-- outside -->"
     + "<script>const s = \"<!-- script text -->\";</script>"
     + "<style>/* style text */</style>< 3><!-- final -->";
@@ -1388,7 +1388,7 @@ describe( "language-readings — the Rust reading", () => {
 // @proves s-tgl5ly
 // @proves s-rh750h
 /* {#it-nynzyr} */ test( "JavaScript JSX parsing returns source ranges and preserves non-JSX files", () => {
-  const fJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript" );
+  const fJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript.js" );
   for( const sExtension of [ ".js", ".mjs", ".cjs", ".jsx" ]){
     expect( fJavaScript.fbCanReadPath( "src/file" + sExtension )).toBe( true );
   }
@@ -1445,7 +1445,7 @@ describe( "language-readings — the Rust reading", () => {
 
 // @proves s-pjx54j
 /* {#it-ijy839} */ test( "JavaScript readers parse directives, test calls, wrappers, and headers", () => {
-  const aJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript" );
+  const aJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript.js" );
   let nHeaderEnd = null;
   const fForReader = {
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
@@ -1695,7 +1695,7 @@ describe( "language-readings — the Rust reading", () => {
 // @proves s-mnq4ul
 // @proves s-z7g07z
 /* {#it-5hln8r} */ test( "TypeScript reader erases type syntax and preserves runtime and TSX content", () => {
-  const fTypeScript = require( "../modules/module-4a54c738331d3656/scripts/languages/typescript" );
+  const fTypeScript = require( "../modules/module-4a54c738331d3656/scripts/languages/typescript.js" );
   const aReader = fTypeScript({
     fsCodeNormal: ( sText, vsClass ) => ({ sText, vsClass }),
     fsPosix: ( sPath ) => path.posix.normalize( sPath ),
@@ -1890,7 +1890,7 @@ describe( "language-readings — HTML normalisation", () => {
 
   // @proves s-1j5z4y
   /* {#it-lqm8i3} */ test( "HTML raw-text elements only end at a complete closing tag name", () => {
-    const fHtml = require( "../modules/module-4a54c738331d3656/scripts/languages/html" );
+    const fHtml = require( "../modules/module-4a54c738331d3656/scripts/languages/html.js" );
     expect( fHtml.faHtmlForText(
       "<script>const s = 1;</scripture><!-- still in raw text -->"
     ).vtComment ).toEqual([]);

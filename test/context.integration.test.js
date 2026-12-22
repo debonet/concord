@@ -6,9 +6,9 @@ const path = require( "path" );
 const { faGraph, faSelectDetails, fzContext, fnEstimateTokens } = require(
   "../modules/module-df1928771e9f36ba/scripts/context.js"
 );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/scripts/project-relationship-context.js" );
+const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
 const { fsHashForText, fsNormal } = require(
-  "../modules/module-df1928771e9f36ba/scripts/artifact-text-identity.js"
+  "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );

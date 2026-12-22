@@ -4,10 +4,10 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { faParserModuleBytes, fvaParserModulePaths } = require(
-  "./parser-module-inventory.js"
+  "../project-index/scripts/parser-module-inventory.js"
 );
-const { faContextModel } = require( "./project-relationship-context.js" );
-const { fsFingerprintParser, fsPathCache } = require( "./parse-cache.js" );
+const { faContextModel } = require( "../project-index/scripts/project-relationship-context.js" );
+const { fsFingerprintParser, fsPathCache } = require( "../project-index/scripts/parse-cache.js" );
 const {
   faIndex, faMergeChangedFiles, fbSameStat
 } = require( "./tag-retrieval-index.js" );
