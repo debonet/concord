@@ -1,0 +1,415 @@
+"use strict";
+
+const assert = require( "assert" );
+const fs = require( "fs" );
+const path = require( "path" );
+const crypto = require( "crypto" );
+const { spawnSync } = require( "child_process" );
+
+const {
+  sPathConcord: sPathScript, fzCleanCache,
+  fWriteConcord, fsWithoutConcordTiming
+} = require( "../../../test/concord-fixture.js" );
+const { faModel } = require( "../../project-index/scripts/relationship-index.js" );
+const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
+const { fvaTestIdentityBad } = require( "../../project-index/scripts/test-identity-analysis.js" );
+
+const sDirRepo = path.join( __dirname, "../../.." );
+const sDirFixture = path.join(
+  sDirRepo, "tmp", "concord-core-unit-" + process.pid
+);
+
+const fWriteFixture = ( sPathRel, sBody ) => {
+  const sPath = path.join( sDirFixture, sPathRel );
+  fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+  fs.writeFileSync( sPath, sBody );
+};
+
+const faRun = ( vsArg, sDirCwd, aOptions = {}) => {
+  const sCwd = sDirCwd || sDirFixture;
+  fzCleanCache( sCwd );
+  const vsCommandArg = vsArg;
+  const sIntegrityPath = path.join(
+    sCwd, ".concord", "specification-hashes.json"
+  );
+  if( !aOptions.bSkipIntegrityBootstrap
+    && vsCommandArg[ 0 ] !== "remap" && !fs.existsSync( sIntegrityPath )){
+    const vaSource = [];
+    const fSnapshot = ( sDir ) => {
+      fs.readdirSync( sDir, { withFileTypes: true }).forEach(( aEntry ) => {
+        const sPath = path.join( sDir, aEntry.name );
+        if( aEntry.isDirectory() ){
+          if( aEntry.name !== ".concord" ){ fSnapshot( sPath ); }
+          return;
+        }
+        const sRel = path.relative( sCwd, sPath );
+        if( sRel !== path.join( ".concord", "specification-hashes.json" )){
+          vaSource.push([ sRel, fs.readFileSync( sPath ) ]);
+        }
+      });
+    };
+    fSnapshot( sCwd );
+    spawnSync(
+      process.execPath, [ sPathScript, "remap" ],
+      { cwd: sCwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+    );
+    vaSource.forEach(([ sRel, sContents ]) => {
+      const sPath = path.join( sCwd, sRel );
+      fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+      fs.writeFileSync( sPath, sContents );
+    });
+    fzCleanCache( sCwd );
+  }
+  const aResult = spawnSync(
+    process.execPath,
+    [ sPathScript ].concat( vsCommandArg ),
+    { cwd: sCwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+  );
+  return {
+    cExit: aResult.status,
+    sOut: aResult.stdout + fsWithoutConcordTiming( aResult.stderr ),
+    sStdout: aResult.stdout
+  };
+};
+
+beforeEach(() => {
+  fs.rmSync( sDirFixture, { recursive: true, force: true });
+  fWriteConcord( sDirFixture );
+});
+
+afterAll(() => {
+  fs.rmSync( sDirFixture, { recursive: true, force: true });
+});
+
+const fsHash = ( sText ) => (
+  crypto.createHash( "sha1" ).update( sText, "utf8" ).digest( "hex" )
+    .slice( 0, 7 )
+);
+
+const fsSpecStmt = ( sTitle, vsBody, bComplete ) => [
+  "# " + sTitle,
+  ""
+].concat(
+  bComplete ? [ "Statement ids: complete", "" ] : [],
+  [ "## API", "" ],
+  vsBody,
+  [ "" ]
+).join( "\n" );
+
+const fsLink = ( sId ) => "// @proves " + sId;
+
+const fsSpecOwner = ( sTitle, vsId ) => [
+  "# " + sTitle,
+  "",
+  "## Required cases",
+  ""
+].concat(
+  vsId.map(( sId ) => "* `" + sId + "` — the case holds." ),
+  [ "" ]
+).join( "\n" );
+
+const sPathSpecA = path.join( "specs", "a.md" );
+const sPathTestOne = path.join( "test", "one.test.js" );
+
+const fsTestLinking = ( sPathOwner, vtLink ) => [ "// @spec " + sPathOwner ]
+  .concat( vtLink.flatMap(( t, n ) => [
+    fsLink( t[ 0 ], fsHash( t[ 1 ])),
+    "test( \"linked " + n + "\", () => {} );"
+  ]), [ "" ])
+  .join( "\n" );
+
+const fWriteTree = ( asBodyForPath ) => {
+  fs.rmSync( sDirFixture, { recursive: true, force: true });
+  fWriteConcord( sDirFixture );
+  const asBody = { ...asBodyForPath };
+  const asStatement = new Map();
+  Object.entries( asBody ).filter(([ sPath, sText ]) => (
+    sPath.startsWith( "specs/" ) && /Statement ids: complete/.test( sText )
+  )).forEach(([ sPath, sText ]) => {
+    sText.split( "\n" ).forEach(( sLine ) => {
+      const vsMarker = sLine.match(
+        /^\s*\*\s+\{#(s-[a-z0-9]{6})(?: [^}]*)?\}\s*(.*)$/
+      );
+      if( vsMarker !== null ){
+        asStatement.set( vsMarker[ 1 ], fsHash( vsMarker[ 2 ].trim()));
+      }
+    });
+  });
+  const amTestsForStatement = new Map();
+  Object.entries( asBody ).filter(([ sPath ]) => (
+    /(?:^|\/)test\/.*\.test\.[cm]?js$/.test( sPath )
+  )).forEach(([ sPath, sText ]) => {
+    Array.from( sText.matchAll(
+      /^\s*\/\/ @proves (s-[a-z0-9]{6})\s*$/gm
+    ))
+      .filter(( vsLink ) => asStatement.has( vsLink[ 1 ]))
+      .forEach(( vsLink ) => {
+        const vsPath = amTestsForStatement.get( vsLink[ 1 ]) || [];
+        amTestsForStatement.set( vsLink[ 1 ], vsPath.concat( sPath ));
+      });
+  });
+  if( amTestsForStatement.size > 0 ){
+    const vsCode = Array.from( amTestsForStatement.keys()).map(( sId ) => (
+      "// @implements " + sId
+    ));
+    const vsTests = Array.from( new Set(
+      Array.from( amTestsForStatement.values()).flat()
+    )).map(( sPath ) => "// @tested-by " + sPath );
+    asBody[ "src/concord-fixture.js" ] = vsCode.concat( vsTests )
+      .concat([ "const fixture = true;", "" ]).join( "\n" );
+  }
+  Object.entries( asBody ).forEach(( [ sPathRel, sBody ] ) => (
+    fWriteFixture( sPathRel, sBody )
+  ));
+};
+
+const fvsLineInSection = ( sOut, sTitle ) => {
+  const vsLine = sOut.split( "\n" );
+  const nStart = vsLine.findIndex(( sLine ) => sLine.startsWith( sTitle ));
+  if( nStart < 0 ){ return null; }
+  const nEnd = vsLine.findIndex(( sLine, n ) => (
+    n > nStart && !sLine.startsWith( "  " )
+  ));
+  return vsLine.slice( nStart + 1, nEnd ).map(( sLine ) => sLine.trim());
+};
+
+const sTitleUnresolved = "owner lines that do not resolve";
+
+const sTextForm = "The form rule holds.";
+const sPathSpecForm = path.join( "specs", "forms.md" );
+const fsLinkForm = () => fsLink( "s-frm001", fsHash( sTextForm ));
+
+const fWriteForm = ( asBodyForPath ) => fWriteTree({
+  [ sPathSpecForm ]: fsSpecStmt( "Forms", [
+    "* {#s-frm001 probe} " + sTextForm
+  ]),
+  ...asBodyForPath
+});
+
+const fvsNameLinkedForm = () => faRun([ "query", "--sid", "s-frm001" ]).sStdout
+  .trim().split( "\n" ).slice( 1 )
+  .map(( sLine ) => sLine.split( "  " ));
+
+// @proves s-zkmk3f
+/* {#ut-21tux6} */ test(
+  "a child spec directory removed after config validation is reported", () => {
+  fWriteConcord( sDirFixture );
+  const sChild = path.join( sDirFixture, "packages", "alpha" );
+  fWriteConcord( sChild );
+  fs.mkdirSync( path.join( sChild, "specs" ), { recursive: true });
+  const aReader = faContextModel(
+    sDirFixture, { bUseParseCache: false }
+  ).reader;
+  const fExistsSync = fs.existsSync;
+  const fSpy = jest.spyOn( fs, "existsSync" ).mockImplementation(( sPath ) => {
+    const sExpected = path.join( sChild, "specs" );
+    if( path.resolve( sPath ) === path.resolve( sExpected )
+      && ++fSpy.cTargetCheck === 2
+    ){
+      return false;
+    }
+    return fExistsSync( sPath );
+  });
+  fSpy.cTargetCheck = 0;
+  try{
+    expect( aReader.fvaSpecCollection( "packages/*/specs/" )).toEqual({
+      vsPath: [],
+      sReason: "matched child project has no specs directory"
+    });
+  }
+  finally {
+    fSpy.mockRestore();
+  }
+})
+
+// @proves s-j8ahje
+// @proves s-8s6i8z
+/* {#ut-d7inuc} */ test(
+  "a child project's spec id does not resolve as a parent test owner", () => {
+  fWriteConcord( sDirFixture );
+  fWriteFixture( "specs/a.md", "# Parent\n\n## API\n" );
+  fWriteConcord( path.join( sDirFixture, "packages", "alpha" ));
+  fWriteFixture( "packages/alpha/specs/alpha.md",
+    "# Alpha\n\n## API\n\n* {#s-child1} A child-only rule.\n"
+  );
+  fWriteFixture( "test/child.test.js", [
+    "// @spec packages/alpha/specs/alpha.md",
+    "test( \"child rule\", () => {} );",
+    ""
+  ].join( "\n" ));
+
+  const aRun = faRun([ "diagnostics" ]);
+  expect( fvsLineInSection( aRun.sOut, sTitleUnresolved )).toEqual([
+    "test/child.test.js:1  // @spec packages/alpha/specs/alpha.md  "
+      + "(no such spec)"
+  ]);
+})
+
+// @proves s-uet4sd
+// @proves s-2xqt09
+// @proves s-bnd044
+/* {#ut-cascad} */ test(
+  "obsolete specs are found through derivation and inclusion ancestry", () => {
+  const aModel = faModel({
+    vaSpec: [{ sPath: "specs/cascade.md", sText: [
+      "> {#m-old001 superseded-by=m-new001} Make it blue.",
+      "> {#m-new001} Make it red.",
+      "* {#s-dir001 <m-old001} The blue requirement.",
+      "* {#s-desc01 <s-dir001} A specification derived from that requirement.",
+      "* {#s-live01 <m-new001} The red requirement.",
+      "* {#s-inc001 <m-new001} A new statement including {s-dir001}.",
+      ""
+    ].join( "\n" ) }],
+    vaTest: []
+  });
+  expect( aModel.vaObsoleteSpec.map(( aEntry ) => [
+    aEntry.sId, aEntry.vaSupersededMotive
+  ])).toEqual([
+    [ "s-dir001", [ "m-old001" ] ],
+    [ "s-desc01", [ "m-old001" ] ],
+    [ "s-inc001", [ "m-old001" ] ]
+  ]);
+})
+
+// @proves s-dpoj4a
+/* {#ut-dfdyhb} */ test(
+  "a .each name keeps its placeholders and joined literals are their join, "
+    + "PAIRED with a backticked name read as written", () => {
+  fWriteForm({
+    [ path.join( "test", "forms.test.js" ) ]: [
+      "// @spec specs/forms.md",
+      fsLinkForm(),
+      "test.each([ [ \"a\" ] ])( \"form-level-three-id (%s) — each\", "
+        + "() => {} );",
+      fsLinkForm(),
+      "test( \"form-joined-\" + \"literal-id — joined\", () => {} );",
+      fsLinkForm(),
+      "test( \"`form-level-two-id` — backticked\", () => {} );",
+      ""
+    ].join( "\n" )
+  });
+  expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ])).toEqual([
+    "lines 3-3",
+    "lines 5-5",
+    "lines 7-7"
+  ]);
+  const sProbe = faRun([ "query", "--probes" ]).sStdout;
+  expect( sProbe ).toContain( "form-level-three-id (%s) — each" );
+  expect( sProbe ).toContain( "form-joined-literal-id — joined" );
+  expect( sProbe ).toContain( "`form-level-two-id` — backticked" );
+})
+
+// @proves s-dpoj4a
+/* {#ut-xoqz88} */ test(
+  "a name holding an escaped quote and a regex holding a backtick or a quote "
+    + "hide no later test's name", () => {
+  fWriteForm({
+    [ path.join( "test", "escape.test.js" ) ]: [
+      "// @spec specs/forms.md",
+      "test( \"only `\\\"`, then more\", () => {} );",
+      fsLinkForm(),
+      "test( \"form-after-escape-id — holds\", () => {} );",
+      ""
+    ].join( "\n" ),
+    [ path.join( "test", "regex.test.js" ) ]: [
+      "// @spec specs/forms.md",
+      "const n = ( \"a\".match( /`+/g ) || [] ).length / 2;",
+      "const re = /[\"'/]/;",
+      fsLinkForm(),
+      "test( \"form-after-regex-id — holds\", () => {} );",
+      ""
+    ].join( "\n" )
+  });
+  expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ] + "  " + vs[ 3 ]))
+    .toEqual([
+      "lines 4-4  current",
+      "lines 5-5  current"
+    ]);
+})
+
+// @proves s-dpoj4a
+/* {#ut-niujq6} */ test(
+  "a tagged-template .each table keeps its placeholders, and a quote or "
+    + "escaped backtick in the table hides no later test's name", () => {
+  fWriteForm({
+    [ path.join( "test", "table.test.js" ) ]: [
+      "// @spec specs/forms.md",
+      fsLinkForm(),
+      "test.each\x60",
+      "  s       | z",
+      "  ${ \"(\" } | ${ \"\\\x60'\" }",
+      "\x60( \"form-tagged-table-id ($s) — holds\", () => {} );",
+      fsLinkForm(),
+      "test( \"form-after-table-id — holds\", () => {} );",
+      ""
+    ].join( "\n" )
+  });
+  expect( fvsNameLinkedForm().map(( vs ) => vs[ 1 ] + "  " + vs[ 3 ]))
+    .toEqual([
+      "lines 3-6  current",
+      "lines 8-8  current"
+    ]);
+})
+
+// @spec modules/concord-core/specs/test-identity-analysis.md
+// @proves s-v8artq
+// @proves s-6rxsc2
+/* {#ut-eke3bu} */ test(
+  "identity analysis associates markers and reports malformed and duplicate identities",
+  () => {
+    const fIdentity = ( sId, sKind, bWell = true, nStart = 0 ) => ({
+      sId, sKind, bWell, nLine: 2, nStart, sText: `{#${sId}}`
+    });
+    const fCall = ( vaIdentity, sTestKind, sUnitId ) => ({
+      sKind: "test", vaIdentity, sTestKind, sUnitId,
+      nFirstLine: 2, nLine: 1, nIdentityLine: 2, nStart: 0, nEnd: 40
+    });
+    const fTest = ( sPath, vaTestIdentity, vaCall ) => ({
+      sPath, sPathSidecar: null, sSideProblem: null,
+      vaTestIdentity, vaCall
+    });
+    const aMalformed = fIdentity( "ut-bad!!", "unit", false );
+    const aOrphan = fIdentity( "it-orph01", "integration" );
+    const aPairA = fIdentity( "ut-pair01", "unit", true, 0 );
+    const aPairB = fIdentity( "ut-pair02", "unit", true, 1 );
+    const aDuplicateA = fIdentity( "it-dupe01", "integration" );
+    const aDuplicateB = fIdentity( "it-dupe01", "integration" );
+    const aLegacy = fIdentity( "t-old001", null );
+    const aBad = fvaTestIdentityBad({
+      vaMarker: [], vaCode: [],
+      aLines: { vaImplements: [], vaTestedBy: [] },
+      vaTestParsed: [
+        fTest( "test/malformed.test.js", [ aMalformed ], [
+          fCall([ aMalformed ], "unit", null )
+        ]),
+        fTest( "test/orphan.test.js", [ aOrphan ], []),
+        fTest( "test/missing.test.js", [], [ fCall([], "unit", null) ]),
+        fTest( "test/multiple.test.js", [ aPairA, aPairB ], [
+          fCall([ aPairA, aPairB ], "unit", "ut-pair01" )
+        ]),
+        fTest( "test/duplicate-a.test.js", [ aDuplicateA ], [
+          fCall([ aDuplicateA ], "integration", "it-dupe01" )
+        ]),
+        fTest( "test/duplicate-b.test.js", [ aDuplicateB ], [
+          fCall([ aDuplicateB ], "integration", "it-dupe01" )
+        ]),
+        fTest( "test/legacy.test.js", [ aLegacy ], [
+          fCall([ aLegacy ], "unclassified", "t-old001" )
+        ])
+      ]
+    });
+    const vsProblem = aBad.map(( aEntry ) => aEntry.sProblem );
+    expect( vsProblem ).toContain( "malformed test identity marker {#ut-bad!!}" );
+    expect( vsProblem ).toContain(
+      "test identity marker is not on a test declaration line"
+    );
+    expect( vsProblem ).toContain( "test unit has no identity marker" );
+    expect( vsProblem ).toContain(
+      "test unit must have exactly one valid identity marker"
+    );
+    expect( vsProblem ).toContain( "duplicate test identity body dupe01" );
+    expect( vsProblem ).toContain(
+      "legacy test identity #t-old001 requires human kind classification"
+    );
+  }
+)

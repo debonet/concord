@@ -3,7 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
-const { faOverlay } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-overlay.js" );
+const { faOverlay } = require( "../modules/project-index/scripts/concord-overlay.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp",
@@ -74,22 +74,22 @@ afterAll(() => {
         }));
       }
     };
-    jest.doMock( "../modules/module-4a54c738331d3656/scripts/languages", () => ({
+    jest.doMock( "../modules/language-readers/scripts/languages", () => ({
       faReaders: () => new Map([[ "javascript", aLanguage ]]),
       asLanguageName: [ "javascript" ],
       faProgramForPath: () => null,
       ftMaskRust: () => [],
       fnRustBlockEnd: () => -1
     }));
-    const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
+    const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
     const { faAssignTestIdentity: faAssignTest } = require(
-      "../modules/module-df1928771e9f36ba/scripts/test-identity-remapping.js"
+      "../modules/concord-core/scripts/test-identity-remapping.js"
     );
     const { fvaTestIdentityBad } = require(
-      "../modules/module-df1928771e9f36ba/project-index/scripts/test-identity-analysis.js"
+      "../modules/project-index/scripts/test-identity-analysis.js"
     );
-    const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/remap.js" );
+    const { fzMain } = require( "../modules/concord-core/scripts/remap.js" );
     const { reader } = faContextModel( sDirFixture, {
       bUseParseCache: false
     });

@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require( "node:assert/strict" );
-const fJavaScript = require( "../modules/module-4a54c738331d3656/scripts/languages/javascript.js" );
+const fJavaScript = require( "../modules/language-readers/scripts/languages/javascript.js" );
 
 // @proves s-lwbls1
 // @proves s-9guyrl

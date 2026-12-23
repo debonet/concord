@@ -1,0 +1,813 @@
+"use strict";
+
+const assert = require( "assert" );
+const fs = require( "fs" );
+const os = require( "os" );
+const path = require( "path" );
+const vm = require( "vm" );
+const { execFileSync } = require( "child_process" );
+const { spawnSync } = require( "child_process" );
+const {
+  fsDigest, faEnvironmentForTests, faPlanIncremental, faRecordsMerge,
+  faSuiteSummaries,
+  fWriteIncrementalState, faIncrementalStateRead
+} = require( "../scripts/incremental-test-state.js" );
+const { fzMain } = require( "../scripts/incremental-test-command.js" );
+const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
+const {
+  faCurrentRunState, faTestUnitsFromModel
+} = require( "../scripts/incremental-test-state.js" );
+const { faDispatchPlan } = require( "../scripts/concord-command-dispatch.js" );
+const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
+const { fWriteIncrementalRunReport } = require(
+  "../scripts/incremental-test-state.js"
+);
+
+const fGit = ( sRoot, ...vsArg ) => execFileSync( "git", vsArg, {
+  cwd: sRoot, encoding: "utf8", stdio: [ "ignore", "pipe", "ignore" ]
+}).trim();
+const fWrite = ( sRoot, sPath, sText ) => {
+  const sAbsolute = path.join( sRoot, sPath );
+  fs.mkdirSync( path.dirname( sAbsolute ), { recursive: true });
+  fs.writeFileSync( sAbsolute, sText );
+};
+
+let sRoot;
+let aBaseline;
+let aCurrent;
+let sRevision;
+
+beforeEach(() => {
+  sRoot = fs.mkdtempSync( path.join( os.tmpdir(), "concord-incremental-test-" ));
+  fWrite( sRoot, "src/shared.js", "exports.value = 1;\n" );
+  fWrite( sRoot, "src/leaf.js", "require( './shared' );\n" );
+  fWrite( sRoot, "test/one.test.js", "test( 'one', () => {} );\n" );
+  fWrite( sRoot, "test/two.test.js", "test( 'two', () => {} );\n" );
+  fWrite( sRoot, "specs/one.md", "{#s-aaaaaa} Requirement.\n" );
+  fGit( sRoot, "init", "-q" );
+  fGit( sRoot, "config", "user.name", "Concord Test" );
+  fGit( sRoot, "config", "user.email", "concord-test@example.invalid" );
+  fGit( sRoot, "add", "." );
+  fGit( sRoot, "commit", "-qm", "baseline" );
+  sRevision = fGit( sRoot, "rev-parse", "HEAD" );
+  const aFile = {
+    "specs/one.md": { sKind: "spec", sHash: fsDigest( "{#s-aaaaaa} Requirement.\n" ) },
+    "src/shared.js": { sKind: "source", sHash: fsDigest( "exports.value = 1;\n" ) },
+    "src/leaf.js": { sKind: "source", sHash: fsDigest( "require( './shared' );\n" ) },
+    "test/one.test.js": { sKind: "test", sHash: fsDigest( "test( 'one', () => {} );\n" ) },
+    "test/two.test.js": { sKind: "test", sHash: fsDigest( "test( 'two', () => {} );\n" ) }
+  };
+  const aTestUnits = {
+    "test/one.test.js": [{ sId: "ut-aaaaaa", sKind: "unit" }],
+    "test/two.test.js": [{ sId: "it-bbbbbb", sKind: "integration" }]
+  };
+  const aReachable = {
+    "test/one.test.js": [ "src/leaf.js", "src/shared.js", "test/one.test.js" ],
+    "test/two.test.js": [ "test/two.test.js" ]
+  };
+  const aTagPath = {
+    "#ut-aaaaaa": "test/one.test.js",
+    "#it-bbbbbb": "test/two.test.js",
+    "#s-aaaaaa": "specs/one.md"
+  };
+  const aTestSpecs = {
+    "test/one.test.js": [ "#s-aaaaaa" ],
+    "test/two.test.js": []
+  };
+  const vaRecord = [
+    { sSuite: "root", sPathTest: "test/one.test.js", vaUnmeasured: [],
+      aFile: { "src/shared.js": { vnLine: [ 1 ]}} },
+    { sSuite: "root", sPathTest: "test/two.test.js", vaUnmeasured: [],
+      aFile: { "test/two.test.js": { vnLine: [ 1 ]}} }
+  ];
+  aBaseline = { nSchema: 1, bComplete: true, vaRecord, aMeasurement: {},
+    aState: { sRevision, aGitInput: {}, aFile: { ...aFile }, sContract: "contract-a",
+      aContract: { aUnexamined: [] }, aTestUnits, aReachable, aTagPath,
+      aTestSpecs }
+  };
+  aCurrent = { sProblem: null, sRevision, aGitInput: {}, aFile: { ...aFile },
+    sContract: "contract-a", aContract: { aUnexamined: [] },
+    aTestUnits, aReachable, aTagPath, aTestSpecs,
+    vaUnexaminedTestPath: [], vaUnexaminedSourcePath: [] };
+});
+
+afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
+
+// @proves s-2a5v8m
+// @proves s-gt5n9r
+// @proves s-mz1u5x
+// @proves s-sf7a2d
+// @proves s-tg8b3e
+/* {#ut-5xxk4p} */ test( "reuses a completed result when content and relationships are unchanged", () => {
+  const aPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js", "#ut-aaaaaa" ], aBaseline, aCurrent });
+  assert.strictEqual( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [] );
+  assert.strictEqual( aPlan.cReusedTestFiles, 2 );
+  assert.strictEqual( aPlan.cReusedTestUnits, 2 );
+  assert.strictEqual( aPlan.vsInput.length, 2 );
+  assert.deepStrictEqual( aCurrent.aTestUnits[ "test/two.test.js" ], [
+    { sId: "it-bbbbbb", sKind: "integration" }
+  ]);
+
+  const aConfigBaseline = structuredClone( aBaseline );
+  const aConfigCurrent = structuredClone( aCurrent );
+  aConfigBaseline.aState.aFile[ "concord.json" ] = {
+    sKind: "config", sHash: fsDigest( "old config" )
+  };
+  aConfigCurrent.aFile[ "concord.json" ] = {
+    sKind: "config", sHash: fsDigest( "new config" )
+  };
+  fWrite( sRoot, "concord.json", "new config" );
+  const aConfigChanged = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "concord.json" ], aBaseline: aConfigBaseline,
+    aCurrent: aConfigCurrent });
+  assert.strictEqual( aConfigChanged.bFull, true );
+  assert.match( aConfigChanged.sReason, /shared test input changed/u );
+
+  const aNoTestSpecBaseline = structuredClone( aBaseline );
+  const aNoTestSpecCurrent = structuredClone( aCurrent );
+  delete aNoTestSpecBaseline.aState.aTestSpecs;
+  aNoTestSpecBaseline.aState.aFile[ "specs/one.md" ].sHash = fsDigest( "old spec" );
+  aNoTestSpecCurrent.aFile[ "specs/one.md" ].sHash = fsDigest( "new spec" );
+  fWrite( sRoot, "specs/one.md", "{#s-aaaaaa} New requirement.\n" );
+  const aMissingTestSpecLinks = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "specs/one.md" ], aBaseline: aNoTestSpecBaseline,
+    aCurrent: aNoTestSpecCurrent });
+  assert.strictEqual( aMissingTestSpecLinks.bFull, true );
+  assert.match( aMissingTestSpecLinks.sReason,
+    /baseline lacks per-test specification relationships/u );
+
+  const aUnknown = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "#ut-nope00" ], aBaseline, aCurrent });
+  assert.strictEqual( aUnknown.bError, true );
+  assert.match( aUnknown.vaProblem.join( " " ), /unknown tag/ );
+  const aAmbiguous = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "#ut-aaaaaa" ], aBaseline,
+    aCurrent: { ...aCurrent, aTagPath: { ...aCurrent.aTagPath,
+      "#ut-aaaaaa": [ "test/one.test.js", "test/two.test.js" ] }} });
+  assert.match( aAmbiguous.vaProblem.join( " " ), /ambiguous tag/ );
+  const aInvalidPath = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "../outside.js" ], aBaseline, aCurrent });
+  assert.match( aInvalidPath.vaProblem.join( " " ), /invalid project-relative path/ );
+  const aAbsolute = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ path.join( sRoot, "src/shared.js" ) ], aBaseline, aCurrent });
+  assert.match( aAbsolute.vaProblem.join( " " ), /invalid project-relative path/ );
+  const aRootPath = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "." ], aBaseline, aCurrent });
+  assert.match( aRootPath.vaProblem.join( " " ), /invalid project-relative path/ );
+  const aNormalizedEscape = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/../../outside.js" ], aBaseline, aCurrent });
+  assert.match( aNormalizedEscape.vaProblem.join( " " ), /invalid project-relative path/ );
+  const aUnknownPath = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/missing.js" ], aBaseline, aCurrent });
+  assert.match( aUnknownPath.vaProblem.join( " " ), /unknown project path/ );
+  const sOutside = path.join( os.tmpdir(), "concord-outside-" + process.pid );
+  fs.writeFileSync( sOutside, "outside\n" );
+  fs.symlinkSync( sOutside, path.join( sRoot, "outside-link.js" ));
+  const aSymlink = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "outside-link.js" ], aBaseline, aCurrent });
+  fs.rmSync( sOutside, { force: true });
+  assert.match( aSymlink.vaProblem.join( " " ), /invalid project-relative path/ );
+  const aNoBaseline = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline: null, aCurrent });
+  assert.match( aNoBaseline.sReason, /no complete reusable coverage baseline/ );
+  const aNoGitIdentity = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ],
+    aBaseline: { ...aBaseline, aState: { ...aBaseline.aState, sRevision: null }},
+    aCurrent });
+  assert.match( aNoGitIdentity.sReason, /Git content identities are unavailable/ );
+  const sNonGitRoot = fs.mkdtempSync( path.join( os.tmpdir(), "concord-non-git-" ));
+  try{
+    const aGitUnavailable = faPlanIncremental({ sDirRoot: sNonGitRoot,
+      vsArg: [ "src/shared.js" ], aBaseline, aCurrent });
+    assert.match( aGitUnavailable.sReason,
+      /Git content identities are unavailable/ );
+  } finally { fs.rmSync( sNonGitRoot, { recursive: true, force: true }); }
+  fWrite( sRoot, "untracked.txt", "outside index\n" );
+  const aUnknownGitInput = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline,
+    aCurrent: { ...aCurrent, aGitInput: { "untracked.txt": "new-content" }} });
+  assert.match( aUnknownGitInput.sReason,
+    /outside the indexed test\/source\/spec set/ );
+  const aNoTestRecords = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline: { ...aBaseline, vaRecord: [] },
+    aCurrent });
+  assert.ok( aNoTestRecords.vsRunTestFile.includes( "test/one.test.js" ));
+  const aDynamic = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline,
+    aCurrent: { ...aCurrent, vaUnexaminedConfigPath: [ "jest.config.js" ] }});
+  assert.match( aDynamic.sReason, /dynamic or unresolved dependencies/ );
+});
+
+// @proves s-hu6p0s
+// @proves s-iv7q1t
+// @proves s-ly0t4w
+// @proves s-e4v7qa
+// @proves s-j6m5pc
+// @proves s-h5k9dz
+/* {#ut-r3q5n9} */ test( "selects transitive and runtime dependents and expands for uncertain dependencies", () => {
+  fWrite( sRoot, "src/shared.js", "exports.value = 2;\n" );
+  aCurrent.aFile[ "src/shared.js" ] = {
+    sKind: "source", sHash: fsDigest( "exports.value = 2;\n" )
+  };
+  aCurrent.vaUnexaminedTestPath = [ "test/two.test.js" ];
+  aCurrent.aContract.aUnexamined = [[ "test/two.test.js", [ "dynamic import" ] ]];
+  const aPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline, aCurrent });
+  assert.strictEqual( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile,
+    [ "test/one.test.js", "test/two.test.js" ]);
+  assert.strictEqual( aPlan.cExecutedTestUnits, 2 );
+  assert.ok( aPlan.vaUnresolved.some(( s ) => s.includes( "dynamic import" )));
+  assert.ok( aPlan.vaCodeChanged.includes( "src/shared.js" ));
+
+  const aUnknownDependency = { ...aCurrent,
+    vaUnexaminedSourcePath: [ "src/shared.js" ] };
+  const aUnknownPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline,
+    aCurrent: aUnknownDependency });
+  assert.deepStrictEqual( aUnknownPlan.vsRunTestFile,
+    [ "test/one.test.js", "test/two.test.js" ]);
+  const aUnmeasuredBaseline = { ...aBaseline, vaRecord: aBaseline.vaRecord.map(
+    ( aRecord ) => aRecord.sPathTest === "test/two.test.js"
+      ? { ...aRecord, vaUnmeasured: [ "child process" ] } : aRecord
+  )};
+  const aUnmeasuredPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline: aUnmeasuredBaseline,
+    aCurrent: { ...aCurrent, vaUnexaminedSourcePath: [] }});
+  assert.ok( aUnmeasuredPlan.vsRunTestFile.includes( "test/two.test.js" ));
+
+  const aMissingRecord = { ...aBaseline, vaRecord: [ aBaseline.vaRecord[ 0 ] ] };
+  const aMissingPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline: aMissingRecord, aCurrent });
+  assert.ok( aMissingPlan.vsRunTestFile.includes( "test/two.test.js" ));
+  const aNewTest = { ...aCurrent,
+    aTestUnits: { ...aCurrent.aTestUnits,
+      "test/new.test.js": [{ sId: "ut-new000", sKind: "unit" }] },
+    aFile: { ...aCurrent.aFile,
+      "test/new.test.js": { sKind: "test", sHash: "new" } }
+  };
+  const aAddedPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline, aCurrent: aNewTest });
+  assert.ok( aAddedPlan.vsRunTestFile.includes( "test/new.test.js" ));
+
+  const aSpecChanged = { ...aCurrent,
+    aFile: { ...aBaseline.aState.aFile,
+    "specs/one.md": { sKind: "spec", sHash: "changed" }
+    }, vaUnexaminedTestPath: [],
+    aReachable: aBaseline.aState.aReachable };
+  const aSpecPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "specs/one.md" ], aBaseline, aCurrent: aSpecChanged });
+  assert.strictEqual( aSpecPlan.bFull, false );
+  assert.deepStrictEqual( aSpecPlan.vsRunTestFile, [ "test/one.test.js" ] );
+  const aConfigDependency = { ...aCurrent,
+    vaConfigDependencyPath: [ "src/shared.js" ] };
+  assert.match( faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline,
+    aCurrent: aConfigDependency }).sReason, /test configuration dependency changed/ );
+  const aUnclassifiable = { ...aCurrent,
+    aFile: { ...aCurrent.aFile,
+      "misc/unknown.bin": { sKind: "unknown", sHash: "new" }
+    }
+  };
+  assert.match( faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline,
+    aCurrent: aUnclassifiable }).sReason, /changed input cannot be classified safely/ );
+  const aUnreached = { ...aCurrent, aReachable: {},
+    vaUnexaminedTestPath: [] };
+  const aNoRecordBaseline = { ...aBaseline, vaRecord: aBaseline.vaRecord.map(
+    ( aRecord ) => ({ ...aRecord, aFile: {} })
+  )};
+  const aUnreachedPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline: aNoRecordBaseline,
+    aCurrent: aUnreached });
+  assert.ok( aUnreachedPlan.vaInvalidation.some(( s ) => (
+    s.includes( "no recorded test dependency reaches src/shared.js" )
+  )));
+});
+
+// @proves s-jw8r2u
+// @proves s-kx9s3v
+// @proves s-pc4x8a
+// @proves s-qd5y9b
+/* {#ut-q7d2m6} */ test( "falls back when shared contract inputs changed and preserves state on atomic write failure", () => {
+  const aPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "specs/one.md" ], aBaseline,
+    aCurrent: { ...aCurrent,
+      aContract: { ...aCurrent.aContract, sConfig: "contract-b" } }});
+  assert.strictEqual( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /configuration, environment, parser/u );
+
+  assert.strictEqual( fWriteIncrementalState( sRoot, aBaseline ), true );
+  const sStatePath = path.join( sRoot, "tmp/spec-coverage/incremental/completed.json" );
+  const sBefore = fs.readFileSync( sStatePath, "utf8" );
+  const fxRename = fs.renameSync;
+  fs.renameSync = () => { throw new Error( "simulated interrupted replacement" ); };
+  try{
+    assert.strictEqual( fWriteIncrementalState( sRoot, {
+      ...aBaseline, aState: { ...aBaseline.aState, sContract: "new" }
+    }), false );
+  } finally { fs.renameSync = fxRename; }
+  assert.strictEqual( fs.readFileSync( sStatePath, "utf8" ), sBefore );
+  assert.strictEqual( faIncrementalStateRead( sRoot ).aState.sContract,
+    "contract-a" );
+});
+
+// @proves s-na2v6y
+// @proves s-uh9c4f
+// @proves s-vi0d5g
+// @proves s-wj1e6h
+// @proves s-xk2f7i
+// @proves s-zm4h9k
+/* {#ut-m9n6q4} */ test( "merges only current test records and removes stale changed-source coverage", () => {
+  const aPlan = { bFull: false, vsRunTestFile: [ "test/one.test.js" ],
+    vaCodeChanged: [ "src/shared.js" ] };
+  const aMerged = faRecordsMerge( aBaseline, [
+    { sSuite: "root", sPathTest: "test/one.test.js", aFile: {
+      "src/shared.js": { vnLine: [ 2 ]}
+    }}
+  ], aPlan, aCurrent );
+  assert.strictEqual( aMerged.length, 2 );
+  assert.deepStrictEqual( aMerged[ 0 ].aFile[ "src/shared.js" ].vnLine, [ 2 ]);
+  assert.strictEqual( aMerged[ 1 ].aFile[ "src/shared.js" ], undefined );
+
+  const aNoDeleted = { ...aCurrent, aTestUnits: {
+    "test/one.test.js": aCurrent.aTestUnits[ "test/one.test.js" ]
+  }, aFile: Object.fromEntries( Object.entries( aCurrent.aFile ).filter(
+    ([ sPath ]) => sPath !== "test/two.test.js"
+  )) };
+  const aDeletePlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/shared.js" ], aBaseline, aCurrent: aNoDeleted });
+  assert.strictEqual( aDeletePlan.cDeletedTestFiles, 1 );
+  const aAfterDelete = faRecordsMerge( aBaseline, [], {
+    bFull: false, vsRunTestFile: []
+  }, aNoDeleted );
+  assert.deepStrictEqual( aAfterDelete.map(( a ) => a.sPathTest ), [
+    "test/one.test.js"
+  ]);
+  assert.deepStrictEqual( faSuiteSummaries([
+    { sSuite: "root", aSummary: { cPassed: 3, cFailed: 0, cSkipped: 1 }}
+  ]), { root: { cPassed: 3, cFailed: 0, cSkipped: 1 }});
+});
+
+// @proves s-ax2r6d
+// @proves s-bn7f4k
+// @proves s-cp8h5m
+// @proves s-dq9j6n
+// @proves s-er3k7p
+// @proves s-yl3g8j
+// @proves s-ob3w7z
+// @proves s-re6z0c
+/* {#ut-w3r8n2} */ test( "test command validates arguments and reports completed result counts", () => {
+  let sOut = "";
+  let sErr = "";
+  const aDeps = {
+    faConfigRead: () => ({ aConfig: { aCoverage: {} }}),
+    fzMeasure: ( aContext ) => {
+      assert.strictEqual( Number.isNaN( Date.parse( aContext.fsTime() )), false );
+      return 0;
+    },
+    faStateRead: () => ({ aMeasurement: {
+      aSuite: { root: { cPassed: 4, cFailed: 0, cSkipped: 1 }}
+    }})
+  };
+  assert.strictEqual( fzMain([], sRoot, ( s ) => { sOut += s; },
+    ( s ) => { sErr += s; }, aDeps ), 2 );
+  assert.match( sErr, /usage: concord test/ );
+  sErr = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, aDeps ), 0 );
+  assert.match( sOut, /4 passed, 0 failed, 1 skipped/ );
+
+  sErr = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    () => {}, ( s ) => { sErr += s; }, {
+      faConfigRead: () => ({ sProblem: "invalid settings" })
+    }), 2 );
+  assert.match( sErr, /invalid settings/ );
+  // Exercise the real settings reader as well as the injected-reader paths.
+  fWriteConcord( sRoot, { coverage: {
+    runs: [{ name: "root", directory: "." }],
+    commands_before: [], source_directories: [ "src" ], review_file: "review.md"
+  }});
+  sErr = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    () => {}, ( s ) => { sErr += s; }, {
+      fzMeasure: () => 0, faStateRead: () => null
+    }), 1 );
+  assert.match( sErr, /no reusable coverage measurement/ );
+  sErr = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    () => {}, ( s ) => { sErr += s; }, {
+      faConfigRead: () => ({ aConfig: {} })
+    }), 2 );
+  assert.match( sErr, /declares no coverage suites/ );
+
+  sErr = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    () => {}, ( s ) => { sErr += s; }, {
+      faConfigRead: () => ({ aConfig: { aCoverage: {} }}),
+      fzMeasure: () => 0,
+      faStateRead: () => null
+    }), 1 );
+  assert.match( sErr, /no reusable coverage measurement/ );
+
+  // The public command's default dependencies remain safe on a misconfigured
+  // project, while injected execution errors propagate without reading state.
+  const sEmptyRoot = fs.mkdtempSync(
+    path.join( os.tmpdir(), "concord-incremental-test-no-config-" )
+  );
+  try{
+    sErr = "";
+    assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sEmptyRoot,
+      () => {}, ( s ) => { sErr += s; }), 2 );
+    assert.match( sErr, /invalid|missing|concord\.json/i );
+  } finally { fs.rmSync( sEmptyRoot, { recursive: true, force: true }); }
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    () => {}, () => {}, {
+      faConfigRead: () => ({ aConfig: { aCoverage: {} }}),
+      fzMeasure: () => 9,
+      faStateRead: () => { throw new Error( "state read must not follow failure" ); }
+    }), 9 );
+  sOut = "";
+  assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
+    ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
+      faConfigRead: () => ({ aConfig: { aCoverage: {} }}),
+      fzMeasure: () => 0
+    }), 1 );
+  assert.match( sErr, /no reusable coverage measurement/ );
+});
+
+// @proves s-bnd061
+// @proves s-bnd060
+/* {#ut-v5d9k1} */ test( "stale parse-index refresh retains the completed coverage baseline", () => {
+  fWriteConcord( sRoot, { coverage: {
+    runs: [{ name: "root", directory: "." }],
+    commands_before: [], source_directories: [ "src" ], review_file: "review.md"
+  }});
+  // Snapshot relation hashes include spec roots, links, and the unit-to-spec
+  // relationship; the source graph walk below also exercises transitive edges.
+  const sPathSpec = path.join( sRoot, "specs", "one.md" );
+  fs.writeFileSync( sPathSpec, "{#s-aaaaaa <arch} Requirement.\n" );
+  fs.writeFileSync( path.join( sRoot, "test", "one.test.js" ),
+    '// @proves s-aaaaaa\n'
+      + '/* {#ut-aaaaaa} */ test( "one", () => {} );\n'
+  );
+  fWrite( sRoot, "src/helper.js", "require( './nested' );\n" );
+  fWrite( sRoot, "src/nested.js", "exports.ready = true;\n" );
+  fs.writeFileSync( path.join( sRoot, "test", "one.test.js" ),
+    '// @proves s-aaaaaa\n'
+      + 'require( "../src/helper" );\n'
+      + '/* {#ut-aaaaaa} */ test( "one", () => {} );\n'
+  );
+  const sOriginal = fs.readFileSync( sPathSpec, "utf8" );
+  const aStat = fs.statSync( sPathSpec );
+  const aBefore = faCurrentRunState( sRoot, {} );
+  assert.strictEqual( aBefore.sProblem, null );
+  assert.deepStrictEqual( aBefore.aTestUnits[ "test/one.test.js" ], [
+    { sId: "ut-aaaaaa", sKind: "unit" }
+  ]);
+  expect( aBefore.aReachable[ "test/one.test.js" ]).toEqual(
+    expect.arrayContaining([ "src/helper.js", "src/nested.js" ])
+  );
+  assert.strictEqual( aBefore.aFile[ "specs/one.md" ].sKind, "spec" );
+  let bThrow = true;
+  const fReadFileSync = fs.readFileSync;
+  fs.readFileSync = ( sPath, ...vaArg ) => {
+    if( bThrow && String( sPath ).endsWith( path.join( "specs", "one.md" ))){
+      bThrow = false;
+      throw new Error( "simulated source disappearance during snapshot" );
+    }
+    return fReadFileSync( sPath, ...vaArg );
+  };
+  let aRefreshed;
+  try{ aRefreshed = faCurrentRunState( sRoot, {} ); }
+  finally{ fs.readFileSync = fReadFileSync; }
+  assert.strictEqual( aRefreshed.sProblem, null );
+  assert.strictEqual( bThrow, false );
+  fWrite( sRoot, "src/dependencies.js",
+    "require( 'node:fs' ); require( './missing-local-module' );\n" );
+  const aDependencyState = faCurrentRunState( sRoot, {} );
+  assert.strictEqual( aDependencyState.sProblem, null );
+  assert.ok( aDependencyState.aContract.aUnexamined.some(([ sPath, vaReason ]) => (
+    sPath === "src/dependencies.js"
+      && vaReason.some(( sReason ) => sReason.includes( "unresolved local dependency" ))
+  )));
+  fWrite( sRoot, "setup.js", "globalThis.setupComplete = true;\n" );
+  const aWithSetup = faCurrentRunState( sRoot, {
+    vaRun: [{ sDirRun: "." }]
+  }, { faConfigRead: () => ({
+    setupFiles: [ null, "<rootDir>/setup.js" ], setupFilesAfterEnv: [ false ]
+  })});
+  assert.strictEqual( aWithSetup.sProblem, null );
+  assert.strictEqual( aWithSetup.aFile[ "setup.js" ].sKind, "config" );
+  const aUnitsFromCalls = faTestUnitsFromModel({
+    fvaTest: () => [{ sPath: "test/one.test.js", vaTestIdentity: [
+      { sId: "ut-aaaaaa", sKind: "unit" }
+    ]}]
+  }, { vaCallTest: [
+    { sPath: "test/one.test.js", sUnitId: "#ut-aaaaaa", sTestKind: "unit" },
+    { sPath: "test/one.test.js", sUnitId: "#it-bbbbbb", sTestKind: "integration" },
+    { sPath: "test/new.test.js", sUnitId: "#ut-cccccc", sTestKind: "unit" },
+    { sPath: "test/ignored.test.js", sUnitId: null, sTestKind: "unit" },
+    { sPath: "test/ignored.test.js", sUnitId: "#ut-dddddd", sTestKind: "unknown" }
+  ]});
+  assert.deepStrictEqual( aUnitsFromCalls, {
+    "test/new.test.js": [{ sId: "ut-cccccc", sKind: "unit" }],
+    "test/one.test.js": [
+      { sId: "ut-aaaaaa", sKind: "unit" },
+      { sId: "it-bbbbbb", sKind: "integration" }
+    ]
+  });
+  const sPathCompleted = path.join( sRoot, "tmp", "spec-coverage",
+    "incremental", "completed.json" );
+  fs.mkdirSync( path.dirname( sPathCompleted ), { recursive: true });
+  fs.writeFileSync( sPathCompleted, "completed measurement" );
+
+  fs.writeFileSync( sPathSpec, sOriginal.replace( "Requirement.", "Requirement!" ));
+  fs.utimesSync( sPathSpec, aStat.atime, aStat.mtime );
+  const aAfter = faCurrentRunState( sRoot, {} );
+
+  assert.strictEqual( aAfter.sProblem, null );
+  assert.notStrictEqual( aAfter.aFile[ "specs/one.md" ].sHash,
+    aBefore.aFile[ "specs/one.md" ].sHash );
+  assert.strictEqual( fs.readFileSync( sPathCompleted, "utf8" ),
+    "completed measurement" );
+
+  // Exercise snapshot construction against a controlled parsed model so that
+  // sidecars, implementation identities, relation roots, dynamic dependencies,
+  // and Git tombstones have deterministic inputs.
+  const sModelRoot = fs.mkdtempSync(
+    path.join( os.tmpdir(), "concord-incremental-state-model-" )
+  );
+  try{
+    fWriteConcord( sModelRoot );
+    const sSpecText = "{#s-aaaaaa <arch} Requirement.\n";
+    const sTestText = "/* {#ut-aaaaaa} */ test( \"one\", () => {} );\n";
+    const sImplText = "// @implements s-aaaaaa\n// #im-12345678\nexports.ok = true;\n";
+    const sHelperText = "exports.ready = true;\n";
+    const sSideTarget = "{\"value\":1}\n";
+    const sSidecarText = "--- a/assets/data.json\n+++ b/assets/data.json\n";
+    fWrite( sModelRoot, "specs/one.md", sSpecText );
+    fWrite( sModelRoot, "test/one.test.js", sTestText );
+    fWrite( sModelRoot, "src/implemented.js", sImplText );
+    fWrite( sModelRoot, "src/helper.js", sHelperText );
+    fWrite( sModelRoot, "src/dynamic.js", "// dynamic dependency\n" );
+    fWrite( sModelRoot, "src/unknown.js", "// dynamic dependency\n" );
+    fWrite( sModelRoot, "assets/data.json", sSideTarget );
+    fWrite( sModelRoot, "assets/data.json.concord", sSidecarText );
+    fWrite( sModelRoot, "src/deleted.js", "exports.old = true;\n" );
+    fGit( sModelRoot, "init", "-q" );
+    fGit( sModelRoot, "config", "user.name", "Concord Test" );
+    fGit( sModelRoot, "config", "user.email", "concord-test@example.invalid" );
+    fGit( sModelRoot, "add", "." );
+    fGit( sModelRoot, "commit", "-qm", "snapshot baseline" );
+    const sModelRevision = fGit( sModelRoot, "rev-parse", "HEAD" );
+    fs.rmSync( path.join( sModelRoot, "src/deleted.js" ));
+    fWrite( sModelRoot, "src/new.js", "exports.new = true;\n" );
+
+    const aReader = {
+      aConfig: { aCoverage: { vaRun: [] } },
+      aParseCache: { sFingerprint: "parser-v1" },
+      fvaSpec: () => [{ sPath: "specs/one.md", sText: sSpecText }],
+      fvaTest: () => [{ sPath: "test/one.test.js", sText: sTestText,
+        vaTestIdentity: [{ sId: "ut-aaaaaa", sKind: "unit" }] }],
+      faFilesRead: () => ({ vaCiter: [
+        { sPath: "src/implemented.js", sText: sImplText },
+        { sPath: "src/helper.js", sText: sHelperText },
+        { sPath: "assets/data.json", sText: sSideTarget,
+          sTextTarget: sSideTarget, sPathSidecar: "assets/data.json.concord",
+          sTextSidecar: sSidecarText, bSide: true }
+      ] })
+    };
+    const aModel = {
+      vaMarker: [
+        { sId: "s-aaaaaa", sPath: "specs/one.md", sText: sSpecText,
+          vaRoot: [{ sText: "<arch" }] },
+        { sId: "ut-aaaaaa", sPath: "test/one.test.js", sText: sTestText,
+          vaRoot: [] }
+      ],
+      vaLinkAny: [{ sPath: "src/implemented.js", nLine: 1,
+        sText: "@implements s-aaaaaa" }],
+      vaCallTest: [{ sPath: "test/one.test.js", sUnitId: "ut-aaaaaa",
+        sTestKind: "unit", vaStmtLinked: [{ sId: "s-aaaaaa" }] }],
+      vaSideBad: [],
+      aLines: { vaImplements: [{ sImplementationId: "12345678",
+      sPathCode: "src/implemented.js" }] }
+    };
+    jest.doMock(
+      "../../project-index/scripts/project-relationship-context.js",
+      () => ({
+      faContextModel: () => ({ reader: aReader, aModel })
+      })
+    );
+    jest.doMock( "../../language-readers/scripts/languages", () => ({
+      faDependenciesForPath: ( sText ) => {
+        if( sText.includes( "dynamic dependency" )){
+          return { vaDependency: [], vaUnexamined: [{}] };
+        }
+        if( sText.includes( "helper dependency" )){
+          return { vaDependency: [{ sSpecifier: "../src/helper" }], vaUnexamined: [] };
+        }
+        if( sText.includes( "nested dependency" )){
+          return { vaDependency: [{ sSpecifier: "./implemented" }], vaUnexamined: [] };
+        }
+        return { vaDependency: [], vaUnexamined: [] };
+      }
+    }));
+    let faModelRunState;
+    jest.isolateModules(() => {
+      faModelRunState = require( "../scripts/incremental-test-state.js" )
+        .faCurrentRunState;
+    });
+    fWrite( sModelRoot, "test/one.test.js", sTestText + "// helper dependency\n" );
+    aReader.fvaTest = () => [{ sPath: "test/one.test.js",
+      sText: sTestText + "// helper dependency\n",
+      vaTestIdentity: [{ sId: "ut-aaaaaa", sKind: "unit" }] }];
+    fWrite( sModelRoot, "src/helper.js", "// nested dependency\n" );
+    aReader.faFilesRead = () => ({ vaCiter: [
+      { sPath: "src/implemented.js", sText: sImplText },
+      { sPath: "src/helper.js", sText: "// nested dependency\n" },
+      { sPath: "assets/data.json", sText: sSideTarget,
+        sTextTarget: sSideTarget, sPathSidecar: "assets/data.json.concord",
+        sTextSidecar: sSidecarText, bSide: true },
+      { sPath: "src/dynamic.js", sText: "// dynamic dependency\n" },
+      { sPath: "src/unknown.js", sText: "// dynamic dependency\n" }
+    ] });
+    const aModelRun = faModelRunState( sModelRoot, {}, {
+      ftGit: () => ({ sRevision: sModelRevision })
+    });
+    jest.dontMock( "../../project-index/scripts/project-relationship-context.js" );
+    jest.dontMock( "../../language-readers/scripts/languages" );
+    assert.strictEqual( aModelRun.sProblem, null );
+    expect( aModelRun.aReachable[ "test/one.test.js" ]).toEqual(
+      expect.arrayContaining([ "src/helper.js", "src/implemented.js" ])
+    );
+    assert.ok( aModelRun.aTagPath[ "#im-12345678" ]
+      .includes( "src/implemented.js" ));
+    assert.ok( aModelRun.aFile[ "assets/data.json.concord" ] );
+    assert.strictEqual( aModelRun.aGitInput[ "src/deleted.js" ], "<deleted>" );
+    assert.ok( aModelRun.aGitInput[ "src/new.js" ] );
+    assert.ok( aModelRun.aContract.aUnexamined.length >= 2 );
+
+    // A parser-index sidecar record with an unavailable backing file is stale;
+    // after a prior refresh it must fail rather than claim a current snapshot.
+    const fReadOriginal = fs.readFileSync;
+    fs.readFileSync = ( sPath, ...vaArg ) => {
+      if( String( sPath ).endsWith( "assets/data.json.concord" )){
+        throw new Error( "simulated missing sidecar" );
+      }
+      return fReadOriginal( sPath, ...vaArg );
+    };
+    let aMissingSidecar;
+    try{
+      aMissingSidecar = faModelRunState( sModelRoot, {}, {
+        bCacheRebuilt: true, ftGit: () => ({ sRevision: sModelRevision })
+      });
+    } finally { fs.readFileSync = fReadOriginal; }
+    assert.match( aMissingSidecar.sProblem,
+      /project parse index disagrees with current file content/ );
+  } finally {
+    jest.dontMock( "../../project-index/scripts/project-relationship-context.js" );
+    jest.dontMock( "../../language-readers/scripts/languages" );
+    fs.rmSync( sModelRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-hp5k2d
+// @proves s-n7q3w1
+// @proves s-5x8v2n
+// @proves s-v7k3p9
+/* {#ut-c7p4j8} */ test( "environment fingerprint ignores invocation metadata but retains test inputs", () => {
+  const aBase = {
+    NODE_ENV: "test", PATH: "/project/bin", HOME: "/project",
+    API_MODE: "first", CODEX_TOOL_CALL_ID: "first",
+    CONCORD_TIMING_COMMAND: "validate", CONCORD_TIMING_ENTRY: "validate.js",
+    npm_lifecycle_event: "validate", npm_lifecycle_script: "bin/concord validate",
+    SHLVL: "1"
+  };
+  const aNextCall = {
+    ...aBase,
+    CODEX_TOOL_CALL_ID: "second",
+    CONCORD_TIMING_COMMAND: "spec-coverage",
+    CONCORD_TIMING_ENTRY: "spec-coverage.js",
+    npm_lifecycle_event: "spec-coverage",
+    npm_lifecycle_script: "bin/concord spec-coverage",
+    SHLVL: "2"
+  };
+  expect( faEnvironmentForTests( aBase, [ "API_MODE" ])).toEqual(
+    faEnvironmentForTests( aNextCall, [ "API_MODE" ])
+  );
+  expect( faEnvironmentForTests({ ...aNextCall, NODE_ENV: "production" },
+    [ "API_MODE" ])).not.toEqual( faEnvironmentForTests( aBase,
+    [ "API_MODE" ]));
+  expect( faEnvironmentForTests({ ...aBase, API_MODE: "second" },
+    [ "API_MODE" ])).not.toEqual( faEnvironmentForTests( aBase,
+    [ "API_MODE" ]));
+  expect( faEnvironmentForTests({ ...aBase, API_MODE: "second" }))
+    .toEqual( faEnvironmentForTests( aBase ));
+  expect( faEnvironmentForTests({ ...aBase, UNRELATED_LAUNCHER: "one" }))
+    .toEqual( faEnvironmentForTests({ ...aBase, UNRELATED_LAUNCHER: "two" }));
+});
+
+// @proves s-br6k1n
+/* {#ut-x8k2m5} */ test( "the test binary reports usage for an incomplete request", () => {
+  const aResult = spawnSync( process.execPath, [ path.resolve(
+    __dirname, "../bin/test"
+  ) ], { cwd: path.resolve( __dirname, "../../.." ), encoding: "utf8" });
+  assert.strictEqual( aResult.status, 2 );
+  assert.match( aResult.stderr, /usage: concord test --changed/ );
+
+  const sBinary = fs.readFileSync( path.resolve( __dirname, "../bin/test" ),
+    "utf8" );
+  const fStdout = jest.fn();
+  const aProcess = { argv: [ "node", "bin/test", "--changed", "src/a.js" ],
+    cwd: () => sRoot, stdout: { write: fStdout }, stderr: { write: jest.fn() }};
+  vm.runInNewContext( sBinary, {
+    process: aProcess,
+    require: ( sModule ) => {
+      if( sModule !== "../scripts/incremental-test-command.js" ){
+        throw new Error( "unexpected test binary import " + sModule );
+      }
+      return { fzMain: ( vsArg, sDir, fWrite ) => {
+        assert.deepStrictEqual( Array.from( vsArg ), [ "--changed", "src/a.js" ] );
+        assert.strictEqual( sDir, sRoot );
+        fWrite( "completed\n" );
+        return 0;
+      }};
+    }
+  }, { filename: path.resolve( __dirname, "../bin/test" ) });
+  expect( fStdout ).toHaveBeenCalledWith( "completed\n" );
+  assert.strictEqual( aProcess.exitCode, 0 );
+});
+
+// @proves s-yl3g8j
+/* {#ut-k2v5d8} */ test( "incremental report identifies inputs, reuse, uncertainty, revision and duration", () => {
+  let sReport = "";
+  fWriteIncrementalRunReport({
+    bFullFallback: false, vsInput: [ "#s-aaaaaa" ],
+    cExecutedTestFiles: 1, cReusedTestFiles: 2,
+    cExecutedTestUnits: 1, cReusedTestUnits: 2,
+    cExecutedSuites: 1, cReusedSuites: 1,
+    cExecutedSourceFiles: 1, cReusedSourceFiles: 3,
+    nElapsedMs: 42, vaInvalidation: [ "source changed" ],
+    vaUnresolved: [ "dynamic import" ]
+  }, { sRevision: "revision-a" }, ( s ) => { sReport += s; });
+  assert.match( sReport, /inputs: #s-aaaaaa/ );
+  assert.match( sReport, /1 test files executed, 2 reused/ );
+  assert.match( sReport, /1 test units executed, 2 reused/ );
+  assert.match( sReport, /unresolved dependency evidence: dynamic import/ );
+  assert.match( sReport, /elapsed 42 ms/ );
+  assert.match( sReport, /measurement revision revision-a/ );
+});
+
+// @proves s-br6k1n
+/* {#ut-c4w7p2} */ test( "Concord dispatches test to the incremental test entry point", () => {
+  const aPlan = faDispatchPlan([ "test", "--changed", "src/shared.js" ],
+    path.join( sRoot, "bin" ));
+  assert.strictEqual( aPlan.sCommandPath, path.join( sRoot, "bin/test" ));
+  assert.deepStrictEqual( aPlan.vsForward, [ "--changed", "src/shared.js" ]);
+});
+
+// @proves s-sf7a2d
+/* {#ut-z7v3j1} */ test( "spec-coverage --changed selects through the incremental measurement path", () => {
+  let sErr = "";
+  assert.strictEqual( fzCoverageMain([ "--changed" ], sRoot,
+    () => {}, ( s ) => { sErr += s; }, {
+      faConfigRead: () => ({ sProblem: null, aConfig: { aCoverage: {} }}),
+      fzMeasure: () => { throw new Error( "must not measure without inputs" ); }
+    }), 2 );
+  assert.match( sErr, /--changed requires at least one tag or file/ );
+
+  let sOut = "";
+  let sReportCalled = false;
+  const aMeasurement = {
+    sRevision: "revision-b",
+    aIncrementalRun: {
+      cExecutedTestFiles: 1, cReusedTestFiles: 2,
+      cExecutedTestUnits: 1, cReusedTestUnits: 2,
+      cExecutedSourceFiles: 1, cReusedSourceFiles: 3,
+      nElapsedMs: 52
+    }
+  };
+  const zExit = fzCoverageMain([ "--changed", "#s-aaaaaa" ], sRoot,
+    ( s ) => { sOut += s; }, () => {}, {
+      faConfigRead: () => ({ sProblem: null, aConfig: { aCoverage: {} }}),
+      fzMeasure: ( aCtx ) => {
+        assert.deepStrictEqual( aCtx.vsChanged, [ "#s-aaaaaa" ]);
+        return 0;
+      },
+      faStateRead: () => ({ aMeasurement }),
+      fzReport: ( aCtx, aGot ) => {
+        assert.strictEqual( aGot, aMeasurement );
+        sReportCalled = true;
+        return 0;
+      }
+    });
+  assert.strictEqual( zExit, 0 );
+  assert.strictEqual( sReportCalled, true );
+  assert.match( sOut, /Incremental coverage: complete/ );
+  assert.match( sOut, /1 test units executed, 2 reused/ );
+  assert.match( sOut, /elapsed 52 ms/ );
+});

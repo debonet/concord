@@ -1,4 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-require( "../modules/module-eda7f67fd878cf6f/bin/tree" );
+require( "../modules/tree-context/bin/tree" );

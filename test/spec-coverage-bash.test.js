@@ -8,8 +8,8 @@ const {
   fvaRecordForRun,
   fvsPathSourceInScope,
   fzMeasure
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-measure.js" );
-const { fvnLineExecutable } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-measure.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-measure.js" );
+const { fvnLineExecutable } = require( "../modules/concord-core/scripts/spec-coverage-measure.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = fs.mkdtempSync( path.join( sDirRepo, "tmp", "coverage-bash-" ));

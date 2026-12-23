@@ -16,7 +16,7 @@ file, which spec owns each test, and how every other type of spec line
 
 ## API
 
-* {#p-86e126 >modules/module-4a54c738331d3656/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-e515b9 >modules/module-4a54c738331d3656/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-d93d8c >modules/module-4a54c738331d3656/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-01f6e3 >modules/module-4a54c738331d3656/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-690007 >modules/module-4a54c738331d3656/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#d-2rc0nq <arch} **Root** — a statement that other statements, its conclusions, stem from:
+* {#p-86e126 >modules/language-readers/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-e515b9 >modules/language-readers/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-d93d8c >modules/language-readers/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-01f6e3 >modules/language-readers/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#p-690007 >modules/language-readers/specs/language-readers/test-artifact-model.md} Moved unchanged to the Concord Core module's test-artifact-model specification.{#d-2rc0nq <arch} **Root** — a statement that other statements, its conclusions, stem from:
 a ruling or goal of the CEO's recorded verbatim, or a statement derived from
 one. A conclusion that no recorded words of his support names `arch`
 instead, a decision made on his behalf; one that his words support only
@@ -57,7 +57,7 @@ tests prove one.
   interrupt ended, then a restart, makes one continuation; paired, the same
   block moved past makes none": the test that is that case carries it out,
   and no implementation file does.
-* {#p-d023qi >modules/module-df1928771e9f36ba/artifact-model/specs/concord-core/artifact-markers.md,specs/human-checks.md} The
+* {#p-d023qi >modules/artifact-model/specs/artifact-marker-validation.md,specs/human-checks.md} The
   rest of Concord: `specs/artifact-markers.md` holds the line types
   beside the statement (pointers, definitions, motives, guidance) and the
   rules for retyping a spec; `specs/human-checks.md` holds the

@@ -141,6 +141,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-15 | [Install default modularity guidance and separate proposal from validation](docs/migration-20261215.md) |
 | 2026-12-16 | [Define modules by exclusive directories](docs/migration-20261216.md) |
 | 2026-12-20 | [Make validate the complete project gate](docs/migration-20261220.md) |
+| 2026-12-23 | [Use readable semantic module directory names](docs/migration-20261223.md) |
 
 ## Instructions for agents
 
@@ -402,12 +403,33 @@ tag produces a diagnostic and a nonzero exit status.
 
 Concord keeps semantic module proposals separate from module validation.
 `concord propose-modules --prompt` prepares compact context for a model to
-propose named modules, their directory roots, dependencies, and concrete
-remediation tasks. Review the structured proposal with `--preview`, store it
+propose semantic module names, ownership, dependencies, and concrete
+remediation tasks. Concord derives each new directory root from its semantic
+name; the model does not invent a path. Existing module roots establish the
+common parent, and a first module map uses `modules/`. Slug collisions receive
+stable, readable numeric suffixes. Module ids, display names, and directory
+roots are separate: after acceptance, a display-name change does not rename
+the root, and a root move requires an explicit migration.
+
+Review the structured proposal with `--preview`, store it
 with `--submit`, and discuss it with the human using `--next`. Record the
 human's verbatim decision as a motive before using `--mark`. An accepted
 proposal is applied with `--apply`; Concord moves declared tagged spans in one
 atomic `concord move` batch before activating the accepted directory map.
+
+For a specification split, every statement group must name an existing,
+indexed Markdown specification file beneath its receiving module's accepted
+directory root and include a short reason that the file fits the statements.
+The destination must already exist in the index before the split starts;
+proposals cannot create files or directories or use generic catch-all or
+generated/hash-named files. If no suitable file exists, leave the split
+incomplete and request a separate decision to establish an appropriate
+destination. Concord checks every destination against the same pre-move index
+and refuses the entire batch if any entry is invalid. An accepted batch uses
+`concord move` to preserve the statement payload and existing destination
+content. Saved specification-split proposals created before this destination
+contract must be regenerated with `concord propose-modules --prompt` because
+they lack the required per-group destination rationale and preflight evidence.
 
 A module is a directory of files. All module-owned specifications, code, unit
 tests, and helpers live beneath its exclusive root; roots cannot overlap or
@@ -422,6 +444,12 @@ or `--select <proposal-id> --all` to create the durable fixer checklist.
 Concord validation and behavior review with `--stage`; `--complete` refuses
 until both stages pass. The checklist persists in
 `.concord/modularization-worklists/` so another context can resume it.
+
+Projects with accepted hash-named module roots should run
+`concord migrate module-directories` to review the path and dependent-reference
+rewrites, then `concord migrate module-directories --apply`. This dated
+migration applies to every adopting project; it preserves module ids and
+artifact identities. Read [migration 2026-12-23](docs/migration-20261223.md).
 
 `concord validate` checks only an accepted module map; it does not evaluate
 pending proposals. `concord validate-modules`
@@ -513,7 +541,7 @@ when Jest runs suites in parallel. Their timing reports go to stderr, so JSON
 and other machine-readable test output on stdout remains intact. Test failures
 and the runner's exit status are preserved, and the wall-time line appears even
 when Jest cannot start. You can pass normal Jest filters to either command,
-for example `npm test -- --runInBand modules/module-df1928771e9f36ba/test/command-timing-unit.test.js`.
+for example `npm test -- --runInBand modules/concord-core/test/command-timing-unit.test.js`.
 
 On a fresh checkout without Playwright Chromium, run
 `npm run install:website-browser` once before `npm test`; the browser is stored
@@ -579,7 +607,7 @@ when a utility returns an error or exits early.
 - [Query ID errors](specs/query-id-problems.md) · [query observations](specs/query-observation.md) · [query verdict transitions](specs/query-state-transitions.md) · [query check-target hashes](specs/query-check-target-hashes.md) · [worklist page rendering](specs/worklist-page-rendering.md)
 - [Artifact ID minting](specs/artifact-id-minting.md)
 - [Relationship model](specs/relationship-index.md) · [project relationship context](specs/project-relationship-context.md) · [root analysis](specs/specification-roots.md) · [specification analysis](specs/specification-analysis.md) · [unit coverage analysis](specs/unit-coverage-analysis.md) · [implementation-reference parsing](specs/implementation-reference-parsing.md) · [artifact model helpers](specs/artifact-model-helpers.md)
-- [Project-wide source indexes](modules/module-df1928771e9f36ba/specs/concord-core/project-wide-indexes.md)
+- [Project-wide source indexes](modules/concord-core/specs/concord-core/project-wide-indexes.md)
 - [Definitions](specs/specification-definitions.md) · [marker validation](specs/artifact-marker-validation.md) · [observation analysis](specs/observation-analysis.md)
 - [Guidance reference analysis](specs/guidance-reference-analysis.md) · [motive ruling analysis](specs/motive-ruling-analysis.md) · [relationship analysis](specs/relationship-analysis.md) · [diagnostic rendering](specs/diagnostic-rendering.md)
 - [Validation policy](specs/validation-policy.md) · [gate footer](specs/gate-footer-rendering.md) · [remapping](specs/artifact-remapping.md) · [identity remapping](specs/implementation-identity-remapping.md) · [test identity remapping](specs/test-identity-remapping.md) · [reference remapping](specs/artifact-reference-remapping.md) · [observation remapping](specs/observation-remapping.md) · [specification integrity](specs/specification-integrity.md) · [cache](specs/parse-cache.md) · [artifact migrations](specs/artifact-migrations.md)

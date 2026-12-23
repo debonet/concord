@@ -5,7 +5,7 @@ const crypto = require( "crypto" );
 const path = require( "path" );
 const v8 = require( "v8" );
 const { spawn } = require( "child_process" );
-const { ParseCache, fClearCache } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" );
+const { ParseCache, fClearCache } = require( "../modules/project-index/scripts/parse-cache.js" );
 const { fWriteConcord, fsWithoutConcordTiming } = require(
   "./concord-fixture.js"
 );
@@ -413,7 +413,7 @@ describe( "concord's persistent parse cache", () => {
   // @proves s-7wb5lg
   /* {#it-a8etr7} */ test( "reports cache filesystem errors", () => {
     fWriteTree({});
-    const { fzMain: fzClean } = require( "../modules/module-df1928771e9f36ba/scripts/clean.js" );
+    const { fzMain: fzClean } = require( "../modules/concord-core/scripts/clean.js" );
     let sOut = "";
     let sErr = "";
     const cExit = fzClean(

@@ -34,7 +34,7 @@ const faRun = ( sDirRoot, vsArg ) => {
   };
 };
 
-// @spec modules/module-df1928771e9f36ba/specs/parse-cache.md
+// @spec modules/concord-core/specs/parse-cache.md
 // @proves s-akhzjv
 /* {#it-qrif9a} */ test( "a cached query matches a fresh query without changing project files", () => {
   const sText = "# Cache\n\n## Rule\n\n* {#s-stabl1} A stable rule.\n";

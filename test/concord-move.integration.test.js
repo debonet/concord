@@ -2,10 +2,10 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faLookupIndex } = require( "../modules/module-df1928771e9f36ba/scripts/tag-retrieval-cache.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
-const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/concord-move.js" );
-const { fsHash } = require( "../modules/module-df1928771e9f36ba/scripts/specification-integrity-hash.js" );
+const { faLookupIndex } = require( "../modules/concord-core/scripts/tag-retrieval-cache.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
+const { fzMain } = require( "../modules/concord-core/scripts/concord-move.js" );
+const { fsHash } = require( "../modules/concord-core/scripts/specification-integrity-hash.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
 const sTemp = path.resolve( __dirname, "../tmp" );
@@ -148,7 +148,8 @@ fs.mkdirSync( sTemp, { recursive: true });
 // @proves s-k8m2vx
 // @proves s-d5w8ka
 // @proves s-8v2n6c
-// @proves s-c6p2vk
+// @proves s-bnd020
+// @proves s-bnd021
 // @proves s-a9c4bw
 /* {#it-rd0qei} */ test( "preserves parsed marker identities, hashes, and source locations", () => {
   const sRoot = fs.mkdtempSync( path.join( sTemp, "concord-move-index-" ));

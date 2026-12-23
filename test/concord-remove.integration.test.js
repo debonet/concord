@@ -3,13 +3,13 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { faLookupIndex } = require(
-  "../modules/module-df1928771e9f36ba/scripts/tag-retrieval-cache.js"
+  "../modules/concord-core/scripts/tag-retrieval-cache.js"
 );
 const { faContextModel } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js"
+  "../modules/project-index/scripts/project-relationship-context.js"
 );
 const { fzMain } = require(
-  "../modules/module-df1928771e9f36ba/scripts/concord-remove.js"
+  "../modules/concord-core/scripts/concord-remove.js"
 );
 const { fWriteConcord, sPathConcord } = require( "./concord-fixture.js" );
 const { spawnSync } = require( "child_process" );
@@ -30,7 +30,8 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-rm0004
 // @proves s-rm0005
 // @proves s-rm0006
-// @proves s-c6p2vk
+// @proves s-bnd020
+// @proves s-bnd021
 // @proves s-a9c4bw
 // @proves s-rm0009
 // @proves s-rm0010
@@ -80,7 +81,7 @@ fs.mkdirSync( sTmp, { recursive: true });
     const aRemoved = fRun([ "#s-aaa111", "#m-abc123" ], {
       fInvalidateCachedFiles: ( sPath, vsPath ) => {
         bCleared = true;
-        require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" )
+        require( "../modules/project-index/scripts/parse-cache.js" )
           .fInvalidateCachedFiles( sPath, vsPath );
       }
     });

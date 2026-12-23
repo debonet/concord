@@ -4,13 +4,13 @@
 const assert = require( "assert" );
 const path = require( "path" );
 const fs = require( "fs" );
-const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/concord-core/scripts/diagnostics.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require(
-  "../modules/module-df1928771e9f36ba/scripts/specification-integrity.js"
+  "../modules/concord-core/scripts/specification-integrity.js"
 );
 const { fzWriteSpecificationIntegrity } = require(
-  "../modules/module-df1928771e9f36ba/scripts/specification-integrity-writer.js"
+  "../modules/concord-core/scripts/specification-integrity-writer.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 

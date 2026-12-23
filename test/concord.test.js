@@ -521,7 +521,7 @@ describe( "concord-definition-article-duplicate — a leading article", () => {
 
 describe( "concord-motive-derived-satisfied — a motive", () => {
   // @proves s-jvsu3w
-  // @proves s-cid631
+  // @proves s-1f2z8r
   // @proves s-nb9o4b
   // @proves s-erendz
   // @proves s-wc98ss

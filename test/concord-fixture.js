@@ -15,14 +15,20 @@ const fzCommandInProcess = (
     throw new Error( "fzCommandInProcess requires a canonical command" );
   }
   const sModule = sCommand === "migrate" ? "concord-migrate" : sCommand;
+  const aModuleMap = JSON.parse( fs.readFileSync(
+    path.join( sDirRepo, ".concord/module-map.json" ), "utf8"
+  ));
   const sOwner = ({
     "find-conflicts": "module-cce193eb9bd6091d",
     tree: "module-eda7f67fd878cf6f",
     context: "module-eda7f67fd878cf6f",
-    "propose-modules": "module-f2ed34cd721f0baa",
-    "validate-modules": "module-f2ed34cd721f0baa"
+    "propose-modules": "module-f2ed34cd721f0baa"
   })[ sModule ] || "module-df1928771e9f36ba";
-  const { fzMain } = require( `../modules/${sOwner}/scripts/${sModule}.js` );
+  const aOwner = aModuleMap.modules.find(( aModule ) => aModule.id === sOwner );
+  if( !aOwner ){ throw new Error( `no accepted directory for command owner ${sOwner}` ); }
+  const { fzMain } = require( path.join(
+    sDirRepo, aOwner.directory, "scripts", sModule + ".js"
+  ));
   return fzMain( vsCommandArg, sDirRoot, fWrite, fWriteErr );
 };
 

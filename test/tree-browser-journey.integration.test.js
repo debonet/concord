@@ -1,7 +1,7 @@
 "use strict";
 
 const { fRunBrowserScript } = require(
-  "../modules/module-eda7f67fd878cf6f/test/tree-browser-runner.js"
+  "../modules/tree-context/test/tree-browser-runner.js"
 );
 
 const fsTagged = ( sText, sId, sNodeId, sToken ) => {

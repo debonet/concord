@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { LinkWriter } = require( "../modules/module-df1928771e9f36ba/scripts/link-propose-apply.js" );
+const { LinkWriter } = require( "../modules/concord-core/scripts/link-propose-apply.js" );
 
 const fApplyFixture = ( aTestExecution ) => {
   const sRoot = fs.mkdtempSync(

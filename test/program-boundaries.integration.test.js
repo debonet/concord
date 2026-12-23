@@ -5,6 +5,10 @@ const path = require( "path" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirModules = path.join( sDirRepo, "modules" );
+const fvaModuleDirectory = () => JSON.parse( fs.readFileSync(
+  path.join( sDirRepo, ".concord/module-map.json" ), "utf8"
+)).modules.map(( aModule ) => path.relative( sDirModules,
+  path.join( sDirRepo, aModule.directory )));
 const fvaFileUnder = ( sDir, sName ) => {
   if( !fs.existsSync( sDir )){ return []; }
   return fs.readdirSync( sDir, { withFileTypes: true }).flatMap(( aEntry ) => {
@@ -14,8 +18,7 @@ const fvaFileUnder = ( sDir, sName ) => {
   });
 };
 const fsModuleScriptPath = ( sName ) => {
-  const vaPath = fs.readdirSync( sDirModules )
-    .filter(( sNameModule ) => sNameModule.startsWith( "module-" ))
+  const vaPath = fvaModuleDirectory()
     .flatMap(( sNameModule ) => fvaFileUnder(
       path.join( sDirModules, sNameModule ), sName
     ));
@@ -48,8 +51,8 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
 // @proves s-k4md8p
 // @proves s-v7n4cz
 /* {#it-lwls1o} */ test( "relationship indexing exposes only its model and no reader or report renderer", () => {
-  const aIndex = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
-  const aContext = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
+  const aIndex = require( "../modules/project-index/scripts/relationship-index.js" );
+  const aContext = require( "../modules/project-index/scripts/project-relationship-context.js" );
   const sSource = fsScript( "relationship-index.js" );
   expect( typeof aIndex.faModel ).toBe( "function" );
   expect( Object.keys( aIndex )).toEqual([ "faModel" ]);
@@ -65,11 +68,11 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
 });
 
 /* {#it-37ciq8} */ test( "analysis, report, query, and validation responsibilities have distinct modules", () => {
-  const aAnalysis = require( "../modules/module-df1928771e9f36ba/scripts/relationship-analysis.js" );
-  const aReportSections = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-sections.js" );
-  const aReport = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-rendering.js" );
-  const aQuery = require( "../modules/module-df1928771e9f36ba/scripts/query-operations.js" );
-  const aValidation = require( "../modules/module-df1928771e9f36ba/scripts/validation-policy.js" );
+  const aAnalysis = require( "../modules/concord-core/scripts/relationship-analysis.js" );
+  const aReportSections = require( "../modules/concord-core/scripts/diagnostic-sections.js" );
+  const aReport = require( "../modules/concord-core/scripts/diagnostic-rendering.js" );
+  const aQuery = require( "../modules/concord-core/scripts/query-operations.js" );
+  const aValidation = require( "../modules/concord-core/scripts/validation-policy.js" );
   expect( typeof aAnalysis.faCreateAnalysis ).toBe( "function" );
   expect( typeof aReportSections.faReportSections ).toBe( "function" );
   expect( typeof aReport.fsReport ).toBe( "function" );
@@ -97,10 +100,10 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   });
 });
 
-// @proves s-c6p2vk
+// @proves s-bnd020
+// @proves s-bnd021
 /* {#it-o9xk5p} */ test( "full cache clearing is limited to clean and mutations invalidate files", () => {
-  const vaScript = fs.readdirSync( sDirModules )
-    .filter(( sName ) => sName.startsWith( "module-" ))
+  const vaScript = fvaModuleDirectory()
     .flatMap(( sName ) => fs.readdirSync( path.join( sDirModules, sName, "scripts" ))
       .filter(( sFile ) => sFile.endsWith( ".js" ))
       .map(( sFile ) => ({ sName: sFile, sSource: fs.readFileSync(
@@ -123,16 +126,16 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   expect( vsMutationImporter ).toEqual([
     "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
   ]);
-  expect( typeof require( "../modules/module-df1928771e9f36ba/project-index/scripts/parse-cache.js" ).fClearCache )
+  expect( typeof require( "../modules/project-index/scripts/parse-cache.js" ).fClearCache )
     .toBe( "function" );
 });
 
 /* {#it-t5y7lt} */ test( "supporting libraries expose behavior through explicit functions", () => {
-  const aObservations = require( "../modules/module-a8976e5bcf0afaf4/scripts/observations.js" );
-  const aModuleValidation = require( "../modules/module-df1928771e9f36ba/scripts/module-validation.js" );
-  const aWorklist = require( "../modules/module-df1928771e9f36ba/scripts/worklist-page-rendering.js" );
-  const aOverlay = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-overlay.js" );
-  const aLanguages = require( "../modules/module-4a54c738331d3656/scripts/languages" );
+  const aObservations = require( "../modules/observations/scripts/observations.js" );
+  const aModuleValidation = require( "../modules/concord-core/scripts/module-validation.js" );
+  const aWorklist = require( "../modules/concord-core/scripts/worklist-page-rendering.js" );
+  const aOverlay = require( "../modules/project-index/scripts/concord-overlay.js" );
+  const aLanguages = require( "../modules/language-readers/scripts/languages" );
   expect( typeof aObservations.faObservations ).toBe( "function" );
   expect( typeof aModuleValidation.faValidateModuleMap ).toBe( "function" );
   expect( typeof aWorklist.faWorklistPageRenderers ).toBe( "function" );

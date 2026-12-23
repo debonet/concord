@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/clean.js" );
+const { fzMain } = require( "../modules/concord-core/scripts/clean.js" );
 const vsArg = process.argv.slice( 2 );
 
 process.exitCode = fzMain( vsArg, process.cwd(),

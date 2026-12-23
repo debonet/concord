@@ -3,7 +3,7 @@
 const { fvaResolvedCodeReference } = require(
   "./implementation-reference-test-api.js"
 );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
+const { fsHashForText } = require( "../modules/artifact-model/scripts/artifact-text-identity.js" );
 
 const sCheckText = "The operator can inspect the stored check.";
 const sImplementationText = "The stored check resolves in this code.";

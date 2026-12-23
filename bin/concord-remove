@@ -2,7 +2,7 @@
 "use strict";
 
 const { fzMain } = require(
-  "../modules/module-df1928771e9f36ba/scripts/concord-remove.js"
+  "../modules/concord-core/scripts/concord-remove.js"
 );
 
 process.exitCode = fzMain(

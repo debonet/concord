@@ -1,28 +1,28 @@
 "use strict";
 
-const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
+const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
 const { fsReasonForTargetForm, fvsTargetForMarker } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/artifact-target-resolution.js"
+  "../modules/project-index/scripts/artifact-target-resolution.js"
 );
-const { TargetHasher } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/artifact-target-hashing.js" );
+const { TargetHasher } = require( "../modules/project-index/scripts/artifact-target-hashing.js" );
 const { faCreateLanguageRegistry } = require(
-  "../modules/module-4a54c738331d3656/scripts/language-registry.js"
+  "../modules/language-readers/scripts/language-registry.js"
 );
-const { faProgramForPath, ftMaskRust } = require( "../modules/module-4a54c738331d3656/scripts/languages" );
+const { faProgramForPath, ftMaskRust } = require( "../modules/language-readers/scripts/languages" );
 const { fsCodeNormal } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/code-text-normalization.js"
+  "../modules/project-index/scripts/code-text-normalization.js"
 );
 const { fsNormal } = require(
-  "../modules/module-df1928771e9f36ba/artifact-model/scripts/source-text-normalization.js"
+  "../modules/artifact-model/scripts/source-text-normalization.js"
 );
 const { fvnLineStart, fnLineAt } = require(
-  "../modules/module-df1928771e9f36ba/artifact-model/scripts/source-text-utilities.js"
+  "../modules/artifact-model/scripts/source-text-utilities.js"
 );
 const { aFormImplements, aFormTestedBy, aFormChecks } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/implementation-directive-syntax.js"
+  "../modules/project-index/scripts/implementation-directive-syntax.js"
 );
 const { aFormLink, aFormGuard } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/test-directive-syntax.js"
+  "../modules/project-index/scripts/test-directive-syntax.js"
 );
 const fRegexesFor = ( aForm, sPrefix ) => ({
   [ sPrefix + "Text" ]: aForm.reText,
@@ -115,7 +115,7 @@ describe( "source text used for target hashes", () => {
       .vsReasonAttr ).toContain( "not-yet-implemented flag on a line of type pointer (p)" );
   });
 
-  // @proves s-9zllrl
+  // @proves s-sirhj3
   // @proves s-7h4j0s
   /* {#it-ba240n} */ test( "recognizes only the supported child spec collection form", () => {
     expect( fsReasonForTargetForm( "packages/*/specs/" )).toBeNull();

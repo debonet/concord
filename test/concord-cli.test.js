@@ -4,11 +4,11 @@ const assert = require( "assert" );
 const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain: fzConcord } = require( "../modules/module-df1928771e9f36ba/scripts/concord.js" );
+const { fzMain: fzConcord } = require( "../modules/concord-core/scripts/concord.js" );
 const {
   fzMain: fzInit, faBashCoverageForProject
-} = require( "../modules/module-df1928771e9f36ba/scripts/concord-init.js" );
-const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
+} = require( "../modules/concord-core/scripts/concord-init.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/concord-core/scripts/diagnostics.js" );
 const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );
 
@@ -79,10 +79,10 @@ const fInit = (
     );
     assert.strictEqual( nExit, 0 );
     assert.deepStrictEqual( aSpawn, [
-      "/node", [ "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js", sCommand,
+      "/node", [ "/package/modules/concord-core/scripts/tag-retrieval.js", sCommand,
         "#s-abc123", "#m-def456" ],
       faExpectedDispatchOptions( sCommand,
-        "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" )
+        "/package/modules/concord-core/scripts/tag-retrieval.js" )
     ]);
   }
 });
@@ -299,10 +299,10 @@ const fInit = (
     [ "query", [ "--pass", "i-123456" ], "query", [ "--pass", "i-123456" ] ],
     [ "get", [ "#s-123456", "#m-234567" ], "tag-retrieval",
       [ "get", "#s-123456", "#m-234567" ],
-      "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" ],
+      "/package/modules/concord-core/scripts/tag-retrieval.js" ],
     [ "find", [ "#s-123456" ], "tag-retrieval",
       [ "find", "#s-123456" ],
-      "/package/modules/module-df1928771e9f36ba/scripts/tag-retrieval.js" ],
+      "/package/modules/concord-core/scripts/tag-retrieval.js" ],
     [ "diagnostics", [], "diagnostics", [] ],
     [ "diagnostics", [ "specs/build.md" ], "diagnostics", [ "specs/build.md" ] ],
     [ "move", [ "#s-123456", "specs/new.md" ], "concord-move",
@@ -351,7 +351,7 @@ const fInit = (
   );
   assert.strictEqual( nExit, 0 );
   assert.strictEqual( sOut,
-    "usage: concord migrate [--split-parts | link-propose ... | link-refine ... | test-refine ...]\n"
+    "usage: concord migrate [--split-parts | --strip-motive-hashes | module-directories [--apply] | link-propose ... | link-refine ... | test-refine ...]\n"
   );
   assert.strictEqual( sErr, "" );
 });

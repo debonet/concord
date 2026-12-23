@@ -13,7 +13,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const crypto = require( "crypto" );
 const { spawnSync } = require( "child_process" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
+const { fsHashForText } = require( "../modules/artifact-model/scripts/artifact-text-identity.js" );
 const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
@@ -102,7 +102,7 @@ afterAll(() => {
   fs.cpSync( sDirFixture, sDirAdopting, { recursive: true });
   fs.writeFileSync( path.join( sDirAdopting, "package.json" ),
     JSON.stringify({ name: "an-adopting-project" }) );
-  const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/test-refine.js" );
+  const { fzMain } = require( "../modules/concord-core/scripts/test-refine.js" );
   let sDirectOut = "";
   const nDirectExit = fzMain([ "--next" ], sDirAdopting,
     ( s ) => { sDirectOut += s; }, () => {} );

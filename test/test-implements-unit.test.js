@@ -1,8 +1,8 @@
 "use strict";
 
 const assert = require( "assert" );
-const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
+const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
+const { fsHashForText } = require( "../modules/artifact-model/scripts/artifact-text-identity.js" );
 
 const sTextFirst = "First statement.";
 const sTextSecond = "Second statement.";

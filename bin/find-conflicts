@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { fzMain } = require( "../modules/module-cce193eb9bd6091d/scripts/find-conflicts.js" );
+const { fzMain } = require( "../modules/conflict-detection/scripts/find-conflicts.js" );
 
 process.exitCode = fzMain(
   process.argv.slice( 2 ), process.cwd(),

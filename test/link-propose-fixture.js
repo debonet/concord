@@ -2,10 +2,10 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
-const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
-const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/link-propose.js" );
-const { fsSha1 } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-collect.js" );
+const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/concord-core/scripts/diagnostics.js" );
+const { fzMain } = require( "../modules/concord-core/scripts/link-propose.js" );
+const { fsSha1 } = require( "../modules/concord-core/scripts/spec-coverage-collect.js" );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
 const sDirRepo = path.join( __dirname, ".." );

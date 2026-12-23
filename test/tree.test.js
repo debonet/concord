@@ -6,8 +6,8 @@ const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { JSDOM } = require( "jsdom" );
-const { faTreeData, fsTreePage, fzTree } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree.js" );
-const { faModulesFromAcceptedMap } = require( "../modules/module-eda7f67fd878cf6f/scripts/tree-accepted-map.js" );
+const { faTreeData, fsTreePage, fzTree } = require( "../modules/tree-context/scripts/tree.js" );
+const { faModulesFromAcceptedMap } = require( "../modules/tree-context/scripts/tree-accepted-map.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 
@@ -137,6 +137,7 @@ const fTempRoot = () => fs.mkdtempSync(
   path.join( sDirRepo, "tmp", "concord-tree-" )
 );
 
+// @proves s-rhxy5e
 /* {#it-e0bjdi} */ test( "tree implementation node identity survives a path and range change", () => {
   const aModel = fModel();
   aModel.aLines.vaImplements[ 0 ].sImplementationId = "89abcdef";

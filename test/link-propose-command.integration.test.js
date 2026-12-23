@@ -2,7 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/link-propose.js" );
+const { fzMain } = require( "../modules/concord-core/scripts/link-propose.js" );
 const {
   fsDirTree, fsHashOf, fsText
 } = require( "./link-propose-fixture.js" );

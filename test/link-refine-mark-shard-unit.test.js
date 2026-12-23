@@ -4,8 +4,8 @@ const assert = require( "assert" );
 const crypto = require( "crypto" );
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain } = require( "../modules/module-df1928771e9f36ba/scripts/link-refine.js" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
+const { fzMain } = require( "../modules/concord-core/scripts/link-refine.js" );
+const { fsHashForText } = require( "../modules/artifact-model/scripts/artifact-text-identity.js" );
 
 const sRoot = path.join( __dirname, "..", "tmp", `link-refine-mark-shard-${process.pid}` );
 const sStatement = "The marked behavior is preserved.";

@@ -1,4 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-require( "../modules/module-f2ed34cd721f0baa/bin/propose-modules" );
+require( "../modules/proposal-workflow/bin/propose-modules" );

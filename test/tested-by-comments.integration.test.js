@@ -1,6 +1,6 @@
 "use strict";
 
-const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
+const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
 
 // @proves s-dkjdl0
 // @proves s-rv4wbq

@@ -3,18 +3,18 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const assert = require( "assert" );
-const { fzMain: fzDiagnostics } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostics.js" );
-const { fzMain: fzValidate } = require( "../modules/module-df1928771e9f36ba/scripts/validate.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
+const { fzMain: fzDiagnostics } = require( "../modules/concord-core/scripts/diagnostics.js" );
+const { fzMain: fzValidate } = require( "../modules/concord-core/scripts/validate.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
 const { faSpecificationIntegrity } = require(
-  "../modules/module-df1928771e9f36ba/scripts/specification-integrity.js"
+  "../modules/concord-core/scripts/specification-integrity.js"
 );
 const { fzWriteSpecificationIntegrity } = require(
-  "../modules/module-df1928771e9f36ba/scripts/specification-integrity-writer.js"
+  "../modules/concord-core/scripts/specification-integrity-writer.js"
 );
 const { fWriteConcord } = require( "./concord-fixture.js" );
 
-// @spec modules/module-df1928771e9f36ba/specs/specification-immutability.md
+// @spec modules/concord-core/specs/specification-immutability.md
 // @proves s-d2n4qy
 // @proves s-l8v5cx
 // @proves s-r3w7mp

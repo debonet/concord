@@ -4,12 +4,12 @@ const fs = require( "fs" );
 const crypto = require( "crypto" );
 const path = require( "path" );
 const { spawn, spawnSync } = require( "child_process" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
-const { fsHashForText } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-text-identity.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
+const { fsHashForText } = require( "../modules/artifact-model/scripts/artifact-text-identity.js" );
 const {
   faReviewContext, fvaCandidate, faMarkCandidate, faNextResult, faMarkResult,
   fzMain: fzLinkRefine
-} = require( "../modules/module-df1928771e9f36ba/scripts/link-refine.js" );
+} = require( "../modules/concord-core/scripts/link-refine.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join( sDirRepo, "tmp", "link-refine-integration-" + process.pid );

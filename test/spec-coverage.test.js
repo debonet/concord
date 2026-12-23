@@ -7,39 +7,39 @@ const crypto = require( "crypto" );
 const { createInstrumenter } = require( "istanbul-lib-instrument" );
 const { SourceMapGenerator } = require( "source-map" );
 const { fzMain, fzMeasureAndReport } = require(
-  "../modules/module-df1928771e9f36ba/scripts/spec-coverage.js"
+  "../modules/concord-core/scripts/spec-coverage.js"
 );
-const { fzWriteMapFile } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-query.js" );
+const { fzWriteMapFile } = require( "../modules/concord-core/scripts/spec-coverage-query.js" );
 const {
   faMapFile, faReview, fsReport, fsSid, fsFile
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-map.js" );
-const { faContextModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js" );
-const SpecCoverageReporter = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-reporter.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-map.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
+const SpecCoverageReporter = require( "../modules/concord-core/scripts/spec-coverage-reporter.js" );
 const {
   fsPathWindow, fxJsonRead, faRecordForResult, fxMapForSource, SourceIndex,
   LineUnits, fvaPosStmtForSource, fbPathInScope
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-collect.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-collect.js" );
 const {
   sKeyTest, fsPathSpawnLog, fsDirV8ForTest, fvzCount, favzSnapshot, favzRaised,
   fvnLineFrameForStack, fvaSourcePositionFrameForStack
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-window.js" );
-const { TestWindows } = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-window-tracker.js" );
-const { ConfigReader } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-config.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-window.js" );
+const { TestWindows } = require( "../modules/concord-core/scripts/spec-coverage-window-tracker.js" );
+const { ConfigReader } = require( "../modules/project-index/scripts/concord-config.js" );
 const {
   fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
 } = require(
-  "../modules/module-df1928771e9f36ba/scripts/spec-coverage-context.js"
+  "../modules/concord-core/scripts/spec-coverage-context.js"
 );
 const {
   createTransformer, faOutputForResult
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-transform.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-transform.js" );
 const {
   faConfigForSuite, fsHashForRegion, SuiteRunner, faMeasurementForRecords,
   fsEnvironmentResolved, fsPathModuleResolved, fvsUntracedBashCommand
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-measure.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-measure.js" );
 const {
   ChildCoverage, fvaScriptForDump, fvzCountForOffsets
-} = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-v8.js" );
+} = require( "../modules/concord-core/scripts/spec-coverage-v8.js" );
 const { spawnSync } = require( "child_process" );
 const {
   sPathSpecCoverage, aCoverageFixture, fWriteConcord
@@ -376,7 +376,7 @@ const faMapRead = () => fxJsonRead( fsPathAbs( "tmp/spec-coverage/map.json" ));
 const faSetupForInstrumentedTest = () => {
   let aTracker;
   jest.isolateModules(() => {
-    aTracker = require( "../modules/module-df1928771e9f36ba/scripts/spec-coverage-window-tracker.js" );
+    aTracker = require( "../modules/concord-core/scripts/spec-coverage-window-tracker.js" );
   });
   return aTracker;
 };

@@ -1,6 +1,6 @@
 {
   "name": "@debonet/concord",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "bin": {
     "concord": "bin/concord"
   },
@@ -19,8 +19,8 @@
     "modules/"
   ],
   "scripts": {
-    "test": "node modules/module-df1928771e9f36ba/scripts/run-jest.js",
-    "test:website": "node modules/module-df1928771e9f36ba/scripts/run-jest.js --runInBand test/website.test.js",
+    "test": "node modules/concord-core/scripts/run-jest.js",
+    "test:website": "node modules/concord-core/scripts/run-jest.js --runInBand test/website.test.js",
     "install:website-browser": "PLAYWRIGHT_BROWSERS_PATH=./tmp/playwright-browsers playwright install chromium",
     "concord": "bin/concord",
     "validate": "bin/concord validate",

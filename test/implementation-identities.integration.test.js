@@ -50,7 +50,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 // @proves s-w9e7ta
 // @proves s-e86s05
-// @proves s-mhktj1
+// @proves s-bnd023
 // @proves s-ovfhvf
 // @proves s-3a2w97
 // @proves s-03zimm
@@ -88,7 +88,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   assert.doesNotMatch( sAfter, /#im-\?/ );
 });
 
-// @proves s-mhktj1
+// @proves s-bnd022
 /* {#it-m4rgmc} */ test( "remap associates identity after the full implementation directive group", () => {
   const sPath = path.join( sDirRoot, "src", "implementation.js" );
   const sSource = `// @implements ${sStatementId}@${sStatementHash}\n`

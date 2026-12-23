@@ -12,14 +12,14 @@ const {
 } = require(
   "./concord-fixture.js"
 );
-const { faModel } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/relationship-index.js" );
+const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
 const { faContextModel } = require(
-  "../modules/module-df1928771e9f36ba/project-index/scripts/project-relationship-context.js"
+  "../modules/project-index/scripts/project-relationship-context.js"
 );
-const { IdMinter } = require( "../modules/module-df1928771e9f36ba/artifact-model/scripts/artifact-id-minting.js" );
-const { fvaTestIdentityBad } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/test-identity-analysis.js" );
-const { fvaNoUnitCoverage } = require( "../modules/module-df1928771e9f36ba/project-index/scripts/unit-coverage-analysis.js" );
-const { fsCompletenessLine } = require( "../modules/module-df1928771e9f36ba/scripts/diagnostic-completeness.js" );
+const { IdMinter } = require( "../modules/artifact-model/scripts/artifact-id-minting.js" );
+const { fvaTestIdentityBad } = require( "../modules/project-index/scripts/test-identity-analysis.js" );
+const { fvaNoUnitCoverage } = require( "../modules/project-index/scripts/unit-coverage-analysis.js" );
+const { fsCompletenessLine } = require( "../modules/concord-core/scripts/diagnostic-completeness.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -376,7 +376,7 @@ describe( "motive supersession metadata", () => {
 
   // @proves s-06hocw
   // @proves s-m46ilp
-  // @proves s-bzlx4r
+  // @proves s-z7n6kd
   // @proves s-sxksqw
   /* {#it-x0ohf0} */ test( "valid chains resolve directly and retain their terminal motive", () => {
     const aModel = fModelForSupersession(
@@ -393,7 +393,8 @@ describe( "motive supersession metadata", () => {
     expect( aModel.vaSupersessionBad ).toEqual([]);
   });
 
-  // @proves s-bzlx4r
+  // @proves s-u8h5rt
+  // @proves s-z7n6kd
   // @proves s-sxksqw
   /* {#it-gaoaym} */ test( "invalid, ambiguous and cyclic motive references are rejected", () => {
     const aMalformed = faModel({
@@ -469,7 +470,9 @@ describe( "motive supersession metadata", () => {
   });
 
   // @proves s-2xqt09
-  // @proves s-g5pdw8
+  // @proves s-bnd044
+  // @proves s-bnd045
+  // @proves s-bnd079
   /* {#it-casgad} */ test( "validation requires removing obsolete specs and addressing their links", () => {
     fs.rmSync( sDirFixture, { recursive: true, force: true });
     fWriteConcord( sDirFixture, {
@@ -1315,7 +1318,7 @@ describe( "concord-fence-codespan-wrap — a fence", () => {
 });
 
 describe( "concord-unclosed-fence-fails — an unclosed fence", () => {
-  // @proves s-du4nns
+  // @proves s-jgzh0j
   // @proves s-cov7pg
   // @proves s-vcpu9h
   /* {#it-n8crnv} */ test( "is named and fails its spec's run, PAIRED with a clean spec's run "
@@ -2023,7 +2026,7 @@ describe( "concord-sid-lists-links — the --sid query", () => {
   });
 });
 
-// @proves s-ar1i87
+// @proves s-wrizbl
 // @proves s-u2lhta
 // @proves s-b8vvpd
 // @proves s-emmdvh
@@ -2312,7 +2315,8 @@ const fsTestLinking = ( sPathOwner, vtLink ) => [ "// @spec " + sPathOwner ]
   .join( "\n" );
 
 // @proves s-l2muht
-// @proves s-s0vyhy
+// @proves s-hqr5tm
+// @proves s-j52fzc
 // @proves s-v20yz5
 // @proves s-y462l3
 describe( "concord-root-list-forms — a marker's root list", () => {
@@ -3270,7 +3274,7 @@ describe( "an inclusion", () => {
   });
 
   // @proves s-bbaxpr
-  // @proves s-ickx1f
+  // @proves s-odp4bm
   // @proves s-dbf45f
   /* {#it-9rreph} */ test( "in each malformed form is named in (13) with what is wrong, "
     + "leaving its marker well formed and its text as written, the gate "
@@ -3754,8 +3758,8 @@ const fsGuard = ( sId ) => "// @guards " + sId;
 // @proves s-4o88k8
 // @proves s-i6cch2
 // @proves s-rmpj20
-// @proves s-ctbylk
-// @proves s-uny6ly
+// @proves s-bnd040
+// @proves s-bnd041
 // @proves s-1yuomz
 // @proves s-9d2h6w
 describe( "concord-guard-line-forms — a guard line", () => {
@@ -3945,7 +3949,8 @@ describe( "concord-guard-scope-file — the path run's files", () => {
   });
 });
 
-// @proves s-ctbylk
+// @proves s-bnd040
+// @proves s-bnd041
 describe( "concord-guard-stale — a legacy stamped guard", () => {
   /* {#it-0g9wi5} */ test( "is reported as a legacy stamped link until remap removes its suffix", () => {
     const vsText = [ "Rule st one.", "Rule st two." ];
@@ -4295,7 +4300,7 @@ describe( "test-implementation references", () => {
   });
 
   // @proves s-44d684
-  // @proves s-xsusri
+  // @proves s-bnd018
   // @proves s-fbqdbv
   // @proves s-v7r4p2
   // @proves s-j5c9x3

@@ -14,7 +14,7 @@ const {
 } = require( "./concord-fixture.js" );
 const {
   ConfigReader, faConfigForText, fnPrefixMatched
-} = require( "../modules/module-df1928771e9f36ba/project-index/scripts/concord-config.js" );
+} = require( "../modules/project-index/scripts/concord-config.js" );
 
 const sDirRepo = path.join( __dirname, ".." );
 const sDirFixture = path.join(
@@ -1767,15 +1767,15 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
     intent_directories: [ "intent" ],
     guidance_directories: [ "guidance" ],
     suites: [{ name: "root", directories: [
-      "modules/module-4a54c738331d3656/test",
-      "modules/module-a8976e5bcf0afaf4/test",
-      "modules/module-cce193eb9bd6091d/test",
-      "modules/module-df1928771e9f36ba/test",
-      "modules/module-eda7f67fd878cf6f/test",
-      "modules/module-f2ed34cd721f0baa/test",
+      "modules/language-readers/test",
+      "modules/observations/test",
+      "modules/conflict-detection/test",
+      "modules/concord-core/test",
+      "modules/tree-context/test",
+      "modules/proposal-workflow/test",
       "test",
-      "modules/module-df1928771e9f36ba/artifact-model/test",
-      "modules/module-df1928771e9f36ba/project-index/test"
+      "modules/artifact-model/test",
+      "modules/project-index/test"
     ]}],
     languages: [ "javascript", "html", "bash" ],
     read_directories: [ ".", "bin", "modules" ],
@@ -1791,7 +1791,7 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
       commands_before: [],
       source_directories: [ "modules" ],
       excluded_source_files: [
-        "modules/module-df1928771e9f36ba/scripts/spec-coverage-setup.js"
+        "modules/concord-core/scripts/spec-coverage-setup.js"
       ],
       review_file: "spec-coverage-review.md"
     },
