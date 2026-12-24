@@ -4,9 +4,9 @@ const { faConfigForText, fsProblemLanguage } = require( "../scripts/concord-conf
 const { fsConcordJson } = require( "../../../test/concord-fixture.js" );
 
 // @proves s-wenl9f
-// @proves s-sniy4u
+// @proves s-v8p2yk
 /* {#ut-ft7ewf} */ test( "language validation requires a non-empty list of supported names", () => {
-  [ "javascript", "typescript", "css", "html", "rust", "bash" ]
+  [ "javascript", "typescript", "css", "html", "rust", "bash", "python" ]
     .forEach(( sLanguage ) => expect(
       fsProblemLanguage([ sLanguage ])
     ).toBeNull());
@@ -21,12 +21,12 @@ const { fsConcordJson } = require( "../../../test/concord-fixture.js" );
     "is not a non-empty array of non-empty strings"
   );
   expect( fsProblemLanguage([ "cobol" ])).toBe(
-    "names a language other than javascript, typescript, css, html, rust, bash"
+    "names a language other than javascript, typescript, css, html, rust, bash, python"
   );
 });
 
 // @proves s-wenl9f
-// @proves s-sniy4u
+// @proves s-v8p2yk
 /* {#ut-nc0i72} */ test( "concord.json validates the configured language list", () => {
   expect( faConfigForText( fsConcordJson({ languages: [ "bash" ]})).aConfig )
     .not.toBeNull();

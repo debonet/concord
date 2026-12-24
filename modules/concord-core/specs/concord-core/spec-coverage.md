@@ -221,6 +221,11 @@ Statement ids: complete
   found under its configured directory, each as one test unit represented by
   its project-relative test path. A run with no `runner` keeps the existing
   Jest behavior.
+* {#s-qx8v2t <m-qx8v2p} A coverage run with `runner: "pytest"` requires Python 3.9 or later, pytest 7.0 or later, coverage.py 7.0 or later, and pytest-cov 4.1 or later in the suite's Python environment.
+* {#s-qx8v2u <m-qx8v2p} A pytest coverage run invokes `python -m pytest` from the project root over the configured suite directories, preserving the suite's declared collection and setup options while adding Concord's source scope and pytest-cov's per-test context collection.
+* {#s-qx8v2v <m-qx8v2p} The pytest-cov test context for each collected item is mapped by that item's Python source path and declaration line to exactly one Concord test unit; parameterized invocations of one declaration map to the same stable `#ut-` or `#it-` identity.
+* {#s-qx8v2w <m-qx8v2p} A pytest coverage run is incomplete when pytest, coverage.py or pytest-cov is absent or below its required version, when a collected item cannot map to exactly one Concord test unit, or when in-scope Python execution cannot map to a collected item.
+* {#s-qx8v2x <m-qx8v2p} An incomplete pytest coverage run reports its suite and reason, exits nonzero, and preserves the previous completed measurement.
 
 ## Observable Behaviour
 

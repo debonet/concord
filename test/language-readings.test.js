@@ -36,7 +36,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
   const maReader = faReaders( fStub );
   expect( Array.from( maReader.keys() )).toEqual( asLanguageName );
   expect( asLanguageName ).toEqual([
-    "javascript", "typescript", "css", "html", "rust", "bash"
+    "javascript", "typescript", "css", "html", "rust", "bash", "python"
   ]);
   expect( faProgramForPath( "plain text", "README.md" )).toBe( null );
   const aRustModule = require( "../modules/language-readers/scripts/languages/rust.js" );

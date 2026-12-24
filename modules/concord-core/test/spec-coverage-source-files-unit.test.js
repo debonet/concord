@@ -19,9 +19,14 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-46jkes
 // @proves s-g4m2qd
 // @proves s-jhyvxq
+// @proves s-qx8v2s
 /* {#ut-2kwr6j} */ test( "source enumeration includes every nested file in scope", () => {
+  fs.mkdirSync( path.join( sDirRoot, "src" ), { recursive: true });
+  fs.writeFileSync( path.join( sDirRoot, "src", "custom-check.py" ), "def test_check(): pass\n" );
   fWriteConcord( sDirRoot, {
+    languages: [ "javascript", "python" ],
     ignored_directories: [ "node_modules", "tmp" ],
+    test_files: [ "src/custom-check.py" ],
     aCoverage: {
       ...aCoverageFixture,
       runs: [{ name: "root", directory: "." }],

@@ -10,7 +10,8 @@ const afCreateReader = [
   require( "./css.js" ),
   require( "./html.js" ),
   fCreateRust,
-  require( "./bash.js" )
+  require( "./bash.js" ),
+  require( "./python.js" )
 ];
 
 const asLanguageName = afCreateReader.map(( fCreate ) => (

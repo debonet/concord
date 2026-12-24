@@ -12,6 +12,7 @@ const { fvnLineExecutable } = require( "./spec-coverage-source-lines.js" );
 // @implements s-46jkes
 // @implements s-g4m2qd
 // @implements s-jhyvxq
+// @implements s-qx8v2s
 // @implements s-7mylkq
 // #im-d9745733
 // @tested-by #it-un3j77
@@ -24,6 +25,7 @@ const fvsPathSourceInScope = (
   const configReader = new ConfigReader( sDirRoot );
   const aRead = configReader.faConfig();
   const vsDirIgnored = aRead.aConfig?.vsDirIgnored || [];
+  const vsPathTest = aRead.aConfig?.vsPathTest || [];
   const vsPathSource = Array.from( new Set( vsDirSource
     .flatMap(( sDir ) => configReader.fvsDirExpanded( sDir, vsDirIgnored ))
     .filter(( sDir ) => fs.existsSync( path.join( sDirRoot, sDir )))
@@ -41,7 +43,7 @@ const fvsPathSourceInScope = (
     })
     .filter(( sPath ) => sPath !== null )
     .filter(( sPath ) => fbPathInScope(
-      sPath, vsDirSource, sDirRoot, vsDirIgnored
+      sPath, vsDirSource, sDirRoot, vsDirIgnored, vsPathTest
     ))
     .filter(( sPath ) => fs.statSync( path.join( sDirRoot, sPath )).isFile())
   )).sort();

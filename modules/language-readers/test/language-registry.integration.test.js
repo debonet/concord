@@ -9,8 +9,9 @@ const { faCreateLanguageRegistry } = require( "../scripts/language-registry.js" 
 // @proves s-p54hx2
 // @proves s-7q4m9v
 // @proves s-88af36
+// @proves s-qx8v2a
 /* {#it-lrzlmu} */ test( "registers one distinct reader for each language", () => {
-  const vsName = [ "javascript", "typescript", "css", "html", "rust", "bash" ];
+  const vsName = [ "javascript", "typescript", "css", "html", "rust", "bash", "python" ];
   const ftCommentAt = jest.fn(() => [ 0, "// note", " note" ]);
   const fsNormal = jest.fn(( sText ) => `generic:${sText}`);
   const fsCodeNormal = jest.fn(( sText ) => `code:${sText}`);
@@ -62,4 +63,7 @@ const { faCreateLanguageRegistry } = require( "../scripts/language-registry.js" 
     maLanguage.get( "bash" ), "test_example.sh"
   ) )
     .toBe( true );
+  expect( aRegistry.fbTestPathForLanguage(
+    maLanguage.get( "python" ), "test_example.py"
+  ) ).toBe( true );
 });

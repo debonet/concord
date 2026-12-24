@@ -82,7 +82,7 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
 // @proves s-3zm4so
 // @proves s-i0ipcw
 // @proves s-n7g8m3
-/* {#ut-cph1oy} */ test( "coverage runs require a name and project-relative directory and allow only bash runner", () => {
+/* {#ut-cph1oy} */ test( "coverage runs require a name and project-relative directory and allow supported runners", () => {
   const fCheck = ( aRun ) => faConfigForText( fsConcordJson({
     coverage: { ...aCoverageFixture, runs: [ aRun ]}
   }));
@@ -91,6 +91,8 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
   expect( fCheck({ name: "web", directory: "packages/web" }).sProblem )
     .toBeNull();
   expect( fCheck({ name: "root", directory: ".", runner: "bash" }).sProblem )
+    .toBeNull();
+  expect( fCheck({ name: "python", directory: "test", runner: "pytest" }).sProblem )
     .toBeNull();
 
   [

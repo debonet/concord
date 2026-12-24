@@ -113,7 +113,7 @@ const fDependencyGraph = () => {
 // @proves s-v7qc2x
 /* {#ut-4lmn6z} */ test( "dependency analysis skips non-code artifacts but retains unsupported source files", () => {
   const vaPath = [ "AGENTS.md", "package.json", "deploy.yml", "site/CNAME",
-    "src/legacy.py" ];
+    "src/legacy.php" ];
   const aResult = faDependenciesByFile({
     aLines: { vaImplements: vaPath.map(( sPath ) => ({
       sPath, sReason: null, sId: "s-v7qc2x"
@@ -122,6 +122,6 @@ const fDependencyGraph = () => {
     aFiles: { aConfig: { vsDirRead: [], vaSuite: [] }, fvsPathFile: () => [] }
   });
   assert.deepStrictEqual( aResult.vaUnexamined.map(( aItem ) => aItem.path ),
-    [ "src/legacy.py" ]);
+    [ "src/legacy.php" ]);
   assert.deepStrictEqual( aResult.vaDependency, [] );
 });

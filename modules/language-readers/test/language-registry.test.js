@@ -3,7 +3,7 @@
 // @spec specs/concord-process.md
 // @proves s-65x8qd
 /* {#ut-z2yli4} */ test( "language registry creates readers and selects a matching module", () => {
-  const vsName = [ "javascript", "typescript", "css", "html", "rust", "bash" ];
+  const vsName = [ "javascript", "typescript", "css", "html", "rust", "bash", "python" ];
   jest.isolateModules(() => {
     vsName.forEach(( sName ) => {
       jest.doMock( "../scripts/languages/" + sName, () => {

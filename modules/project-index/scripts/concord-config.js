@@ -141,7 +141,8 @@ const ffsProblemFileWideExceptions = ( x ) => {
 };
 
 const fsProblemCoverageRunner = ( x ) => (
-  x === "bash" ? null : "must be `bash` when present"
+  x === "bash" || x === "pytest"
+    ? null : "must be `bash` or `pytest` when present"
 );
 
 // @implements s-1okgj5
@@ -185,7 +186,7 @@ const fsProblemPathSpecs = ( x ) => {
 };
 
 // @implements s-wenl9f
-// @implements s-sniy4u
+// @implements s-v8p2yk
 // #im-0a591faf
 // @tested-by #it-14nyz8
 // @tested-by #it-ntqv6u
@@ -360,7 +361,7 @@ const aSchemaConfig = {
   // @tested-by #it-ntqv6u
   // @tested-by #ut-nc0i72
   // @implements s-wenl9f
-  // @implements s-sniy4u
+  // @implements s-v8p2yk
   // #im-4116618a
   vsLanguage: { bRequired: true, fsProblem: fsProblemLanguage },
   // @tested-by #it-57syfq

@@ -1217,7 +1217,7 @@ describe( "concord-settings — a bad settings file", () => {
   });
 
 // @proves s-wenl9f
-// @proves s-sniy4u
+// @proves s-v8p2yk
 /* {#it-smqfpn} */ test( "PAIRED: a file naming every language Language readings defines "
     + "is well formed", () => {
     fWriteTree({
@@ -1940,7 +1940,7 @@ const fsPackageForRequest = ( sRequest ) => {
 });
 
 // @proves s-wenl9f
-// @proves s-sniy4u
+// @proves s-v8p2yk
 /* {#it-14nyz8} */ test.each([
   [ "all configured languages", [ "javascript", "typescript", "css", "html", "rust", "bash" ], true ],
   [ "an unknown language", [ "cobol" ], false ],
@@ -1957,7 +1957,7 @@ const fsPackageForRequest = ( sRequest ) => {
 });
 
 // @proves s-wenl9f
-// @proves s-sniy4u
+// @proves s-v8p2yk
 /* {#it-ntqv6u} */ test.each([
   [ "all supported names", [ "javascript", "typescript", "css", "html", "rust", "bash" ], true ],
   [ "an unsupported name", [ "cobol" ], false ],

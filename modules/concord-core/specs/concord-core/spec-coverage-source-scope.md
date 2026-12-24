@@ -12,6 +12,7 @@ Statement ids: complete
   the project's declared coverage source directories, excluding test files,
   `node_modules` and build output. {#s-q7pnuf <arch} Bash test files and files under ignored directories are excluded
   from Bash source scope.
+* {#s-qx8v2s <m-qx8v2p} Python source scope includes `.py` files beneath the project's declared coverage source directories, excluding Python test files, ignored directories and build output.
 * {#s-7mylkq <arch} When a source file is reachable under more than one path
   because a directory is a symbolic link, coverage measures the real
   project-relative source path once and does not report the alias as a second

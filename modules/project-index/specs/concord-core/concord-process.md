@@ -134,7 +134,7 @@ Statement ids: complete
 * {#s-sd2ek1 <arch,m-6pxcni} A malformed, unresolved or stale `@implements` reference refuses the commit.
 * {#s-se5t5i <m-fi6q34} **Project-level legacy key name: `sName`.** At the project root, `sName` is accepted as an alias for `name`.
 * {#s-se75my <arch,m-ith31r,m-smey68,m-fi6q34} A `spec_directories` pattern without `*` must name an existing directory.
-{#s-sniy4u <arch,s-jhtp93,m-jz8p3b,m-fi6q34} Each `languages` entry is one of `javascript`, `typescript`, `css`, `html`, `rust` or `bash`, naming a reading defined in Language readings.
+{#s-v8p2yk <arch,s-jhtp93,m-jz8p3b,m-fi6q34,m-qx8v2p} Each `languages` entry is one of `javascript`, `typescript`, `css`, `html`, `rust`, `bash` or `python`, naming a reading defined in Language readings.
 * {#s-tafb01 <m-fi6q34} A legacy-key warning has the form `concord.json: <legacy-path> is deprecated; use <canonical-path> (see specs/concord-process.md#the-settings-file)`.
 * {#s-tc24wl <arch} When `spec_directories` is absent, the project's spec directory defaults to `specs`, whether or not that directory exists.
   * {#s-tlwlzr <m-vuxnnk} A file in a test discovery directory is discovered when its configured language reading recognizes it as a test file.

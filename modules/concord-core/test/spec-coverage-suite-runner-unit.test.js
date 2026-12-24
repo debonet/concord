@@ -5,6 +5,7 @@ const path = require( "path" );
 const { SuiteRunner } = require( "../scripts/spec-coverage-measure.js" );
 const { fsPathRecord } = require( "../scripts/spec-coverage-collect.js" );
 
+
 const sDirRoot = path.join(
   __dirname, "..", "tmp", "spec-coverage-suite-runner-unit-" + process.pid
 );
@@ -29,6 +30,25 @@ beforeAll(() => {
 afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 jest.setTimeout( 120000 );
+
+// @proves s-qx8v2u
+/* {#ut-tqnbqv} */ test( "SuiteRunner passes Python source and explicit test paths to pytest coverage", () => {
+  jest.isolateModules(() => {
+    const faRunPytestSuite = jest.fn(() => ({ xStatus: 0, aSummary: { cPassed: 1 } }));
+    jest.doMock( "../scripts/spec-coverage-pytest-runner.js", () => ({ faRunPytestSuite }));
+    const { SuiteRunner: LocalSuiteRunner } = require( "../scripts/spec-coverage-measure.js" );
+    const aRunner = Object.assign( Object.create( LocalSuiteRunner.prototype ), {
+      sDirRoot, fxSpawnSync: jest.fn()
+    });
+    const aSuite = { sSuite: "python", sDirRel: "test", sRunner: "pytest" };
+    const aResult = aRunner.faRunPytest( aSuite, sDirRun, [ "test/sample.py" ]);
+    expect( aResult.xStatus ).toBe( 0 );
+    expect( faRunPytestSuite ).toHaveBeenCalledWith(expect.objectContaining({
+      aSuite, sDirRoot, sDirRun,
+      vsTestFile: [ "test/sample.py" ], vsDirSource: [], vsPathTest: []
+    }));
+  });
+});
 
 // @proves s-yu6zbr
 /* {#ut-664xvs} */ test.each([

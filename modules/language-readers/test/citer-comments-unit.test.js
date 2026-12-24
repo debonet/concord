@@ -21,7 +21,7 @@ const aRegistry = faCreateLanguageRegistry({
 /* {#ut-urtj3p} */ test( "returns supported-language comments and ignores code text", () => {
   const vaReader = Array.from( aRegistry.maLanguage.values());
   expect( vaReader.map(( aReader ) => aReader.sName )).toEqual([
-    "javascript", "typescript", "css", "html", "rust", "bash"
+    "javascript", "typescript", "css", "html", "rust", "bash", "python"
   ]);
   expect( vaReader.every(( aReader ) => (
     typeof aReader.ftComments === "function"

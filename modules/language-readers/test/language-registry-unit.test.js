@@ -20,7 +20,7 @@ const path = require( "path" );
   });
   const vsExtension = {
     javascript: "js", typescript: "ts", css: "css", html: "html",
-    rust: "rs", bash: "sh"
+    rust: "rs", bash: "sh", python: "py"
   };
   const vaReader = Array.from( aRegistry.maLanguage.values());
 

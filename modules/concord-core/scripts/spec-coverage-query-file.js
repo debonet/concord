@@ -23,7 +23,8 @@ const fzFile = ( aCtx, aMeasurement, sArg ) => {
   const sPath = fsPosix( path.relative(
     aCtx.sDirRoot, path.resolve( aCtx.sDirRoot, sArg || "" )
   ));
-  if( !fbPathInScope( sPath, vsDirSource )){
+  if( !fbPathInScope( sPath, vsDirSource, aCtx.sDirRoot,
+    aCtx.aConfig.vsDirIgnored || [], aCtx.aConfig.vsPathTest || [] )){
     aCtx.fWriteErr( "spec-coverage: " + sArg + " is not source in scope ("
       + fsScopeShown( vsDirSource ) + ")\n" );
     return 1;

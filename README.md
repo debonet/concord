@@ -518,6 +518,8 @@ Concord has no model access and cannot infer that different wording describes th
 
 For Bash projects, `concord init` configures source-line measurement when it can identify Bash tests and implementation files. Bash runs can also be declared in `concord.json` with `"runner": "bash"` on a coverage run; each recognized Bash test script runs as one test unit. The coverage report maps traced Bash source lines to those scripts and lists executable command lines no test reached as uncovered. See [Bash coverage setup](docs/migration-20261117.md).
 
+Python projects can enable the `python` reader for `.py` files and declare Python test suites with the `pytest` coverage runner. The reader recognizes pytest-style test functions and methods and requires stable `#ut-` or `#it-` identities. The runner requires Python 3.9+, pytest 7.0+, coverage.py 7.0+, and pytest-cov 4.1+.
+
 ### Reviewing possible spec conflicts
 
 Run `concord find-conflicts` first. While `concord find-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord find-conflicts --nextreview`; the coordinator records returned verdicts with `concord find-conflicts --mark <id> <status>`.

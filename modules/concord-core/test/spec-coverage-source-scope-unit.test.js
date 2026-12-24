@@ -28,10 +28,14 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-bnd029
 // @proves s-46jkes
 // @proves s-d8q2m5
+// @proves s-qx8v2s
 /* {#ut-cako49} */ test( "declared source scope includes only eligible paths and excludes tests, dependencies, and build output", () => {
   expect( fvsDirSourceForRoot( sRoot )).toEqual([ "src", "packages/*/src" ]);
   expect( fbInRootScope( sRoot, "src/main.js" )).toBe( true );
   expect( fbInRootScope( sRoot, "packages/web/src/view.jsx" )).toBe( true );
+  expect( fbInRootScope( sRoot, "src/main.py" )).toBe( true );
+  expect( fbInRootScope( sRoot, "src/test_main.py" )).toBe( false );
+  expect( fbInRootScope( sRoot, "src/main_test.py" )).toBe( false );
   expect( fbInRootScope( sRoot, "scripts/tool.js" )).toBe( false );
   expect( fbInRootScope( sRoot, "src/example.test.js" )).toBe( false );
   expect( fbInRootScope( sRoot, "src/node_modules/pkg/index.js" )).toBe( false );

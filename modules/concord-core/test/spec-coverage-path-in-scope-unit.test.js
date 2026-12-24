@@ -13,6 +13,7 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-bnd029
 // @proves s-q7pnuf
 // @proves s-pmq9t1
+// @proves s-qx8v2s
 /* {#ut-24ux4s} */ test( "source paths match declared directories and language rules, excluding tests and build output", () => {
   const vsDirSource = [ "src", "packages/*/src" ];
   for( const sPath of [ "src/tool.sh", "src/tool.bash", "src/bash-launcher" ]){
@@ -48,4 +49,7 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   ]){
     expect( fbPathInScope( sPath, vsDirSource, sRoot )).toBe( false );
   }
+  expect( fbPathInScope(
+    "src/custom-check.py", vsDirSource, sRoot, [], [ "src/custom-check.py" ]
+  )).toBe( false );
 });
