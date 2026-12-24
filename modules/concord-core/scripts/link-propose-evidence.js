@@ -1,10 +1,8 @@
 "use strict";
 
-const { fnLineAt, fvnLineStart } = require(
-  "../../artifact-model/scripts/source-text-utilities.js"
-);
+const { fnLineAt, fvnLineStart } = require( "../../artifact-model/scripts/source-text-utilities.js" );
 const { faRoots, fasIdProved } = require( "../../project-index/scripts/specification-roots.js" );
-const { fvsTermForText } = require( "./query-term-analysis.js" );
+const { fvsTermForText } = require( "../../query/scripts/query-term-analysis.js" );
 const {
   fsSha1, fxJsonRead
 } = require( "./spec-coverage-collect.js" );

@@ -14,9 +14,11 @@ Statement ids: complete
 * 
 * {#s-60d2be <m-4c6636} `concord remap` may remove a legacy hash suffix from an `s` target during the compatibility period, but it preserves the target statement id and does not assign or recalculate statement, implementation-group, or test-unit identities as part of that rewrite.
 * {#s-68ab71 <m-4c6636} Remapping a legacy stamped `s` target changes only that target's textual suffix; all other ids, marker text, relationships, and source content remain byte-for-byte unchanged.
-* {#s-9d7b4a <m-4c6636} Query options that explicitly request statement content hashes may continue returning a hash as query data; that output is not a relationship and must not be appended to an `s-` target.
-* {#s-b9q7x3 <m-4c6636} `concord query` displays each specification relationship using its bare stable `s-xxxxxx` id, including when it reads a legacy stamped link during the migration period.
 * {#s-d312be <m-4c6636} Concord may continue calculating statement content hashes for cache invalidation or other non-link data, but it does not expose those hashes as part of a specification relationship.
 {#s-f8r3w6 <m-4c6636} `concord spec-coverage` displays each specification relationship using its bare stable `s-xxxxxx` id, including when it reads a legacy stamped link during the migration period.
 * 
 * 
+
+
+
+

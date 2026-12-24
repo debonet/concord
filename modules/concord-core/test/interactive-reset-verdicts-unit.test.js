@@ -3,15 +3,12 @@
 const {
   fnRecordResetLast, fsDateReset
 } = require( "../../../test/query-test-api.js" );
-const { asVerdictReset } = require( "../scripts/query-state-transitions.js" );
 
-// @spec modules/concord-core/specs/query-state-transitions.md
-// @proves s-n2gmnc
-// @proves s-yu6zet
-/* {#ut-6vc7d4} */ test( "reset verdict set contains only reset, reopen and unable", () => {
-  expect( Array.from( asVerdictReset ).sort())
-    .toEqual([ "reopen", "reset", "unable" ]);
-});
+
+
+
+
+
 
 // @proves s-yu6zet
 /* {#ut-wpuvp4} */ test( "finds the last reset, reopen or unable record", () => {

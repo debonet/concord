@@ -1,21 +1,23 @@
 "use strict";
 
-const { faGuidanceOperations } = require( "./query-report-guidance.js" );
+const { faGuidanceOperations } = require( "../../query/scripts/query-report-guidance.js" );
+const { fsViaShown } = require( "./query-report-guidance.js" );
+const { fsHash } = require( "../../query/scripts/query-report-composition.js" );
 const { faCheckOperations } = require( "./query-report-checks.js" );
 const { faCrossSuiteOperations } = require(
   "./query-report-cross-suite.js"
 );
-const { faProbeOperations } = require( "./query-report-probes.js" );
+const { faProbeOperations } = require( "../../query/scripts/query-report-probes.js" );
 const { faRootOperations } = require( "./query-report-root.js" );
 const { faSupersessionOperations } = require(
   "./query-report-supersession.js"
 );
 const { faCandidateOperations } = require( "./query-report-candidates.js" );
-const { faSidOperations } = require( "./query-report-sid.js" );
+const { faSidOperations } = require( "../../query/scripts/query-report-sid-types.js" );
 const { fsLineForCall } = require( "./query-report-test-calls.js" );
 
 const faQueryReportOperations = ( a ) => {
-  const aGuidance = faGuidanceOperations( a );
+  const aGuidance = faGuidanceOperations({ ...a, fsViaShown });
   const aCheck = faCheckOperations( a );
   const aCrossSuite = faCrossSuiteOperations( a );
   const aRoot = faRootOperations( a );
@@ -29,11 +31,7 @@ const faQueryReportOperations = ( a ) => {
   const aProbe = faProbeOperations({ ...a, fsLineForCall });
 
   const afsQueryForFlag = {
-    // @implements s-eel840
-    // @implements s-9d7b4a
-    // @tested-by #ut-lq4til
-    // #im-6e8b8bb7
-    "--hash": ( aModel, aStmt ) => aStmt.sHash + "\n",
+    "--hash": fsHash,
 
     // @implements s-f4i8dl
     // @tested-by #it-ullync

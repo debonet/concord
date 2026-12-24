@@ -20,6 +20,6 @@ Define the public command surface and the module interfaces that connect command
 * {#p-u8n9gq >modules/concord-core/specs/parse-cache.md} Parsed-source cache reuse, invalidation and clearing.
 * {#p-6h2w5e >modules/concord-core/specs/artifact-migrations.md} Project artifact transformations supplied to `migrate`.
 * {#p-baf7d2 >modules/concord-core/specs/tag-retrieval.md} Indexed tag content and source-location lookups used by `get` and `find`.
-* {#p-91c4ad >modules/concord-core/specs/query-id-problems.md,modules/observations/specs/query-observation.md,modules/concord-core/specs/query-state-transitions.md,modules/concord-core/specs/query-check-target-hashes.md,modules/concord-core/specs/worklist-page-rendering.md} Focused query error, observation, verdict, check-hash and worklist rendering capabilities.
+* {#p-91c4ad >modules/query/specs/query-id-problems.md,modules/observations/specs/query-observation.md,modules/query/specs/query-state-transitions.md,modules/query/specs/query-check-target-hashes.md,modules/concord-core/specs/worklist-page-rendering.md} Focused query error, observation, verdict, check-hash and worklist rendering capabilities.
 
 * 

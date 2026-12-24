@@ -15,9 +15,11 @@ const {
 const { fzMain } = require( "../scripts/incremental-test-command.js" );
 const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
 const {
-  faCurrentRunState, faTestUnitsFromModel
+  faCurrentRunState, faTestUnitsFromModel, faTestSpecsFromModel
 } = require( "../scripts/incremental-test-state.js" );
-const { faDispatchPlan } = require( "../scripts/concord-command-dispatch.js" );
+const { faDispatchPlan, asCommands, fsBinaryForCommand } = require(
+  "../scripts/concord-command-dispatch.js"
+);
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 const { fWriteIncrementalRunReport } = require(
   "../scripts/incremental-test-state.js"
@@ -520,6 +522,15 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       { sId: "it-bbbbbb", sKind: "integration" }
     ]
   });
+  assert.deepStrictEqual( faTestSpecsFromModel({ vaCallTest: [
+    { sPath: "test/z.test.js", sUnitId: "#ut-aaaaaa",
+      vaStmtLinked: [{ sId: "s-zzzzzz" }, { sId: "s-aaaaaa" }] },
+    { sPath: "test/a.test.js", sUnitId: "#ut-bbbbbb",
+      vaStmtLinked: [{ sId: "s-bbbbbb" }] }
+  ]}), {
+    "test/a.test.js": [ "#s-bbbbbb" ],
+    "test/z.test.js": [ "#s-aaaaaa", "#s-zzzzzz" ]
+  });
   const sPathCompleted = path.join( sRoot, "tmp", "spec-coverage",
     "incremental", "completed.json" );
   fs.mkdirSync( path.dirname( sPathCompleted ), { recursive: true });
@@ -765,7 +776,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-br6k1n
 /* {#ut-c4w7p2} */ test( "Concord dispatches test to the incremental test entry point", () => {
   const aPlan = faDispatchPlan([ "test", "--changed", "src/shared.js" ],
-    path.join( sRoot, "bin" ));
+    path.join( sRoot, "bin" ), { asCommands, fsBinaryForCommand });
   assert.strictEqual( aPlan.sCommandPath, path.join( sRoot, "bin/test" ));
   assert.deepStrictEqual( aPlan.vsForward, [ "--changed", "src/shared.js" ]);
 });

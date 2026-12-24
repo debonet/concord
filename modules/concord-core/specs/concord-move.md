@@ -42,3 +42,11 @@ Statement ids: complete
 * {#s-z8t5q2 <arch} If Concord has no known header separator for an empty destination that must preserve a region-scoped implementation or test group, the move refuses before writing and reports that it cannot preserve the group scope.
 * {#s-a43d94 <arch} When appending moved specification or motive markers, Concord inserts no bytes after an immutable marker payload; its source span already includes the exact trailing bytes recorded in its integrity hash.
 * {#s-f2d816 <m-f2d814} Concord may append a moved payload to a destination that already contains parsed tags when the complete projected batch reparses successfully and proves that every pre-existing unmoved identity, payload, scope, and immutable integrity hash is unchanged; otherwise it rejects the entire batch without writing files.
+
+* {#s-rm0010 <m-q7f9kd} A failed lookup, reference check, span check, projected-integrity check, cache invalidation, staging, or file replacement makes no source-file changes; the command reports the failure and exits nonzero.
+
+## Dependencies
+
+* `specs/concord-move.md` defines shared tag spans, project paths, projected integrity, and atomic replacement.
+* `specs/relationship-index.md` defines indexed cross-artifact relationships.
+* `specs/project-wide-indexes.md` defines persistent index invalidation and rebuilding.

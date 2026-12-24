@@ -1,4 +1,4 @@
 #!/usr/bin/env node
 "use strict";
 
-require( "../modules/concord-core/bin/concord-init" );
+require( "../modules/agent-skill/bin/concord-init" );

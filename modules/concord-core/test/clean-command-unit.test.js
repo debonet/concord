@@ -41,17 +41,17 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     "concord-migrate.js", "concord-move.js", "concord-remove.js",
     "concord-set.js", "dirty-command.js"
   ];
+  const fsCommandPath = ( sName ) => path.join( __dirname,
+    sName === "concord-remove.js"
+      ? "../../concord-remove/scripts" : "../scripts", sName
+  );
   const sClearImport = /\{\s*fClearCache\s*\}\s*=\s*require\(/;
   const vsImporter = vsCommandFile.filter(( sName ) => (
-    sClearImport.test( fs.readFileSync(
-      path.join( __dirname, "..", "scripts", sName ), "utf8"
-    ))
+    sClearImport.test( fs.readFileSync( fsCommandPath( sName ), "utf8" ))
   ));
   expect( vsImporter ).toEqual([ "clean.js" ]);
   const vsInvalidateImporter = vsCommandFile.filter(( sName ) => (
-    /fInvalidateCachedFiles/u.test( fs.readFileSync(
-      path.join( __dirname, "..", "scripts", sName ), "utf8"
-    ))
+    /fInvalidateCachedFiles/u.test( fs.readFileSync( fsCommandPath( sName ), "utf8" ))
   ));
   expect( vsInvalidateImporter ).toEqual([
     "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"

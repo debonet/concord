@@ -2,9 +2,7 @@
 
 const { spawnSync } = require( "child_process" );
 const path = require( "path" );
-const { faDispatchPlan } = require(
-  "./concord-command-dispatch.js"
-);
+const { faDispatchPlan, asCommands, fsBinaryForCommand } = require( "./concord-command-dispatch.js" );
 const { fnMigrateHelp } = require( "./concord-migrate-help.js" );
 const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
 // @implements s-6v1maj
@@ -64,7 +62,9 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
   if( nMigrateHelp !== null ){
     return nMigrateHelp;
   }
-  const aDispatch = faDispatchPlan( vsArg, sDirBin );
+  const aDispatch = faDispatchPlan( vsArg, sDirBin, {
+    asCommands, fsBinaryForCommand
+  });
   const nDispatch = fnRunDispatch(
     aDispatch, sCommand, sDirRoot, fSpawn, sNode, fWriteErr
   );

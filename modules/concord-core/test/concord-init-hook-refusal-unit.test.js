@@ -1,6 +1,6 @@
 "use strict";
 
-const { fnReportHookRefusal } = require( "../scripts/concord-init.js" );
+const { fnReportHookRefusal } = require( "../scripts/concord-init-hook-refusal.js" );
 
 // @proves s-rb92h1
 /* {#ut-dg3gd6} */ test( "init reports the gate output when hook installation refuses", () => {

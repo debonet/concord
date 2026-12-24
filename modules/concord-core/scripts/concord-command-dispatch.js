@@ -41,7 +41,7 @@ const fsBinaryForCommand = ( sCommand ) => (
 // @tested-by #it-s468ob
 // @tested-by #it-6ei6rl
 // @tested-by #it-nkjidj
-const faDispatchPlan = ( vsArg, sDirBin ) => {
+const faDispatchPlan = ( vsArg, sDirBin, { asCommands, fsBinaryForCommand } ) => {
   const sCommand = vsArg[ 0 ];
   const sMigrateAction = sCommand === "migrate" ? vsArg[ 1 ] : null;
   const aMigrationCommand = ({
@@ -85,4 +85,4 @@ const faDispatchPlan = ( vsArg, sDirBin ) => {
   return { sCommandPath, vsForward };
 };
 
-module.exports = { faDispatchPlan };
+module.exports = { asCommands, fsBinaryForCommand, faDispatchPlan };

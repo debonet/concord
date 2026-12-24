@@ -3,44 +3,34 @@
 const path = require( "path" );
 const { faModel } = require( "../../project-index/scripts/relationship-index.js" );
 const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
-const { faReportComposition } = require(
-  "./diagnostic-report-composition.js"
-);
-const { faQueryReportOperations } = require(
-  "./query-report-composition.js"
-);
+const { faReportComposition } = require( "../../concord-core/scripts/diagnostic-report-composition.js" );
+const { faCheckOperations } = require( "./query-report-checks.js" );
+const { faCrossSuiteOperations } = require( "./query-report-cross-suite.js" );
+const { faRootOperations } = require( "./query-report-root.js" );
+const { faSupersessionOperations } = require( "./query-report-supersession.js" );
+const { faCandidateOperations } = require( "./query-report-candidates.js" );
+const { fsLineForCall } = require( "./query-report-test-calls.js" );
+const { faQueryReportOperations } = require( "./query-report-composition.js" );
 const { fnPrefixMatched } = require( "../../project-index/scripts/concord-path-scope.js" );
 const { fbCallCoveredBy, fsPlace } = require( "../../artifact-model/scripts/artifact-model-helpers.js" );
 const { faModelForReader } = require( "../../project-index/scripts/project-source-assembly.js" );
 const { fvaLineOfType } = require( "../../project-index/scripts/specification-statements.js" );
 const { faRoots, fasIdProved } = require( "../../project-index/scripts/specification-roots.js" );
-const { fsTypeLine, asNameForType } = require(
-  "../../artifact-model/scripts/artifact-reference-syntax.js"
-);
-const { fbLegacySpecificationLinkHashes } = require(
-  "../../artifact-model/scripts/specification-link-policy.js"
-);
-const { fvaProblemForChecks, fbRecordCurrent } = require(
-  "../../project-index/scripts/human-check-analysis.js"
-);
+const { fsTypeLine, asNameForType } = require( "../../artifact-model/scripts/artifact-reference-syntax.js" );
+const { fbLegacySpecificationLinkHashes } = require( "../../artifact-model/scripts/specification-link-policy.js" );
+const { fvaProblemForChecks, fbRecordCurrent } = require( "../../project-index/scripts/human-check-analysis.js" );
 const { fsPathClean } = require( "../../project-index/scripts/artifact-target-resolution.js" );
 const {
   fsWords, fvnLineStart, fnLineAt
 } = require( "../../artifact-model/scripts/source-text-utilities.js" );
-const { fvsTermForText } = require( "./query-term-analysis.js" );
-const { fsProblemForId, fsProblemForType } = require(
-  "./query-id-problems.js"
-);
+const { fvsTermForText } = require( "../../query/scripts/query-term-analysis.js" );
+const { fsProblemForId, fsProblemForType } = require( "../../query/scripts/query-id-problems.js" );
 const { fzSidObservation } = require( "../../observations/scripts/query-observation.js" );
-const { fasHashForTargets } = require( "./query-check-target-hashes.js" );
-const { asVerdictForFlag, asVerdictReset } = require(
-  "./query-state-transitions.js"
-);
+const { fasHashForTargets } = require( "../../query/scripts/query-check-target-hashes.js" );
+const { asVerdictForFlag, asVerdictReset } = require( "../../query/scripts/query-state-transitions.js" );
 const {
   asEntityForChar, asWhyForReason, faWorklistPageRenderers
-} = require(
-  "./worklist-page-rendering.js"
-);
+} = require( "./worklist-page-rendering.js" );
 const {
   fvsKindForLines, fvaBlockForKind, fvtSpanForText, fbInSpan
 } = require( "../../artifact-model/scripts/artifact-markdown-structure.js" );
@@ -84,7 +74,17 @@ const aQueryIndex = {
   fzSidObservation
 };
 const aQueryReport = faQueryReportOperations({
-  aIndex: aQueryIndex, aReport, fnPrefixMatched, fbCallCoveredBy, fsPlace
+  aIndex: aQueryIndex,
+  aReport,
+  fnPrefixMatched,
+  fbCallCoveredBy,
+  fsPlace,
+  faCheckOperations,
+  faCrossSuiteOperations,
+  faRootOperations,
+  faSupersessionOperations,
+  faCandidateOperations,
+  fsLineForCall
 });
 const aPageRenderer = faWorklistPageRenderers({
   asEntityForChar,

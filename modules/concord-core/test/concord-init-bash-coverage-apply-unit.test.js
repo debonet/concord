@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require( "assert" );
-const { fbApplyBashCoverageForInit } = require( "../scripts/concord-init.js" );
+const { fbApplyBashCoverageForInit } = require( "../scripts/concord-init-bash-coverage.js" );
 
 // @proves s-fm77yc
 // @proves s-hbihgz

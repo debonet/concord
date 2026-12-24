@@ -1,7 +1,12 @@
 "use strict";
 
 const assert = require( "assert" );
-const { faDispatchPlan } = require( "../scripts/concord.js" );
+const { faDispatchPlan, asCommands, fsBinaryForCommand } = require(
+  "../scripts/concord-command-dispatch.js"
+);
+const aDispatchDependencies = { asCommands, fsBinaryForCommand };
+
+// @------
 
 // @proves s-p0iqya
 // @proves s-4pyvbb
@@ -75,13 +80,13 @@ const { faDispatchPlan } = require( "../scripts/concord.js" );
 
   aCases.forEach(({ args, legacy = null, path, forward }) => {
     assert.deepStrictEqual(
-    faDispatchPlan( args, sDirBin ),
+      faDispatchPlan( args, sDirBin, aDispatchDependencies ),
       { sCommandPath: path, vsForward: forward },
       args.join( " " )
     );
   });
-  assert.strictEqual( faDispatchPlan([ "missing" ], sDirBin ), null );
-  assert.strictEqual( faDispatchPlan([ "modularize" ], sDirBin ), null );
-  assert.strictEqual( faDispatchPlan([ "reamp" ], sDirBin ), null );
-  assert.strictEqual( faDispatchPlan([ "spec-map", "--hash", "s-abc123" ], sDirBin ), null );
+  assert.strictEqual( faDispatchPlan([ "missing" ], sDirBin, aDispatchDependencies ), null );
+  assert.strictEqual( faDispatchPlan([ "modularize" ], sDirBin, aDispatchDependencies ), null );
+  assert.strictEqual( faDispatchPlan([ "reamp" ], sDirBin, aDispatchDependencies ), null );
+  assert.strictEqual( faDispatchPlan([ "spec-map", "--hash", "s-abc123" ], sDirBin, aDispatchDependencies ), null );
 });

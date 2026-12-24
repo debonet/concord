@@ -23,7 +23,6 @@ Statement ids: complete
 * {#s-f1np35 <arch} With no argument
   it reports (24) over the whole tree and exits 0; with a spec path, for
   that spec's motives.
-* {#s-f4i8dl <m-b4h874} `--hash`, `--sid`, `--candidates`, `--root`, `--supersession`, `--hashes`, `--cross-suite`, `--probes`, and `--guidance [--for <label>]` belong to `query` with the same arguments.
 * {#s-hbugc9 <m-b4h874} `query` also owns interactive-check listing and verdicts (`--interactive`, `--pass`, `--fail`, `--unable`, `--reopen`), worklist generation (`--worklist`), and answer import (`--answers`). These operations are ongoing queries or observations, not project migrations.
 * {#s-hd60nn <arch,m-b4h874} `query` accepts no positional spec path; a positional path prints query usage to standard error, writes no project files and exits 2.
 * {#s-kfjm7a <m-b4h874} `remap` owns id assignment, hash and reference refresh, placeholder assignment, and the explicit `--migrate-implementation-identities` operation.
@@ -56,3 +55,15 @@ Statement ids: complete
 
 ## Dirty artifacts and direct mutation
 
+
+* {#s-rm0008 <m-q7f9kd} `remove` is a canonical Concord command dispatched by the master `concord` program to a focused removal handler and reuses the project index, relationship records, source-span parser, integrity checks, and transactional file replacement used by Concord's other artifact commands.
+
+## Relationships and safety
+
+
+
+
+
+
+
+* {#s-f4i8dl <m-b4h874} `--hash`, `--sid`, `--candidates`, `--root`, `--supersession`, `--hashes`, `--cross-suite`, `--probes`, and `--guidance [--for <label>]` belong to `query` with the same arguments.

@@ -3,44 +3,30 @@
 const path = require( "path" );
 const { faModel } = require( "../modules/project-index/scripts/relationship-index.js" );
 const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
-const { faReportComposition } = require(
-  "../modules/concord-core/scripts/diagnostic-report-composition.js"
-);
-const { faQueryReportOperations } = require(
-  "../modules/concord-core/scripts/query-report-composition.js"
-);
+const { faReportComposition } = require( "../modules/concord-core/scripts/diagnostic-report-composition.js" );
+const { faQueryReportOperations } = require( "../modules/concord-core/scripts/query-report-composition.js" );
+const { faCheckOperations } = require( "../modules/concord-core/scripts/query-report-checks.js" );
+const { faCrossSuiteOperations } = require( "../modules/concord-core/scripts/query-report-cross-suite.js" );
+const { faRootOperations } = require( "../modules/concord-core/scripts/query-report-root.js" );
+const { faCandidateOperations } = require( "../modules/concord-core/scripts/query-report-candidates.js" );
+const { faSupersessionOperations } = require( "../modules/concord-core/scripts/query-report-supersession.js" );
+const { fsLineForCall } = require( "../modules/concord-core/scripts/query-report-test-calls.js" );
 const { fnPrefixMatched } = require( "../modules/project-index/scripts/concord-path-scope.js" );
-const { fbCallCoveredBy, fsPlace } = require(
-  "../modules/artifact-model/scripts/artifact-model-helpers.js"
-);
-const { faModelForReader } = require(
-  "../modules/project-index/scripts/project-source-assembly.js"
-);
+const { fbCallCoveredBy, fsPlace } = require( "../modules/artifact-model/scripts/artifact-model-helpers.js" );
+const { faModelForReader } = require( "../modules/project-index/scripts/project-source-assembly.js" );
 const { fvaLineOfType } = require( "../modules/project-index/scripts/specification-statements.js" );
 const { faRoots, fasIdProved } = require( "../modules/project-index/scripts/specification-roots.js" );
-const { fsProblemForId, fsProblemForType } = require(
-  "../modules/concord-core/scripts/query-id-problems.js"
-);
+const { fsProblemForId, fsProblemForType } = require( "../modules/query/scripts/query-id-problems.js" );
 const { fsWords } = require( "../modules/artifact-model/scripts/source-text-utilities.js" );
-const { fvsTermForText } = require( "../modules/concord-core/scripts/query-term-analysis.js" );
-const { fvaProblemForChecks, fbRecordCurrent } = require(
-  "../modules/project-index/scripts/human-check-analysis.js"
-);
+const { fvsTermForText } = require( "../modules/query/scripts/query-term-analysis.js" );
+const { fvaProblemForChecks, fbRecordCurrent } = require( "../modules/project-index/scripts/human-check-analysis.js" );
 const { fsPathClean } = require( "../modules/project-index/scripts/artifact-target-resolution.js" );
 const { asNameForType } = require( "../modules/artifact-model/scripts/artifact-reference-syntax.js" );
 const { fzSidObservation } = require( "../modules/observations/scripts/query-observation.js" );
-const { fasHashForTargets } = require(
-  "../modules/concord-core/scripts/query-check-target-hashes.js"
-);
-const { asVerdictForFlag, asVerdictReset } = require(
-  "../modules/concord-core/scripts/query-state-transitions.js"
-);
-const { faWorklistPageRenderers } = require(
-  "../modules/concord-core/scripts/worklist-page-rendering.js"
-);
-const { fvtSpanForText } = require(
-  "../modules/artifact-model/scripts/artifact-markdown-structure.js"
-);
+const { fasHashForTargets } = require( "../modules/query/scripts/query-check-target-hashes.js" );
+const { asVerdictForFlag, asVerdictReset } = require( "../modules/query/scripts/query-state-transitions.js" );
+const { faWorklistPageRenderers } = require( "../modules/concord-core/scripts/worklist-page-rendering.js" );
+const { fvtSpanForText } = require( "../modules/artifact-model/scripts/artifact-markdown-structure.js" );
 const { faQueryOperations } = require( "../modules/concord-core/scripts/query-operations.js" );
 const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 const fvaStmtForModel = ( aModel ) => aModel.vaMarker.filter(( aMarker ) => (
@@ -66,7 +52,9 @@ const aIndex = {
 };
 const aReport = faReportComposition();
 const aQueryReport = faQueryReportOperations({
-  aIndex, aReport, fnPrefixMatched, fbCallCoveredBy, fsPlace
+  aIndex, aReport, fnPrefixMatched, fbCallCoveredBy, fsPlace,
+  faCheckOperations, faCrossSuiteOperations, faRootOperations,
+  faSupersessionOperations, faCandidateOperations, fsLineForCall
 });
 const aPageRenderer = faWorklistPageRenderers({
   asEntityForChar, fvtSpanForText, asWhyForReason, fsPlace,

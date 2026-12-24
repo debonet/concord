@@ -16,7 +16,11 @@ const path = require( "path" );
 // @proves s-6v1maj
 /* {#it-mnlub5} */ test( "Concord rejects retired checksum-mode command syntax", () => {
   const { faDispatchPlan } = require( "../scripts/concord.js" );
+  const { asCommands, fsBinaryForCommand } = require(
+    "../scripts/concord-command-dispatch.js"
+  );
   expect( faDispatchPlan(
-    [ "spec-map", "--cache-checksum", "--assign" ], "/package/bin"
+    [ "spec-map", "--cache-checksum", "--assign" ], "/package/bin",
+    { asCommands, fsBinaryForCommand }
   )).toBeNull();
 });

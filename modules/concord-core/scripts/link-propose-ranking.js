@@ -1,6 +1,6 @@
 "use strict";
 
-const { fvsTermForText } = require( "./query-term-analysis.js" );
+const { fvsTermForText } = require( "../../query/scripts/query-term-analysis.js" );
 const { faRoots, fasIdProved } = require( "../../project-index/scripts/specification-roots.js" );
 const { TermIndex } = require( "./link-propose-source.js" );
 const { fAddTo } = require( "./link-propose-evidence.js" );

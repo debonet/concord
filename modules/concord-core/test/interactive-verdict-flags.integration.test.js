@@ -1,8 +1,6 @@
 "use strict";
 
-const { asVerdictForFlag, asFlagNote } = require(
-  "../scripts/query-state-transitions.js"
-);
+const { asVerdictForFlag, asFlagNote } = require( "../../query/scripts/query-state-transitions.js" );
 
 // @proves s-t2f62k
 // @proves s-24s1qb

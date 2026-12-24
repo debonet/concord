@@ -66,3 +66,7 @@ Statement ids: complete
 * {#s-w8xj3a <arch,m-t1m1ng} Test timing diagnostics are written to standard error so Jest JSON and other machine-readable standard output remains unchanged.
 * {#s-5e00cr <arch,m-t1m1ng} If Jest fails before producing suite results, the wrapper still reports wall time and preserves the runner's failure details and nonzero exit status; no suite-duration sum is reported when no suite results exist.
 * {#s-br6k1n <m-k8p3qv} The `concord` entry point dispatches `test --changed` to the incremental test runner; this command does not change the full-run behavior of `npm test`.
+
+* {#s-4h3884 <m-z98f15} The website is excluded from the npm package's explicit file allowlist, and a packaging test verifies that the package tarball contains no website files.
+* {#s-m0o9n9 <m-76y082} Concord's npm package includes the canonical skill at `skills/concord/SKILL.md`.
+* {#s-hlhd1s <m-n82jl5} The npm package includes skills/concord/SKILL.md but excludes its .concord sidecar.

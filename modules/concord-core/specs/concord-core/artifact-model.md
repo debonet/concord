@@ -4,8 +4,6 @@ Statement ids: complete
 
 
 {#s-1fwxnq <arch} A path naming no spec produces no report and exits non-zero.
-* {#s-2nx55n <arch} A query naming an id held at more than one marker
-  resolves to none of those markers.
 * {#s-2vgnq6 <arch,m-cujcht} **Status conflicts.** List (36) reports each statement marked
   `not-yet-implemented` that has a resolving implementation reference, naming
   the spec, statement id and implementing file. With no argument it reports
@@ -22,30 +20,14 @@ Statement ids: complete
   link naming a statement with no part list, and prints one line for each
   that names a statement this run splits or carries a part label,
   `<file path>:<line>  <id>  by hand`.
-* {#s-6gfnun} `--sid <id>`
-  prints the spec and line where the id is marked, including its marker
-  flags, then one line per
-  test-region link and implementation reference naming the id, giving the file,
-  the marker line, the owned source line range when applicable, the recorded hash and whether it is stale; when
-  none names it, it says so; it exits 0. 
-
 {#s-77c431 <m-9f4e1c} `concord validate` requires every active specification statement to have implementation and unit-test evidence; `not-yet-implemented` statements are visible blocking findings until implemented.
 
 ## The three-way map
 
 
 * {#s-8qhv2d <m-sjwtwk} List (38) reports each discovered `.concord` sidecar that is not read because its target is absent, not a regular file, recognized as a comment-capable implementation file, a test file whose reading supports inline test identity markers, is itself a sidecar, or has a malformed, stale, ambiguous or modifying diff. It names the sidecar and reason. With no argument it reports all such sidecars; a run with a spec path does not report (38).
-{#s-95ao2f <arch} It writes nothing, and
-  it prints no line for a placeholder or a duplicate id.
-
 * {#s-6c6fce <m-9f4e1c} Every implementation region has a specific stable `#ut-` relationship whose test unit proves the same specification implemented by that region; integration tests do not satisfy this requirement.
 
-
-* {#s-b21zr4 <arch} It writes nothing, and it lists no
-  statement whose links all sit in one suite, however many files they
-  span.
-
-### Splitting part lists
 
 * {#s-cbasgi <m-msemdh,m-2id1z1,m-mhakrx,m-qtajns} List (45) reports each missing, malformed, duplicate, multiply-associated, or misplaced persistent `#im-` implementation-group identity, naming the source file or sidecar, marker or directive lines, and affected group. Every entry refuses `concord validate` and directs the user to `concord remap` or `concord remap --migrate-implementation-identities` as applicable.
   
@@ -54,13 +36,6 @@ Statement ids: complete
 
 * {#s-e287lm}
   With no argument it reports all lists over the whole tree and exits 0.
-* {#s-e6bz23 <arch} `--sid <id>` lists each test-implementation group naming the id among the implementation references, giving the file, directive line, owned source range, recorded hash, whether it is stale, and the word `test`.
-
-## Dependencies
-
-* `specs/concord-process.md` — the settings file declaring the suites whose
-  test files it reads, and the one command line every adopting project
-  runs it by.
 * {#s-fsp1a2 <arch} With no argument it reports (30) over the whole tree; with a
   spec path, for guard lines naming that spec's statements wherever they
   sit; (30) never changes the exit code.
@@ -77,42 +52,22 @@ Statement ids: complete
   a part list on a marker whose id is duplicated is left as written and
   named on stderr with its spec path, original line number and reason. The
   command exits 1 after processing the other valid lists.
-{#s-kzyb2a} For an
-  id no spec marks, or a duplicate id, each query form names the problem
-  on stderr, prints nothing on stdout and exits non-zero.
 {#s-l9g0ah <s-62b8ec} **No name-based inventories.** No run's output holds a
   list or count whose entries are selected by test-name content or naming
   form, including ids no test carries, orphan names, or unlisted kebab-case
   names. A report selected on other grounds may display a test name as its
   label; the name's wording does not affect whether or how often the test
   appears.
-* {#s-mp16u6 <arch} `concord query --probes` lists
-  every probe statement and the tests that prove it (Probe flags, below).
 * {#s-nc5n19 <arch} `--candidates <id>` omits no test for guarding
   the statement.
 
 ## Probe flags
-
-{#s-nksahd <arch} It writes nothing.
-
-## Not-yet-implemented statements
 
 * {#s-nktt4y <m-4til6h} **No missing surface is reported.** No list, no exit code
   and no gate entry names a parent for a surface that no statement derived
   from it carries, or names a derived statement for its surface.
 * {#s-nudxy0 <arch} (19) never changes the exit code, so a stale link fails
   only the run with the path of the spec whose statement it names.
-* {#s-nx9ksh <m-q5zmcy,m-cujp57} **Motive supersession query.** `concord query --supersession
-  <m-id>` prints the direct supersession chain beginning at that motive,
-  including each motive's path, line and id, and identifies the terminal
-  motive as current. An unknown, ambiguous or non-motive id prints a diagnostic
-  to standard error, nothing to standard output and exits non-zero. `--sid` and
-  `--root` also include a motive's direct `superseded by` and `supersedes`
-  relationships; they retain all existing root and conclusion results.
-## Derived statements
-
-
-
 * {#s-pe5j7a <arch} For each spec assignment, `concord remap` prints
   `<spec path>:<line>  <new id>  <opening words>`. For each test identity
   assignment or legacy-link rewrite, it prints
@@ -182,4 +137,27 @@ Statement ids: complete
   infers kind from test names, source location, or file names.
 * {#s-rlipti <arch} A run that processes valid part lists and encounters no invalid list
   exits 0.
-  
+  {#s-b21zr4 <arch} It writes nothing, and it lists no
+  statement whose links all sit in one suite, however many files they
+  span.
+
+### Splitting part lists
+
+    * {#s-e7c28b <m-x6ducn} `concord query --supersession <m-id>` traces a recorded motive supersession chain and names its current terminal motive (`specs/artifact-model.md`, Motive supersession query).
+
+
+
+* {#s-nx9ksh <m-q5zmcy,m-cujp57} **Motive supersession query.** `concord query --supersession
+  <m-id>` prints the direct supersession chain beginning at that motive,
+  including each motive's path, line and id, and identifies the terminal
+  motive as current. An unknown, ambiguous or non-motive id prints a diagnostic
+  to standard error, nothing to standard output and exits non-zero. `--sid` and
+  `--root` also include a motive's direct `superseded by` and `supersedes`
+  relationships; they retain all existing root and conclusion results.
+## Derived statements
+
+
+
+
+
+

@@ -1,8 +1,6 @@
 "use strict";
 
-const { afsQueryForFlag, fsCandidates, fsSidAny } = require(
-  "../../../test/diagnostic-test-api.js"
-);
+const { afsQueryForFlag, fsCandidates, fsSidAny } = require( "../../../test/diagnostic-test-api.js" );
 
 // @proves s-f4i8dl
 /* {#ut-hfsmmx} */ test( "the candidates flag selects the candidates ranking handler", () => {

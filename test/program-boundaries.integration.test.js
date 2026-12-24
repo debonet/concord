@@ -104,11 +104,14 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
 // @proves s-bnd021
 /* {#it-o9xk5p} */ test( "full cache clearing is limited to clean and mutations invalidate files", () => {
   const vaScript = fvaModuleDirectory()
-    .flatMap(( sName ) => fs.readdirSync( path.join( sDirModules, sName, "scripts" ))
+    .flatMap(( sName ) => {
+      const sDirScripts = path.join( sDirModules, sName, "scripts" );
+      return fs.existsSync( sDirScripts ) ? fs.readdirSync( sDirScripts )
       .filter(( sFile ) => sFile.endsWith( ".js" ))
       .map(( sFile ) => ({ sName: sFile, sSource: fs.readFileSync(
-        path.join( sDirModules, sName, "scripts", sFile ), "utf8"
-      )})));
+        path.join( sDirScripts, sFile ), "utf8"
+      )})) : [];
+    });
   const vsClearImporter = vaScript.filter(( aScript ) => (
     /\{\s*fClearCache\s*\}\s*=\s*require\(\s*["'][^"']*parse-cache\.js/
       .test( aScript.sSource )
@@ -122,7 +125,7 @@ const faScript = ( sName ) => require( fsModuleScriptPath( sName ));
   const vsMutationImporter = vaScript.filter(( aScript ) => (
     asMutationCommand.has( aScript.sName )
       && /fInvalidateCachedFiles/u.test( aScript.sSource )
-  )).map(( aScript ) => aScript.sName );
+  )).map(( aScript ) => aScript.sName ).sort();
   expect( vsMutationImporter ).toEqual([
     "concord-move.js", "concord-remove.js", "concord-set.js", "dirty-command.js"
   ]);

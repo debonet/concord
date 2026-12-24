@@ -10,9 +10,9 @@ const {
   sPathConcord: sPathScript, fzCleanCache,
   fWriteConcord, fsWithoutConcordTiming
 } = require( "../../../test/concord-fixture.js" );
-const { faModel } = require( "../../project-index/scripts/relationship-index.js" );
-const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
-const { fvaTestIdentityBad } = require( "../../project-index/scripts/test-identity-analysis.js" );
+const { faModel } = require( "../scripts/relationship-index.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fvaTestIdentityBad } = require( "../scripts/test-identity-analysis.js" );
 
 const sDirRepo = path.join( __dirname, "../../.." );
 const sDirFixture = path.join(

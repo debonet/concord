@@ -2,10 +2,10 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-
 const sRoot = path.resolve( __dirname, "../../.." );
 
-// @spec modules/concord-core/specs/concord-core/build.md
+// @------
+
 // @proves s-e2k4p9
 // @proves s-9r4b2q
 /* {#ut-4dxg7p} */ test( "npm exposes canonical Concord commands without the reamp alias", () => {

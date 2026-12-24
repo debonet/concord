@@ -40,6 +40,21 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
   );
 });
 
+
+
+
+
+// @proves s-6v1maj
+/* {#ut-p8j7w3} */ test( "the removed spec-map command is absent from the package", () => {
+  expect( fs.existsSync( path.join( sRoot, "bin", "spec-map" ))).toBe( false );
+  const aRun = spawnSync( process.execPath, [ sPathConcord, "spec-map", "--help" ], {
+    cwd: sRoot, encoding: "utf8"
+  });
+  expect( aRun.status ).toBe( 2 );
+  expect( aRun.stdout ).toBe( "" );
+  expect( aRun.stderr ).toContain( "usage: concord <utility>" );
+});
+
 // @proves s-s6e3j6
 // @proves s-4h3884
 /* {#ut-mdctbw} */ test( "the npm package contains its runtime resources and excludes the website", () => {
@@ -78,15 +93,4 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
 /* {#ut-p59qes} */ test( "npm package file list includes the canonical skill without its sidecar", () => {
   expect( aPackage.files ).toContain( "skills/concord/SKILL.md" );
   expect( aPackage.files ).not.toContain( "skills/concord/SKILL.md.concord" );
-});
-
-// @proves s-6v1maj
-/* {#ut-p8j7w3} */ test( "the removed spec-map command is absent from the package", () => {
-  expect( fs.existsSync( path.join( sRoot, "bin", "spec-map" ))).toBe( false );
-  const aRun = spawnSync( process.execPath, [ sPathConcord, "spec-map", "--help" ], {
-    cwd: sRoot, encoding: "utf8"
-  });
-  expect( aRun.status ).toBe( 2 );
-  expect( aRun.stdout ).toBe( "" );
-  expect( aRun.stderr ).toContain( "usage: concord <utility>" );
 });

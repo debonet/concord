@@ -4,6 +4,9 @@ const assert = require( "assert" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { faDispatchPlan, fzMain: fzConcord } = require( "../scripts/concord.js" );
+const { asCommands, fsBinaryForCommand } = require(
+  "../scripts/concord-command-dispatch.js"
+);
 const sDirRepo = path.join( __dirname, "../../.." );
 
 // @proves s-c3vnno
@@ -63,22 +66,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
   assert.match( sErr, /usage: concord <utility>/ );
 });
 
-// @proves s-7xbrt6
-// @proves s-rm0011
-// @proves s-rm0008
-/* {#ut-s7cl12} */ test( "find-conflicts dispatch resolves to the public utility binary", () => {
-  expect( faDispatchPlan(
-    [ "find-conflicts", "--limit", "5" ], "/package/bin"
-  )).toEqual({
-    sCommandPath: "/package/bin/find-conflicts",
-    vsForward: [ "--limit", "5" ]
-  });
-  expect( faDispatchPlan([ "remove", "#s-abcdef" ], "/package/bin"))
-    .toEqual({
-      sCommandPath: "/package/bin/concord-remove",
-      vsForward: [ "#s-abcdef" ]
-    });
-});
+
 
 // @proves s-ct2say
 /* {#ut-m3ts4a} */ test( "migrate help returns before utility dispatch", () => {
@@ -128,13 +116,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
   assert.strictEqual( sError, "concord: unable to run diagnostics: executable missing\n" );
 });
 
-// @proves s-nur3h4
-/* {#ut-0v2n6w} */ test( "the published package exposes only the concord executable", () => {
-  const aPackage = JSON.parse( fs.readFileSync(
-    path.join( sDirRepo, "package.json" ), "utf8"
-  ));
-  assert.deepStrictEqual( aPackage.bin, { concord: "bin/concord" });
-});
+
 
 // @proves s-t99cvq
 /* {#ut-vb4obw} */ test( "the package manifest exposes Concord's public name and CLI", () => {
@@ -144,4 +126,34 @@ const sDirRepo = path.join( __dirname, "../../.." );
   assert.strictEqual( aPackage.name, "@debonet/concord" );
   assert.deepStrictEqual( aPackage.bin, { concord: "bin/concord" });
   assert.strictEqual( aPackage.private, undefined );
+});
+
+
+
+
+// @proves s-7xbrt6
+// @proves s-rm0011
+// @proves s-rm0008
+/* {#ut-s7cl12} */ test( "find-conflicts dispatch resolves to the public utility binary", () => {
+  expect( faDispatchPlan(
+    [ "find-conflicts", "--limit", "5" ], "/package/bin",
+    { asCommands, fsBinaryForCommand }
+  )).toEqual({
+    sCommandPath: "/package/bin/find-conflicts",
+    vsForward: [ "--limit", "5" ]
+  });
+  expect( faDispatchPlan([ "remove", "#s-abcdef" ], "/package/bin",
+    { asCommands, fsBinaryForCommand }))
+    .toEqual({
+      sCommandPath: "/package/bin/concord-remove",
+      vsForward: [ "#s-abcdef" ]
+    });
+});
+
+// @proves s-nur3h4
+/* {#ut-0v2n6w} */ test( "the published package exposes only the concord executable", () => {
+  const aPackage = JSON.parse( fs.readFileSync(
+    path.join( sDirRepo, "package.json" ), "utf8"
+  ));
+  assert.deepStrictEqual( aPackage.bin, { concord: "bin/concord" });
 });

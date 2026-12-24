@@ -5,7 +5,7 @@ const os = require( "os" );
 const path = require( "path" );
 const { fsDigest } = require( "../scripts/incremental-test-state.js" );
 const { fvaRuntimeCoverageFinding, fbSavedInputsCurrent,
-  fbExecutableInputsChanged } = require(
+  fbExecutableInputsChanged, fsRuntimeContract } = require(
   "../scripts/validation-runtime-coverage.js"
 );
 
@@ -15,6 +15,15 @@ const faReader = ( aCoverage ) => ({ aConfig: { aCoverage }});
 // @proves s-9704c3
 // @proves s-b8df05
 /* {#ut-vcgate} */ test( "runtime coverage requires a configured completed baseline", () => {
+  expect( JSON.parse( fsRuntimeContract({ aContract: { runner: "jest" },
+    aFile: {
+      "z.test.js": { sKind: "test", sHash: "z" },
+      "README.md": { sKind: "documentation", sHash: "doc" },
+      "a.js": { sKind: "source", sHash: "a" }
+    }})).aFiles ).toEqual({
+      "a.js": { sKind: "source", sHash: "a" },
+      "z.test.js": { sKind: "test", sHash: "z" }
+    });
   expect( fvaRuntimeCoverageFinding( sRoot, faReader( undefined )))
     .toEqual([ expect.stringContaining( "declares no runtime coverage" ) ]);
   expect( fvaRuntimeCoverageFinding( sRoot, faReader({

@@ -102,7 +102,7 @@ afterAll(() => {
   fs.cpSync( sDirFixture, sDirAdopting, { recursive: true });
   fs.writeFileSync( path.join( sDirAdopting, "package.json" ),
     JSON.stringify({ name: "an-adopting-project" }) );
-  const { fzMain } = require( "../modules/concord-core/scripts/test-refine.js" );
+  const { fzMain } = require( "../modules/test-refinement/scripts/test-refine.js" );
   let sDirectOut = "";
   const nDirectExit = fzMain([ "--next" ], sDirAdopting,
     ( s ) => { sDirectOut += s; }, () => {} );

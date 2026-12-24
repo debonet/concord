@@ -2,8 +2,8 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
-const { fClearCache } = require( "../../project-index/scripts/parse-cache.js" );
+const { faContextModel } = require( "../scripts/project-relationship-context.js" );
+const { fClearCache } = require( "../scripts/parse-cache.js" );
 const { fzMain: fzDiagnostics } = require( "../../concord-core/scripts/diagnostics.js" );
 const { fzMain: fzValidate } = require( "../../concord-core/scripts/validate-command.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );

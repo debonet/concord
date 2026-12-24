@@ -31,3 +31,8 @@ Derive diagnostic findings and scoped relationship maps from the shared Concord 
 * `specs/implementation-reference-parsing.md` and `specs/implementation-reference-resolution.md` define the parser and resolved-reference providers used to build the indexed model.
 * `specs/test-proof-resolution.md` defines the unlinked-call count consumed by analysis.
 * `specs/diagnostic-rendering.md` defines the boundary that renders analysis output.
+
+    * {#s-trjdbr <m-xjun0a} A guidance line's area is the spec holding it, so
+  the guidance for one audience in one area is the `g` lines of one spec
+  whose audience list holds that label.
+

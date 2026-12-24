@@ -5,9 +5,7 @@ const path = require( "path" );
 const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
 const aReport = require( "../../../test/diagnostic-test-api.js" );
 const { faQueryOperations } = require( "../scripts/query-operations.js" );
-const { fsProblemForId, fsProblemForType } = require(
-  "../scripts/query-id-problems.js"
-);
+const { fsProblemForId, fsProblemForType } = require( "../../query/scripts/query-id-problems.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
 const sDirRepo = path.join( require("path").resolve(__dirname, "../../../test"), ".." );

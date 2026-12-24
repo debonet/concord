@@ -24,7 +24,7 @@ const vm = require( "vm" );
   const aContext = {
     process: aProcess,
     require: ( sPathModule ) => {
-      assert.strictEqual( sPathModule, "../scripts/test-refine.js" );
+      assert.strictEqual( sPathModule, "../../test-refinement/scripts/test-refine.js" );
       return {
         fzMain: ( ...aArgs ) => {
           aCalls.push( aArgs );

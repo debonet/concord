@@ -5,9 +5,10 @@ const { spawnSync } = require( "child_process" );
 const fs = require( "fs" );
 const path = require( "path" );
 const { fzMain: fzConcord } = require( "../modules/concord-core/scripts/concord.js" );
-const {
-  fzMain: fzInit, faBashCoverageForProject
-} = require( "../modules/concord-core/scripts/concord-init.js" );
+const { fzMain: fzInit } = require( "../modules/agent-skill/scripts/concord-init.js" );
+const { faBashCoverageForProject } = require(
+  "../modules/concord-core/scripts/concord-init-bash-coverage.js"
+);
 const { fzMain: fzDiagnostics } = require( "../modules/concord-core/scripts/diagnostics.js" );
 const { fsWithoutConcordTiming } = require( "./concord-fixture.js" );
 const sDirRepo = path.join( __dirname, ".." );

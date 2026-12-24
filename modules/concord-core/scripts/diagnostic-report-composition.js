@@ -5,22 +5,15 @@ const { fsWords } = require( "../../artifact-model/scripts/source-text-utilities
 const { faObservationLists } = require(
   "./diagnostic-observation-lists.js"
 );
+const { fvsLineGrouped } = require( "./query-line-grouping.js" );
 
-// @implements s-trjdbr
-// @tested-by #ut-fsz3da
-// #im-72b3ba9e
-const fvsLineGrouped = ( vaEntry, fvsLine ) => vaEntry.flatMap((
-  aEntry, n
-) => (
-  n === 0 || vaEntry[ n - 1 ].sPath !== aEntry.sPath ? [ aEntry.sPath ] : []
-).concat( fvsLine( aEntry )));
-
+// @------
+// @implements s-bnd065
+// @implements s-ua0rth
+// @implements s-76jlkx
+// @tested-by #ut-5ynag2
+// #im-f07e7c89
 const faReportComposition = () => {
-  // @implements s-bnd065
-  // @implements s-ua0rth
-  // @implements s-76jlkx
-  // @tested-by #ut-5ynag2
-  // #im-f07e7c89
   const aReport = faReportSections({
     fsWords,
     fvsLineGrouped

@@ -9,7 +9,6 @@ Core commands report and transform the parsed artifact semantics exposed by Arti
 * {#s-ym12bf <arch,m-k55xs4} The provenance report identifies motive-root and explicit architect-root failures and lists architect-rooted motives for human ratification.
 * {#s-jgzh0j <arch} Diagnostics reports each unclosed specification fence with the specification, opening line number, and opening text.
 * {#s-tahhc8 <m-k55xs4} The motive-root query lists every statement derived from the selected motive, including statements reached through its recorded root relationship.
-* {#s-5swn88 <m-xjun0a} Guidance query output identifies guidance delivered through prompts separately from guidance cited by code.
 * {#s-odxaba <arch} Query and coverage reports treat guard relationships as distinct from proof relationships and do not count a guard as a proof.
 * {#s-j52fzc <arch} The remap command assigns fresh ids to eligible placeholders and reports any inability to produce a unique id without changing unrelated marker text.
 * {#s-lo1pbt <m-k55xs4} Diagnostics reports each unresolved pointer with its specification, source line, pointer id, written target, and resolution reason.

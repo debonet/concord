@@ -2,15 +2,9 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { faLookupIndex } = require(
-  "../modules/concord-core/scripts/tag-retrieval-cache.js"
-);
-const { faContextModel } = require(
-  "../modules/project-index/scripts/project-relationship-context.js"
-);
-const { fzMain } = require(
-  "../modules/concord-core/scripts/concord-remove.js"
-);
+const { faLookupIndex } = require( "../modules/concord-core/scripts/tag-retrieval-cache.js" );
+const { faContextModel } = require( "../modules/project-index/scripts/project-relationship-context.js" );
+const { fzMain } = require( "../modules/concord-remove/scripts/concord-remove.js" );
 const { fWriteConcord, sPathConcord } = require( "./concord-fixture.js" );
 const { spawnSync } = require( "child_process" );
 
