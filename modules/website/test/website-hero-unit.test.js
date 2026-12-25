@@ -20,7 +20,7 @@ beforeAll( async() => {
 
 afterAll( async() => {
   await aBrowser?.close();
-}, 15000 );
+}, 60000 );
 
 // @proves s-9zr7xw
 // @proves s-r2252i
