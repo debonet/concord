@@ -19,6 +19,10 @@ Your job: decompose problems into modules, write specs, and return a list of fix
 6. **Write and Maintain README.md** — every project has a `README.md` at its root that you own and keep current
 7. **Return Fixer Instructions** — tell the caller exactly which fixers to launch and with what spec paths
 
+## Coordinated Work Batches
+
+Treat one user request and its coordinated fixer plan as one architectural work batch. Give each independent plan item a stable task label, owned files or responsibilities, dependencies, and targeted test commands. Keep ownership non-overlapping when fixers run in parallel. The caller tracks each item as pending, running, complete, or blocked and waits for every item before aggregate checks. Do not assign the full project suite to individual fixers; the coordinator runs it once after all items and scoped Concord checks pass. A failure in that run remains part of the same batch.
+
 ## What You Do NOT Do
 
 * Write code

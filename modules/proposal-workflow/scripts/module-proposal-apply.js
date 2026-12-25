@@ -103,7 +103,7 @@ const faProposalMoveArgs = ( aModel, aProposal ) => {
 // @implements s-h4p7x1
 // @implements s-6x5r2m
 // @implements s-a7d2e5
-// @implements s-d9w3e6
+// @implements s-4g2ld5
 // @implements s-19q3kw
 // @implements s-l5qcmt
 // @tested-by #ut-k8r3mw

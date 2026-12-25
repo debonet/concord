@@ -1,5 +1,13 @@
 # orchestration.md — running architect and fixer agents (Concord, any tool)
 
+## Architectural work-batch lifecycle
+
+One user request, its architect's specification changes, and the coordinated fixer plan form one batch. The coordinator gives each plan item a task label, owner, owned files or responsibility, dependencies, targeted test command, and status (`pending`, `running`, `complete`, or `blocked`) in the active task checklist. Fixers may run in parallel only for independent, non-overlapping ownership. A shared file has one owner or is handled after parallel work is joined. A final-suite failure and its repair stay in the same batch.
+
+The architect finishes specification work first. After spec changes, the coordinator runs `bin/concord remap` and checks scoped to those changes; it does not run the full suite at this stage. Each fixer adds tests first, confirms the intended failure, implements, confirms targeted tests pass, updates links, and returns exact test evidence. Fixers do not run the full suite. The coordinator waits for every assigned item and verifies its completion report before aggregate checks.
+
+After all fixers finish, the coordinator checks the complete changed neighborhood: motives, specs, files, links, affected tests, runtime coverage, and module invariants. Use `concord validate --changed` and `concord spec-coverage --changed` when current index and dependency evidence establish the complete affected set. If not, expand the affected set or fall back to the full relevant Concord gate. Only after these checks pass does the coordinator run the full declared test suite once. If the full check fails, the owning fixer gets a targeted repair assignment, the coordinator repeats affected checks, then reruns the full suite. A full coverage fallback that itself completed all declared suites counts as the batch's full run.
+
 Rules for the agent that launches and coordinates architects and fixers in a Concord project, whatever its tool. Each rule cites the observations it rests on, by id, in `~/@concord/observations.md`; they were made in AIOS (`~/@aios`), so paths and commands in the rules are AIOS's. In another project, substitute that project's assign command, hash table, direct-change queue and suites (its `AGENTS.md` names them). Tool names (`Agent`, `SendMessage`, `ListAgents`, `Edit`/`Write`, `Bash`, `model: "sonnet"`) are Claude Code's; use your tool's equivalent. A tool without subagents plays each role in turn and skips the rules about concurrent agents.
 
 * **A scope you sent by message is a scope you assigned.** Before launching,
@@ -35,9 +43,10 @@ Rules for the agent that launches and coordinates architects and fixers in a Con
   a later call (or gate with `&&` on an explicit zero-failure check). [o-cshxls]
   **A fixer's green report is not the pre-commit run.** The commit call must follow a
   suite call of MINE in this turn, whose `Tests:` lines I read. [o-algt8e]
-  **A spec-only commit is not exempt.** The root suite's fences read every
-  spec (hashes, roots, coverage). Check: the commit's preceding tool call ran
-  the FULL root suite, whatever the diff touches. [o-u30qif]
+  **A spec-only batch still needs its batch-level suite.** The coordinator
+  runs one full root suite after all fixers and aggregate scoped Concord checks
+  finish. Do not run it once per fixer or repeat it at commit when no changes
+  followed the recorded batch run. [o-u30qif]
 * **Never mutate the tree to isolate a failure.** `git stash`, `git checkout
   <path>`, `git restore` are WRITES; a `stash pop` 3-way-merges and can reorder
   hunks with no conflict. Isolate by narrowing what you RUN (`npx jest <the one
@@ -120,7 +129,7 @@ Rules for the agent that launches and coordinates architects and fixers in a Con
 * **A re-link wave must leave every test title byte-identical.** Check after any wave that edits only comment lines: `git diff -U0 -- test packages/*/test | grep -cE "^-\s*(test|it|describe)(\.each\([^)]*\))?\("` prints 0, and every `-` line in the diff is a comment line. [o-c9rqyo]
 * **A brief that says "write a NEW file" lets an agent overwrite an existing one.** Check after every wave, before any commit: `for f in $(git diff --name-only -- test packages/*/test | grep -E "\.test\.(js|jsx|mjs)$"); do a=$(git show HEAD:$f 2>/dev/null | grep -cE "^\s*(test|it)(\.each\([^)]*\))?\("); b=$(grep -cE "^\s*(test|it)(\.each\([^)]*\))?\(" $f); [ -n "$a" ] && [ "$b" -lt "$a" ] && echo "DROP $f $a->$b"; done` — every DROP must be a retirement a brief named. In briefs write "append to the file if it exists (Read it first); create it only if `ls` shows it absent". The check, not the brief line, is the countermeasure: run it before every commit. [o-sw5sc7]
 * **Write the group→agentId map to a file in the same turn as a batch launch.** Check: after any batch Agent call, `tmp/<wave>/agents.txt` holds `NN <agentId>`, and every SendMessage to a group takes its id from `grep "^NN " tmp/<wave>/agents.txt`. [o-8zxxj9]
-* **A wave whose brief says "hash: `concord query --hash s-x`" saturates the machine.** Check before any linking/proving wave: dump the hash table once (`bin/concord query --hashes > tmp/<wave>/hashes.txt`) and put "hashes from that table; diagnostics at most once per spec at start and end" in the brief. A wave whose edits are comment-only link lines runs no suite and no checker in its fixers: the brief says so, and the main thread runs both once when every group has reported. [o-woku9o]
+* **A link-only wave still has one coordinator-owned check boundary.** Before any linking/proving wave, dump the hash table once (`bin/concord query --hashes > tmp/<wave>/hashes.txt`) and put the hash source in each brief. Fixers run no full suite; after every group reports complete, the coordinator runs scoped diagnostics/validation and affected coverage, then the one batch-level full suite when needed. [o-woku9o]
 * **A wave that deletes comment lines can silently delete tests.** An `Edit`
   with an empty `new_string` leaves the newline behind it. Check after any
   wave that removes lines from tests: per changed file, compare

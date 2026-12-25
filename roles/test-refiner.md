@@ -20,7 +20,7 @@ You review uncovered implementation regions in one assigned `test-refine` shard.
 6. If the test exposes a code defect, do not change production behavior in this role. Report the failing behavior and evidence for a normal architect/fixer pass. If the specification does not define the expected behavior clearly, stop and report the exact ambiguity; do not edit the specification.
 7. Reread every source and test file immediately before editing. Another reviewer may have changed a shared test file. If the candidate or relevant code changed, refresh `concord diagnostics` and request a fresh candidate before continuing.
 8. After edits, run the active CLI's `concord diagnostics`. Follow the returned `next_command`; at the last open region in a source file it runs `concord diagnostics` before requesting the next candidate.
-9. Continue until the shard returns `available: false` and `next_command: null`. Then run the project's full declared test suite and `spec-coverage` before reporting completion.
+9. Continue until the shard returns `available: false` and `next_command: null`. Run targeted tests for each candidate edit and report their commands and results with the shard count. Do not run the full declared test suite or full `spec-coverage` for an individual shard; after every assigned shard reports complete, the coordinator runs aggregate diagnostics, affected coverage, module checks, and the full suite once for the batch.
 
 Do not change specifications, delete or weaken behavior, claim coverage based only on a link, or edit generated review state. Never fabricate test boundaries. If parallel reviewers share a test file, reread it and make a minimal patch against its current contents.
 

@@ -2,17 +2,15 @@
 
 const { faOptions } = require( "../scripts/propose-modules.js" );
 
-// @proves s-t6b9c3
+// @proves s-kt9f4v
 /* {#ut-pstg01} */ test( "stage CLI syntax accepts only the documented stages and non-empty evidence", () => {
   const sProposalId = "mod-2222222222222222";
   const sModuleId = "module-1111111111111111";
-  for( const sStage of [ "concord", "behavior" ] ){
-    expect( faOptions([ "--stage", sProposalId, sModuleId,
-      sStage, "--note", "stage evidence" ])).toEqual({
-      sMode: "stage", sId: sProposalId, sModule: sModuleId,
-      sStage, sNote: "stage evidence"
-    });
-  }
+  expect( faOptions([ "--stage", sProposalId, sModuleId, "behavior",
+    "--note", "targeted tests passed" ])).toEqual({
+    sMode: "stage", sId: sProposalId, sModule: sModuleId,
+    sStage: "behavior", sNote: "targeted tests passed"
+  });
 
   for( const [ sFlag, sMode ] of [
     [ "--complete", "complete" ], [ "--block", "block" ],
@@ -44,7 +42,8 @@ const { faOptions } = require( "../scripts/propose-modules.js" );
 
   for( const vaArg of [
     [ "--stage", sProposalId, sModuleId, "review", "--note", "evidence" ],
-    [ "--stage", sProposalId, sModuleId, "concord", "--note", " " ],
+    [ "--stage", sProposalId, sModuleId, "concord", "--note", "evidence" ],
+    [ "--stage", sProposalId, sModuleId, "behavior", "--note", " " ],
     [ "--stage", sProposalId, "module-invalid", "concord", "--note", "evidence" ],
     [ "--stage", sProposalId, sModuleId, "concord", "--note", "evidence", "extra" ],
     [ "--prompt", "--module", "module-invalid" ],

@@ -149,8 +149,8 @@ Before updating Concord in a project, read the project's `Concord migrations app
 >
 > 1. Read the project's root `AGENTS.md` and run `concord agents-sync` at the start of the session.
 > 2. For behavior changes, update the owning specification first. The architect records the contract and returns a fixer plan.
-> 3. The fixer implements that plan in code and tests. Tests link to the statements they verify; code links to its statements and tests.
-> 4. After specification edits, run `concord remap`, then `concord validate`. Run the project's full test suite and declared `spec-coverage` target before completing the fix.
+> 3. The coordinator assigns independent fixer items with explicit file ownership and targeted test commands. Each fixer writes tests first, confirms the intended red against unchanged code, implements, confirms targeted green, updates Concord links, and reports its evidence without running the full suite.
+> 4. After specification edits, run `concord remap` and scoped checks before implementation. After every fixer item finishes, the coordinator runs aggregate scoped Concord, affected-test, runtime-coverage, and module checks. Only after those pass does it run the full project suite once for the batch; a failed full run is repaired and rerun within the same batch.
 > 5. Install the version-controlled pre-commit hook. It runs the configured gate so unresolved mapping errors stop a commit.
 > 6. During a migration that offers link refinement, explain its scope and ask the user whether to run it; follow that guide's yes/no steps. Use `concord migrate link-refine` and the generated `link-refiner` agent. The coordinator chooses a fanout, starts one agent per shard, and gives each a unique `index/fanout`. Each agent reviews only its shard and follows the command's file-boundary checkpoint instructions.
 
@@ -436,13 +436,18 @@ tests, and helpers live beneath its exclusive root; roots cannot overlap or
 nest. Module ownership is derived from paths. Integration tests may remain
 outside roots and do not satisfy unit-test coverage. After applying a proposal,
 complete whole-file moves and file splits, repair imports and test setup, then
-run `concord validate-modules` and the full test suite.
+run scoped module and Concord checks. The coordinator runs the full test suite
+once after every fixer item in the architectural batch is complete.
 
 Use `concord propose-modules --select <proposal-id> --module <module-id> [...]`
 or `--select <proposal-id> --all` to create the durable fixer checklist.
-`--next` returns the current module and its required stage. Record passing
-Concord validation and behavior review with `--stage`; `--complete` refuses
-until both stages pass. The checklist persists in
+`--next` returns the current module's targeted behavior work. Fixers run
+focused tests only; they do not run project-wide validation, coverage, or the
+full test suite for each module. Record passing targeted tests with
+`--stage <proposal-id> <module-id> behavior --note <evidence>`, then use
+`--complete` to finish that module item. After every selected module and fixer
+item in the user-request batch is complete, the coordinator runs aggregate
+Concord and module checks, then the full suite once. The checklist persists in
 `.concord/modularization-worklists/` so another context can resume it.
 
 Projects with accepted hash-named module roots should run
@@ -488,7 +493,7 @@ Use `concord query --supersession <m-id>` to follow the direct chain and see its
 
 The checker can tell whether a code region has a unit-test link, but a missing link does not prove that no test exercises its behavior. Use the generated `test-refiner` agent to inspect each open region, look for an existing test that actually exercises it, or add or strengthen tests when needed. The queue groups multiple implemented statements in the same source region into one review candidate. Its count is therefore a count of reviewable regions, not the number of uncovered statement links printed by `diagnostics`.
 
-Start the pass with `concord migrate test-refine --count`. Then start one `test-refiner` agent per available shard, each running `concord migrate test-refine --next --shard <index>/<fanout>` repeatedly. Shards are derived from stable review ids. The returned `next_command` continues the loop and runs `concord diagnostics` before moving past the last open candidate in a file. Run a final `concord diagnostics`, the full test suite, and `concord spec-coverage` after all shards finish.
+Start the pass with `concord migrate test-refine --count`. Then start one `test-refiner` agent per available shard, each running `concord migrate test-refine --next --shard <index>/<fanout>` repeatedly. Shards are derived from stable review ids. The returned `next_command` continues the loop and runs `concord diagnostics` before moving past the last open candidate in a file. Each shard runs targeted tests only. After all shards finish, the coordinator runs aggregate diagnostics, affected runtime coverage, module validation, and the full project suite once for the batch.
 
 For each region, the agent reads its governing specification and inspects candidate test bodies. The checklist asks it to consider valid expected behavior; expected failures; malformed, missing, unexpected, and boundary inputs; state changes, side effects, persistence, and idempotence; error propagation and diagnostics; failing, unavailable, or slow dependencies and timeout/retry behavior when relevant; ordering, concurrency, and races; cleanup and cancellation; compatibility and round trips; and authorization, isolation, and security boundaries. These are prompts: test relevant dimensions and say why an omission is inapplicable. A matching `@proves` link alone is not evidence that a test covers the behavior.
 

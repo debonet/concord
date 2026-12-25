@@ -244,7 +244,7 @@ const fzSelect = ( sRoot, aOptions, fWrite, fWriteErr ) => {
     const aModule = vaModule.find(( aEntry ) => aEntry.id === sId );
     aWorklist.selected_module_ids.push( sId );
     aWorklist.modules.push({ ...aModule, status: "pending", history: [],
-      validation_stage: "concord" });
+      validation_stage: "behavior" });
     vsAdded.push( sId );
   });
   if( !vsRequested.length ){
@@ -309,10 +309,12 @@ const fzNext = ( sRoot, sProposalId, fWrite, fWriteErr ) => {
 // @implements s-6cb8fa
 // @implements s-511430
 // @implements s-550f5d
-// @implements s-h2m6r8
-// @implements s-j3k9c4
-// @implements s-n5c1w7
-// @implements s-p2m7d4
+// @implements s-c7ne4f
+// @implements s-8c6r2d
+// @implements s-21c8qe
+// @implements s-93x21b
+// @implements s-3c91ye
+// @implements s-2c2wpo
 // @implements s-208f17
 // @tested-by #ut-72c94a
 // @tested-by #ut-h2m6r8
@@ -334,8 +336,8 @@ const fzNextFromWorklist = ( sRoot, aWorklist, fWrite, fWriteErr ) => {
       fWriteErr( "propose-modules: could not update worklist: " + e.message + "\n" ); return 2;
     }
   }
-  if( !aCurrent.validation_stage ){
-    aCurrent.validation_stage = "concord";
+  if( !aCurrent.validation_stage || aCurrent.validation_stage === "concord" ){
+    aCurrent.validation_stage = "behavior";
     aWorklist.updated_at = new Date().toISOString();
     try { fzAtomicJson( fsWorklistPath( sRoot, aWorklist.proposal_id ), aWorklist ); }
     catch( e ){
@@ -355,21 +357,14 @@ const fzNextFromWorklist = ( sRoot, aWorklist, fWrite, fWriteErr ) => {
     remediation_tasks: faRelevantTasks( aWorklist, aCurrent ),
     cycle_resolution_plans: faRelevantCyclePlans( aWorklist, aCurrent )
   };
-  const sStagePrompt = aCurrent.validation_stage === "concord"
-    ? [
-      "Start with Concord validation for this module's current state. Run `concord validate`, resolve the module-related findings, and repeat until it passes.",
-      "Only after the gate passes, record this stage with `concord propose-modules --stage "
-        + aWorklist.proposal_id + " " + aCurrent.id
-        + " concord --note <gate result>`. If the gate cannot pass, keep working or record a blocker; do not claim completion."
-    ].join( "\n\n" )
-    : aCurrent.validation_stage === "behavior"
+  const sStagePrompt = aCurrent.validation_stage === "behavior"
       ? [
         "Validate behavior for this module. Compare every owned implementation region and unit test against its specification; add or strengthen behavioral cases where the existing evidence does not distinguish required behavior from incorrect behavior.",
-        "Run the full declared test suite, `concord validate-modules`, and `concord validate` after your changes. Record this stage only when all checks pass, using `concord propose-modules --stage "
+        "Run targeted tests for this module. Do not run `concord validate`, `concord validate-modules`, full coverage, or the full declared project suite for this module item. The batch coordinator runs aggregate module and Concord validation after all selected work items are complete. Record this stage only when targeted tests pass, using `concord propose-modules --stage "
           + aWorklist.proposal_id + " " + aCurrent.id
-          + " behavior --note <tests and validation evidence>`. Then record completion with `--complete`."
+          + " behavior --note <targeted test evidence>`. Then record this item complete with `--complete`; batch completion still belongs to the coordinator."
       ].join( "\n\n" )
-      : "Both required validation stages are recorded. Complete this module with `concord propose-modules --complete "
+      : "This module's targeted behavior evidence is recorded. Complete this work item with `concord propose-modules --complete "
         + aWorklist.proposal_id + " " + aCurrent.id + " --note <result>`.";
   const sPrompt = [
     "Continue the accepted Concord module proposal one module at a time.",
@@ -413,7 +408,7 @@ const fzTransition = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   }
   const sPrevious = aModule.status;
   if( aOptions.sMode === "complete" && aModule.validation_stage !== "complete" ){
-    fWriteErr( "propose-modules: complete Concord and behavior validation stages in order before completing this module\n" ); return 2;
+    fWriteErr( "propose-modules: record targeted behavior evidence before completing this module\n" ); return 2;
   }
   if( aOptions.sMode === "complete" && sPrevious !== "in_progress" ){
     fWriteErr( "propose-modules: only an in-progress module can be completed\n" ); return 2;
@@ -437,7 +432,7 @@ const fzTransition = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   if( sNextStatus === "pending" ){
     delete aModule.completed_at; delete aModule.completion_note;
     delete aModule.blocked_at; delete aModule.block_note;
-    aModule.validation_stage = "concord";
+    aModule.validation_stage = "behavior";
   }
   aWorklist.updated_at = sAt;
   try { fzAtomicJson( fsWorklistPath( sRoot, aOptions.sId ), aWorklist ); }
@@ -450,8 +445,8 @@ const fzTransition = ( sRoot, aOptions, fWrite, fWriteErr ) => {
 };
 
 // @implements s-z5n2c8
-// @implements s-c1f4p9
-// @implements s-r8v2k6
+// @implements s-93x21b
+// @implements s-3c91ye
 // @tested-by #ut-z5n2c8
 // @tested-by #ut-d7j0r5
 // #im-edc2a984
@@ -465,7 +460,8 @@ const fzRecordStage = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   if( !aModule || aModule.status !== "in_progress" ){
     fWriteErr( "propose-modules: stage evidence requires the selected in-progress module\n" ); return 2;
   }
-  const sCurrent = aModule.validation_stage || "concord";
+  const sCurrent = !aModule.validation_stage || aModule.validation_stage === "concord"
+    ? "behavior" : aModule.validation_stage;
   if( aOptions.sStage !== sCurrent ){
     fWriteErr( "propose-modules: expected the `" + sCurrent
       + "` validation stage, not `" + aOptions.sStage + "`\n" ); return 2;
@@ -473,7 +469,7 @@ const fzRecordStage = ( sRoot, aOptions, fWrite, fWriteErr ) => {
   const sAt = new Date().toISOString();
   aModule.history.push({ status: "validation:" + sCurrent, at: sAt,
     note: aOptions.sNote });
-  aModule.validation_stage = sCurrent === "concord" ? "behavior" : "complete";
+  aModule.validation_stage = "complete";
   aModule.validation_notes ||= [];
   aModule.validation_notes.push({ stage: sCurrent, at: sAt, note: aOptions.sNote });
   aWorklist.updated_at = sAt;
@@ -486,7 +482,7 @@ const fzRecordStage = ( sRoot, aOptions, fWrite, fWriteErr ) => {
     id: aModule.id, name: aModule.name, status: aModule.status,
     validation_stage: aModule.validation_stage,
     recorded_stage: sCurrent, validation_notes: aModule.validation_notes
-  }, "Validation evidence recorded; continue with the next required stage." ), null, 2 ) + "\n" );
+  }, "Targeted behavior evidence recorded; continue with the next worklist item." ), null, 2 ) + "\n" );
   return 0;
 };
 

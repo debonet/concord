@@ -152,19 +152,25 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-6cb8fa
 // @proves s-511430
 // @proves s-550f5d
-// @proves s-p2m7d4
+// @proves s-21c8qe
 /* {#ut-72c94a} */ test( "next resumes the same module from the saved snapshot without reindexing", () => {
   const sRoot = fzRoot();
   try {
     fzMap( sRoot );
     fzRun({ sMode: "select", sId: sProposal, bAll: true, vsModule: [] }, sRoot );
     const aSaved = faReadWorklist( sRoot, sProposal ).aWorklist;
-    delete aSaved.modules[ 0 ].validation_stage;
+    aSaved.modules[ 0 ].validation_stage = "concord";
+    aSaved.modules[ 0 ].history.push({ status: "validation:concord",
+      at: "2026-12-24T00:00:00.000Z", note: "legacy gate record" });
     fs.writeFileSync( fsWorklistPath( sRoot, sProposal ), JSON.stringify( aSaved ));
     const aFirst = fzRun({ sMode: "next", sId: sProposal }, sRoot );
     assert.strictEqual( aFirst.nExit, 0, aFirst.sErr );
     assert.strictEqual( aFirst.aOutput.current.id, sModuleA );
-    assert.strictEqual( aFirst.aOutput.current.validation_stage, "concord" );
+    assert.strictEqual( aFirst.aOutput.current.validation_stage, "behavior" );
+    assert.match( aFirst.aOutput.current.prompt, /Run targeted tests for this module/ );
+    assert.doesNotMatch( aFirst.aOutput.current.prompt, /Run `concord validate`/ );
+    assert.ok( faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ].history.some(
+      ( aEntry ) => aEntry.status === "validation:concord" ));
     assert.match( aFirst.aOutput.current.prompt, /concord get in batches/ );
     fs.writeFileSync( path.join( sRoot, "source-changed-after-selection.js" ), "changed" );
     const aResume = fzRun({ sMode: "next", sId: sProposal }, sRoot );
@@ -186,9 +192,12 @@ const fzRun = ( aOptions, sRoot ) => {
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
-// @proves s-h2m6r8
-// @proves s-j3k9c4
-// @proves s-n5c1w7
+// @proves s-c7ne4f
+// @proves s-8c6r2d
+// @proves s-93x21b
+// @proves s-3c91ye
+// @proves s-kt9f4v
+// @proves s-2c2wpo
 // @proves s-208f17
 /* {#ut-h2m6r8} */ test( "next returns the current behavior-stage validation prompt", () => {
   const sRoot = fzRoot();
@@ -204,8 +213,9 @@ const fzRun = ( aOptions, sRoot ) => {
     const aNext = fzRun({ sMode: "next", sId: sProposal }, sRoot );
     assert.strictEqual( aNext.nExit, 0, aNext.sErr );
     assert.match( aNext.aOutput.current.prompt, /Validate behavior for this module/ );
-    assert.match( aNext.aOutput.current.prompt, /full declared test suite/ );
-    assert.match( aNext.aOutput.current.prompt, /concord validate-modules/ );
+    assert.match( aNext.aOutput.current.prompt, /Run targeted tests for this module/ );
+    assert.match( aNext.aOutput.current.prompt, /batch coordinator runs aggregate module and Concord validation after all selected work items are complete/ );
+    assert.match( aNext.aOutput.current.prompt, /Do not run `concord validate`, `concord validate-modules`, full coverage, or the full declared project suite/ );
     assert.strictEqual( aNext.aOutput.current.validation_stage, "behavior" );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
@@ -214,38 +224,40 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-317e77
 // @proves s-220379
 // @proves s-b6ebd2
-// @proves s-h2m6r8
-// @proves s-n5c1w7
-// @proves s-r8v2k6
-// @proves s-c1f4p9
-// @proves s-j3k9c4
-// @proves s-t6b9c3
+// @proves s-2c2wpo
+// @proves s-3c91ye
+// @proves s-93x21b
+// @proves s-8c6r2d
+// @proves s-kt9f4v
 // @proves s-208f17
 // @proves s-704296
 // @proves s-317e77
+// @proves s-c7ne4f
+// @proves s-8c6r2d
+// @proves s-93x21b
+// @proves s-3c91ye
+// @proves s-kt9f4v
 /* {#it-82692f} */ test( "completing a module advances the checklist and records the result", () => {
   const sRoot = fzRoot();
   try {
     fzMap( sRoot );
     fzRun({ sMode: "select", sId: sProposal, bAll: true, vsModule: [] }, sRoot );
     const aCurrent = fzRun({ sMode: "next", sId: sProposal }, sRoot );
-    assert.strictEqual( aCurrent.aOutput.current.validation_stage, "concord" );
-    assert.match( aCurrent.aOutput.current.prompt, /Run `concord validate`/ );
+    assert.strictEqual( aCurrent.aOutput.current.validation_stage, "behavior" );
+    assert.match( aCurrent.aOutput.current.prompt, /Run targeted tests for this module/ );
+    assert.doesNotMatch( aCurrent.aOutput.current.prompt, /Run `concord validate`/ );
     const aPremature = fzRun({ sMode: "complete", sId: sProposal,
       sModule: sModuleA, sNote: "Too early." }, sRoot );
     assert.strictEqual( aPremature.nExit, 2 );
     const aOutOfOrder = fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
-      sStage: "behavior", sNote: "Out of order." }, sRoot );
+      sStage: "concord", sNote: "Legacy per-module gate." }, sRoot );
     assert.strictEqual( aOutOfOrder.nExit, 2 );
-    assert.match( aOutOfOrder.sErr, /expected the `concord` validation stage/ );
-    fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
-      sStage: "concord", sNote: "concord validate passed." }, sRoot );
-    const aBehavior = fzRun({ sMode: "next", sId: sProposal }, sRoot );
-    assert.strictEqual( aBehavior.aOutput.current.validation_stage, "behavior" );
-    assert.match( aBehavior.aOutput.current.prompt, /full declared test suite/ );
-    assert.match( aBehavior.aOutput.current.prompt, /concord validate-modules/ );
-    fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
-      sStage: "behavior", sNote: "Tests and module validation passed." }, sRoot );
+    assert.match( aOutOfOrder.sErr, /expected the `behavior` validation stage/ );
+    const aRecorded = fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
+      sStage: "behavior", sNote: "Targeted tests passed." }, sRoot );
+    assert.strictEqual( aRecorded.nExit, 0, aRecorded.sErr );
+    assert.strictEqual( aRecorded.aOutput.current.validation_stage, "complete" );
+    assert.match( aRecorded.aOutput.message, /Targeted behavior evidence recorded/ );
     const aDone = fzRun({ sMode: "complete", sId: sProposal,
       sModule: sModuleA, sNote: "Implemented and checked." }, sRoot );
     assert.strictEqual( aDone.nExit, 0, aDone.sErr );
@@ -256,8 +268,6 @@ const fzRun = ( aOptions, sRoot ) => {
     assert.strictEqual( faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ].completion_note,
       "Implemented and checked." );
     [ sModuleB, sModuleC ].forEach(( sModule ) => {
-      fzRun({ sMode: "stage", sId: sProposal, sModule,
-        sStage: "concord", sNote: "concord validate passed." }, sRoot );
       fzRun({ sMode: "stage", sId: sProposal, sModule,
         sStage: "behavior", sNote: "full suite and module validation passed." }, sRoot );
       fzRun({ sMode: "complete", sId: sProposal, sModule,
@@ -302,9 +312,7 @@ const fzRun = ( aOptions, sRoot ) => {
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     fzRun({ sMode: "next", sId: sProposal }, sRoot );
     fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
-      sStage: "concord", sNote: "gate pass" }, sRoot );
-    fzRun({ sMode: "stage", sId: sProposal, sModule: sModuleA,
-      sStage: "behavior", sNote: "full suite passes" }, sRoot );
+      sStage: "behavior", sNote: "targeted tests pass" }, sRoot );
     fzRun({ sMode: "complete", sId: sProposal, sModule: sModuleA,
       sNote: "First pass complete." }, sRoot );
     const aReopen = fzRun({ sMode: "reopen", sId: sProposal,
@@ -312,8 +320,7 @@ const fzRun = ( aOptions, sRoot ) => {
     assert.strictEqual( aReopen.aOutput.modules[ 0 ].status, "pending" );
     const aSaved = faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ];
     assert.deepStrictEqual( aSaved.history.map(( a ) => a.status ),
-      [ "in_progress", "validation:concord", "validation:behavior",
-        "completed", "pending" ] );
+      [ "in_progress", "validation:behavior", "completed", "pending" ] );
     assert.strictEqual( aSaved.completion_note, undefined );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
@@ -525,7 +532,7 @@ const fzRun = ( aOptions, sRoot ) => {
     fs.writeFileSync( sPath, JSON.stringify( aWorklist ), "utf8" );
     const aNext = fzRun({ sMode: "next", sId: sProposal }, sRoot );
     assert.strictEqual( aNext.nExit, 0, aNext.sErr );
-    assert.strictEqual( aNext.aOutput.current.validation_stage, "concord" );
+    assert.strictEqual( aNext.aOutput.current.validation_stage, "behavior" );
 
     aWorklist = faReadWorklist( sRoot, sProposal ).aWorklist;
     aWorklist.modules[ 0 ].status = "in_progress";
@@ -608,7 +615,7 @@ const fzRun = ( aOptions, sRoot ) => {
     const aComplete = fzRun({ sMode: "complete", sId: sProposal,
       sModule: sModuleA, sNote: "Stages incomplete." }, sRoot );
     assert.strictEqual( aComplete.nExit, 2 );
-    assert.match( aComplete.sErr, /complete Concord and behavior validation stages/ );
+    assert.match( aComplete.sErr, /record targeted behavior evidence/ );
 
     const aSaved = faReadWorklist( sRoot, sProposal ).aWorklist;
     aSaved.modules[ 0 ].validation_stage = "complete";
@@ -683,8 +690,8 @@ const fzRun = ( aOptions, sRoot ) => {
 });
 
 // @proves s-z5n2c8
-// @proves s-c1f4p9
-// @proves s-r8v2k6
+// @proves s-93x21b
+// @proves s-3c91ye
 /* {#ut-z5n2c8} */ test( "stage evidence must match the current in-progress stage and rejected claims preserve the worklist", () => {
   const sRoot = fzRoot();
   try {
@@ -695,14 +702,14 @@ const fzRun = ( aOptions, sRoot ) => {
     const sPath = fsWorklistPath( sRoot, sProposal );
     const sBefore = fs.readFileSync( sPath, "utf8" );
     const aWrongStage = fzRun({ sMode: "stage", sId: sProposal,
-      sModule: sModuleA, sStage: "behavior", sNote: "Out of order." }, sRoot );
+      sModule: sModuleA, sStage: "concord", sNote: "Legacy gate claim." }, sRoot );
     assert.strictEqual( aWrongStage.nExit, 2 );
-    assert.match( aWrongStage.sErr, /expected the `concord` validation stage/ );
+    assert.match( aWrongStage.sErr, /expected the `behavior` validation stage/ );
     assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
     const aRecorded = fzRun({ sMode: "stage", sId: sProposal,
-      sModule: sModuleA, sStage: "concord", sNote: "Gate passed." }, sRoot );
+      sModule: sModuleA, sStage: "behavior", sNote: "Targeted tests passed." }, sRoot );
     assert.strictEqual( aRecorded.nExit, 0, aRecorded.sErr );
-    assert.strictEqual( aRecorded.aOutput.current.validation_stage, "behavior" );
+    assert.strictEqual( aRecorded.aOutput.current.validation_stage, "complete" );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
@@ -713,7 +720,7 @@ const fzRun = ( aOptions, sRoot ) => {
   const fRename = fs.renameSync;
   try {
     const aMissing = fzRun({ sMode: "stage", sId: sProposal,
-      sModule: sModuleA, sStage: "concord", sNote: "Missing." }, sRoot );
+      sModule: sModuleA, sStage: "behavior", sNote: "Missing." }, sRoot );
     assert.strictEqual( aMissing.nExit, 2 );
     assert.match( aMissing.sErr, /no worklist for proposal/ );
 
@@ -725,7 +732,7 @@ const fzRun = ( aOptions, sRoot ) => {
     const sBefore = fs.readFileSync( sPath, "utf8" );
     fs.renameSync = () => { throw new Error( "simulated stage write failure" ); };
     const aFailed = fzRun({ sMode: "stage", sId: sProposal,
-      sModule: sModuleA, sStage: "concord", sNote: "Gate passed." }, sRoot );
+      sModule: sModuleA, sStage: "behavior", sNote: "Targeted tests passed." }, sRoot );
     fs.renameSync = fRename;
     assert.strictEqual( aFailed.nExit, 2 );
     assert.match( aFailed.sErr, /simulated stage write failure/ );

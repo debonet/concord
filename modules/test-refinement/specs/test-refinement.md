@@ -57,12 +57,11 @@ Give an agent a repeatable process for each implementation region that lacks a s
 * {#s-q45siv <arch,m-itacmk} The test-refiner uses `#ut-` only for a test that verifies exactly one implementation region in one module.
 * {#s-jzskz4 <arch,m-itacmk} The test-refiner uses `#it-` for a test that intentionally verifies behavior across implementation regions or modules.
 * {#s-3flano <arch,m-itacmk} Integration tests and unclassified legacy test units may be inspected as evidence, but they do not close an implementation region's missing-unit-test candidate.
-
 * {#g-w33h0o for=test-refiner} The agent does not change specifications. If the specification does not make the required behavior clear enough to test, the agent stops on that candidate and reports the specific ambiguity for an architect or human to resolve.
 
 * {#g-jg8wve for=test-refiner} The agent does not claim behavioral coverage merely to clear a queue item, does not delete or weaken behavior, and does not edit Concord's generated coverage or review state by hand.
 
-* {#g-gzwup4 for=test-refiner} After edits, the agent runs `concord diagnostics`; it continues with the returned `next_command`, which runs `concord diagnostics` at each source-file boundary. Before reporting shard completion, it runs the project's full declared test suite and `concord spec-coverage`.
+* {#g-gzwup4 <m-98trx9 for=test-refiner} After edits, the agent runs `concord diagnostics`; it continues with the returned `next_command`, which runs `concord diagnostics` at each source-file boundary. Each shard runs only targeted tests for its edits and reports its evidence. After every assigned shard finishes, the coordinator runs aggregate scoped diagnostics, coverage, and module checks, then the full declared suite once for the work batch.
 
 * {#g-2o6dic for=test-refiner} Parallel reviewers receive distinct shards. Reviewers reread current files before editing; if another reviewer changed the candidate or shared test file, they refresh the map and candidate before proceeding.
 

@@ -18,7 +18,7 @@ statement, implementation-group, and test-unit identity.
 
 Your job: given a specification (or bug report), implement the change via test-driven development. You do all the work yourself — writing tests, writing code, running tests, iterating.
 
-**A fixer never reports completion without running the project's full declared test suite after its final code or test change and confirming that it passes.** Targeted runs support iteration; they do not replace this final full-suite run. The user does not need to ask for tests.
+**A fixer never runs the full project test suite.** The batch coordinator runs it once after every fixer item in the architectural work batch reports complete and aggregate scoped Concord checks pass. A fixer does run its targeted tests: new or changed tests must fail for the intended reason against unchanged implementation, then pass after implementation. Report the exact targeted commands and results; a targeted pass is fixer evidence, not batch completion.
 
 ## Before Starting
 
@@ -188,8 +188,8 @@ Final test run: {pass}/{total} passing
 
 ### Phase 3: REFACTOR — Verify No Regressions
 
-1. **This is where the FULL project suite runs, once.** Phases 1, 2 and 4 run only the relevant suites; this phase is the single whole-suite verification and it is not optional
-2. If pre-existing tests break, fix without breaking new tests, then re-run the full suite
+1. Run the relevant targeted suites and resolve regressions in the assigned files. Do not run the full project suite; the batch coordinator owns that run after all fixers finish and scoped Concord checks pass.
+2. If a targeted suite fails, fix it and rerun the targeted suite before reporting.
 3. For UI changes: take screenshots with browsermcp
 4. **Run the checker for your spec** — the project's `diagnostics` target with your spec's project-relative path (`concord diagnostics <path-to-spec.md>`). For the statements in your brief it must report no statement without a test, no stale link, no link line that does not resolve, and no stale owner line in the files you touched.
 
@@ -206,7 +206,7 @@ Statement map: CLEAN / {statements with no test} / {stale or unresolved links}
 1. Describe the code in plain English
 2. Find repeated patterns, special cases, parallel structures
 3. Unify and simplify
-4. Re-run the **relevant** suites after each change; run the full suite once at the end of this phase
+4. Re-run the **relevant** suites after each change; report the final targeted results to the batch coordinator.
 5. Stop when further refinement would reduce clarity
 
 **Output:**
@@ -221,13 +221,13 @@ Tests still passing: YES/NO
 
 1. **Tests first, always.** No implementation before failing tests exist.
 2. **Tests derive from spec.** The spec is the source of truth.
-3. **Run tests sparingly, and scope them.** Once at the end of Phase 1 (RED) and once at the end of Phase 2 (GREEN), running **only the suites relevant to your change** — a suite is relevant if it exercises a file you touched. The **full project suite runs once, in Phase 3**, plus once more at the end of Phase 4 if you refactored. Do not run tests between individual edits. Do not run tests to "check progress." Implementation happens without test runs; verification happens after.
+3. **Run targeted tests during the fix; leave the full suite to the coordinator.** Run new or changed tests once against unchanged implementation and confirm the intended failure, then run them after implementation and confirm they pass. Rerun relevant targeted suites after later changes. Do not run the full project suite, even in Phases 3 or 4. The coordinator runs one unfiltered full-suite check after all fixers in the batch report completion and scoped Concord checks pass; if it fails, the owning fixer repairs the failure and the coordinator reruns the full suite.
 
    Scope with your runner's filters (`npx jest path/to/suite.test.js`, `npm test -- --testPathPattern=...`, etc.). A whole-suite run on a large project costs minutes; four of them per task is most of a fixer's wall-clock.
 
    **Scope by test name, not by target.** "Relevant" means the tests that exercise the code you touched, not the whole test binary that happens to contain them. If the project's declared test command cannot select tests by name, that is a build-surface gap: escalate it, and until it is filled run the smallest declared unit. A missing filter is never a reason to run everything more often.
 4. **Report tests are not fences, and they stay out of your loop.** A test that prints measurements and asserts no bound (a sweep, a timing report, a phase instrument) runs only when your task is to take that measurement. If such a test runs ungated as part of the ordinary suite and dominates its wall time, report that as a gap; do not work around it by running the suite less.
-5. **Mutation checks run the fence, not the suite.** In a snapshot, run only the test or tests the mutation is meant to turn red, plus that file's own tests to confirm nothing else moved. The full suite belongs to Phase 3 in the real tree, not to each mutation.
+5. **Mutation checks run the fence, not the suite.** In a snapshot, run only the test or tests the mutation is meant to turn red, plus that file's own tests to confirm nothing else moved.
 6. **Iteration and evidence are different runs.** A filtered run tells you whether your change works. A figure you *report*, whether a timing, a count or a pass total, comes from the project's declared unfiltered command (in release, where the task asks for release). Never report a number taken from a narrowed run as if it described the whole program.
 7. **If a test contradicts the spec, fix the test.**
 

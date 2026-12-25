@@ -119,13 +119,10 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-631ee6
 // @proves s-8c3f22
 // @proves s-bazdbr
-/* {#ut-518f52} */ test( "next retains proposal-review behavior when no module worklist exists", () => {
-  assert.deepStrictEqual( faOptions([ "--stage", "mod-2222222222222222",
-    "module-1111111111111111", "concord", "--note", "gate passed" ]), {
-    sMode: "stage", sId: "mod-2222222222222222",
-    sModule: "module-1111111111111111", sStage: "concord",
-    sNote: "gate passed"
-  });
+// @proves s-kt9f4v
+/* {#ut-a7c4qz} */ test( "option parsing keeps proposal selection and stage behavior stable", () => {
+  expect( faOptions([ "--stage", "mod-2222222222222222",
+    "module-1111111111111111", "concord", "--note", "gate passed" ])).toBeNull();
   assert.deepStrictEqual( faOptions([ "--select", "mod-2222222222222222",
     "--module", "module-1111111111111111", "--module", "module-3333333333333333" ]), {
     sMode: "select", sId: "mod-2222222222222222", bAll: false,
@@ -134,6 +131,9 @@ fs.mkdirSync( sTmp, { recursive: true });
   assert.deepStrictEqual( faOptions([ "--select", "mod-2222222222222222", "--all" ]), {
     sMode: "select", sId: "mod-2222222222222222", bAll: true, vsModule: []
   });
+});
+
+/* {#ut-518f52} */ test( "next retains proposal-review behavior when no module worklist exists", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-propose-next-fallback-" ));
   const aModel = {
     aRootRefs: { vaList: [] },

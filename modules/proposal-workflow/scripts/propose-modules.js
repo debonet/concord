@@ -15,10 +15,11 @@ const { fzApply } = require( "./module-proposal-apply.js" );
 const { fzMark } = require( "./module-proposal-mark.js" );
 const { fzWorklistCommand } = require( "./modularization-worklist.js" );
 
-const sUsage = "usage: concord propose-modules --prompt [--module <module-id>] | --preview <proposal.json> | --submit <proposal.json> | --next [proposal-id] | --view <recommendation-id> | --mark <id> <disposition> --note <analysis> --intent <m-id> | --apply <recommendation-id> | --select <proposal-id> (--all | --module <module-id> [--module <module-id> ...]) | --stage <proposal-id> <module-id> <concord|behavior> --note <evidence> | --complete <proposal-id> <module-id> --note <result> | --block <proposal-id> <module-id> --note <reason> | --reopen <proposal-id> <module-id> --note <reason>\n";
+const sUsage = "usage: concord propose-modules --prompt [--module <module-id>] | --preview <proposal.json> | --submit <proposal.json> | --next [proposal-id] | --view <recommendation-id> | --mark <id> <disposition> --note <analysis> --intent <m-id> | --apply <recommendation-id> | --select <proposal-id> (--all | --module <module-id> [--module <module-id> ...]) | --stage <proposal-id> <module-id> behavior --note <targeted-test-evidence> | --complete <proposal-id> <module-id> --note <result> | --block <proposal-id> <module-id> --note <reason> | --reopen <proposal-id> <module-id> --note <reason>\n";
 
-// @implements s-t6b9c3
+// @implements s-kt9f4v
 // @tested-by #ut-pstg01
+// @tested-by #ut-a7c4qz
 // #im-e9dbe8d0
 const faOptions = ( vsArg ) => {
   if( vsArg[ 0 ] === "--next" && vsArg.length <= 2
@@ -48,7 +49,7 @@ const faOptions = ( vsArg ) => {
   if( vsArg.length === 6 && vsArg[ 0 ] === "--stage"
     && /^mod-[a-f0-9]{16}$/.test( vsArg[ 1 ])
     && /^module-[a-f0-9]{16}$/.test( vsArg[ 2 ])
-    && [ "concord", "behavior" ].includes( vsArg[ 3 ])
+    && vsArg[ 3 ] === "behavior"
     && vsArg[ 4 ] === "--note" && vsArg[ 5 ].trim() ){
     return { sMode: "stage", sId: vsArg[ 1 ], sModule: vsArg[ 2 ],
       sStage: vsArg[ 3 ], sNote: vsArg[ 5 ] };
