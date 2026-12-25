@@ -492,8 +492,16 @@ adoption are validation findings.
 Static imports into a child are reported as project-qualified dependencies
 (`project_id` plus child-local module id); they do not transfer ownership.
 Parent validation runs the child project's installed local Concord executable
-and reports its status separately. It does not install, fetch, or contact a
-remote. A proposal can recommend a child-project candidate, but proposal
+and reports its status separately. Child correctness is established from the
+child repository, its specs, tests, configuration, and declared external
+dependencies; validation does not clone or inspect consuming projects. A child
+must not depend on a consumer's internal files, specs, or tests. Consumer-owned
+integration checks remain in the consumer and do not block child validation
+while the child satisfies its own contract. A public-contract change may
+require separate consumer adaptation and integration checks. The child can
+validate its changed contract without knowing its consumers. Validation does
+not install, fetch, or contact a remote. A proposal can recommend a
+child-project candidate, but proposal
 application never creates a repository or converts a directory module.
 
 Existing projects that need nested-root exclusion should read the

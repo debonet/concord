@@ -11,6 +11,8 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
 // @proves s-6g7x4v
 // @proves s-6g7x5j
 // @proves s-6g7x4w
+// @proves s-6g7x5x
+// @proves s-6g7x5y
 /* {#ut-gitpr6} */ test( "validates a child with its exact local Concord and never a global command", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -39,6 +41,7 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
     expect( vaArg[ 0 ].sCommand ).toBe( process.execPath );
     expect( vaArg[ 0 ].vaCommand ).toEqual([ path.join( sLocal, "bin", "concord" ), "validate" ]);
     expect( vaArg[ 0 ].aOptions.cwd ).toBe( sChild );
+    expect( vaArg[ 0 ].aOptions ).not.toHaveProperty( "env" );
   }
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });

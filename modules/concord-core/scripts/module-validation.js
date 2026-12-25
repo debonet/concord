@@ -50,6 +50,8 @@ const faCycleForComponent = ( vaId, maEdges ) => {
 // @implements s-6g7x4v
 // @implements s-6g7x5j
 // @implements s-6g7x4w
+// @implements s-6g7x5x
+// @implements s-6g7x5y
 // #im-70dabe61
 // @tested-by #ut-gitpr6
 // @tested-by #ut-gitpr9

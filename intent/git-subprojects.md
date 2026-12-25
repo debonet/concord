@@ -13,3 +13,11 @@ Model-assisted proposals distinguish semantic module boundaries from repository 
 Define durable project configuration, path normalization, duplicates, overlapping roots, unsafe paths, missing checkouts, and backward compatibility for projects that already index nested repositories. Add a dated migration for projects whose parent currently indexes or assigns child-owned files. The migration explains conversion of an accepted directory module when chosen, preserves Git history when available and all artifact IDs and integrity hashes, preflights ownership/path/reference changes, and refuses atomically on ambiguity. Projects without nested roots or a decision to create a subproject need no repository changes.
 
 Test nested `.git` directories and files; explicit roots without `.git`; missing checkouts and unadopted children; exclusion from parent indexing; duplicate local IDs in different projects; parent-to-child and unresolved dependencies; proposal preservation; parent and child validation including child failure; identity after relocation; conversion preserving IDs and hashes; and atomic refusal on ambiguity. Keep existing module semantics except where these requirements explicitly change them."
+
+* {#m-k7v2q9} USER: "No. The prompt makes the child separately owned and validated, but it doesn’t guarantee **consumer independence**.
+
+To guarantee that, add this rule:
+
+> A Git subproject’s correctness must be establishable from its own repository, specifications, tests, configuration, and declared external dependencies. Its validation must not require cloning or inspecting any consuming project. The subproject must not depend on a consumer’s internal files, specs, or tests. Consumer-specific integration checks belong to the consumer project and do not block changes within the subproject when its own contract remains satisfied.
+
+A change that alters the child’s public contract may still require consumers to adapt and run their integration checks. The child can determine whether it meets its own new contract without knowing which projects consume it; updating those consumers is separate work."

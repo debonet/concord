@@ -35,6 +35,7 @@ const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 // @implements s-6g7x5o
 // @implements s-6g7x5r
 // @implements s-6g7x5t
+// @implements s-6g7x5z
 // #im-e65c115d
 
 // @tested-by #ut-p7x2k9
@@ -169,6 +170,7 @@ const faProposalContext = ( aModel, aOptions = {}) => {
     "Assign each specification, implementation id, and unit-test id to the intended owner module. List integration tests separately and assign none to a module. Identify duplicate assignments, cross-module unit-test relationships, and files that need splitting as remediation tasks with artifact ids and intended results.",
     "Treat dependencies as directed edges between modules, never as evidence that two modules are one module. Preserve unresolved dependencies in `unexamined_dependencies`; do not infer that they are absent. Prefer a DAG. If retaining a cycle, include the ordered cycle path and concrete dependency changes that break it.",
     "The `child_projects` context contains separately owned child project roots. Do not assign, move, rename, split, or include child-owned artifacts in this parent proposal. For each proposed parent module, add exactly one `repository_boundary_recommendations` record: `directory` for modules that remain here, `git-subproject-candidate` only when you give a concrete rationale and list affected dependency paths, or `git-subproject` only for a module already registered with matching `module_id`, `project_id`, and `path` in `child_projects`. Preserve the existing id, semantic name, and boundary of every already delegated module. A candidate is advisory; applying a module proposal never creates a repository or converts a module.",
+    "Treat each Git subproject as independently correct from its own repository, specifications, tests, configuration, and declared external dependencies. Never make a proposed child depend on a consuming project's internal files, specs, or tests. Consumer-specific integration checks belong to the consumer project and do not block the child's own validation while its own contract remains satisfied. A public-contract change may require separate consumer adaptation and integration checks; the child determines whether it satisfies its new contract without discovering or inspecting its consumers.",
     "Represent every static dependency into a child using the child `project_id` and child-local `module_id` from `project_dependencies`. Preserve unresolved or dynamic child dependencies as unexamined evidence.",
     "A dependency may be listed in `reviewed_external_dependencies` only when code review establishes that it is an intentional runtime extension outside the project module graph. Copy its exact path, line, kind, specifier, and reason from `unexamined_dependencies`, and give a concrete rationale. Do not use this field to hide a possibly project-local dependency; leave uncertain evidence unexamined.",
     "Reuse a current module id and name when the same semantic module continues. For a genuinely new module choose a unique random `module-` plus 16 lowercase hex id; do not derive it from specifications or files. Give every module a one-to-four-word name and a concise purpose.",

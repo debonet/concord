@@ -635,6 +635,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 // @proves s-6g7x5o
 // @proves s-6g7x5r
 // @proves s-6g7x5t
+// @proves s-6g7x5z
 /* {#ut-gpr013} */ test( "child boundary changes invalidate the proposal fingerprint", () => {
   const sTmp = path.join( __dirname, "../../../../tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -689,6 +690,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     expect( aBefore.sPrompt ).toContain( "Copy `project_dependencies` exactly from the supplied evidence" );
     expect( aBefore.sPrompt ).toContain( "Preserve the existing id, semantic name, and boundary" );
     expect( aBefore.sPrompt ).toContain( "existing `git-subproject` also copies its exact `project_id` and `path`" );
+    expect( aBefore.sPrompt ).toContain( "each Git subproject as independently correct from its own repository, specifications, tests, configuration, and declared external dependencies" );
+    expect( aBefore.sPrompt ).toContain( "Consumer-specific integration checks belong to the consumer project" );
     aModel.aFiles.aConfig.child_projects[ 0 ].path = "vendor/renamed-child";
     const aAfter = faProposalContext( aModel, { aModuleMap });
     expect( aAfter.sProjectFingerprint ).not.toBe( aBefore.sProjectFingerprint );
