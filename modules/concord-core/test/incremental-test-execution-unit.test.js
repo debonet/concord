@@ -9,7 +9,7 @@ const { execFileSync } = require( "child_process" );
 const { spawnSync } = require( "child_process" );
 const {
   fsDigest, faEnvironmentForTests, faPlanIncremental, faRecordsMerge,
-  faSuiteSummaries,
+  faSuiteSummaries, fConfigFiles,
   fWriteIncrementalState, faIncrementalStateRead
 } = require( "../scripts/incremental-test-state.js" );
 const { fzMain } = require( "../scripts/incremental-test-command.js" );
@@ -94,6 +94,25 @@ beforeEach(() => {
 });
 
 afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
+
+// @proves s-pyrun5
+/* {#ut-pycfg1} */ test( "pytest config fingerprinting includes pytest inputs without reading Jest config", () => {
+  fWrite( sRoot, "pyproject.toml", "[tool.pytest.ini_options]\n" );
+  fWrite( sRoot, "test/conftest.py", "def pytest_configure(): pass\n" );
+  fWrite( sRoot, "test/nested/conftest.py", "# nested fixture\n" );
+  fWrite( sRoot, "test/nested/suite/conftest.py", "# suite fixture\n" );
+  fWrite( sRoot, "test/nested/suite/fixtures/data.py", "value = 1\n" );
+  fWrite( sRoot, "test/jest.config.js", "module.exports = {};\n" );
+  const faConfigRead = () => { throw new Error( "pytest must not read Jest config" ); };
+  const vsPath = fConfigFiles( sRoot, {
+    aCoverage: { vaRun: [{ sDirRun: "test/nested/suite", sRunner: "pytest" }] }
+  }, { faConfigRead });
+
+  assert.ok( vsPath.includes( "pyproject.toml" ));
+  assert.ok( vsPath.includes( "test/conftest.py" ));
+  assert.ok( vsPath.includes( "test/nested/conftest.py" ));
+  assert.ok( !vsPath.includes( "test/jest.config.js" ));
+});
 
 // @proves s-2a5v8m
 // @proves s-gt5n9r

@@ -135,6 +135,28 @@
   );
 });
 
+// @proves s-pyrun2
+// @proves s-pyrun3
+/* {#ut-pyline} */ test( "Python test units expose declaration and identity lines separately", () => {
+  const aPython = require( "../scripts/languages/python.js" )({});
+  const sText = [
+    "# {#ut-pyline2}",
+    "@pytest.mark.parametrize('value', [1])",
+    "async def test_value(value): pass"
+  ].join( "\n" );
+  const [ aCall ] = aPython.fvaTestUnit({
+    sText, sPath: "test/test_python.py", bExplicitTest: true
+  });
+  const { fvaIdentityForCall } = require(
+    "../../project-index/scripts/test-identity-for-call.js"
+  );
+
+  expect( aCall ).toMatchObject({ nLine: 2, nIdentityLine: 1 });
+  expect( fvaIdentityForCall({ vaTestIdentity: [
+    { sId: "ut-abc123", sKind: "unit", nLine: 1, nStart: 0 }
+  ], vaCall: [ aCall ] }, aCall ).map(( aId ) => aId.sId )).toEqual([ "ut-abc123" ]);
+});
+
 // @proves s-qx8v2o
 // @proves s-qx8v2q
 // @proves s-qx8v2y

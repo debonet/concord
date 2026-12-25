@@ -63,7 +63,7 @@ Statement ids: complete
 * {#s-f8wslg <m-vuxnnk} **Test directories.** `test_directories` is an optional non-empty array of project-relative directories.
 * {#s-gh2v4k <s-jhtp93,m-fi6q34} `commands_before` is an array of shell commands run in order at the project root before the measurement runs.
 {#s-hm6w7v <arch} If a listed test directory does not exist, or a listed test file is not a regular file in a configured language, the settings are invalid and the command names the path in its error.
-* {#s-i0ipcw <s-jhtp93,m-fi6q34} A run's `runner` member is optional; it is `bash` for a Bash-script run and absent for the existing Jest run.
+* {#s-pyrun1 <m-py6cv1} A coverage run's optional `runner` value is `bash` for a Bash-script suite or `pytest` for a Python suite; when omitted, Concord uses the existing Jest runner.
 * {#s-i0n88z <s-jhtp93,m-fi6q34} **Suites.** `suites` is a non-empty array.
 * {#s-ijn7io <m-fi6q34} **Project-level legacy key name: `dirs_intents`.** At the project root, `dirs_intents` is accepted as an alias for `intent_directories`.
 * {#s-iml1z7 <m-b2shvm} A link line naming a statement id that no spec in the project holds refuses the commit.

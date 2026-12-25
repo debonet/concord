@@ -28,11 +28,13 @@
 // @implements s-e4v7qa
 // @implements s-j6m5pc
 // @implements s-h5k9dz
+// @implements s-pyrun5
 // @tested-by #ut-5xxk4p
 // @tested-by #ut-r3q5n9
 // @tested-by #ut-q7d2m6
 // @tested-by #ut-m9n6q4
 // @tested-by #ut-v5d9k1
+// @tested-by #ut-pycfg1
 // @tested-by #ut-k2v5d8
 // @tested-by #ut-v5d9k1
 // @tested-by #ut-c7p4j8
@@ -98,8 +100,44 @@ const fConfigFiles = ( sDirRoot, aConfig, aRunner ) => {
     "node_modules/.package-lock.json" ];
   ( aConfig.aCoverage?.vaRun || []).forEach(( aSuite ) => {
     const sDir = aSuite.sDirRun || ".";
-    vsPath.push( path.join( sDir, "package.json" ),
-      path.join( sDir, "jest.config.js" ));
+    vsPath.push( path.join( sDir, "package.json" ));
+    if( aSuite.sRunner === "pytest" ){
+      const sSuiteRoot = path.resolve( sDirRoot, sDir );
+      const vsConfigName = [ "pyproject.toml", "pytest.ini", "tox.ini", "setup.cfg" ];
+      let sDirWalk = sSuiteRoot;
+      while( sDirWalk.startsWith( path.resolve( sDirRoot ))){
+        vsConfigName.forEach(( sName ) => vsPath.push(
+          path.relative( sDirRoot, path.join( sDirWalk, sName ))
+        ));
+        const sParent = path.dirname( sDirWalk );
+        if( sParent === sDirWalk ){ break; }
+        sDirWalk = sParent;
+      }
+      const fWalkConftest = ( sDir ) => {
+        let vaEntry = [];
+        try{ vaEntry = fs.readdirSync( sDir, { withFileTypes: true }); } catch{}
+        vaEntry.forEach(( aEntry ) => {
+          const sPath = path.join( sDir, aEntry.name );
+          if( aEntry.isFile() && aEntry.name === "conftest.py" ){
+            vsPath.push( path.relative( sDirRoot, sPath ));
+          } else if( aEntry.isDirectory() && aEntry.name !== "__pycache__"
+            && aEntry.name !== ".git" && aEntry.name !== "node_modules" ){
+            fWalkConftest( sPath );
+          }
+        });
+      };
+      fWalkConftest( sSuiteRoot );
+      let sDirParent = path.dirname( sSuiteRoot );
+      while( sDirParent.startsWith( path.resolve( sDirRoot ))){
+        const sConftest = path.join( sDirParent, "conftest.py" );
+        vsPath.push( path.relative( sDirRoot, sConftest ));
+        if( sDirParent === path.resolve( sDirRoot )){ break; }
+        sDirParent = path.dirname( sDirParent );
+      }
+      return;
+    }
+    if( aSuite.sRunner === "bash" ){ return; }
+    vsPath.push( path.join( sDir, "jest.config.js" ));
     try{
       const aJest = aRunner.faConfigRead
         ? aRunner.faConfigRead( path.resolve( sDirRoot, sDir ))
@@ -710,5 +748,6 @@ module.exports = {
   faTestUnitsFromModel,
   faTestSpecsFromModel,
   fvsGitChanged,
-  fsResolveDependency
+  fsResolveDependency,
+  fConfigFiles
 };

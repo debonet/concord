@@ -226,6 +226,8 @@ Statement ids: complete
 * {#s-qx8v2v <m-qx8v2p} The pytest-cov test context for each collected item is mapped by that item's Python source path and declaration line to exactly one Concord test unit; parameterized invocations of one declaration map to the same stable `#ut-` or `#it-` identity.
 * {#s-qx8v2w <m-qx8v2p} A pytest coverage run is incomplete when pytest, coverage.py or pytest-cov is absent or below its required version, when a collected item cannot map to exactly one Concord test unit, or when in-scope Python execution cannot map to a collected item.
 * {#s-qx8v2x <m-qx8v2p} An incomplete pytest coverage run reports its suite and reason, exits nonzero, and preserves the previous completed measurement.
+* {#s-pyrun4 <m-py6cv1} Selecting the `pytest` or `bash` runner does not load or inspect Jest-specific runner or configuration modules; only a suite with no explicit runner uses Jest.
+* {#s-pyrun5 <m-py6cv1} Incremental input discovery for a pytest suite includes its pytest configuration and applicable `conftest.py` files, and does not read Jest configuration for that suite.
 
 ## Observable Behaviour
 

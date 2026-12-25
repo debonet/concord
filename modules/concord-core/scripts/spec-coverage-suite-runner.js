@@ -1,6 +1,7 @@
 "use strict";
 
 // @implements s-qx8v2u
+// @implements s-pyrun4
 // @tested-by #ut-tqnbqv
 // #im-4793314b
 const path = require( "path" );
@@ -8,12 +9,18 @@ const { spawnSync } = require( "child_process" );
 const { fbCommand } = require( "./spec-coverage-command-runner.js" );
 const { ftGit } = require( "./spec-coverage-git-metadata.js" );
 const { faRunSuite } = require( "./spec-coverage-suite-dispatch.js" );
-const { faConfigRead } = require( "./spec-coverage-jest-config-reader.js" );
-const {
-  fsEnvironmentResolved,
-  fsPathModuleResolved,
-  faConfigForSuite,
-} = require( "./spec-coverage-jest-runner.js" );
+const faConfigRead = ( ...vaArg ) => require(
+  "./spec-coverage-jest-config-reader.js"
+).faConfigRead( ...vaArg );
+const fsEnvironmentResolved = ( ...vaArg ) => require(
+  "./spec-coverage-jest-runner.js"
+).fsEnvironmentResolved( ...vaArg );
+const fsPathModuleResolved = ( ...vaArg ) => require(
+  "./spec-coverage-jest-runner.js"
+).fsPathModuleResolved( ...vaArg );
+const faConfigForSuite = ( ...vaArg ) => require(
+  "./spec-coverage-jest-runner.js"
+).faConfigForSuite( ...vaArg );
 const { fvsUntracedBashCommand, faRunBashSuite } = require(
   "./spec-coverage-bash-runner.js"
 );

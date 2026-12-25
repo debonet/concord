@@ -18,12 +18,15 @@
 // @implements s-qx8v2r
 // @implements s-qx8v2y
 // @implements s-qx8v2z
+// @implements s-pyrun2
+// @implements s-pyrun3
 // @tested-by #ut-77f628
 // @tested-by #ut-d0ec04
 // @tested-by #ut-3ffd48
 // @tested-by #ut-56e707
 // @tested-by #ut-15bb58
 // @tested-by #ut-d18f7e
+// @tested-by #ut-pyline
 // #im-2950c7ee
 const { spawnSync } = require( "child_process" );
 const PYTHON_BRIDGE = String.raw`
@@ -125,7 +128,8 @@ const fParseFunctions = ( sText ) => {
   return aParsed.functions.map(( aFn ) => ({
     ...fRange( sText, aFn ), sName: aFn.name,
     sQualifiedName: aFn.owner ? aFn.owner + "." + aFn.name : aFn.name,
-    nDeclStart: fOffset( sText, aFn.decl ), sScope: aFn.scope, bAsync: aFn.async
+    nDeclStart: fOffset( sText, aFn.decl ), nDeclLine: aFn.decl.line,
+    sScope: aFn.scope, bAsync: aFn.async
   })).sort(( aA, aB ) => aA.nStart - aB.nStart );
 };
 const fTestFunctions = ( sText, sPath, bExplicitTest = false ) => {
@@ -147,6 +151,8 @@ const fTestFunctions = ( sText, sPath, bExplicitTest = false ) => {
       : sClass.startsWith( "Test" ) && aFn.sName.startsWith( "test_" ));
   }).map(( aFn ) => ({
     ...aFn, sName: aFn.sQualifiedName, sKind: "test",
+    nLine: aFn.nDeclLine - 1,
+    nIdentityLine: aFn.nStartLine - 1,
     nStart: aFn.nDeclStart,
     nInsert: aFn.nStart
   }));

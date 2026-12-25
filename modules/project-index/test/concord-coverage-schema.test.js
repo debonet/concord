@@ -80,7 +80,7 @@ const { aCoverageFixture, fsConcordJson } = require( "../../../test/concord-fixt
 });
 
 // @proves s-3zm4so
-// @proves s-i0ipcw
+// @proves s-pyrun1
 // @proves s-n7g8m3
 /* {#ut-cph1oy} */ test( "coverage runs require a name and project-relative directory and allow supported runners", () => {
   const fCheck = ( aRun ) => faConfigForText( fsConcordJson({
