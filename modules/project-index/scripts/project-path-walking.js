@@ -8,16 +8,28 @@ const path = require( "path" );
 // @implements s-a9p2v6
 // @implements s-bpzckm
 // @implements s-pkmrq7
+// @implements s-6g7x55
+// @implements s-6g7x56
 // @tested-by #ut-zwa51e
 // @tested-by #ut-6efnfk
 // @tested-by #ut-7f6l71
+// @tested-by #ut-prjbd2
 // #im-a1ba2a8a
 const fvaWalkProjectPaths = (
-  sProjectRoot, vaReadDirectory, vaIgnoredDirectory
+  sProjectRoot, vaReadDirectory, vaIgnoredDirectory, vaExcludedRoot = []
 ) => {
   const sRoot = path.resolve( sProjectRoot );
   const asPath = new Set();
+  const vsExcluded = vaExcludedRoot.map(( sPath ) => path.posix.normalize(
+    sPath.replace( /\\/g, "/" )
+  ));
+  const fbExcluded = ( sPath ) => vsExcluded.some(( sExcluded ) => (
+    sPath === sExcluded || sPath.startsWith( sExcluded + "/" )
+  ));
   const fVisitDirectory = ( sDirectory ) => {
+    const sRelativeDirectory = sDirectory === "." ? "" : sDirectory
+      .split( path.sep ).join( "/" );
+    if( sRelativeDirectory && fbExcluded( sRelativeDirectory )){ return; }
     const sDirectoryFull = path.resolve( sRoot, sDirectory );
     if( !fs.existsSync( sDirectoryFull )){ return;}
     fs.readdirSync( sDirectoryFull, { withFileTypes: true }).forEach((

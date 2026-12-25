@@ -134,6 +134,7 @@ const fbAffectedValidationLine = ( sLine, aState ) => {
 // @implements s-4b757c
 // @implements s-742401
 // @implements s-nktt4y
+// @implements s-6g7x4u
 // @tested-by #ut-llxv7r
 // @tested-by #ut-8udpz7
 // @tested-by #ut-pvfrnf
@@ -160,7 +161,7 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
   const aMap = fRunPhaseCurrent( "analysis", () =>
     faMapForModel( aModel, aAnalysis, undefined )
   );
-  const { aIntegrity, aMotiveIntegrity, vaModuleIssue } = fRunPhaseCurrent(
+  const { aIntegrity, aMotiveIntegrity, vaModuleIssue, vaChildValidation } = fRunPhaseCurrent(
     "integrity and module validation", () => {
       const aSpecIntegrity = faSpecificationIntegrity( reader.sDirRoot, aModel );
       const aMotiveHashIntegrity = faMotiveIntegrity( reader.sDirRoot, aModel );
@@ -168,20 +169,22 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
         return {
           aIntegrity: aSpecIntegrity,
           aMotiveIntegrity: aMotiveHashIntegrity,
-          vaModuleIssue: aOptions.vaModuleIssue
+          vaModuleIssue: aOptions.vaModuleIssue,
+          vaChildValidation: []
         };
       }
       const aModuleRead = faReadActiveModuleMap( reader.sDirRoot );
-      const vaModule = aModuleRead.sProblem
+      const aModule = aModuleRead.sProblem
         ? [{ sProblem: aModuleRead.sProblem }]
         : aModuleRead.aMap
-          ? faValidateModuleMap( aModel, aModuleRead.aMap ).vaIssue
+          ? faValidateModuleMap( aModel, aModuleRead.aMap )
           : [{ sProblem: aModuleRead.sPath
             + ": no accepted module map; run concord propose-modules" }];
       return {
         aIntegrity: aSpecIntegrity,
         aMotiveIntegrity: aMotiveHashIntegrity,
-        vaModuleIssue: vaModule
+        vaModuleIssue: Array.isArray( aModule ) ? aModule : aModule.vaIssue,
+        vaChildValidation: Array.isArray( aModule ) ? [] : aModule.vaChildValidation
       };
     }
   );
@@ -217,6 +220,10 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
   ));
   const vsLineModule = vaModuleIssue.map(( aEntry ) => aEntry.sProblem
     ? `(66) ${aEntry.sProblem}` : fsModuleValidationIssue( aEntry ));
+  const vsLineChild = ( vaChildValidation || []).map(( aChild ) => (
+    `Child project ${aChild.project_id} at ${aChild.path}: ${aChild.status}`
+      + ( aChild.problem ? ` — ${aChild.problem}` : "" )
+  ));
   const fvaCoverageFinding = aOptions.fvaRuntimeCoverageFinding
     || fvaRuntimeCoverageFinding;
   const vsLineCoverage = fRunPhaseCurrent( "runtime coverage validation", () => (
@@ -258,6 +265,7 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
     + vaManual.filter(( aEntry ) => aEntry.bRefuses ).length
     + vaStrict.filter(( aEntry ) => aEntry.bRefuses ).length;
   fWrite( vsLine.concat(
+    vsLineChild,
     [ cRefusing === 0 ? fsGatePassFooter() : fsGateRefusalFooter( cRefusing ) ]
   ).join( "\n" ) + "\n" );
   return cRefusing === 0 ? 0 : 1;

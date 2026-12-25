@@ -1,8 +1,10 @@
 "use strict";
 
 const path = require( "path" );
+const fs = require( "fs" );
 const { builtinModules } = require( "module" );
 const { faDependenciesForPath } = require( "../../language-readers/scripts/languages/index" );
+const { fvaWalkProjectPaths } = require( "../../project-index/scripts/project-path-walking.js" );
 const { fss } = require( "./modularization-common.js" );
 const vsNonSourceExtension = new Set([
   ".md", ".markdown", ".json", ".yaml", ".yml", ".toml", ".txt", ".csv"
@@ -30,10 +32,15 @@ const fsExternalKind = ( sSpecifier ) => {
 // @implements s-mivaqb
 // @implements s-a9m6k3
 // @implements s-v7qc2x
+// @implements s-6g7x4r
+// @implements s-6g7x4s
+// @implements s-6g7x5i
 // #im-d45ff11a
 // @tested-by #ut-sq7csn
 // @tested-by #ut-zp7w2c
 // @tested-by #ut-4lmn6z
+// @tested-by #ut-gpr016
+// @tested-by #ut-gitpr2
 const faDependenciesByFile = ( aModel ) => {
   const fvsProjectPath = () => {
     const aFiles = aModel.aFiles;
@@ -52,20 +59,35 @@ const faDependenciesByFile = ( aModel ) => {
   const maFile = new Map( vaCode.map(( aFile ) => [
     path.posix.normalize( aFile.sPath.replace( /\\/g, "/" )), aFile
   ]));
-  const vaDependency = [], vaUnexamined = [], vaExternal = [];
+  const aFiles = aModel.aFiles;
+  const vaChild = ( aFiles?.aConfig?.child_projects || []).map(( aChild ) => {
+    const sRoot = path.resolve( aFiles.sDirRoot, aChild.path );
+    let aConfig = {}, aMap = null;
+    try{ aConfig = JSON.parse( fs.readFileSync( path.join( sRoot, "concord.json" ), "utf8" )); }
+    catch{}
+    try{ aMap = JSON.parse( fs.readFileSync( path.join( sRoot, ".concord", "module-map.json" ), "utf8" )); }
+    catch{}
+    return { ...aChild, aMap, vsFile: new Set( fvaWalkProjectPaths(
+      sRoot,
+      Array.isArray( aConfig.read_directories ) ? aConfig.read_directories : [ "." ],
+      Array.isArray( aConfig.ignored_directories ) ? aConfig.ignored_directories
+        : [ ".git", "node_modules", "tmp" ]
+    )) };
+  });
+  const vaDependency = [], vaProjectDependency = [], vaUnexamined = [], vaExternal = [];
   const vsParsedCodePath = new Set();
   const vsImplementationPath = new Set(( aModel.aLines?.vaImplements || [])
     .filter(( aRef ) => aRef.sReason === null && aRef.sId)
     .map(( aRef ) => path.posix.normalize(
       ( aRef.sPathCode || aRef.sPath ).replace( /\\/g, "/" )
     )));
-  const fCandidates = ( sBase ) => {
+  const fCandidates = ( sBase, vsAvailable = vsProjectPath ) => {
     const sClean = path.posix.normalize( sBase );
-    const vaExact = vsProjectPath.has( sClean ) ? [ sClean ] : [];
+    const vaExact = vsAvailable.has( sClean ) ? [ sClean ] : [];
     if( path.posix.extname( sClean ) !== "" ){ return vaExact; }
     const sPrefix = sClean + ".";
     const sIndexPrefix = sClean.endsWith( "/" ) ? sClean : sClean + "/";
-    return fss( vaExact.concat( Array.from( vsProjectPath ).filter(( sPath ) => (
+    return fss( vaExact.concat( Array.from( vsAvailable ).filter(( sPath ) => (
       sPath.startsWith( sPrefix )
       || /^index\.[^/]+$/.test( sPath.slice( sIndexPrefix.length ))
         && sPath.startsWith( sIndexPrefix )
@@ -103,6 +125,32 @@ const faDependenciesByFile = ( aModel ) => {
         ));
       const vsTarget = fCandidates( sTarget );
       if( vsTarget.length !== 1 ){
+        const aChild = vaChild.find(( aEntry ) => (
+          sTarget === aEntry.path
+          || sTarget.startsWith( aEntry.path.replace( /\/$/u, "" ) + "/" )
+        ));
+        if( aChild ){
+          const sRelativeTarget = path.posix.relative( aChild.path, sTarget );
+          const vsChildTarget = fCandidates( sRelativeTarget, aChild.vsFile );
+          if( vsChildTarget.length === 1 ){
+            const vaOwner = ( aChild.aMap?.modules || []).filter(( aModule ) => (
+              vsChildTarget[ 0 ] === aModule.directory
+              || vsChildTarget[ 0 ].startsWith( aModule.directory.replace( /\/$/u, "" ) + "/" )
+              || ( aModule.source_files || []).includes( vsChildTarget[ 0 ] )
+            ));
+            if( vaOwner.length === 1 ){
+              vaProjectDependency.push({ path: sPath,
+                target_path: path.posix.join( aChild.path, vsChildTarget[ 0 ]),
+                project_id: aChild.project_id, target_module_id: vaOwner[ 0 ].id,
+                target_module_name: vaOwner[ 0 ].name || null,
+                specifier: sSpecifier, line: aItem.nLine, kind: aItem.sKind });
+              return;
+            }
+            vaUnexamined.push({ path: sPath, ...aItem,
+              sReason: `local dependency ${sSpecifier} resolves inside child ${aChild.project_id} but not to exactly one child module` });
+            return;
+          }
+        }
         vaUnexamined.push({ path: sPath, ...aItem,
           sReason: vsTarget.length === 0
             ? sTarget.startsWith( "../" )
@@ -128,6 +176,9 @@ const faDependenciesByFile = ( aModel ) => {
       JSON.stringify( aA ).localeCompare( JSON.stringify( aB ))
     )),
     vaDependency: vaDependency.sort(( aA, aB ) => (
+      JSON.stringify( aA ).localeCompare( JSON.stringify( aB ))
+    )),
+    vaProjectDependency: vaProjectDependency.sort(( aA, aB ) => (
       JSON.stringify( aA ).localeCompare( JSON.stringify( aB ))
     )),
     vaUnexamined: vaUnexamined.sort(( aA, aB ) => (

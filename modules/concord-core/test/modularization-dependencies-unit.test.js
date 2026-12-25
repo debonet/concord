@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require( "assert" );
+const fs = require( "fs" );
+const path = require( "path" );
 const { faDependenciesByFile } = require(
   "../scripts/modularization-dependencies.js"
 );
@@ -89,6 +91,110 @@ const fDependencyGraph = () => {
   assert.ok( aResult.vaDependency.every(( aItem ) => (
     aItem.target_path !== "src/settings.json"
   )));
+});
+
+// @proves s-6g7x4r
+// @proves s-6g7x4s
+// @proves s-6g7x5i
+/* {#ut-gitpr2} */ test( "resolves a static import into a registered child module by project identity", () => {
+  const sTmp = path.join( process.cwd(), "tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-child-dep-" ));
+  try{
+    const sChild = path.join( sRoot, "vendor", "child" );
+    const sSecondChild = path.join( sRoot, "vendor", "second-child" );
+    fs.mkdirSync( path.join( sChild, "src" ), { recursive: true });
+    fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
+    fs.mkdirSync( path.join( sSecondChild, "src" ), { recursive: true });
+    fs.mkdirSync( path.join( sSecondChild, ".concord" ), { recursive: true });
+    fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
+      read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules" ]
+    }));
+    fs.writeFileSync( path.join( sChild, ".concord", "module-map.json" ), JSON.stringify({
+      schema_version: 2,
+      modules: [{ id: "module-0123456789abcdef", name: "Child API",
+        directory: "src", source_files: [] }]
+    }));
+    fs.writeFileSync( path.join( sChild, "src", "index.js" ), "export const child = true;\n" );
+    fs.writeFileSync( path.join( sSecondChild, "concord.json" ), JSON.stringify({
+      read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules" ]
+    }));
+    fs.writeFileSync( path.join( sSecondChild, ".concord", "module-map.json" ), JSON.stringify({
+      schema_version: 2,
+      modules: [{ id: "module-0123456789abcdef", name: "Child API",
+        directory: "src", source_files: [] }]
+    }));
+    fs.writeFileSync( path.join( sSecondChild, "src", "index.js" ), "export const child = false;\n" );
+    const aResult = faDependenciesByFile({
+      aLines: { vaImplements: [{ sPath: "src/client.js", sReason: null, sId: "s-1" }]},
+      vaCode: [{ sPath: "src/client.js", sText: [
+        'import "../vendor/child/src/index.js";',
+        'import "../vendor/second-child/src/index.js";'
+      ].join( "\n" ) + "\n" }],
+      aFiles: {
+        sDirRoot: sRoot,
+        aConfig: { project_id: "project-fedcba9876543210",
+          child_projects: [
+            { project_id: "project-0123456789abcdef",
+              path: "vendor/child", kind: "git-subproject", required: true },
+            { project_id: "project-1123456789abcdef",
+              path: "vendor/second-child", kind: "git-subproject", required: true }
+          ],
+          vsDirRead: [ "src" ], vaSuite: [] },
+        fvsPathFile: () => [ "src/client.js" ]
+      }
+    });
+    assert.deepStrictEqual( aResult.vaProjectDependency.map(( aEdge ) => ({
+      path: aEdge.path, target_path: aEdge.target_path,
+      project_id: aEdge.project_id, target_module_id: aEdge.target_module_id
+    })), [
+      { path: "src/client.js", target_path: "vendor/child/src/index.js",
+        project_id: "project-0123456789abcdef",
+        target_module_id: "module-0123456789abcdef" },
+      { path: "src/client.js", target_path: "vendor/second-child/src/index.js",
+        project_id: "project-1123456789abcdef",
+        target_module_id: "module-0123456789abcdef" }
+    ]);
+    assert.deepStrictEqual( aResult.vaUnexamined, [] );
+  }
+  finally{ fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-6g7x4r
+// @proves s-6g7x4s
+/* {#ut-gpr016} */ test( "keeps a child-local path outside all child modules unexamined", () => {
+  const sTmp = path.join( process.cwd(), "tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-child-unowned-" ));
+  const sChild = path.join( sRoot, "vendor", "child" );
+  fs.mkdirSync( path.join( sChild, "src", "owned" ), { recursive: true });
+  fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
+  fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
+    read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules" ]
+  }));
+  fs.writeFileSync( path.join( sChild, ".concord", "module-map.json" ), JSON.stringify({
+    schema_version: 2, modules: [{ id: "module-0123456789abcdef",
+      name: "Owned Child", directory: "src/owned", source_files: [] }]
+  }));
+  fs.writeFileSync( path.join( sChild, "src", "unowned.js" ), "export const value = 1;\n" );
+  try{
+    const aResult = faDependenciesByFile({
+      aLines: { vaImplements: [{ sPath: "src/client.js", sReason: null, sId: "s-client" }] },
+      vaCode: [{ sPath: "src/client.js",
+        sText: 'import "../vendor/child/src/unowned.js";\n' }],
+      aFiles: { sDirRoot: sRoot,
+        aConfig: { child_projects: [{ project_id: "project-0123456789abcdef",
+          path: "vendor/child", kind: "subtree", required: true }],
+        vsDirRead: [ "src" ], vaSuite: [] },
+        fvsPathFile: () => [ "src/client.js" ]
+      }
+    });
+    expect( aResult.vaProjectDependency ).toEqual([]);
+    expect( aResult.vaUnexamined[ 0 ].sReason ).toMatch(
+      /not to exactly one child module/u
+    );
+  }
+  finally{ fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
 // @proves s-a9m6k3

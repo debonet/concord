@@ -16,7 +16,8 @@ const faImplementationMethods = ({ fsPosix, fbFileForLanguages }) => {
   return {
   fvsPathFile( sDirRel ){
     return fvaWalkProjectPaths(
-      this.sDirRoot, [ sDirRel ], this.aConfig.vsDirIgnored
+      this.sDirRoot, [ sDirRel ], this.aConfig.vsDirIgnored,
+      this.vsProjectExcludedRoot
     );
   },
 

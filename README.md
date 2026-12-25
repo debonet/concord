@@ -142,6 +142,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-16 | [Define modules by exclusive directories](docs/migration-20261216.md) |
 | 2026-12-20 | [Make validate the complete project gate](docs/migration-20261220.md) |
 | 2026-12-23 | [Use readable semantic module directory names](docs/migration-20261223.md) |
+| 2026-12-25 | [Register project boundaries and optionally use Git subprojects for modules](docs/migration-20261225.md) |
 
 ## Instructions for agents
 
@@ -455,6 +456,51 @@ Projects with accepted hash-named module roots should run
 rewrites, then `concord migrate module-directories --apply`. This dated
 migration applies to every adopting project; it preserves module ids and
 artifact identities. Read [migration 2026-12-23](docs/migration-20261223.md).
+
+#### Git subprojects as module storage
+
+A module can stay under its accepted directory root in this repository or use
+an independently versioned child Concord project at that root. The module id
+and name remain stable; repository storage does not change the ownership
+boundary. A first-party child registration looks like:
+
+```json
+{
+  "project_id": "project-0123456789abcdef",
+  "child_projects": [
+    {
+      "project_id": "project-fedcba9876543210",
+      "module_id": "module-0123456789abcdef",
+      "path": "modules/agent-file-sync",
+      "kind": "git-subproject",
+      "required": true
+    }
+  ]
+}
+```
+
+`module_id` is optional for an independently owned nested project. When present,
+it ties that child root to one parent module, requires the child, and requires
+the child map to contain exactly one module with the same id and name. The
+parent map keeps that module id, name, and root but lists no parent-owned
+source files there. Nested `.git` directories and worktree/submodule `.git`
+files are detected and excluded from the parent index. A subtree without Git
+metadata must be declared with `kind: "subtree"`. Missing or uninitialized
+checkouts, undeclared nested repositories, and children without Concord
+adoption are validation findings.
+
+Static imports into a child are reported as project-qualified dependencies
+(`project_id` plus child-local module id); they do not transfer ownership.
+Parent validation runs the child project's installed local Concord executable
+and reports its status separately. It does not install, fetch, or contact a
+remote. A proposal can recommend a child-project candidate, but proposal
+application never creates a repository or converts a directory module.
+
+Existing projects that need nested-root exclusion should read the
+[2026-12-25 migration](docs/migration-20261225.md). Converting a directory
+module is a separate, explicitly approved migration that needs a
+human-provided repository location and a history-preserving transfer plan.
+Ordinary directory modules need no Git subproject conversion.
 
 `concord validate` checks only an accepted module map; it does not evaluate
 pending proposals. `concord validate-modules`

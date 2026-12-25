@@ -70,7 +70,8 @@ fs.mkdirSync( sTmp, { recursive: true });
     assert.deepStrictEqual( aOutput.context.counts, {
       specifications: 0, implementation_groups: 0, unit_tests: 0,
       integration_tests: 0, unclassified_tests: 0,
-      resolved_dependencies: 0, unexamined_dependencies: 0
+      resolved_dependencies: 0, unexamined_dependencies: 0,
+      child_projects: 0, project_dependencies: 0
     });
     assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
     assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/proposals" )), false );

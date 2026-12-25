@@ -2,10 +2,36 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { fzMain } = require( "../scripts/validate-modules.js" );
+const { fzMain, fsProjectDependencies, fsChildValidation } = require(
+  "../scripts/validate-modules.js"
+);
 const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
 const { faDependenciesByFile } = require( "../scripts/modularization-dependencies.js" );
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
+
+// @proves s-6g7x4u
+// @proves s-6g7x5j
+/* {#ut-gpr017} */ test( "renders project-qualified dependency and child validation evidence", () => {
+  expect( fsProjectDependencies({ vaProjectDependency: [
+    { from_project_id: "project-parent", from: "module-a",
+      to_project_id: "project-child", to: "module-b", path: "src/a.js", line: 3 },
+    { from_project_id: null, from: "module-c",
+      to_project_id: "project-child-2", to: "module-d", path: "src/c.js", line: null }
+  ]})).toBe(
+    "\nChild-project module dependencies\n"
+      + "  project-parent/module-a -> project-child/module-b  src/a.js:3\n"
+      + "  <parent>/module-c -> project-child-2/module-d  src/c.js:?\n"
+  );
+  expect( fsProjectDependencies({ vaProjectDependency: [] })).toBe( "" );
+  expect( fsChildValidation({ vaChildValidation: [
+    { project_id: "project-child", path: "vendor/child", status: "invalid",
+      problem: "Gate refused" }
+  ]})).toBe(
+    "\nChild project validation\n"
+      + "  project-child vendor/child: invalid — Gate refused\n"
+  );
+  expect( fsChildValidation({ vaChildValidation: [] })).toBe( "" );
+});
 
 // @proves s-5a1772
 // @proves s-v7qc2x

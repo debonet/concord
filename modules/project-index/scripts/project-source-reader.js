@@ -15,6 +15,7 @@ const { faCreateSidecarTargetClassifier } = require(
   "./sidecar-target-classification.js"
 );
 const { faGeneratedOutput } = require( "./generated-output-exclusion.js" );
+const { faProjectBoundaryInventory } = require( "./project-boundary-discovery.js" );
 
 // @implements s-57qj65
 // @implements s-1ecvra
@@ -47,11 +48,26 @@ class TreeReader {
     this.fsNormalForFile = fsNormalForFile;
     this.fsDiffForOverlay = fsDiffForOverlay;
     this.vaGeneratedOutput = [];
+    const aBoundary = faProjectBoundaryInventory(
+      sDirRoot, aConfig, this.fvsDirExpanded(
+        ( aConfig.vsDirRead || []).concat(
+          ( aConfig.vaSuite || []).flatMap(( aSuite ) => aSuite.vsDir || [])
+        )
+      )
+    );
+    this.vsProjectExcludedRoot = aBoundary.vsExcludedRoot;
+    this.vaProjectBoundaryIssue = aBoundary.vaIssue;
+    this.vaChildProjectStatus = aBoundary.vaChildStatus;
   }
 
+  // @implements s-6g7x55
+  // @implements s-6g7x56
+  // #im-0e993a74
+  // @tested-by #ut-prjbd9
   fvsPathUnder( sDirRel, fbKeep ){
     return fvaWalkProjectPaths(
-      this.sDirRoot, [ sDirRel ], this.aConfig.vsDirIgnored
+      this.sDirRoot, [ sDirRel ], this.aConfig.vsDirIgnored,
+      this.vsProjectExcludedRoot
     )
       .filter( fbKeep )
   }
@@ -63,6 +79,9 @@ class TreeReader {
   // #im-7ac3e914
   fvaFile( vsPath ){
     return vsPath
+      .filter(( sPath ) => !this.vsProjectExcludedRoot.some(( sRoot ) => (
+        sPath === sRoot || sPath.startsWith( sRoot.replace( /\/$/u, "" ) + "/" )
+      )))
       .filter(( sPath ) => (
         fs.statSync( path.join( this.sDirRoot, sPath )).isFile()
       ))

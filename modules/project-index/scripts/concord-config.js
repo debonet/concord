@@ -153,6 +153,50 @@ const fsProblemImplementationIdentityVersion = ( x ) => (
   x === 1 ? null : "must be the supported implementation identity version 1"
 );
 
+const fsProblemProjectId = ( x ) => typeof x === "string"
+  && /^project-[a-f0-9]{16}$/u.test( x )
+  ? null : "must be project- followed by 16 lowercase hexadecimal characters";
+const fsProblemChildModuleId = ( x ) => typeof x === "string"
+  && /^module-[a-f0-9]{16}$/u.test( x )
+  ? null : "must be module- followed by 16 lowercase hexadecimal characters";
+
+const aSchemaChildProject = {
+  project_id: { bRequired: true, fsProblem: fsProblemProjectId },
+  module_id: { bRequired: false, fsProblem: fsProblemChildModuleId },
+  path: { bRequired: true, fsProblem: fsProblemProjectRelativePath },
+  kind: { bRequired: true, fsProblem: ( x ) => (
+    x === "git-subproject" || x === "subtree"
+      ? null : "must be `git-subproject` or `subtree`"
+  )},
+  required: { bRequired: true, fsProblem: ( x ) => (
+    typeof x === "boolean" ? null : "must be a boolean"
+  )}
+};
+
+const ffsProblemChildProjects = ( x ) => {
+  if( !Array.isArray( x )){ return "is not an array of child-project records"; }
+  for( const [ n, aChild ] of x.entries() ){
+    const aProblem = faProblemForObject(
+      aSchemaChildProject, aChild, `child_projects[${n}]`
+    );
+    if( aProblem ){ return aProblem; }
+  }
+  const vsPath = x.map(( aChild ) => fsPathPosix( aChild.path ));
+  if( new Set( vsPath ).size !== vsPath.length ){
+    return "contains duplicate normalized child paths";
+  }
+  const vsId = x.map(( aChild ) => aChild.project_id );
+  if( new Set( vsId ).size !== vsId.length ){
+    return "contains duplicate child project ids";
+  }
+  const vsModuleId = x.map(( aChild ) => aChild.module_id ).filter( Boolean );
+  if( new Set( vsModuleId ).size !== vsModuleId.length ){
+    return "contains duplicate child module ids";
+  }
+  return x.some(( aChild ) => aChild.module_id && !aChild.required )
+    ? "a child-project module backing must be required" : null;
+};
+
 const ffsProblemStrings = ( bFull ) => ( x ) => (
   Array.isArray( x )
   && ( !bFull || x.length > 0 )
@@ -294,6 +338,23 @@ const aSchemaCoverage = {
 };
 
 const aSchemaConfig = {
+  // @implements s-6g7x51
+  // @implements s-6g7x52
+  // @implements s-6g7x53
+  // @implements s-6g7x54
+  // @implements s-6g7x5c
+  // @implements s-6g7x4n
+  // @implements s-6g7x4c
+  // @implements s-6g7x4e
+  // @implements s-6g7x4g
+  // @implements s-6g7x5l
+  // @implements s-6g7x5s
+  // @tested-by #ut-prjbd4
+  // @tested-by #ut-prjbd5
+  // @tested-by #ut-prjbd4
+  // #im-2b9fd54e
+  project_id: { bRequired: false, fsProblem: fsProblemProjectId },
+  child_projects: { bRequired: false, fsProblem: ffsProblemChildProjects },
   // @implements s-am7qu4
   // #im-91277e6f
   // @tested-by #it-6k5ewj

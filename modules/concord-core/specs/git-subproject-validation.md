@@ -1,0 +1,29 @@
+# Git Subproject Validation
+
+Statement ids: complete
+
+## Child module boundaries
+
+* {#s-6g7x4p <m-6g7x4b} A parent module may declare a child-project boundary without transferring ownership of any artifact; the child project and its accepted module map remain authoritative for child files.
+* {#s-6g7x4q <m-6g7x4b} A parent module directory cannot contain, overlap, or claim any file beneath a configured or detected child-project root.
+* {#s-6g7x4r <m-6g7x4b} Parent validation resolves static imports into a registered child root to the child project id and child module id when the child map resolves the path uniquely; it reports the directed parent-module-to-child-module dependency without merging ownership.
+* {#s-6g7x4s <m-6g7x4b} A static dependency into an unregistered nested repository, unresolved child path, ambiguous child module, or dynamic/unsupported dependency remains unexamined evidence and refuses the parent gate.
+* {#s-6g7x4t <m-6g7x4b} A required child boundary is valid only when its checkout exists, the child project id matches configuration, the child has adopted Concord, its module map is valid, and its own required validation succeeds.
+* {#s-6g7x4u <m-6g7x4b} Parent validation reports each required child validation result separately and fails if the child is missing, unadopted, invalid, incompatible, or not checked.
+* {#s-6g7x4v <m-6g7x4b} When checking a child, Concord invokes only the executable resolved from that child project's installed local `@debonet/concord` package and verifies protocol compatibility before invocation; it never uses a global executable or installs/fetches a package.
+* {#s-6g7x5j <m-6g7x4b} Parent and child Concord executables are protocol-compatible when their package versions have the same major version; an incompatible or unreadable child-local package prevents child validation.
+* {#s-6g7x4w <m-6g7x4b} A parent validation command does not fetch, initialize, update, or modify a child project, its Git metadata, or its Concord files.
+
+## Conversion and identity
+
+* {#s-6g7x4x <m-6g7x4b} Converting a directory module into a Git subproject is a separate explicit migration that requires a human-supplied repository location and performs no remote creation, fetch, push, or publication.
+* {#s-6g7x4y <m-6g7x4b} A conversion preflights all source files, module roots, child configuration, static references, and target repository state before changing files; any missing, overlapping, unsafe, or ambiguous item refuses the complete conversion.
+* {#s-6g7x4z <m-6g7x4b} A successful conversion preserves the durable module id and semantic name and moves unchanged artifacts with their ids, immutable contents, roots, flags, and integrity hashes; available Git history is preserved by the documented migration procedure.
+* {#s-6g7x50 <m-6g7x4b} Validation and modularization never create Git repositories, remotes, or child checkouts and never contact a remote Git host.
+
+
+* {#s-6g7x5i <m-6g7x4b} A resolved parent-to-child dependency record identifies the target with the child's `project_id` and its local module id, so equal module ids in different projects do not collide.
+
+* {#s-6g7x5h <m-6g7x4b} Conversion of an accepted directory module to a Git subproject is not a proposal-apply operation; it requires a separately approved migration procedure and a human-provided repository location.
+* {#s-6g7x5m <m-6g7x4b} A parent module backed by a child project keeps its durable module id, semantic name, and directory equal to the child-project root; its parent-owned `source_files` list is empty, so the parent claims no child files.
+* {#s-6g7x5n <m-6g7x4b} A child-project record with `module_id` is valid only when the parent map has exactly one module with that id and the child’s accepted map has exactly one module with the same id and semantic name; Concord validates the child’s remaining modules and files only in the child project.

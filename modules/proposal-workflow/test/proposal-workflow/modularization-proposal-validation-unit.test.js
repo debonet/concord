@@ -88,6 +88,7 @@ const fModel = ( aOptions = {}) => {
     assert.match( aOutput.prompt, /Propose a semantic module map/u );
     assert.match( aOutput.prompt, /existing.*indexed.*specification file/u );
     assert.match( aOutput.prompt, /destination_reason/u );
+    assert.match( aOutput.prompt, /repository_boundary_recommendations/u );
     assert.match( aOutput.prompt, /separate destination decision/u );
     assert.deepStrictEqual( aOutput.context.current_modules, [] );
     assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
@@ -212,6 +213,11 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       aCall.sTestKind === "unclassified"
     )).map(( aCall ) => "#" + aCall.sUnitId),
     unexamined_dependencies: aContext.unexamined_dependencies,
+    project_dependencies: aContext.project_dependencies || [],
+    repository_boundary_recommendations: [{
+      module_id: sModuleId, kind: "directory",
+      reason: "remains in the current repository", affected_dependencies: []
+    }],
     remediation_tasks: [],
     cycle_resolution_plans: []
   };
@@ -502,6 +508,193 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     }
     finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
   });
+
+// @proves s-6g7x57
+// @proves s-6g7x58
+// @proves s-6g7x59
+// @proves s-6g7x5a
+// @proves s-6g7x5f
+// @proves s-6g7x5g
+// @proves s-6g7x5q
+// @proves s-6g7x5o
+// @proves s-6g7x5r
+/* {#ut-mp0100} */ test( "validates explicit module repository choices and keeps Git candidates advisory", () => {
+  const aModel = fModel();
+  const aProposal = fProposal( aModel );
+  aProposal.repository_boundary_recommendations = [{
+    module_id: aProposal.modules[ 0 ].id,
+    kind: "git-subproject-candidate",
+    reason: "Independent versioning is useful for this stable interface.",
+    affected_dependencies: [ "src/a.js:1 -> child/module" ]
+  }];
+  const aValid = faProposalValidation( aModel, aProposal );
+  assert.ok( !aValid.vaIssue.some(( aIssue ) => (
+    aIssue.code.startsWith( "repository-boundary" )
+  )), JSON.stringify( aValid.vaIssue ));
+  aProposal.project_dependencies.push({ path: "src/a.js", project_id: "project-0123456789abcdef",
+    target_module_id: "module-0123456789abcdef" });
+  const aDependencyInvalid = faProposalValidation( aModel, aProposal );
+  assert.ok( aDependencyInvalid.vaIssue.some(( aIssue ) => (
+    aIssue.code === "project-dependency-evidence"
+  )));
+  aProposal.repository_boundary_recommendations[ 0 ].reason = " ";
+  aProposal.repository_boundary_recommendations[ 0 ].affected_dependencies = [];
+  const aInvalid = faProposalValidation( aModel, aProposal );
+  assert.ok( aInvalid.vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-rationale"
+  )));
+});
+
+// @proves s-6g7x5o
+// @proves s-6g7x5r
+/* {#ut-gpr012} */ test( "preserves an existing child-backed module in proposal validation", () => {
+  const aModel = fModel();
+  const sProjectId = "project-0123456789abcdef";
+  const sModuleId = "module-1111111111111111";
+  const sChildPath = "vendor/child";
+  const aChild = { project_id: sProjectId, module_id: sModuleId,
+    path: sChildPath, kind: "git-subproject", required: true };
+  aModel.aFiles = { sDirRoot: process.cwd(),
+    aConfig: { child_projects: [ aChild ] } };
+  const aModuleMap = { schema_version: 2, modules: [{ id: sModuleId,
+    name: "Sample Module", purpose: "Owns one contract.", directory: sChildPath,
+    source_files: [], dependencies: [] }], retired_modules: [] };
+  const aProposal = fProposal( aModel, sModuleId );
+  aProposal.repository_boundary_recommendations = [{ module_id: sModuleId,
+    kind: "git-subproject", reason: "Already registered child project.",
+    affected_dependencies: [], project_id: sProjectId, path: sChildPath }];
+  const aValid = faProposalValidation( aModel, aProposal, { aModuleMap });
+  assert.ok( !aValid.vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )), JSON.stringify( aValid.vaIssue ));
+
+  const aWrongBoundary = structuredClone( aProposal );
+  aWrongBoundary.repository_boundary_recommendations[ 0 ].path = "other/child";
+  const aWrong = faProposalValidation( aModel, aWrongBoundary, { aModuleMap });
+  assert.ok( aWrong.vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )), JSON.stringify( aWrong.vaIssue ));
+
+  const aBadShape = structuredClone( aProposal );
+  aBadShape.repository_boundary_recommendations = [ {} ];
+  assert.ok( faProposalValidation( aModel, aBadShape, { aModuleMap }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-shape"
+  )));
+
+  const aBadField = structuredClone( aProposal );
+  aBadField.repository_boundary_recommendations = "not-an-array";
+  assert.ok( faProposalValidation( aModel, aBadField, { aModuleMap }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "field-shape"
+  )));
+
+  const aDuplicateBoundary = structuredClone( aProposal );
+  aDuplicateBoundary.repository_boundary_recommendations.push(
+    structuredClone( aDuplicateBoundary.repository_boundary_recommendations[ 0 ])
+  );
+  assert.ok( faProposalValidation( aModel, aDuplicateBoundary, { aModuleMap }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-duplicate"
+  )));
+
+  const aNotRegistered = fProposal( fModel() );
+  aNotRegistered.repository_boundary_recommendations[ 0 ] = {
+    module_id: aNotRegistered.modules[ 0 ].id, kind: "git-subproject",
+    reason: "Invented child.", affected_dependencies: [],
+    project_id: sProjectId, path: sChildPath
+  };
+  assert.ok( faProposalValidation( fModel(), aNotRegistered ).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )));
+
+  const aOmitted = structuredClone( aProposal );
+  aOmitted.modules = [];
+  aOmitted.repository_boundary_recommendations = [];
+  assert.ok( faProposalValidation( aModel, aOmitted, { aModuleMap }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )));
+
+  const aChangedName = { ...aModuleMap, modules: [{
+    ...aModuleMap.modules[ 0 ], name: "Previous Name"
+  }] };
+  assert.ok( faProposalValidation( aModel, aProposal, { aModuleMap: aChangedName }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )));
+
+  const aCandidate = structuredClone( aProposal );
+  aCandidate.repository_boundary_recommendations[ 0 ].kind = "git-subproject-candidate";
+  assert.ok( faProposalValidation( aModel, aCandidate, { aModuleMap }).vaIssue.some(( aIssue ) => (
+    aIssue.code === "repository-boundary-child"
+  )));
+});
+
+// @proves s-6g7x57
+// @proves s-6g7x58
+// @proves s-6g7x59
+// @proves s-6g7x5a
+// @proves s-6g7x5f
+// @proves s-6g7x5g
+// @proves s-6g7x5o
+// @proves s-6g7x5r
+// @proves s-6g7x5t
+/* {#ut-gpr013} */ test( "child boundary changes invalidate the proposal fingerprint", () => {
+  const sTmp = path.join( __dirname, "../../../../tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-proposal-child-fingerprint-" ));
+  const aChild = ( sPath, sProjectId, sModuleId ) => {
+    const sChildRoot = path.join( sRoot, sPath );
+    fs.mkdirSync( path.join( sChildRoot, ".concord", "..", "src" ), { recursive: true });
+    fs.mkdirSync( path.join( sChildRoot, ".concord" ), { recursive: true });
+    fs.writeFileSync( path.join( sChildRoot, "concord.json" ), JSON.stringify({
+      read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules", "tmp" ]
+    }));
+    fs.writeFileSync( path.join( sChildRoot, ".concord", "module-map.json" ), JSON.stringify({
+      schema_version: 2, modules: [{ id: sModuleId, name: "Child", directory: "src" }]
+    }));
+    fs.writeFileSync( path.join( sChildRoot, "src", "index.js" ), "export const value = true;\n" );
+    return { project_id: sProjectId, module_id: sModuleId,
+      path: sPath, kind: "git-subproject", required: true };
+  };
+  try{
+    const vaChild = [
+      aChild( "vendor/child", "project-0123456789abcdef", "module-1111111111111111" ),
+      aChild( "vendor/child-two", "project-1123456789abcdef", "module-2222222222222222" )
+    ];
+    const aModel = fModel();
+    aModel.aFiles = { sDirRoot: sRoot,
+      aConfig: { project_id: "project-fedcba9876543210", child_projects: vaChild,
+        vsDirRead: [ "src" ], vaSuite: [] },
+      fvsPathFile: () => [ "src/a.js" ] };
+    aModel.vaCode[ 0 ].sText = [
+      'import "../vendor/child/src/index.js";',
+      'import "../vendor/child-two/src/index.js";'
+    ].join( "\n" ) + "\n";
+    const aModuleMap = { schema_version: 2, modules: [{
+      id: "module-1111111111111111", name: "Child", purpose: "Child module.",
+      directory: "vendor/child", dependencies: []
+    }], retired_modules: [] };
+    const aBefore = faProposalContext( aModel, { aModuleMap });
+    expect( aBefore.aContext.project_dependencies.map(( aEdge ) => aEdge.project_id ).sort())
+      .toEqual([ "project-0123456789abcdef", "project-1123456789abcdef" ]);
+    expect( aBefore.aContext.project_dependencies ).toContainEqual(expect.objectContaining({
+      path: "src/a.js", target_path: "vendor/child/src/index.js",
+      project_id: "project-0123456789abcdef",
+      target_module_id: "module-1111111111111111", kind: "ImportDeclaration"
+    }));
+    expect( aBefore.aContext.current_modules[ 0 ]).toMatchObject({
+      id: "module-1111111111111111", name: "Child", directory: "vendor/child"
+    });
+    expect( aBefore.sPrompt ).toContain( "git-subproject-candidate` only when you give a concrete rationale" );
+    expect( aBefore.sPrompt ).toContain( "Do not assign, move, rename, split, or include child-owned artifacts" );
+    expect( aBefore.sPrompt ).toContain( "Represent every static dependency into a child using the child `project_id` and child-local `module_id`" );
+    expect( aBefore.sPrompt ).toContain( "applying a module proposal never creates a repository or converts a module" );
+    expect( aBefore.sPrompt ).toContain( "Copy `project_dependencies` exactly from the supplied evidence" );
+    expect( aBefore.sPrompt ).toContain( "Preserve the existing id, semantic name, and boundary" );
+    expect( aBefore.sPrompt ).toContain( "existing `git-subproject` also copies its exact `project_id` and `path`" );
+    aModel.aFiles.aConfig.child_projects[ 0 ].path = "vendor/renamed-child";
+    const aAfter = faProposalContext( aModel, { aModuleMap });
+    expect( aAfter.sProjectFingerprint ).not.toBe( aBefore.sProjectFingerprint );
+  }
+  finally{ fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
 
   // @proves s-12f93c
   // @proves s-1881f3
@@ -1040,6 +1233,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   // @proves s-c2a1d4
   // @proves s-c29903
   // @proves s-9eb8e4
+  // @proves s-6g7x5g
   /* {#ut-p7x2k9} */ test( "builds a fingerprinted inventory and model prompt without editing", () => {
     const aModel = fModel();
     aModel.vaCode[ 0 ].sText = "const loaded = import(moduleName);\n";
@@ -1735,6 +1929,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     const aNormalized = aValidation.aRecommendation.proposal;
     assert.deepStrictEqual( Object.keys( aNormalized ).sort(), [
       "cycle_resolution_plans", "integration_test_ids", "modules",
+      "project_dependencies", "repository_boundary_recommendations",
       "project_fingerprint", "remediation_tasks", "schema_version", "scope",
       "unclassified_test_ids", "unexamined_dependencies"
     ].sort());

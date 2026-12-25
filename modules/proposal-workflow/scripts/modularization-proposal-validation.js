@@ -95,6 +95,15 @@ const fbGenericSpecDestination = ( sPath ) => {
 // @implements s-ef6a7f
 // @implements s-b222c7
 // @implements s-gc0k3u
+// @implements s-6g7x57
+// @implements s-6g7x58
+// @implements s-6g7x59
+// @implements s-6g7x5a
+// @implements s-6g7x5o
+// @implements s-6g7x5r
+// @implements s-6g7x5q
+// @implements s-6g7x5f
+// @implements s-6g7x5g
 // @tested-by #ut-vp8k2d
 // @tested-by #ut-m3c8qv
 // @tested-by #ut-ppath1
@@ -118,6 +127,8 @@ const fbGenericSpecDestination = ( sPath ) => {
 // @tested-by #ut-rdyn1a
 // @tested-by #ut-v5r6c2
 // @tested-by #ut-5p2z1a
+// @tested-by #ut-mp0100
+// @tested-by #ut-gpr012
 // #im-036ec9d1
 const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
   const vaIssue = [];
@@ -250,6 +261,14 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
       { expected: aContext.unexamined_dependencies,
         received: aProposal.unexamined_dependencies });
   }
+  const vaProjectDependency = aContext.project_dependencies || [];
+  if( fsSortedJson( aProposal.project_dependencies || [] )
+    !== fsSortedJson( vaProjectDependency )
+  ){
+    fIssue( "project-dependency-evidence",
+      "project_dependencies must exactly preserve current parent-to-child dependency evidence",
+      { expected: vaProjectDependency, received: aProposal.project_dependencies || [] });
+  }
   const vsKnownArtifacts = new Set([
     ...maSpec.keys(), ...maRegion.keys(), ...maTest.keys()
   ]);
@@ -318,6 +337,93 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
       }
     });
   });
+  if( aProposal.repository_boundary_recommendations !== undefined
+    && !Array.isArray( aProposal.repository_boundary_recommendations )
+  ){
+    fIssue( "field-shape", "repository_boundary_recommendations must be an array when provided" );
+  }
+  const vaRepository = Array.isArray( aProposal.repository_boundary_recommendations )
+    ? aProposal.repository_boundary_recommendations
+    : aProposal.modules.map(( aModule ) => ({ module_id: aModule.id,
+      kind: "directory", reason: "remains in the current parent repository",
+      affected_dependencies: [] }));
+  const maRepository = new Map();
+  vaRepository.forEach(( aBoundary, nBoundary ) => {
+    if( !aBoundary || typeof aBoundary !== "object"
+      || typeof aBoundary.module_id !== "string"
+      || ![ "directory", "git-subproject", "git-subproject-candidate" ].includes( aBoundary.kind )
+      || typeof aBoundary.reason !== "string"
+      || !Array.isArray( aBoundary.affected_dependencies )
+      || aBoundary.affected_dependencies.some(( sPath ) => typeof sPath !== "string" || !sPath)
+    ){
+      fIssue( "repository-boundary-shape",
+        `repository_boundary_recommendations[${nBoundary}] needs module_id, kind, reason, and affected_dependencies` );
+      return;
+    }
+    if( maRepository.has( aBoundary.module_id )){
+      fIssue( "repository-boundary-duplicate",
+        `module ${aBoundary.module_id} has multiple repository-boundary recommendations` );
+      return;
+    }
+    if( !maModule.has( aBoundary.module_id )){
+      fIssue( "repository-boundary-module",
+        `repository-boundary recommendation names unknown module ${aBoundary.module_id}` );
+      return;
+    }
+    if( aBoundary.kind === "git-subproject-candidate"
+      && ( !aBoundary.reason.trim() || aBoundary.affected_dependencies.length === 0 )
+    ){
+      fIssue( "repository-boundary-rationale",
+        `Git-subproject candidate ${aBoundary.module_id} needs a reason and affected dependency paths` );
+    }
+    if( aBoundary.kind === "git-subproject" ){
+      const aRegisteredChild = ( aContext.child_projects || []).find(( aChild ) => (
+        aChild.module_id === aBoundary.module_id
+      ));
+      if( !aRegisteredChild ){
+        fIssue( "repository-boundary-child",
+          `git-subproject ${aBoundary.module_id} must match a registered child_projects entry` );
+      } else if( aBoundary.project_id !== aRegisteredChild.project_id
+        || aBoundary.path !== aRegisteredChild.path
+      ){
+        fIssue( "repository-boundary-child",
+          `git-subproject ${aBoundary.module_id} must copy its registered project_id and path`, {
+            expected: { project_id: aRegisteredChild.project_id, path: aRegisteredChild.path },
+            received: { project_id: aBoundary.project_id || null, path: aBoundary.path || null }
+          });
+      }
+    }
+    maRepository.set( aBoundary.module_id, aBoundary );
+  });
+  maModule.forEach(( aModule, sModuleId ) => {
+    if( !maRepository.has( sModuleId )){
+      fIssue( "repository-boundary-missing",
+        `module ${sModuleId} needs one repository-boundary recommendation` );
+    }
+  });
+  ( aContext.child_projects || []).filter(( aChild ) => aChild.module_id )
+    .forEach(( aChild ) => {
+      const aProposed = maModule.get( aChild.module_id );
+      const aBoundary = maRepository.get( aChild.module_id );
+      if( !aProposed ){
+        fIssue( "repository-boundary-child",
+          `registered child ${aChild.project_id} is tied to module ${aChild.module_id}, which the proposal omitted` );
+        return;
+      }
+      const aCurrent = ( aOptions.aModuleMap?.modules || []).find(( aModule ) => (
+        aModule.id === aChild.module_id
+      ));
+      if( !aCurrent || aProposed.name !== aCurrent.name ){
+        fIssue( "repository-boundary-child",
+          `proposal must preserve the accepted id and semantic name for child-backed module ${aChild.module_id}` );
+      }
+      if( aBoundary?.kind !== "git-subproject"
+        || aBoundary.project_id !== aChild.project_id || aBoundary.path !== aChild.path
+      ){
+        fIssue( "repository-boundary-child",
+          `proposal must preserve registered child boundary ${aChild.project_id} at ${aChild.path} for ${aChild.module_id}` );
+      }
+    });
   const aDirectories = faModuleDirectoryAssignments(
     aProposal.modules, aOptions.aModuleMap, aOptions.sRoot || process.cwd()
   );

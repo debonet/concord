@@ -37,13 +37,13 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
       `  ${aEvidence.path}:${aEvidence.line || "?"}  ${aEvidence.specifier || "<computed>"}`
       + ` [${aEvidence.module_ids.join( ", " )}] — ${aEvidence.rationale}`
     )).join( "\n" ) + "\n" : "";
-
 // @implements s-ace983
 // @implements s-887d80
 // @implements s-b4559b
 // @implements s-599976
 // @implements s-5a1772
 // @implements s-q3w7kp
+// @implements s-6g7x4u
 // @implements s-19b75a
 // @implements s-b02258
 // @implements s-c3r9vt
@@ -60,7 +60,18 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
 // @tested-by #ut-mvld07
 // @tested-by #ut-meri1m
 // @tested-by #ut-buyvi5
+// @tested-by #ut-gpr017
 // #im-9a315c43
+const fsProjectDependencies = ( aResult ) => aResult.vaProjectDependency?.length
+  ? "\nChild-project module dependencies\n" + aResult.vaProjectDependency.map(( aEdge ) => (
+    `  ${aEdge.from_project_id || "<parent>"}/${aEdge.from} -> `
+      + `${aEdge.to_project_id}/${aEdge.to}  ${aEdge.path}:${aEdge.line || "?"}`
+  )).join( "\n" ) + "\n" : "";
+const fsChildValidation = ( aResult ) => aResult.vaChildValidation?.length
+  ? "\nChild project validation\n" + aResult.vaChildValidation.map(( aChild ) => (
+    `  ${aChild.project_id} ${aChild.path}: ${aChild.status}`
+      + ( aChild.problem ? ` — ${aChild.problem}` : "" )
+  )).join( "\n" ) + "\n" : "";
 const fzMain = ( vsArg, sRoot, fWrite, fWriteErr ) => {
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
     fWrite( sUsage ); return 0;
@@ -91,8 +102,10 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr ) => {
   fWrite( sStatus + ( vaLine.length ? vaLine.join( "\n" ) + "\n" : "" )
     + fsUnassigned( aResult ) + fsDependencies( aResult )
     + fsExternalDependencies( aResult )
-    + fsReviewedExternalDependencies( aResult ));
+    + fsReviewedExternalDependencies( aResult )
+    + fsProjectDependencies( aResult )
+    + fsChildValidation( aResult ));
   return aResult.bValid ? 0 : 1;
 };
 
-module.exports = { fzMain, sUsage };
+module.exports = { fzMain, sUsage, fsProjectDependencies, fsChildValidation };

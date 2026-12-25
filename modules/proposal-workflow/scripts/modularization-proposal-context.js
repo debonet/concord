@@ -26,10 +26,20 @@ const fsPosix = ( sPath ) => sPath.replace( /\\/g, "/" );
 // @implements s-37102a
 // @implements s-b33d9c
 // @implements s-9eb8e4
+// @implements s-6g7x57
+// @implements s-6g7x58
+// @implements s-6g7x59
+// @implements s-6g7x5a
+// @implements s-6g7x5f
+// @implements s-6g7x5g
+// @implements s-6g7x5o
+// @implements s-6g7x5r
+// @implements s-6g7x5t
 // #im-e65c115d
 
 // @tested-by #ut-p7x2k9
 // @tested-by #ut-pcx8r2
+// @tested-by #ut-gpr013
 const faProposalContext = ( aModel, aOptions = {}) => {
   const maRoots = faRootsBySpec( aModel );
   const vaMarker = ( aModel.vaMarker || []).filter(( aMarker ) => (
@@ -60,6 +70,13 @@ const faProposalContext = ( aModel, aOptions = {}) => {
   }).filter(( aCall ) => aCall.id !== null)
     .sort(( aA, aB ) => aA.id.localeCompare( aB.id ));
   const aDependencies = faDependenciesByFile( aModel );
+  const vaChildProject = ( aModel.aFiles?.aConfig?.child_projects || [])
+    .map(( aChild ) => ({ project_id: aChild.project_id,
+      module_id: aChild.module_id || null, path: fsPosix( aChild.path ),
+      kind: aChild.kind, required: aChild.required
+    })).sort(( aA, aB ) => aA.project_id.localeCompare( aB.project_id )
+      || aA.path.localeCompare( aB.path ));
+  const vaProjectDependency = aDependencies.vaProjectDependency || [];
   const vaFiles = [
     ...( aModel.vaSpecParsed || []).map(( aFile ) => ({
       path: fsPosix( aFile.sPath ), kind: "spec", text: aFile.sText || ""
@@ -80,6 +97,8 @@ const faProposalContext = ( aModel, aOptions = {}) => {
     implementation_groups: vaImplementation,
     test_units: vaTest,
     dependencies: aDependencies.vaDependency,
+    project_dependencies: vaProjectDependency,
+    child_projects: vaChildProject,
     unexamined_dependencies: aDependencies.vaUnexamined
   };
   const sOwnershipFingerprint = fsHash( aOwnership );
@@ -108,9 +127,12 @@ const faProposalContext = ( aModel, aOptions = {}) => {
       integration_tests: vaTest.filter(( aTest ) => aTest.kind === "integration" ).length,
       unclassified_tests: vaTest.filter(( aTest ) => aTest.kind === "unclassified" ).length,
       resolved_dependencies: aDependencies.vaDependency.length,
-      unexamined_dependencies: aDependencies.vaUnexamined.length
+      unexamined_dependencies: aDependencies.vaUnexamined.length,
+      child_projects: aModel.aFiles?.aConfig?.child_projects?.length || 0,
+      project_dependencies: vaProjectDependency.length
     },
     current_modules: aCurrentModules,
+    child_projects: vaChildProject,
     reviewed_external_dependencies: aOptions.aModuleMap?.reviewed_external_dependencies || [],
     open_remediation: Array.isArray( aOptions.aModuleMap?.pending_remediation )
       ? aOptions.aModuleMap.pending_remediation : [],
@@ -128,6 +150,11 @@ const faProposalContext = ( aModel, aOptions = {}) => {
       path: aEdge.path, target_path: aEdge.target_path,
       line: aEdge.line, specifier: aEdge.specifier, kind: aEdge.kind
     })),
+    project_dependencies: vaProjectDependency.map(( aEdge ) => ({
+      path: aEdge.path, target_path: aEdge.target_path,
+      project_id: aEdge.project_id, target_module_id: aEdge.target_module_id,
+      line: aEdge.line, specifier: aEdge.specifier, kind: aEdge.kind
+    })),
     unexamined_dependencies: aDependencies.vaUnexamined.map(( aEdge ) => ({
       path: aEdge.path, line: aEdge.nLine ?? null,
       specifier: aEdge.sSpecifier || null,
@@ -141,6 +168,8 @@ const faProposalContext = ( aModel, aOptions = {}) => {
     "Propose a target partition and identify every step needed to realize it. Do not reject an idea just because current ownership, file contents, or test relationships are not yet valid; describe the concrete remediation tasks instead. A proposal is not a module-validity report.",
     "Assign each specification, implementation id, and unit-test id to the intended owner module. List integration tests separately and assign none to a module. Identify duplicate assignments, cross-module unit-test relationships, and files that need splitting as remediation tasks with artifact ids and intended results.",
     "Treat dependencies as directed edges between modules, never as evidence that two modules are one module. Preserve unresolved dependencies in `unexamined_dependencies`; do not infer that they are absent. Prefer a DAG. If retaining a cycle, include the ordered cycle path and concrete dependency changes that break it.",
+    "The `child_projects` context contains separately owned child project roots. Do not assign, move, rename, split, or include child-owned artifacts in this parent proposal. For each proposed parent module, add exactly one `repository_boundary_recommendations` record: `directory` for modules that remain here, `git-subproject-candidate` only when you give a concrete rationale and list affected dependency paths, or `git-subproject` only for a module already registered with matching `module_id`, `project_id`, and `path` in `child_projects`. Preserve the existing id, semantic name, and boundary of every already delegated module. A candidate is advisory; applying a module proposal never creates a repository or converts a module.",
+    "Represent every static dependency into a child using the child `project_id` and child-local `module_id` from `project_dependencies`. Preserve unresolved or dynamic child dependencies as unexamined evidence.",
     "A dependency may be listed in `reviewed_external_dependencies` only when code review establishes that it is an intentional runtime extension outside the project module graph. Copy its exact path, line, kind, specifier, and reason from `unexamined_dependencies`, and give a concrete rationale. Do not use this field to hide a possibly project-local dependency; leave uncertain evidence unexamined.",
     "Reuse a current module id and name when the same semantic module continues. For a genuinely new module choose a unique random `module-` plus 16 lowercase hex id; do not derive it from specifications or files. Give every module a one-to-four-word name and a concise purpose.",
     "Do not include a directory field or invent a module path. Concord derives a readable lowercase hyphenated directory root from each new module's semantic name, using the existing common module parent or `modules/` when there is no accepted module map. Existing saved roots stay unchanged. Concord adds a numeric suffix to resolve new-name slug collisions.",
@@ -154,7 +183,7 @@ const faProposalContext = ( aModel, aOptions = {}) => {
       `This is a module-scoped refinement of ${aScopedModule.id}, which is listed in current_modules. Preserve every other module's id, artifact ownership, files, and dependencies exactly. Preserve any saved name; give an initial name only to an unscoped module whose name is currently null. Retrieve this module's dependencies, dependents, unresolved dependency evidence, and cross-module tests through the available Concord commands. Return a complete project map, not only the refined module.`
     ] : []),
     "For each file split or tagged artifact relocation, create a `remediation_tasks` entry with `kind: file-split`, `source_path`, complete `artifact_groups`, and a human-readable `description`. Each group has `module_id` (or null for integration tests), every affected `artifact_id`, a concrete `target_path`, and `application` equal to `mechanical` or `manual`. For a specification group, choose a regular Markdown specification file that already exists in the Concord index and is under the accepted directory root of the receiving module. Give a non-empty `destination_reason` explaining why that file fits the statements. Never propose creating a specification file or directory, and never use a generic catch-all or generated/hash-named target. If the receiving module has no appropriate pre-existing indexed specification file, mark the proposal incomplete and say a separate destination decision is needed; do not invent a path. The accepted proposal applies all groups through one atomic `concord move` batch only after every destination has passed preflight. Use manual for work beyond relocating the tagged payload, such as code extraction, import repair, or semantic test changes.",
-    "Return only JSON matching proposal schema version 2: `schema_version`, `project_fingerprint`, `scope`, `modules`, `integration_test_ids`, `unclassified_test_ids`, `unexamined_dependencies`, `reviewed_external_dependencies`, `remediation_tasks`, and `cycle_resolution_plans`. A reviewed external dependency has `path`, `line`, `kind`, `specifier`, `reason`, and `rationale`; unreviewed evidence remains in `unexamined_dependencies`. A module has `id`, `name`, `purpose`, `specification_ids`, `implementation_ids`, `implementation_files`, `unit_test_ids`, `unit_test_files`, and `dependencies`; do not include `directory`, because Concord derives it. Each remediation task has a unique `id`, `kind`, concrete `artifact_ids`, a non-empty `description`, and `intended_result`; file-split tasks also have `source_path` and complete `artifact_groups`, and each specification artifact group has `destination_reason`. A cycle plan has `cycle` as an ordered closed path and `dependency_changes` that remove enough edges to break all reported cycles. Include every current integration and unclassified test id. Do not invent dependencies; report evidence and conflicts explicitly."
+    "Return only JSON matching proposal schema version 2: `schema_version`, `project_fingerprint`, `scope`, `modules`, `repository_boundary_recommendations`, `project_dependencies`, `integration_test_ids`, `unclassified_test_ids`, `unexamined_dependencies`, `reviewed_external_dependencies`, `remediation_tasks`, and `cycle_resolution_plans`. Copy `project_dependencies` exactly from the supplied evidence. Each repository boundary record has `module_id`, `kind`, `reason`, and `affected_dependencies`; a `git-subproject-candidate` needs a non-empty reason and concrete dependency paths, while an existing `git-subproject` also copies its exact `project_id` and `path` from `child_projects`. A reviewed external dependency has `path`, `line`, `kind`, `specifier`, `reason`, and `rationale`; unreviewed evidence remains in `unexamined_dependencies`. A module has `id`, `name`, `purpose`, `specification_ids`, `implementation_ids`, `implementation_files`, `unit_test_ids`, `unit_test_files`, and `dependencies`; do not include `directory`, because Concord derives it. Each remediation task has a unique `id`, `kind`, concrete `artifact_ids`, a non-empty `description`, and `intended_result`; file-split tasks also have `source_path` and complete `artifact_groups`, and each specification artifact group has `destination_reason`. A cycle plan has `cycle` as an ordered closed path and `dependency_changes` that remove enough edges to break all reported cycles. Include every current integration and unclassified test id. Do not invent dependencies; report evidence and conflicts explicitly."
   ].join( "\n\n" );
   if( aOptions.sModule && !aScopedModule ){
     aContext.scope_problem = "unknown current module " + aOptions.sModule;

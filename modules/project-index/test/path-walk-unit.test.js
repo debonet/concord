@@ -54,3 +54,12 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( fsRead ).not.toHaveBeenCalled();
   fsRead.mockRestore();
 });
+
+// @proves s-6g7x55
+// @proves s-6g7x56
+/* {#ut-prjbd2} */ test( "excludes files below an explicit project boundary", () => {
+  const vsPath = fvaWalkProjectPaths(
+    sDirRoot, [ "specs", "assets" ], [ "generated" ], [ "assets" ]
+  );
+  expect( vsPath ).toEqual([ "specs/nested/child.md", "specs/root.md" ]);
+});

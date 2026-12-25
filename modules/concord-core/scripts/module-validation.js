@@ -2,10 +2,12 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
+const { spawnSync } = require( "child_process" );
 const { faImplementationRegions } = require( "./modularization-regions.js" );
 const { faDependenciesByFile } = require( "./modularization-dependencies.js" );
 
 const sModuleMapPath = ".concord/module-map.json";
+const sConcordPackageVersion = require( "../../../package.json" ).version;
 const fsPosix = ( sPath ) => typeof sPath === "string"
   ? path.posix.normalize( sPath.replace( /\\/g, "/" )) : "";
 const fbInside = ( sPath, sRoot ) => sPath === sRoot
@@ -42,6 +44,69 @@ const faCycleForComponent = ( vaId, maEdges ) => {
     if( !vsDone.has( sId ) && fVisit( sId )){ break; }
   }
   return vaCycle;
+};
+
+// @implements s-6g7x4t
+// @implements s-6g7x4v
+// @implements s-6g7x5j
+// @implements s-6g7x4w
+// #im-70dabe61
+// @tested-by #ut-gitpr6
+// @tested-by #ut-gitpr9
+// @tested-by #ut-gpr014
+const faValidateChildProjects = ( aFiles, fSpawn = spawnSync ) => {
+  const vaResult = [];
+  for( const aChild of aFiles?.vaChildProjectStatus || [] ){
+    if( !aChild.required && aChild.status === "missing" ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "optional-missing" });
+      continue;
+    }
+    if( aChild.status !== "ready" ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: aChild.status });
+      continue;
+    }
+    const sRoot = path.resolve( aFiles.sDirRoot, aChild.path );
+    const sPackagePath = path.join( sRoot, "node_modules", "@debonet",
+      "concord", "package.json" );
+    const sBin = path.join( sRoot, "node_modules", "@debonet", "concord",
+      "bin", "concord" );
+    let aPackage;
+    try{ aPackage = JSON.parse( fs.readFileSync( sPackagePath, "utf8" )); }
+    catch( e ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "invalid", problem: `cannot read child-local Concord package: ${e.message}` });
+      continue;
+    }
+    if( String( aPackage.version || "" ).split( "." )[ 0 ]
+      !== sConcordPackageVersion.split( "." )[ 0 ]
+    ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "incompatible", problem: `child Concord ${aPackage.version || "unknown"} is incompatible with parent Concord ${sConcordPackageVersion}` });
+      continue;
+    }
+    let aRun;
+    try{
+      aRun = fSpawn( process.execPath, [ sBin, "validate" ], {
+        cwd: sRoot, encoding: "utf8", timeout: 120000, windowsHide: true
+      });
+    } catch( e ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "invalid", problem: `cannot invoke child-local Concord: ${e.message}` });
+      continue;
+    }
+    if( aRun.error || aRun.status !== 0 ){
+      const sOutput = String( aRun.stderr || aRun.stdout || aRun.error?.message || "child validation failed" )
+        .trim().split( /\r?\n/u ).slice( 0, 6 ).join( " | " );
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "invalid", problem: sOutput || "child validation failed" });
+      continue;
+    }
+    vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+      status: "valid" });
+  }
+  return vaResult;
 };
 const fvaStronglyConnected = ( vsModule, maEdges ) => {
   let nIndex = 0;
@@ -142,12 +207,24 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-p3v7k1
 // @implements s-t8q2m5
 // @implements s-bnd014
+// @implements s-6g7x4t
+// @implements s-6g7x4p
+// @implements s-6g7x4q
+// @implements s-6g7x4r
+// @implements s-6g7x5i
+// @implements s-6g7x4u
+// @implements s-6g7x5m
+// @implements s-6g7x5n
 // @tested-by #ut-mvld01
 // @tested-by #ut-mvld02
 // @tested-by #ut-mvld16
 // @tested-by #ut-mvld03
 // @tested-by #ut-mvld04
 // @tested-by #ut-mvld05
+// @tested-by #ut-gitpr7
+// @tested-by #ut-gitpr8
+// @tested-by #ut-gpr011
+// @tested-by #ut-gpr015
 // @tested-by #ut-mvld13
 // @tested-by #ut-mvld14
 // @tested-by #ut-1olvas
@@ -177,6 +254,24 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   }
 
   const sRoot = path.resolve( aOptions.sRoot || process.cwd());
+  const aFiles = aModel.aFiles;
+  ( aFiles?.vaProjectBoundaryIssue || []).forEach(( aBoundary ) => {
+    fIssue( aBoundary.code || "project-boundary",
+      aBoundary.message || "invalid child project boundary", {
+        path: aBoundary.path || null, project_id: aBoundary.project_id || null
+      });
+  });
+  const vaChildValidation = faValidateChildProjects(
+    aFiles, aOptions.fSpawnChild || spawnSync
+  );
+  vaChildValidation.filter(( aChild ) => aChild.status !== "valid"
+    && aChild.status !== "optional-missing").forEach(( aChild ) => {
+    fIssue( "child-project-validation",
+      `${aChild.path} child project ${aChild.project_id} is ${aChild.status}`
+        + ( aChild.problem ? `: ${aChild.problem}` : "" ), {
+          path: aChild.path, project_id: aChild.project_id
+        });
+  });
   const maModule = new Map();
   const maDirectoryOwner = new Map();
   const maSourceOwner = new Map();
@@ -214,6 +309,18 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       return;
     }
     const sDirectory = fsPosix( directory ).replace( /\/$/u, "" );
+    const aDelegatedChild = ( aFiles?.vaChildProjectStatus || []).find(( aChild ) => (
+      fsPosix( aChild.path ) === sDirectory && aChild.module_id === id
+    ));
+    for( const aChild of aFiles?.vaChildProjectStatus || [] ){
+      const sChildPath = fsPosix( aChild.path );
+      if( fbInside( sChildPath, sDirectory ) || fbInside( sDirectory, sChildPath )){
+        if( aDelegatedChild && sChildPath === sDirectory ){ continue; }
+        fIssue( "module-child-boundary-overlap",
+          `${sDirectory} overlaps child project root ${sChildPath}`,
+          { module_ids: [ id ], path: sChildPath, project_id: aChild.project_id });
+      }
+    }
     const sAbsolute = path.resolve( sRoot, sDirectory );
     if( sAbsolute === sRoot || !sAbsolute.startsWith( sRoot + path.sep )){
       fIssue( "module-directory", `${id} directory must be below the project root`, {
@@ -287,6 +394,11 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
         }
       });
     }
+    if( aDelegatedChild && ( aModule.source_files || []).length ){
+      fIssue( "delegated-module-source-files",
+        `${id} is backed by child project ${aDelegatedChild.project_id} and cannot list parent-owned source_files`,
+        { module_ids: [ id ], path: sDirectory, project_id: aDelegatedChild.project_id });
+    }
     const vaPrior = vaDirectory.filter(( aEntry ) => (
       fbInside( sDirectory, aEntry.directory ) || fbInside( aEntry.directory, sDirectory )
     ));
@@ -312,6 +424,31 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       });
     }
   });
+  for( const aChild of aFiles?.vaChildProjectStatus || [] ){
+    if( !aChild.module_id ){ continue; }
+    const aParentModule = maModule.get( aChild.module_id );
+    if( !aParentModule ){
+      fIssue( "child-module-mismatch",
+        `child project ${aChild.project_id} names parent module ${aChild.module_id}, but that module is absent from the parent map`,
+        { module_ids: [ aChild.module_id ], path: aChild.path, project_id: aChild.project_id });
+      continue;
+    }
+    if( fsPosix( aParentModule.directory ) !== fsPosix( aChild.path )
+      || ( aParentModule.source_files || []).length
+    ){
+      fIssue( "child-module-mismatch",
+        `parent module ${aChild.module_id} must use child root ${aChild.path} and have no parent-owned source_files`,
+        { module_ids: [ aChild.module_id ], path: aChild.path, project_id: aChild.project_id });
+    }
+    const vaChildModule = ( aChild.aModuleMap?.modules || []).filter(( aModule ) => (
+      aModule?.id === aChild.module_id
+    ));
+    if( vaChildModule.length !== 1 || vaChildModule[ 0 ]?.name !== aParentModule.name ){
+      fIssue( "child-module-mismatch",
+        `child project ${aChild.project_id} must contain exactly one module ${aChild.module_id} named ${aParentModule.name}`,
+        { module_ids: [ aChild.module_id ], path: aChild.path, project_id: aChild.project_id });
+    }
+  }
   maSourceOwner.forEach(( sOwner, sPath ) => {
     vaDirectory.filter(( aDirectory ) => fbInside( sPath, aDirectory.directory )
       && aDirectory.id !== sOwner).forEach(( aDirectory ) => {
@@ -455,7 +592,7 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   });
 
   const aDependencies = faDependenciesByFile( aModel );
-  const vaDependency = [];
+  const vaDependency = [], vaProjectDependency = [];
   const maEdges = new Map( Array.from( maModule.keys(), ( sId ) => [ sId, new Set() ]));
   aDependencies.vaDependency.forEach(( aDependency ) => {
     const sSourcePath = fsPosix( aDependency.path );
@@ -468,6 +605,23 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
         target_path: sTargetPath, line: aDependency.line || null,
         specifier: aDependency.specifier || null, kind: aDependency.kind || null });
     }
+  });
+  ( aDependencies.vaProjectDependency || []).forEach(( aDependency ) => {
+    const sSourcePath = fsPosix( aDependency.path );
+    const sFrom = faModuleForPath( sSourcePath );
+    if( !sFrom ){
+      fIssue( "unassigned-project-dependency",
+        `dependency to child project ${aDependency.project_id} originates outside one parent module`, {
+          path: sSourcePath, project_id: aDependency.project_id
+        });
+      return;
+    }
+    vaProjectDependency.push({ from_project_id: aModel.aFiles?.aConfig?.project_id || null,
+      from: sFrom, to_project_id: aDependency.project_id,
+      to: aDependency.target_module_id, path: sSourcePath,
+      target_path: fsPosix( aDependency.target_path ),
+      line: aDependency.line || null, specifier: aDependency.specifier || null,
+      kind: aDependency.kind || null });
   });
   const vaCurrentUnexamined = aDependencies.vaUnexamined.filter(( aEvidence ) => (
     faModuleForPath( aEvidence.path )
@@ -562,7 +716,11 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       aA.from.localeCompare( aB.from ) || aA.to.localeCompare( aB.to )
         || aA.path.localeCompare( aB.path ) || ( aA.line || 0 ) - ( aB.line || 0 )
     )), vaUnexaminedDependency, vaExternalDependency,
-    vaReviewedExternalDependency, vaCycles
+    vaReviewedExternalDependency, vaCycles, vaChildValidation,
+    vaProjectDependency: vaProjectDependency.sort(( aA, aB ) => (
+      aA.from.localeCompare( aB.from ) || aA.to_project_id.localeCompare( aB.to_project_id )
+        || aA.to.localeCompare( aB.to ) || aA.path.localeCompare( aB.path )
+    ))
   };
 };
 
@@ -579,5 +737,5 @@ const fsModuleValidationIssue = ( aIssue ) => {
 
 module.exports = {
   sModuleMapPath, faReadActiveModuleMap, faValidateModuleMap,
-  fsModuleValidationIssue
+  fsModuleValidationIssue, faValidateChildProjects
 };

@@ -8,6 +8,19 @@ Statement ids: complete
 
 ## Semantic module directory roots
 
+## Repository boundaries
+
+* {#s-6g7x57 <m-6g7x4b} A module proposal distinguishes its semantic module boundary from its storage choice and labels each module as an in-repository directory or an independently versioned Git subproject.
+* {#s-6g7x58 <m-6g7x4b} A proposal may recommend a Git-subproject candidate only with a rationale describing the benefit and affected dependencies; the proposal does not create a repository, remote, checkout, or child project.
+* {#s-6g7x59 <m-6g7x4b} A parent proposal never moves, renames, splits, or assigns artifacts beneath a registered or detected child-project root; child-owned files and module identities are outside the parent proposal scope.
+* {#s-6g7x5a <m-6g7x4b} Proposal evidence for a dependency into a child names both its stable project id and local module id when resolvable; unresolved or dynamic child dependencies remain explicit unexamined evidence.
+* {#s-6g7x5q <m-6g7x4b} A proposal's `repository_boundary_recommendations` has exactly one entry per proposed module; each entry names `module_id`, `kind` (`directory`, `git-subproject`, or `git-subproject-candidate`), `reason`, and `affected_dependencies`.
+* {#s-6g7x5f <m-6g7x4b} `concord propose-modules --apply` may apply accepted module ownership but never executes a repository-boundary recommendation; a Git-subproject candidate requires the separate explicit migration and repository location.
+* {#s-6g7x5g <m-6g7x4b} Proposal `project_dependencies` exactly copies the current statically resolved parent-to-child dependency evidence, including source path, target path, child project id, child module id, line, and dependency kind; missing, invented, or changed evidence invalidates the proposal.
+* {#s-6g7x5o <m-6g7x4b} When a current module is already backed by a registered child project, a new proposal preserves its module id, semantic name, and child-project boundary and does not recommend moving or converting its child-owned files again.
+* {#s-6g7x5r <m-6g7x4b} A `git-subproject` proposal record copies the registered child `project_id` and `path` for its module; the `git-subproject-candidate` kind is advisory and does not claim an existing child project.
+* {#s-6g7x5t <m-6g7x4b} The proposal project fingerprint includes each registered child project's id, normalized path, boundary kind, required status, and associated module id, so changing a child boundary invalidates a saved proposal.
+
 * {#s-wn6q87 <m-odgdkr} A model proposal supplies each module's stable id, semantic display name, purpose, ownership, and dependencies but does not choose a directory path; Concord derives each new module's initial directory root from its semantic name.
 * {#s-bwdbbp <m-odgdkr} Concord derives a module slug by Unicode-normalizing the display name, lowercasing it, replacing each run of non-ASCII-alphanumeric characters with one hyphen, and trimming hyphens; an empty slug or a name that cannot produce a safe component is rejected rather than replaced by a hash.
 * {#s-q1a6vc <m-odgdkr} A new module root is `<module-parent>/<slug>`, where the module parent is the one common parent of existing accepted module roots, or `modules` when no accepted module directories exist; incompatible existing parents make proposal preview and submission fail with a finding.

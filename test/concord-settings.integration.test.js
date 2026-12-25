@@ -1800,7 +1800,8 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
       ],
       review_file: "spec-coverage-review.md"
     },
-    file_wide_relationship_exceptions: [ "site/CNAME", ".githooks/pre-commit" ],
+    file_wide_relationship_exceptions: [ "site/CNAME", ".githooks/pre-commit",
+      "docs/migration-20261225.md", "docs/migration-20261225.md.concord" ],
     implementation_identity_version: 1
   });
 });

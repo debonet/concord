@@ -1,0 +1,11 @@
+--- a/docs/migration-20261225.md
++++ b/docs/migration-20261225.md
+@@ -0,0 +1,8 @@
++@------
++@implements s-6g7x4x
++@implements s-6g7x4y
++@implements s-6g7x4z
++@implements s-6g7x50
++@implements s-6g7x5h
++@tested-by #ut-gpr010
++#im-7c2e4a91

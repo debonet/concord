@@ -10,6 +10,7 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 // @proves s-d37738
 // @proves s-19b75a
 // @proves s-c86db3
+// @proves s-6g7x4u
 /* {#ut-86m1ki} */ test( "validate requires and gates an accepted module map", () => {
   const sDirRoot = fs.mkdtempSync(
     path.join( __dirname, "../../../tmp/validate-module-map-gate-" )
@@ -21,7 +22,10 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     );
     fWriteConcord( sDirRoot, {
       spec_directories: [ "specs" ], read_directories: [ "specs" ],
-      ignored_directories: [], suites: [{ name: "root", directories: [ "test" ] }]
+      ignored_directories: [], suites: [{ name: "root", directories: [ "test" ] }],
+      project_id: "project-fedcba9876543210",
+      child_projects: [{ project_id: "project-0123456789abcdef",
+        path: "vendor/child", kind: "subtree", required: true }]
     });
     fs.mkdirSync( path.join( sDirRoot, "modules/a" ), { recursive: true });
     fs.writeFileSync(
@@ -47,6 +51,9 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     const cExit = fzGate( aContext.reader, ( sText ) => { sOutput += sText; });
     expect( cExit ).toBe( 1 );
     expect( sOutput ).toMatch( /\(66\).*module id module-aaaaaaaaaaaaaaaa is duplicated/ );
+    expect( sOutput ).toContain(
+      "Child project project-0123456789abcdef at vendor/child: missing"
+    );
   }
   finally{
     fs.rmSync( sDirRoot, { recursive: true, force: true });
