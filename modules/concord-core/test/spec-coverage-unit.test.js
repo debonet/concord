@@ -678,7 +678,7 @@ const fsHashUnused = () => {
 
 
 // @proves s-mrpnyc
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#ut-r75pvl} */ test.each([
   [ "recorder plus test-tree", false, false, false ],
   [ "recorder and identified source", false, true, true ],
@@ -982,7 +982,7 @@ const fsHashUnused = () => {
 
 
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#ut-m6nct0} */ test( "the coverage recorder module does not recursively record itself", async () => {
   const transformer = await createTransformer({
     sPathInner: null, xConfigInner: {}
@@ -1387,7 +1387,7 @@ describe( "spec-coverage-writes-only-tmp", () => {
         const aOut = faRun( vsArg );
         expect( aOut.z ).not.toBe( 0 );
         expect( aOut.sOut ).toBe( "" );
-        expect( aOut.sErr ).toMatch( /no completed measurement/ );
+        expect( aOut.sErr ).toMatch( /measurement is unavailable or incompatible/ );
       });
   });
 });

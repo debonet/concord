@@ -23,6 +23,7 @@ Statement ids: complete
   its usage to standard error and exits 2. For a known utility, it passes all
   remaining arguments in order, preserves the working directory and standard
   streams, and exits with that utility's status.
+* {#s-pt83jx <m-kv73qa} `concord --version` prints the package's semantic version followed by a newline to standard output and exits 0 without reading project settings or dispatching a utility.
 * {#s-6p4m8v <arch} `concord validate --help` prints validate usage to standard output and exits 0 without building the project context or running validation.
 * {#s-3q9f1m <arch,m-58bbc0,m-p5u7hb} The worklist page is
   titled `<name> hand checks` with the project's declared name; AIOS's

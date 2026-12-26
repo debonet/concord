@@ -59,6 +59,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-xd7yc0
 // @proves s-bnd004
 // @proves s-y27nq4
+// @proves s-3f92e6
 /* {#ut-e6w159} */ test( "fzMain reports the saved measurement without running a suite", () => {
   const sPathMeasurement = fsPathMeasurement( sDirRoot );
   const sBefore = fs.readFileSync( sPathMeasurement, "utf8" );
@@ -81,4 +82,22 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   assert.match( sOut, /revision: saved-revision  dirty: yes  measured: 2026-12-09T12:34:56\.000Z/ );
   assert.match( sOut, /root suite: 2 passed, 1 failed, 3 skipped/ );
   assert.strictEqual( fs.readFileSync( sPathMeasurement, "utf8" ), sBefore );
+});
+
+// @proves s-3f92e6
+/* {#ut-v3b8n4} */ test( "a measurement without a supported schema is unavailable", () => {
+  const sPathMeasurement = fsPathMeasurement( sDirRoot );
+  fs.writeFileSync( sPathMeasurement, JSON.stringify({ vaUnit: [], vaRegion: [], aFile: {} }));
+  let sOut = "";
+  let sErr = "";
+  const zResult = fzMain(
+    [ "--report" ], sDirRoot,
+    ( sText ) => { sOut += sText; },
+    ( sText ) => { sErr += sText; },
+    { runner: { fbCommand(){ throw new Error( "query must not run a suite" ); }}}
+  );
+  expect( zResult ).toBe( 1 );
+  expect( sOut ).toBe( "" );
+  expect( sErr ).toMatch( /measurement is unavailable or incompatible/u );
+  expect( sErr ).toMatch( /run concord spec-coverage/u );
 });

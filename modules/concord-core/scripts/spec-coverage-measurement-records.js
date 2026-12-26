@@ -19,8 +19,12 @@ const { faMeasurementRunMetadata } = require(
 const { faTestFileHashes } = require(
   "./spec-coverage-test-file-hashes.js"
 );
+const { nSchemaCoverageMeasurement } = require(
+  "./spec-coverage-measurement-schema.js"
+);
 
 // @implements s-nxes74
+// @implements s-5c73df
 // #im-7b35a876
 // @tested-by #it-un3j77
 // @tested-by #ut-ougqcb
@@ -47,6 +51,7 @@ const faMeasurementForRecords = ({
   });
   const aTestFile = faTestFileHashes( avsTextForTestFile );
   return {
+    nSchema: nSchemaCoverageMeasurement,
     ...faMeasurementRunMetadata( aGit, sTime ),
     sGranularity: vaRecord.some(( aRecord ) => aRecord.bWindow )
       ? "test"

@@ -41,7 +41,7 @@ const fbFilesWell = ( aFile ) => fbObject( aFile )
   ));
 
 const fbMeasurementWell = ( a ) => (
-  fbObject( a ) && Array.isArray( a.vaUnit )
+  fbObject( a ) && a.nSchema === 1 && Array.isArray( a.vaUnit )
   && a.vaUnit.every( fbUnitWell )
   && Array.isArray( a.vaRegion )
   && a.vaRegion.every(( aRegion ) => fbRegionWell(
@@ -56,6 +56,7 @@ class CoverageReader {
   }
 
   // @implements s-i4ogyf
+  // @implements s-5c73df
   // #im-003f77ef
   // @tested-by #it-gfjuhf
   // @tested-by #ut-yxi2r7

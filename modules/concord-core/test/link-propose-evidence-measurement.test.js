@@ -14,6 +14,8 @@ const sPathMeasurement = path.join(
 afterAll(() => fs.rmSync( sDirScratch, { recursive: true, force: true }));
 
 // @proves s-i4ogyf
+// @proves s-5c73df
+// @proves s-3f92e6
 /* {#ut-yxi2r7} */ test( "CoverageReader treats absent and invalid measurements as unavailable", () => {
   fs.rmSync( sDirScratch, { recursive: true, force: true });
   fs.mkdirSync( sDirScratch, { recursive: true });
@@ -26,5 +28,8 @@ afterAll(() => fs.rmSync( sDirScratch, { recursive: true, force: true }));
   expect( reader.faMeasurement()).toBeNull();
 
   fs.writeFileSync( sPathMeasurement, "{}\n" );
+  expect( reader.faMeasurement()).toBeNull();
+  const aLegacy = { vaUnit: [], vaRegion: [], aFile: {} };
+  fs.writeFileSync( sPathMeasurement, JSON.stringify( aLegacy ));
   expect( reader.faMeasurement()).toBeNull();
 });

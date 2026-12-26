@@ -5,11 +5,13 @@ const path = require( "path" );
 const { faDispatchPlan, asCommands, fsBinaryForCommand } = require( "./concord-command-dispatch.js" );
 const { fnMigrateHelp } = require( "./concord-migrate-help.js" );
 const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
+const sPackageVersion = require( "../../../package.json" ).version;
 // @implements s-6v1maj
 // #im-d4691c6c
 // @tested-by #ut-r7v0o7
 const sUsage = (
   "usage: concord <utility> [arguments]\n"
+  + "       concord --version\n"
   + "utilities: agents-sync, clean, concord-hook, context, diagnostics, dirty, "
   + "find, find-conflicts, get, init, migrate, move, remove, propose-modules, "
   + "query, remap, review-content, set, spec-coverage, test, tree, validate, validate-modules\n"
@@ -26,6 +28,7 @@ const sUsage = (
 // @implements s-d7r8mf
 // @implements s-yk5sse
 // @implements s-6v1maj
+// @implements s-pt83jx
 // @implements s-rm0011
 // #im-9d1b6fad
 // @tested-by #ut-bfkqcp
@@ -39,6 +42,7 @@ const sUsage = (
 // @tested-by #it-nkjidj
 // @tested-by #it-5jj3r9
 // @tested-by #ut-c6457p
+// @tested-by #ut-88x4qn
 // @tested-by #ut-06lrdx
 // @tested-by #ut-p8j7w3
 // @tested-by #ut-ojptst
@@ -54,6 +58,10 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
 
   if( vsArg.length === 0 || ( vsArg.length === 1 && vsArg[ 0 ] === "--help" )){
     fWrite( sUsage );
+    return 0;
+  }
+  if( vsArg.length === 1 && vsArg[ 0 ] === "--version" ){
+    fWrite( sPackageVersion + "\n" );
     return 0;
   }
 

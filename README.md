@@ -143,6 +143,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-20 | [Make validate the complete project gate](docs/migration-20261220.md) |
 | 2026-12-23 | [Use readable semantic module directory names](docs/migration-20261223.md) |
 | 2026-12-25 | [Register project boundaries and optionally use Git subprojects for modules](docs/migration-20261225.md) |
+| 2026-12-26 | [Use versioned coverage measurements and rebuild older records](docs/migration-20261226.md) |
 
 ## Instructions for agents
 

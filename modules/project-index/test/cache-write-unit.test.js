@@ -14,6 +14,7 @@ afterAll(() => {
 });
 
 // @proves s-opw47h
+// @proves s-t8c4vn
 /* {#ut-iuk1j5} */ test( "cache writes publish atomically and failures leave no entry", () => {
   const aCache = new ParseCache( sDirTemp, "atomic-write" );
   const aFile = {
@@ -44,6 +45,13 @@ afterAll(() => {
   let asEntries = fs.readdirSync( sPathCache, { recursive: true });
   expect( asEntries.some(( sEntry ) => sEntry.endsWith( ".bin" ))).toBe( true );
   expect( asEntries.some(( sEntry ) => sEntry.endsWith( ".tmp" ))).toBe( false );
+  const sPathEntry = path.join( sPathCache,
+    asEntries.find(( sEntry ) => sEntry.endsWith( ".bin" )));
+  const asHeader = fs.readFileSync( sPathEntry, "utf8" ).split( "\n", 1 )[ 0 ].split( ":" );
+  expect( asHeader ).toHaveLength( 4 );
+  expect( asHeader[ 0 ]).toMatch( /^[1-9][0-9]*$/u );
+  expect( asHeader[ 1 ]).toBe( "atomic-write" );
+  expect( asHeader[ 2 ]).toBe( "spec" );
 
   fs.rmSync( sPathCache, { recursive: true, force: true });
   fs.mkdirSync( sPathCache, { recursive: true });

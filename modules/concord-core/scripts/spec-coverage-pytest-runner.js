@@ -7,6 +7,8 @@ const { sFileSummary, fsPathRecord, fsPosix } = require(
   "./spec-coverage-collect.js"
 );
 const { fbPathInScope } = require( "./spec-coverage-source-scope.js" );
+const fCreatePython = require( "../../language-readers/scripts/languages/python.js" );
+const aPythonReader = fCreatePython({});
 
 const sPluginName = "concord_pytest_coverage_plugin";
 
@@ -23,9 +25,8 @@ class ConcordCoveragePlugin:
     def pytest_collection_finish(self, session):
         for item in session.items:
             try:
-                location = item.location
                 path = os.path.relpath(item.path, os.getcwd()).replace(os.sep, "/")
-                self.items[item.nodeid] = {"path": path, "line": int(location[1]) + 1}
+                self.items[item.nodeid] = {"path": path, "line": int(item.location[1]) + 1}
             except Exception:
                 self.items[item.nodeid] = {"path": None, "line": None}
 
@@ -101,6 +102,25 @@ const faIncomplete = ( sDirRun, sSuite, sReason ) => {
   return { xStatus: 1, aSummary, sProblem: sSuite + ": " + sReason };
 };
 
+// @implements s-qx8v2t
+// @implements s-qx8v2u
+// @implements s-qx8v2v
+// @implements s-pycol1
+// @implements s-pycol2
+// @implements s-qx8v2x
+// #im-94af128c
+// @tested-by #ut-py7cov
+// @tested-by #ut-py7co1
+// @tested-by #ut-py7co2
+// @tested-by #ut-py7co4
+// @tested-by #ut-tqqenx
+// @tested-by #ut-d6let5
+// @tested-by #ut-cvsb0b
+// @tested-by #ut-4pdm6y
+// @tested-by #ut-py7co5
+// @tested-by #ut-py7co6
+// @tested-by #it-pycli1
+// @tested-by #it-pycli2
 const fnContextItem = ( sContext, asNodeId ) => {
   const sMatch = asNodeId.find(( sNodeId ) => (
     sContext === sNodeId || sContext.startsWith( sNodeId + "|" )
@@ -108,11 +128,37 @@ const fnContextItem = ( sContext, asNodeId ) => {
   return sMatch === undefined ? null : sMatch;
 };
 
+const faTestSourceCalls = ( sDirRoot, sPathTest, aCallsForPath ) => {
+  if( !aCallsForPath.has( sPathTest )){
+    try{
+      const sText = fs.readFileSync( path.resolve( sDirRoot, sPathTest ), "utf8" );
+      aCallsForPath.set( sPathTest, aPythonReader.fvaTestUnit({
+        sPath: sPathTest, sText, bExplicitTest: true
+      }));
+    } catch( xErr ){
+      aCallsForPath.set( sPathTest, null );
+    }
+  }
+  return aCallsForPath.get( sPathTest );
+};
+
+const fnDeclarationLineForItem = ( sDirRoot, aItem, aCallsForPath ) => {
+  const vaCall = faTestSourceCalls( sDirRoot, aItem.sPath, aCallsForPath );
+  if( vaCall === null || !Number.isInteger( aItem.nLine )){ return null;}
+  const vaMatch = vaCall.filter(( aCall ) => (
+    aCall.nStartLine === aItem.nLine || aCall.nLine + 1 === aItem.nLine
+  ));
+  return vaMatch.length === 1 ? vaMatch[ 0 ].nLine + 1 : null;
+};
+
 const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
   vsPathTest = [] }) => {
-  const vaItem = Object.entries( aCollected.items || {}).map(([ sNodeId, aItem ]) => ({
-    sNodeId, sPath: aItem.path, nLine: aItem.line
-  }));
+  const aCallsForPath = new Map();
+  const vaItem = Object.entries( aCollected.items || {}).map(([ sNodeId, aItem ]) => {
+    const aFound = { sNodeId, sPath: aItem.path, nLine: aItem.line };
+    aFound.nLine = fnDeclarationLineForItem( sDirRoot, aFound, aCallsForPath );
+    return aFound;
+  });
   const aCoverageFile = {};
   const vsUnmeasured = [];
   for( const [ sPathCoverage, aCovered ] of Object.entries( aCoverage.files || {} )){
@@ -128,7 +174,9 @@ const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
     for( const [ sLine, vsContext ] of Object.entries( aCovered.aContexts )){
       const nLine = Number( sLine );
       anContextLine.add( nLine );
-      if( !vsContext.some(( sContext ) => fnContextItem( sContext, asAllNodeId ) !== null )){
+      const vsNamedContext = vsContext.filter(( sContext ) => sContext !== "");
+      if( vsNamedContext.length > 0
+        && !vsNamedContext.some(( sContext ) => fnContextItem( sContext, asAllNodeId ) !== null )){
         vsUnmeasured.push({
           sPath: sPathRel, nLine,
           sReason: "executed Python line has no collected pytest item context"
@@ -186,20 +234,6 @@ const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
   return { vaRecord, vsUnmeasured };
 };
 
-// @implements s-qx8v2t
-// @implements s-qx8v2u
-// @implements s-qx8v2v
-// @implements s-qx8v2w
-// @implements s-qx8v2x
-// #im-94af128c
-// @tested-by #ut-py7cov
-// @tested-by #ut-py7co1
-// @tested-by #ut-py7co2
-// @tested-by #ut-py7co4
-// @tested-by #ut-tqqenx
-// @tested-by #ut-d6let5
-// @tested-by #ut-cvsb0b
-// @tested-by #ut-4pdm6y
 const faRunPytestSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync = spawnSync,
   vsTestFile = null, vsDirSource = null, vsPathTest = [] }) => {
   fs.mkdirSync( sDirRun, { recursive: true });

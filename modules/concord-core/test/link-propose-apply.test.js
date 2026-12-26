@@ -96,6 +96,7 @@ afterAll( fRemoveFixtures );
   );
   fs.mkdirSync( path.dirname( sPathMeasure ), { recursive: true });
   fs.writeFileSync( sPathMeasure, JSON.stringify({
+    nSchema: 1,
     sGranularity: "test",
     vaUnit: [
       { sPathTest: "test/regions.test.js", sName: null, vnLineFrame: []},

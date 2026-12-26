@@ -100,6 +100,7 @@ afterAll(() => {
 });
 
 // @proves s-7wq05d
+// @proves s-t8c4vn
 /* {#ut-j5zioj} */ test( "recomputes malformed or incompatible cache entries", () => {
   fWriteTree();
   let cParse = 0;

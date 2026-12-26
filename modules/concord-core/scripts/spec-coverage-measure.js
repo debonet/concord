@@ -56,7 +56,10 @@ const fsCommandFailed = ( runner, vsCommand ) => vsCommand.find((
   sCommand
 ) => !runner.fbCommand( sCommand ));
 
-const fsRunnerFingerprint = () => {
+// @implements s-pyrun6
+// @tested-by #ut-pyfp01
+// #im-ebe8524e
+const fsRunnerFingerprint = ( aCoverage ) => {
   const vsPath = fs.readdirSync( __dirname ).filter(( sName ) => (
     /^spec-coverage-.*\.js$/u.test( sName )
       || [ "incremental-test-state.js", "incremental-test-command.js",
@@ -67,8 +70,17 @@ const fsRunnerFingerprint = () => {
   )).sort();
   const vaBytes = vsPath.map(( sName ) => [ sName,
     fs.readFileSync( path.join( __dirname, sName )).toString( "base64" ) ]);
-  const sJest = require.resolve( "jest/package.json", { paths: [ process.cwd() ]});
-  vaBytes.push([ "jest", fs.readFileSync( sJest ).toString( "base64" ) ]);
+  const bUsesJest = !Array.isArray( aCoverage?.vaRun )
+    || aCoverage.vaRun.length === 0
+    || aCoverage.vaRun.some(( aRun ) => (
+      aRun.sRunner === undefined || aRun.sRunner === "jest"
+    ));
+  if( bUsesJest ){
+    const sJest = require.resolve( "jest/package.json", {
+      paths: [ process.cwd() ]
+    });
+    vaBytes.push([ "jest", fs.readFileSync( sJest ).toString( "base64" ) ]);
+  }
   return fsDigest( vaBytes );
 };
 
@@ -76,7 +88,7 @@ const faInputState = ( sDirRoot, aCoverage, runner ) => faCurrentRunState(
   sDirRoot, aCoverage, {
     ftGit: runner.ftGit.bind( runner ),
     faConfigRead: runner.faConfigRead?.bind( runner ),
-    sFingerprint: fsRunnerFingerprint()
+    sFingerprint: fsRunnerFingerprint( aCoverage )
   }
 );
 

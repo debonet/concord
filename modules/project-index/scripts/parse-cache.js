@@ -185,6 +185,7 @@ const fxReadEntry = ( sPath, sFingerprint, sKind, sKey ) => {
 };
 
 // @implements s-opw47h
+// @implements s-t8c4vn
 // #im-d61d371d
 // @tested-by #ut-iuk1j5
 const fWriteEntry = (
@@ -238,6 +239,7 @@ class ParseCache {
 // @implements s-gb47zx
 // @implements s-q3feba
 // @implements s-mc9anz
+// @implements s-t8c4vn
 // #im-4ae01c7f
 // @tested-by #it-2sgt3m
 // @tested-by #it-txteao

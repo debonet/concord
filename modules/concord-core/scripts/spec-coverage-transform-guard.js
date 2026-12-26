@@ -18,7 +18,7 @@ const fbCounterCall = ( aNode ) => (
   && aNode.callee.name.startsWith( sPrefixCounter )
 );
 
-// @implements s-ztq1ar
+// @implements s-pycol3
 // @tested-by #ut-m6nct0
 // #im-eeea2d0c
 const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {

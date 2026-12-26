@@ -50,6 +50,9 @@ const { faDependenciesForPath } = require(
 );
 const { faReadActiveModuleMap } = require( "./module-validation.js" );
 const { fClearParseCache } = require( "../../project-index/scripts/parse-cache.js" );
+const { fbMeasurementVersionSupported } = require(
+  "./spec-coverage-measurement-schema.js"
+);
 
 const sIncrementalFile = path.join(
   "tmp", "spec-coverage", "incremental", "completed.json"
@@ -721,11 +724,16 @@ const fWriteIncrementalState = ( sDirRoot, aState ) => {
   }
 };
 
+// @implements s-5c73df
+// @implements s-3f92e6
+// #im-cc123fac
+// @tested-by #ut-v6q2m8
 const faIncrementalStateRead = ( sDirRoot ) => {
   try{
     const aState = JSON.parse( fs.readFileSync( fsPathIncremental( sDirRoot ), "utf8" ));
     return aState?.nSchema === 1 && aState.bComplete
-      && Array.isArray( aState.vaRecord ) && aState.aMeasurement
+      && Array.isArray( aState.vaRecord )
+      && fbMeasurementVersionSupported( aState.aMeasurement )
       && aState.aState ? aState : null;
   } catch{ return null; }
 };

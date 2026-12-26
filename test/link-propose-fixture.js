@@ -97,6 +97,7 @@ const fWriteMeasurement = ( sDir, aMeasurement ) => {
   const sPath = path.join( sDir, "tmp", "spec-coverage", "measurement.json" );
   fs.mkdirSync( path.dirname( sPath ), { recursive: true });
   fs.writeFileSync( sPath, JSON.stringify({
+    nSchema: 1,
     sGranularity: "test",
     sRevision: "abc1234def5678",
     bDirty: false,

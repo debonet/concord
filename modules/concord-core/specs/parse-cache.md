@@ -6,8 +6,7 @@ Statement ids: complete
 
 Reuse parsed project-source data while invalidating entries when their recognized inputs change.
 
-## API
-
+## Cache records
 
 * {#s-itrb42 <m-x6ducn} `concord clean` removes all cached data for the current project, including entries from older checker fingerprints, and leaves all project data outside that cache unchanged.
 * {#s-69o630 <m-sjv9gw} `concord clean` can run when the project's settings file is malformed.

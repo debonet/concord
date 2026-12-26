@@ -5,7 +5,9 @@ const { SuiteRunner } = require( "./spec-coverage-suite-runner.js" );
 const { fzMeasure } = require( "./spec-coverage-measure.js" );
 const { faIncrementalStateRead } = require( "./incremental-test-state.js" );
 const { fsPathMeasurement } = require( "./spec-coverage-measure.js" );
-const { fxJsonRead } = require( "./spec-coverage-collect.js" );
+const { faMeasurementRead } = require(
+  "./spec-coverage-measurement-schema.js"
+);
 
 const sUsage = "usage: concord test --changed <tag-or-file> [<tag-or-file> ...]\n";
 
@@ -14,6 +16,8 @@ const sUsage = "usage: concord test --changed <tag-or-file> [<tag-or-file> ...]\
 // @implements s-cp8h5m
 // @implements s-dq9j6n
 // @implements s-er3k7p
+// @implements s-5c73df
+// @implements s-3f92e6
 // @implements s-ob3w7z
 // @implements s-re6z0c
 // @tested-by #ut-w3r8n2
@@ -44,7 +48,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   const nExit = ( aDeps.fzMeasure || fzMeasure )( aCtx );
   if( nExit !== 0 ){ return nExit; }
   const aDone = ( aDeps.faStateRead || faIncrementalStateRead )( sDirRoot )
-    || { aMeasurement: fxJsonRead( fsPathMeasurement( sDirRoot )) };
+    || { aMeasurement: faMeasurementRead( fsPathMeasurement( sDirRoot )) };
   if( !aDone.aMeasurement ){
     fWriteErr( "concord test: the full run completed, but no reusable coverage "
       + "measurement could be loaded\n" );

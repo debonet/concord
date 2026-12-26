@@ -3,6 +3,23 @@
 const assert = require( "assert" );
 const { fzMain } = require( "../scripts/concord.js" );
 
+// @proves s-pt83jx
+/* {#ut-88x4qn} */ test( "fzMain prints the package version without dispatch", () => {
+  let sOut = "";
+  let sErr = "";
+  const xResult = fzMain(
+    [ "--version" ], "/missing-project",
+    ( s ) => { sOut += s; }, ( s ) => { sErr += s; }, {
+      sDirBin: "/package/bin",
+      sNode: "/node",
+      spawnSync: () => { throw new Error( "version must not dispatch" ); }
+    }
+  );
+  expect( xResult ).toBe( 0 );
+  expect( sOut ).toBe( require( "../../../package.json" ).version + "\n" );
+  expect( sErr ).toBe( "" );
+});
+
 // @proves s-0scrxa
 // @proves s-39o0xv
 // @proves s-4pq89a

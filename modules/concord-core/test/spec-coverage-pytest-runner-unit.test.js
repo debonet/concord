@@ -35,13 +35,20 @@ beforeEach(() => {
   fs.mkdirSync( path.join( sDirRoot, "test" ), { recursive: true });
   fs.mkdirSync( path.join( sDirRoot, "src" ), { recursive: true });
   fs.mkdirSync( sDirRun, { recursive: true });
-  fs.writeFileSync( path.join( sDirRoot, "src", "mod.py" ), "answer = 42\n" );
+  fs.writeFileSync( path.join( sDirRoot, "src", "mod.py" ), "def answer():\n    return 42\n" );
+  fs.writeFileSync( path.join( sDirRoot, "test", "test_sample.py" ), [
+    "@pytest.mark.parametrize('value', ['a|b'])",
+    "def test_answer(value): pass",
+    "def test_one(): pass",
+    "def test_two(): pass",
+    ""
+  ].join( "\n" ));
 });
 
 afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ],
-  bFail = false } = {}) => ( sCommand, vsArg, aOptions ) => {
+  aCoverage = null, sPathTest = "test/test_sample.py", bFail = false } = {}) => ( sCommand, vsArg, aOptions ) => {
   if( vsArg[ 0 ] === "-c" ){
     return { status: 0, stdout: JSON.stringify( aVersions ), stderr: "" };
   }
@@ -50,7 +57,7 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
     fs.writeFileSync( aOptions.env.CONCORD_PYTEST_COVERAGE_ITEMS, JSON.stringify({
       items: {
         "test/test_sample.py::test_answer[a|b]": {
-          path: "test/test_sample.py", line: 4
+          path: sPathTest, line: 1
         }
       },
       status: { "test/test_sample.py::test_answer[a|b]": bFail ? "failed" : "passed" },
@@ -63,8 +70,8 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
     const sPathOutput = vsArg[ vsArg.indexOf( "-o" ) + 1 ];
     fs.writeFileSync( sPathOutput, JSON.stringify({ files: {
       "src/mod.py": {
-        executed_lines: [ 1 ],
-        contexts: { "1": vsContext }
+        executed_lines: aCoverage?.executed_lines || [ 1 ],
+        contexts: aCoverage?.contexts || { "1": vsContext }
       }
     }}));
     return { status: 0, stdout: "", stderr: "" };
@@ -75,8 +82,6 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
 // @proves s-qx8v2t
 // @proves s-qx8v2u
 // @proves s-qx8v2v
-// @proves s-qx8v2w
-// @proves s-qx8v2x
 /* {#ut-py7cov} */ test( "pytest coverage maps item contexts and keeps its data under the run directory", () => {
   const aRun = faRunPytestSuite({
     aSuite, sDirRoot, sDirRun, fxSpawnSync: fSpawnFor(), vsDirSource: [ "src" ]
@@ -89,11 +94,44 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
     sDirRun, path.join( sDirRoot, "test", "test_sample.py" )
   ), "utf8" ));
   expect( aRecord.vaTest[ 0 ]).toMatchObject({
-    sName: "test/test_sample.py::test_answer[a|b]", nSourceLine: 4
+    sName: "test/test_sample.py::test_answer[a|b]", nSourceLine: 2
   });
   expect( aRecord.aFile[ "src/mod.py" ].avnUnitForLine[ 1 ]).toEqual([ 0 ]);
   expect( JSON.parse( fs.readFileSync( path.join( sDirRun, sFileSummary ), "utf8" )) )
     .toMatchObject({ cPassed: 1, cFailed: 0 });
+});
+
+// @proves s-qx8v2v
+// @proves s-pycol1
+/* {#ut-py7co5} */ test( "collection-time module execution with an empty context does not invalidate test attribution", () => {
+  const sNodeId = "test/test_sample.py::test_answer[a|b]";
+  for( const [ vsContext, vnLineExpected ] of [
+    [ [], [ 2 ] ],
+    [ [ "" ], [ 2 ] ],
+    [ [ "", sNodeId + "|run" ], [ 1, 2 ] ]
+  ]){
+    const aRun = faRunPytestSuite({
+      aSuite, sDirRoot, sDirRun,
+      fxSpawnSync: fSpawnFor({ aCoverage: {
+        executed_lines: [ 1, 2 ],
+        contexts: {
+          "1": vsContext,
+          "2": [ sNodeId + "|run" ]
+        }
+      }}),
+      vsDirSource: [ "src" ]
+    });
+
+    expect( aRun.xStatus ).toBe( 0 );
+    const aRecord = JSON.parse( fs.readFileSync( fsPathRecord(
+      sDirRun, path.join( sDirRoot, "test", "test_sample.py" )
+    ), "utf8" ));
+    expect( aRecord.aFile[ "src/mod.py" ].vnLine ).toEqual( vnLineExpected );
+    if( vnLineExpected.includes( 1 )){
+      expect( aRecord.aFile[ "src/mod.py" ].avnUnitForLine[ 1 ]).toEqual([ 0 ]);
+    }
+    expect( aRecord.aFile[ "src/mod.py" ].avnUnitForLine[ 2 ]).toEqual([ 0 ]);
+  }
 });
 
 // @proves s-qx8v2t
@@ -115,7 +153,7 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
 });
 
 // @proves s-qx8v2v
-// @proves s-qx8v2w
+// @proves s-pycol2
 // @proves s-qx8v2x
 /* {#ut-py7co2} */ test( "unmatched runtime contexts fail the suite and preserve its prior record", () => {
   const sPathRecord = fsPathRecord( sDirRun, path.join( sDirRoot, "test", "test_sample.py" ));
@@ -131,7 +169,25 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
   expect( fs.readFileSync( sPathRecord, "utf8" )).toBe( "previous-complete-record" );
 });
 
-// @proves s-qx8v2x
+// @proves s-pycol2
+/* {#ut-py7co6} */ test( "an unreadable collected test file makes pytest attribution incomplete", () => {
+  const sPathRecord = fsPathRecord(
+    sDirRun, path.join( sDirRoot, "test", "missing_sample.py" )
+  );
+  fs.writeFileSync( sPathRecord, "previous-complete-record" );
+  const aRun = faRunPytestSuite({
+    aSuite, sDirRoot, sDirRun,
+    fxSpawnSync: fSpawnFor({ sPathTest: "test/missing_sample.py" }),
+    vsDirSource: [ "src" ]
+  });
+
+  expect( aRun.xStatus ).not.toBe( 0 );
+  expect( aRun.sProblem ).toContain(
+    "a collected pytest item cannot map to one test-unit source location"
+  );
+  expect( fs.readFileSync( sPathRecord, "utf8" )).toBe( "previous-complete-record" );
+});
+
 /* {#ut-py7co4} */ test( "a pytest assertion failure is reported as a failed test", () => {
   const aRun = faRunPytestSuite({
     aSuite, sDirRoot, sDirRun,
@@ -160,14 +216,14 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
 });
 
 // @proves s-qx8v2v
-// @proves s-qx8v2w
+// @proves s-pycol2
 /* {#ut-d6let5} */ test( "missing line contexts and item statuses are marked incomplete", () => {
   const aRun = faRecords({
     sDirRoot, aSuite,
     aCollected: {
       items: {
-        "test/test_sample.py::test_one": { path: "test/test_sample.py", line: 4 },
-        "test/test_sample.py::test_two": { path: "test/test_sample.py", line: 8 }
+        "test/test_sample.py::test_one": { path: "test/test_sample.py", line: 3 },
+        "test/test_sample.py::test_two": { path: "test/test_sample.py", line: 4 }
       },
       status: { "test/test_sample.py::test_one": "passed" }
     },
@@ -200,7 +256,7 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
   expect( aPytestCall[ 1 ]).toContain( path.join( sDirRoot, "test/test_sample.py" ));
 });
 
-// @proves s-qx8v2w
+// @proves s-pycol2
 // @proves s-qx8v2x
 /* {#ut-4pdm6y} */ test.each([
   [ "pytest spawn failure", "spawn", "pytest could not complete" ],

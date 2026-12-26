@@ -14,6 +14,7 @@ const {
 } = require( "../scripts/incremental-test-state.js" );
 const { fzMain } = require( "../scripts/incremental-test-command.js" );
 const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
+const { fsPathMeasurement } = require( "../scripts/spec-coverage-measure.js" );
 const {
   faCurrentRunState, faTestUnitsFromModel, faTestSpecsFromModel
 } = require( "../scripts/incremental-test-state.js" );
@@ -82,7 +83,8 @@ beforeEach(() => {
     { sSuite: "root", sPathTest: "test/two.test.js", vaUnmeasured: [],
       aFile: { "test/two.test.js": { vnLine: [ 1 ]}} }
   ];
-  aBaseline = { nSchema: 1, bComplete: true, vaRecord, aMeasurement: {},
+  aBaseline = { nSchema: 1, bComplete: true, vaRecord,
+    aMeasurement: { nSchema: 1, vaUnit: [], vaRegion: [], aFile: {} },
     aState: { sRevision, aGitInput: {}, aFile: { ...aFile }, sContract: "contract-a",
       aContract: { aUnexamined: [] }, aTestUnits, aReachable, aTagPath,
       aTestSpecs }
@@ -91,6 +93,16 @@ beforeEach(() => {
     sContract: "contract-a", aContract: { aUnexamined: [] },
     aTestUnits, aReachable, aTagPath, aTestSpecs,
     vaUnexaminedTestPath: [], vaUnexaminedSourcePath: [] };
+});
+
+// @proves s-5c73df
+// @proves s-3f92e6
+/* {#ut-v6q2m8} */ test( "incremental state with an unversioned measurement is not reusable", () => {
+  const aLegacy = { ...aBaseline, aMeasurement: {
+    vaUnit: [], vaRegion: [], aFile: {}
+  }};
+  assert.strictEqual( fWriteIncrementalState( sRoot, aLegacy ), true );
+  assert.strictEqual( faIncrementalStateRead( sRoot ), null );
 });
 
 afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
@@ -377,6 +389,8 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-cp8h5m
 // @proves s-dq9j6n
 // @proves s-er3k7p
+// @proves s-5c73df
+// @proves s-3f92e6
 // @proves s-yl3g8j
 // @proves s-ob3w7z
 // @proves s-re6z0c
@@ -412,6 +426,10 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     runs: [{ name: "root", directory: "." }],
     commands_before: [], source_directories: [ "src" ], review_file: "review.md"
   }});
+  const sPathLegacyMeasurement = fsPathMeasurement( sRoot );
+  fs.mkdirSync( path.dirname( sPathLegacyMeasurement ), { recursive: true });
+  fs.writeFileSync( sPathLegacyMeasurement,
+    JSON.stringify({ vaUnit: [], vaRegion: [], aFile: {} }));
   sErr = "";
   assert.strictEqual( fzMain([ "--changed", "src/shared.js" ], sRoot,
     () => {}, ( s ) => { sErr += s; }, {

@@ -669,7 +669,7 @@ const fsHashUnused = () => {
 
 
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#it-rf4z9k} */ test( "a normal test event opens and closes without an async stack", () => {
   const { TestWindows: TestWindowsInstrumented } =
     faSetupForInstrumentedTest();
@@ -688,7 +688,7 @@ const fsHashUnused = () => {
   });
 });
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#it-p6wg87} */ test( "ordinary test windows exclude hooks but reject untracked body source", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
@@ -750,7 +750,7 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#it-xkao5b} */ test( "a hook-only source delta sits outside the ordinary test window", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
@@ -796,7 +796,7 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#it-j3y9kh} */ test( "a test window without Circus state writes an empty frame list", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
@@ -1082,7 +1082,7 @@ const fsHashUnused = () => {
 });
 
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#it-n3h5lm} */ test( "cache keys cover absent, plain and default-exported transformers", async () => {
   const aOptions = {
     instrument: false,
@@ -1215,7 +1215,7 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
   // @proves s-e31j3s
   // @proves s-2ievqg
   // @proves s-4ppmq1
-  // @proves s-ztq1ar
+  // @proves s-pycol3
   /* {#it-pzc0ap} */ test( "unattributed source execution fails and preserves the last measurement", () => {
     expect( faMeasure().z ).toBe( 1 );
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );

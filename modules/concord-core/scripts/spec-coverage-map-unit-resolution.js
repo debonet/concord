@@ -18,12 +18,27 @@ const fvaCallInnermost = ( vaPlace, nLine ) => {
 };
 
 // @implements s-wnf4e0
+// @implements s-pyrun8
 // #im-f40908bb
 // @tested-by #it-bwea2r
 // @tested-by #ut-bs51ei
+// @tested-by #ut-pyln01
+// @tested-by #ut-pyln02
 const faCallForUnit = ( aUnit, aSource ) => {
   if( aUnit.sName === null ){ return null;}
   const vaPlace = aSource?.vaPlace || [];
+  if( Number.isInteger( aUnit.nSourceLine )
+    && !Number.isInteger( aUnit.nSourceColumn )){
+    const vaMatchStart = vaPlace.filter(( aPlace ) => (
+      aPlace.nLineFirst === aUnit.nSourceLine
+    ));
+    if( vaMatchStart.length === 1 ){ return vaMatchStart[ 0 ].aCall;}
+    if( vaMatchStart.length > 1 ){ return null;}
+    const vaMatchDeclaration = Array.from( new Set( vaPlace
+      .filter(( aPlace ) => aPlace.aCall?.nLine + 1 === aUnit.nSourceLine )
+      .map(( aPlace ) => aPlace.aCall )));
+    return vaMatchDeclaration.length === 1 ? vaMatchDeclaration[ 0 ] : null;
+  }
   if( Number.isInteger( aUnit.nSourceLine )
     && Number.isInteger( aUnit.nSourceColumn ) ){
     const vaMatch = vaPlace.filter(( aPlace ) => (

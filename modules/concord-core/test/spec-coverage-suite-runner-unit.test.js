@@ -2,7 +2,10 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
-const { SuiteRunner } = require( "../scripts/spec-coverage-measure.js" );
+const { spawnSync } = require( "child_process" );
+const { SuiteRunner, fsRunnerFingerprint } = require(
+  "../scripts/spec-coverage-measure.js"
+);
 const { fsPathRecord } = require( "../scripts/spec-coverage-collect.js" );
 
 
@@ -30,6 +33,17 @@ beforeAll(() => {
 afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 jest.setTimeout( 120000 );
+
+// @proves s-pyrun6
+/* {#ut-pyfp01} */ test( "pytest-only fingerprinting does not resolve Jest", () => {
+  const sModule = require.resolve( "../scripts/spec-coverage-measure.js" );
+  const sSource = `const { fsRunnerFingerprint } = require(${JSON.stringify( sModule )});
+    fsRunnerFingerprint({ vaRun: [{ sName: "python", sRunner: "pytest" }] });`;
+  const aRun = spawnSync( process.execPath, [ "-e", sSource ], {
+    cwd: "/", encoding: "utf8"
+  });
+  expect( aRun.status ).toBe( 0 );
+});
 
 // @proves s-pyrun4
 /* {#ut-pyjest} */ test( "pytest dispatch does not load Jest runner modules", () => {

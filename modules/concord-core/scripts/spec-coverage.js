@@ -1,7 +1,9 @@
 "use strict";
 
 const fs = require( "fs" );
-const { fxJsonRead } = require( "./spec-coverage-collect.js" );
+const { faMeasurementRead } = require(
+  "./spec-coverage-measurement-schema.js"
+);
 const {
   fsDirOut, fsPathMeasurement, SuiteRunner, fzMeasure
 } = require( "./spec-coverage-measure.js" );
@@ -28,7 +30,7 @@ const fzMeasureAndReport = ( aCtx ) => {
   if( zMeasure !== 0 ){ return zMeasure;}
   const aSaved = ( aCtx.faStateRead || faIncrementalStateRead )( aCtx.sDirRoot );
   return ( aCtx.fzReport || fzReport )( aCtx, aSaved?.aMeasurement
-    || fxJsonRead( fsPathMeasurement( aCtx.sDirRoot )));
+    || faMeasurementRead( fsPathMeasurement( aCtx.sDirRoot )));
 };
 
 // @implements s-sf7a2d
@@ -45,7 +47,7 @@ const fzMeasureChangedAndReport = ( aCtx, vsChanged ) => {
   const aMeasurement = ( aCtx.faStateRead || faIncrementalStateRead )(
     aCtx.sDirRoot
   )?.aMeasurement
-    || fxJsonRead( fsPathMeasurement( aCtx.sDirRoot ));
+    || faMeasurementRead( fsPathMeasurement( aCtx.sDirRoot ));
   const aRun = aMeasurement?.aIncrementalRun;
   aCtx.fWrite( `Incremental coverage: complete; `
     + `${aRun?.cExecutedTestFiles || 0} test files executed, `

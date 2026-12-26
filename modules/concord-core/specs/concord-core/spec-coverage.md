@@ -224,14 +224,20 @@ Statement ids: complete
 * {#s-qx8v2t <m-qx8v2p} A coverage run with `runner: "pytest"` requires Python 3.9 or later, pytest 7.0 or later, coverage.py 7.0 or later, and pytest-cov 4.1 or later in the suite's Python environment.
 * {#s-qx8v2u <m-qx8v2p} A pytest coverage run invokes `python -m pytest` from the project root over the configured suite directories, preserving the suite's declared collection and setup options while adding Concord's source scope and pytest-cov's per-test context collection.
 * {#s-qx8v2v <m-qx8v2p} The pytest-cov test context for each collected item is mapped by that item's Python source path and declaration line to exactly one Concord test unit; parameterized invocations of one declaration map to the same stable `#ut-` or `#it-` identity.
-* {#s-qx8v2w <m-qx8v2p} A pytest coverage run is incomplete when pytest, coverage.py or pytest-cov is absent or below its required version, when a collected item cannot map to exactly one Concord test unit, or when in-scope Python execution cannot map to a collected item.
+* {#s-pycol2 <m-py6cv1} A pytest coverage run is incomplete when pytest, coverage.py or pytest-cov is absent or below its required version, or when a collected item cannot map to exactly one Concord test unit.
 * {#s-qx8v2x <m-qx8v2p} An incomplete pytest coverage run reports its suite and reason, exits nonzero, and preserves the previous completed measurement.
 * {#s-pyrun4 <m-py6cv1} Selecting the `pytest` or `bash` runner does not load or inspect Jest-specific runner or configuration modules; only a suite with no explicit runner uses Jest.
 * {#s-pyrun5 <m-py6cv1} Incremental input discovery for a pytest suite includes its pytest configuration and applicable `conftest.py` files, and does not read Jest configuration for that suite.
+* {#s-pyrun6 <m-py6cv1} Runner fingerprinting resolves and reads the installed Jest package only when at least one configured coverage suite uses Jest; a pytest-only or Bash-only project does not require Jest to be installed.
+* {#s-pyrun8 <m-py6cv1} When a runtime test item provides a source path and declaration line but no source column, Concord maps it to a test unit only when exactly one parsed test declaration starts on that line; an ambiguous line remains unmapped.
+* {#s-pycol1 <m-py6cv1} For a pytest suite, source execution during module import or test collection that occurs outside any individual test invocation may have no pytest item context; it does not by itself make the coverage run incomplete and does not count as execution by a test unit.
 
 ## Observable Behaviour
 
 ### Measurement
+
+* {#s-5c73df <m-b4f921} A persisted coverage measurement has schema version `1`; every command that reads it, including incremental test and coverage commands, accepts it only when that version is present and supported.
+* {#s-3f92e6 <m-b4f921} A missing or unsupported coverage-measurement schema is treated as no reusable completed measurement; a report or query says the measurement is unavailable or incompatible and directs the user to run a full `concord spec-coverage` measurement.
 
 * {#s-u50lci <arch} A valid source-map entry for an executed generated source
   location identifies the original source file. {#s-u7iaqo <arch} Coverage reported from a child process is attributed to the
@@ -282,11 +288,12 @@ Statement ids: complete
   project root as its working directory, and succeeds only when its process
   exits with status 0.
 
-* {#s-ztq1ar <arch} Execution solely in the coverage recorder or in files
+* {#s-pycol3 <m-py6cv1} Execution solely in the coverage recorder or in files
   outside the configured source scope, including test files, does not make an
   identified invocation incomplete. Recorder-only lines contribute to
-  aggregate test-file coverage. Any other source execution without per-test
-  hits makes the measurement incomplete.
+  aggregate test-file coverage. Source execution within configured source
+  scope during an identified test invocation without per-test hits makes the
+  measurement incomplete.
 
 ## Incremental measurement
 

@@ -4,7 +4,7 @@ const { fbHasUnattributedSourceDelta } = require(
   "../scripts/spec-coverage-unattributed-source.js"
 );
 
-// @proves s-ztq1ar
+// @proves s-pycol3
 /* {#ut-w5ux4k} */ test.each([
   [ "coverage recorder",
     String.raw`C:\repo\scripts\spec-coverage-window.js`, false ],

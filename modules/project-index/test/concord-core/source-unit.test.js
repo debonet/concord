@@ -1,10 +1,31 @@
 "use strict";
 
 const { faModel } = require( "../../scripts/relationship-index.js" );
+const { fvaTestIdentityBad } = require(
+  "../../scripts/test-identity-analysis.js"
+);
 
 const faModelForTestText = ( sText ) => faModel({
   vaSpec: [],
   vaTest: [{ sPath: "test/source.test.js", sText }]
+});
+
+// @proves s-pyrun7
+/* {#ut-pyid01} */ test( "associates a Python identity before a decorator with its test declaration", () => {
+  const aModel = faModel({ vaSpec: [], vaTest: [{
+    sPath: "test/test_sample.py",
+    sText: [
+      "# {#ut-pyid02}",
+      "@pytest.mark.parametrize('value', [1])",
+      "def test_sample(value): pass",
+      ""
+    ].join( "\n" )
+  }] });
+  const [ aCall ] = aModel.vaTestParsed[ 0 ].vaCall;
+  expect( aCall ).toMatchObject({
+    nLine: 2, nIdentityLine: 1, sUnitId: "ut-pyid02", sTestKind: "unit"
+  });
+  expect( fvaTestIdentityBad( aModel )).toEqual([]);
 });
 
 // @proves s-jn9ps5
