@@ -30,6 +30,7 @@ const faGitMarker = ( sRoot, sRelative ) => {
 // @implements s-6g7x4k
 // @implements s-6g7x5k
 // @implements s-6g7x4h
+// @implements s-s0wwp5
 // @implements s-6g7x5d
 // @implements s-6g7x4n
 // @implements s-6g7x52
@@ -123,12 +124,6 @@ const faProjectBoundaryInventory = ( sRoot, aConfig, vaReadDirectory ) => {
     catch{ sAgents = ""; }
     if( !/^This project uses Concord\.$/mu.test( sAgents )){
       fIssue( "unadopted-child-project", `${sChildPath} root AGENTS.md does not declare Concord adoption`, sChildPath, aChild.project_id );
-    }
-    const sLocalPackage = path.join( sChildRoot, "node_modules", "@debonet", "concord" );
-    if( !fs.existsSync( path.join( sLocalPackage, "package.json" ))
-      || !fs.existsSync( path.join( sLocalPackage, "bin", "concord" ))
-    ){
-      fIssue( "missing-child-concord", `${sChildPath} has no installed child-local @debonet/concord executable`, sChildPath, aChild.project_id );
     }
     let aChildModuleMap;
     const sModuleMapPath = path.join( sChildRoot, ".concord", "module-map.json" );

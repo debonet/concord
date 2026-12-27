@@ -22,7 +22,7 @@ const { fzMain } = require( "../scripts/concord.js" );
 
 // @proves s-0scrxa
 // @proves s-39o0xv
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-4pyvbb
 // @proves s-d7r8mf
 // @proves s-qwhv92
@@ -31,7 +31,7 @@ const { fzMain } = require( "../scripts/concord.js" );
 // @proves s-kfjm7a
 // @proves s-6v1maj
 // @proves s-9r4b2q
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-yk5sse
 /* {#ut-c6457p} */ test( "fzMain handles usage and runs mapped utilities in the caller context", () => {
   let sOut = "";

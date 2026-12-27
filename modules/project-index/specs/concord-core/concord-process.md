@@ -68,15 +68,15 @@ Statement ids: complete
 * {#s-ijn7io <m-fi6q34} **Project-level legacy key name: `dirs_intents`.** At the project root, `dirs_intents` is accepted as an alias for `intent_directories`.
 * {#s-iml1z7 <m-b2shvm} A link line naming a statement id that no spec in the project holds refuses the commit.
 * {#s-j06xe6 <arch,m-oxym3o} When `intent_directories` is absent, Concord reads no additional intent directory.
-  * {#s-j8ahje <arch,m-u4pusr,m-ith31r} **Nothing resolves across projects.** A pointer target, a
+* {#s-auk0fv <m-sirx20} **Nothing resolves across projects.** A pointer target, a
   root, a test link, an implementation reference, a test-file reference,
   a hand-check reference and a guidance reference resolve only within the
   project whose files hold them. A project-collection target only discovers
   child spec paths; it does not resolve their markers or merge their maps,
   and each child project is checked from its own root. An adopting project
-  cites a rule of Concord's in prose, by its path
-  under `~/@concord/specs`, and a line of an adopting project whose rule is
-  Concord's own lives in Concord's specs.
+  cites a rule of Concord's in prose by its package-relative path under
+  `specs/`; a line of an adopting project whose rule is Concord's own lives
+  in Concord's specifications, without resolving across project boundaries.
 
 ## Changing Concord
 

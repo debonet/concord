@@ -106,22 +106,10 @@ const fzMarkShardGuard = ( aCandidate, sReviewId, aShard, fWriteErr ) => {
 
 // @implements s-xubr7e
 // @implements s-ofjnmo
-// @implements s-sqvdh9
+// @implements s-8pqezj
 // #im-41dff532
 // @tested-by #it-9nj65t
 // @tested-by #ut-lu6h6d
-const fsConcordCommand = ( sDirRoot ) => {
-  try{
-    const aPackage = JSON.parse( fs.readFileSync(
-      path.join( sDirRoot, "package.json" ), "utf8"
-    ));
-    return aPackage.name === "@debonet/concord"
-      && fs.existsSync( path.join( sDirRoot, "bin", "concord" ))
-      ? "bin/concord" : "concord";
-  }
-  catch( e ){ return "concord";}
-};
-
 const fsNextCommand = ( sConcord, aShard, bFileComplete ) => {
   const sShard = aShard === null ? "" : ` --shard ${aShard.sValue}`;
   const sNext = `${sConcord} migrate link-refine --next${sShard}`;
@@ -312,7 +300,7 @@ const faOpenForShard = ( vaCandidateAll, asReviewed, aShard ) => {
 
 // @tested-by #it-9nj65t
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {} ) => {
-  const sConcord = fsConcordCommand( sDirRoot );
+  const sConcord = "concord";
   // @implements s-7q4zt1
   // @implements s-ttcl29
   // #im-5ad23532

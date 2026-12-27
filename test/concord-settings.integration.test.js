@@ -1820,7 +1820,7 @@ const sPathConcord = path.join( sDirRepo, "concord.json" );
 const sDirBin = path.join( sDirRepo, "bin" );
 
 // @proves s-c744tt
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-y7klju
 // @proves s-4ebxr3
 // @proves s-9r4b2q
@@ -1901,6 +1901,7 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
 });
 
 // @proves s-1ev5ab
+// @proves s-tk8tas
 /* {#it-ac3xk8} */ test( "concord-settings — Concord's own commits are gated by its committed "
   + "pre-commit hook, which runs the gate", () => {
   const sPathHook = path.join( sDirRepo, ".githooks", "pre-commit" );
@@ -1908,7 +1909,7 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
   expect( fs.readFileSync( sPathHook, "utf8" ).replace(
     /^# (?:@implements |#im-|@tested-by ).*\n/gm, ""
   )).toBe(
-    "#!/usr/bin/env bash\n\nif [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi\n"
+    "#!/usr/bin/env bash\n\nconcord validate || exit 1\n"
   );
 });
 

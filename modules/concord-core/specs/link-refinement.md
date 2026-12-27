@@ -30,7 +30,7 @@ Help agents review file-wide code links and narrow them to source regions when t
 * {#s-euvmsh <arch} Each such candidate identifies the link problem and supplies its code region and the statements implemented by that region, whether or not the test target resolves.
 * {#s-zouz7z <arch} Each such candidate supplies the test unit when the target resolves.
 * {#s-xubr7e <arch,m-u45p2k} A `--next` result for a candidate that is not the last open candidate in its file sets `next_command` to the same `concord migrate link-refine --next` command, with the selected shard arguments if any.
-* {#s-sqvdh9 <arch,m-notnpd} In the Concord source checkout, continuation commands use `bin/concord`; in an adopting project, they use `concord`.
+* {#s-8pqezj <m-sirx20} Link-refinement continuation commands use the globally installed `concord` command from the adopting project root; no source-checkout command variant is given to adopting-project agents.
 * {#s-ofjnmo <arch,m-2metp8} A `--next` result for the last globally open candidate in its file, across all shards, says that the file is complete and sets `next_command` to run `concord diagnostics` before requesting the next candidate, preserving any selected shard arguments.
 * {#s-ggr18u <arch,m-zhpt29,m-3nym85} `concord migrate link-refine --mark <review-id> keep` records that the candidate was reviewed and should remain file-wide; a review id that does not identify a current candidate is an error and changes nothing.
 * {#s-5ba7j5 <arch,m-u45p2k} A successful `--mark <review-id> keep [--shard <index>/<fanout>]` result reports the shard-local remaining count.

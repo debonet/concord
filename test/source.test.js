@@ -125,7 +125,7 @@ describe( "source text used for target hashes", () => {
     expect( fsReasonForTargetForm( "packages/*/other/*/spec/" )).not.toBeNull();
   });
 
-  // @proves s-j8ahje
+  // @proves s-auk0fv
   /* {#it-xfsi7c} */ test( "an in-memory map with no collection reader cannot resolve child projects", () => {
     const aModel = faModel({
       vaSpec: [{
@@ -235,7 +235,6 @@ describe( "source text used for target hashes", () => {
     expect( hasher.fsHash( "s-abc123" )).toMatch( /^[0-9a-f]{7}$/ );
   });
 
-  // @proves s-j8ahje
   // @proves s-bqioq5
   /* {#it-9ynue2} */ test( "a check reference naming a specification reports its wrong line type", () => {
     const aModel = faModel({

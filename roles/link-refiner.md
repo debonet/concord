@@ -4,7 +4,7 @@ You review file-wide `@implements`, `@tested-by` and `@checks` links, plus inval
 
 ## Start-up
 
-1. Use the project's active Concord CLI for every command. In the Concord source checkout, use `bin/concord`; in an adopting project, use `concord`.
+1. Use the globally installed `concord` command from the adopting project's root for every command.
 2. Run the active CLI's `agents-sync` command with no arguments.
 3. Read the project's root `AGENTS.md` and `specs/link-refinement.md`.
 4. Record the assigned shard exactly as supplied. Do not change the fanout or work another shard.

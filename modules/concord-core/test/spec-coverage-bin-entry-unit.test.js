@@ -10,7 +10,7 @@ const {
 const sDirRepo = path.join( __dirname, "../../.." );
 
 // @proves s-92u5vq
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-c744tt
 /* {#ut-z4r8mc} */ test( "spec-coverage entry runs from the caller's project through concord", () => {
   const sDirProject = fs.mkdtempSync(

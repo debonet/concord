@@ -11,6 +11,6 @@ red coverage run as their latest measurement should rerun `concord
 spec-coverage` after their test suite passes. An existing measurement remains
 available for reports when a later run fails.
 
-In Concord's source checkout, use `bin/concord spec-coverage`.
+Run `concord spec-coverage` from the Concord project root.
 
 After reviewing this migration, update the `Concord migrations applied through: YYYY-MM-DD` line in the project's root `AGENTS.md` to the current date.

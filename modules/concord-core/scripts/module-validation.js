@@ -47,8 +47,9 @@ const faCycleForComponent = ( vaId, maEdges ) => {
 };
 
 // @implements s-6g7x4t
-// @implements s-6g7x4v
-// @implements s-6g7x5j
+// @implements s-0h2vqg
+// @implements s-2p3ff6
+// @implements s-slpbh2
 // @implements s-6g7x4w
 // @implements s-6g7x5x
 // @implements s-6g7x5y
@@ -56,6 +57,7 @@ const faCycleForComponent = ( vaId, maEdges ) => {
 // @tested-by #ut-gitpr6
 // @tested-by #ut-gitpr9
 // @tested-by #ut-gpr014
+// @tested-by #ut-o5ezdb
 const faValidateChildProjects = ( aFiles, fSpawn = spawnSync ) => {
   const vaResult = [];
   for( const aChild of aFiles?.vaChildProjectStatus || [] ){
@@ -70,22 +72,66 @@ const faValidateChildProjects = ( aFiles, fSpawn = spawnSync ) => {
       continue;
     }
     const sRoot = path.resolve( aFiles.sDirRoot, aChild.path );
-    const sPackagePath = path.join( sRoot, "node_modules", "@debonet",
-      "concord", "package.json" );
-    const sBin = path.join( sRoot, "node_modules", "@debonet", "concord",
-      "bin", "concord" );
+    let aRootRun;
+    try{
+      aRootRun = fSpawn( "npm", [ "root", "--global" ], {
+        cwd: sRoot, encoding: "utf8", timeout: 10000, windowsHide: true
+      });
+    } catch( e ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "invalid", problem: `cannot locate global Concord: ${e.message}` });
+      continue;
+    }
+    if( aRootRun.error || aRootRun.status !== 0 ){
+      const sWhy = String( aRootRun.stderr || aRootRun.stdout
+        || aRootRun.error?.message || "npm root --global failed" ).trim();
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "missing-global-concord",
+        problem: `cannot locate the global npm package root: ${sWhy}` });
+      continue;
+    }
+    const vaRootLine = String( aRootRun.stdout || "" ).trim().split( /\r?\n/u )
+      .filter(( sLine ) => sLine.length );
+    const sGlobalRoot = vaRootLine.length === 1 ? vaRootLine[ 0 ] : "";
+    if( !path.isAbsolute( sGlobalRoot )){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "invalid", problem: "npm root --global did not return one absolute directory" });
+      continue;
+    }
+    const sPackageRoot = path.resolve( sGlobalRoot, "@debonet", "concord" );
+    const sPackagePath = path.join( sPackageRoot, "package.json" );
     let aPackage;
     try{ aPackage = JSON.parse( fs.readFileSync( sPackagePath, "utf8" )); }
     catch( e ){
       vaResult.push({ project_id: aChild.project_id, path: aChild.path,
-        status: "invalid", problem: `cannot read child-local Concord package: ${e.message}` });
+        status: "missing-global-concord",
+        problem: `cannot read global @debonet/concord package: ${e.message}` });
       continue;
     }
-    if( String( aPackage.version || "" ).split( "." )[ 0 ]
-      !== sConcordPackageVersion.split( "." )[ 0 ]
-    ){
+    const aVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u
+      .exec( String( aPackage.version || "" ));
+    if( !aVersion ){
       vaResult.push({ project_id: aChild.project_id, path: aChild.path,
-        status: "incompatible", problem: `child Concord ${aPackage.version || "unknown"} is incompatible with parent Concord ${sConcordPackageVersion}` });
+        status: "invalid", problem: `global @debonet/concord has invalid semantic version ${aPackage.version || "unknown"}` });
+      continue;
+    }
+    if( aVersion[ 1 ] !== sConcordPackageVersion.split( "." )[ 0 ] ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "incompatible", problem: `global Concord ${aPackage.version} is incompatible with parent Concord ${sConcordPackageVersion}` });
+      continue;
+    }
+    const sBinRelative = typeof aPackage.bin === "string"
+      ? aPackage.bin : aPackage.bin?.concord;
+    const sBin = typeof sBinRelative === "string"
+      ? path.resolve( sPackageRoot, sBinRelative ) : "";
+    let bValidBin = false;
+    try{ bValidBin = Boolean( sBin && fbInside( sBin, sPackageRoot )
+      && fs.statSync( sBin ).isFile()); }
+    catch{}
+    if( !bValidBin ){
+      vaResult.push({ project_id: aChild.project_id, path: aChild.path,
+        status: "missing-global-concord",
+        problem: "global @debonet/concord package does not contain its declared concord executable" });
       continue;
     }
     let aRun;
@@ -95,7 +141,7 @@ const faValidateChildProjects = ( aFiles, fSpawn = spawnSync ) => {
       });
     } catch( e ){
       vaResult.push({ project_id: aChild.project_id, path: aChild.path,
-        status: "invalid", problem: `cannot invoke child-local Concord: ${e.message}` });
+        status: "invalid", problem: `cannot invoke global Concord: ${e.message}` });
       continue;
     }
     if( aRun.error || aRun.status !== 0 ){

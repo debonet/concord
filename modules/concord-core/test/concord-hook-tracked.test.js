@@ -90,22 +90,27 @@ const sPathHook = path.join( sDirRoot, ".githooks", "pre-commit" );
   );
 });
 
-// @proves s-1231a5
-/* {#ut-hiufbu} */ test( "the gate line selects the checkout command and propagates its status", () => {
+// @proves s-tk8tas
+// @proves s-dzel4f
+/* {#ut-hiufbu} */ test( "the gate line invokes global Concord and propagates its status", () => {
   fs.mkdirSync( sDirTmp, { recursive: true });
   const sDirSandbox = fs.mkdtempSync(
     path.join( sDirTmp, "concord-gate-line-unit-" )
   );
   const sGateLine = fs.readFileSync( sPathHook, "utf8" ).split( "\n" )
-    .find(( sLine ) => sLine.includes( "bin/concord validate" ));
+    .find(( sLine ) => sLine === "concord validate || exit 1");
   expect( sGateLine ).toBeDefined();
   const sPathLog = path.join( sDirSandbox, "gate.log" );
   const sDirLocalBin = path.join( sDirSandbox, "bin" );
+  const sDirGlobalBin = path.join( sDirSandbox, "global-bin" );
   fs.mkdirSync( sDirLocalBin );
-  fs.mkdirSync( path.join( sDirSandbox, "scripts" ));
+  fs.mkdirSync( sDirGlobalBin );
   const sStub = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$GATE_LOG\"\n"
     + "exit \"${GATE_STATUS:-0}\"\n";
   fs.writeFileSync( path.join( sDirLocalBin, "concord" ), sStub, {
+    mode: 0o755
+  });
+  fs.writeFileSync( path.join( sDirGlobalBin, "concord" ), sStub, {
     mode: 0o755
   });
 
@@ -113,26 +118,13 @@ const sPathHook = path.join( sDirRoot, ".githooks", "pre-commit" );
     const aLocal = spawnSync( "bash", [ "-c", sGateLine ], {
       cwd: sDirSandbox,
       encoding: "utf8",
-      env: { ...process.env, GATE_LOG: sPathLog, GATE_STATUS: "1" }
+      env: { ...process.env, PATH: sDirGlobalBin + path.delimiter + process.env.PATH,
+        GATE_LOG: sPathLog, GATE_STATUS: "1" }
     });
     expect( aLocal.status ).toBe( 1 );
     expect( fs.readFileSync( sPathLog, "utf8" )).toBe( "validate\n" );
 
-    fs.rmSync( path.join( sDirSandbox, "bin" ), { recursive: true });
-    fs.rmSync( path.join( sDirSandbox, "scripts" ), { recursive: true });
-    const sDirPathBin = path.join( sDirSandbox, "path-bin" );
-    fs.mkdirSync( sDirPathBin );
-    fs.writeFileSync( path.join( sDirPathBin, "concord" ), sStub, {
-      mode: 0o755
-    });
-    const aFallback = spawnSync( "bash", [ "-c", sGateLine ], {
-      cwd: sDirSandbox,
-      encoding: "utf8",
-      env: { ...process.env, PATH: sDirPathBin + path.delimiter + process.env.PATH,
-        GATE_LOG: sPathLog }
-    });
-    expect( aFallback.status ).toBe( 0 );
-    expect( fs.readFileSync( sPathLog, "utf8" )).toBe( "validate\nvalidate\n" );
+    expect( fs.readFileSync( sPathLog, "utf8" )).toBe( "validate\n" );
   }
   finally{
     fs.rmSync( sDirSandbox, { recursive: true, force: true });

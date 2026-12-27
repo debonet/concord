@@ -10,8 +10,9 @@ Statement ids: complete
   clone carries it.
 
 
-  {#s-1231a5 <m-x6ducn} When evaluated, the gate line runs `bin/concord validate` when
-  `bin/concord` is executable; otherwise it runs `concord validate`.
+  {#s-tk8tas <m-sirx20} When evaluated, the gate line runs the globally installed
+  `concord validate` command from the adopting project root and exits 1 when
+  that command returns nonzero.
 
 
   {#s-v1vaew <m-b2shvm} When the selected validation command exits nonzero, the hook

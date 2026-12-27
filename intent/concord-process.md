@@ -82,7 +82,7 @@
 
 > {#m-8mr0ax} USER 2026-11-09: "I kind of want the flow to be: shell: start-harness (e.g. `claude` or `codex`) prompt: I want to use concordstc for this project model: let me look up concordstd. I see. Let me see if it is installed. npm install --global. concord init"
 
-> {#m-shdznw} USER: "Your instructions should tell agents that are installing locally to use --save-dev, as in: npm install --save-dev @debonet/concord --cache ./tmp/npm-cache"
+> {#m-shdznw superseded-by=m-sirx20} USER: "Your instructions should tell agents that are installing locally to use --save-dev, as in: npm install --save-dev @debonet/concord --cache ./tmp/npm-cache"
 
 > {#m-31dbd9} USER 2026-11-15: "That's the wrong behavior. 'init' means initialize. It should get the project set up to use concord."
 

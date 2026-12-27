@@ -91,12 +91,6 @@ If `concord` is not installed yet, install it globally and then rerun `concord i
 npm install --global @debonet/concord
 ```
 
-If the project needs Concord pinned as a local development dependency instead of using the global command, install it with:
-
-```sh
-npm install --save-dev @debonet/concord --cache ./tmp/npm-cache
-```
-
 `concord init` creates missing baseline setup: `concord.json`, the validation and coverage build commands, and the Concord adoption line in the root `AGENTS.md`. It detects configured languages from the project files, preserves existing settings and commands, installs packaged default guidance under `guidance/concord-defaults/`, and leaves all existing project motives under `intent/` untouched. It adds a Bash coverage declaration when it finds Bash test scripts and implementation files. It then attempts to install the pre-commit gate. If the gate finds existing specification or coverage issues, init reports them and leaves the hook uninstalled; fix the issues and rerun `concord init`.
 
 ### Optional agent skill
@@ -143,7 +137,7 @@ Before updating Concord in a project, read the project's `Concord migrations app
 | 2026-12-20 | [Make validate the complete project gate](docs/migration-20261220.md) |
 | 2026-12-23 | [Use readable semantic module directory names](docs/migration-20261223.md) |
 | 2026-12-25 | [Register project boundaries and optionally use Git subprojects for modules](docs/migration-20261225.md) |
-| 2026-12-26 | [Use versioned coverage measurements and rebuild older records](docs/migration-20261226.md) |
+| 2026-12-26 | [Use versioned coverage and global Concord for child validation](docs/migration-20261226.md) |
 
 ## Instructions for agents
 
@@ -492,8 +486,11 @@ adoption are validation findings.
 
 Static imports into a child are reported as project-qualified dependencies
 (`project_id` plus child-local module id); they do not transfer ownership.
-Parent validation runs the child project's installed local Concord executable
-and reports its status separately. Child correctness is established from the
+Parent validation locates the globally installed Concord package, checks that
+its major version matches the parent's, and runs its `concord validate`
+command from the child project root. It reports the child's status separately.
+The child does not need a project-local Concord dependency, and validation
+does not install packages or contact the npm registry. Child correctness is established from the
 child repository, its specs, tests, configuration, and declared external
 dependencies; validation does not clone or inspect consuming projects. A child
 must not depend on a consumer's internal files, specs, or tests. Consumer-owned

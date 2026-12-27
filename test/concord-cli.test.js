@@ -280,11 +280,10 @@ const fInit = (
 // @proves s-p0iqya
 // @proves s-4pyvbb
 // @proves s-ssquhw
-// @proves s-39o0xv
 // @proves s-0scrxa
 // @proves s-wq42my
 // @proves s-qwhv92
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-d7r8mf
 // @proves s-r4h8n2
 /* {#it-nkjidj} */ test( "concord dispatches canonical commands and compatibility aliases", () => {
@@ -391,7 +390,7 @@ const fInit = (
 
 // @proves s-dsbbn8
 // @proves s-we8aly
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-bf118e
 // @proves s-887d80
 /* {#it-4o3hxj} */ test( "concord dispatches the canonical validation and maintenance commands", () => {
@@ -420,7 +419,7 @@ const fInit = (
   });
 });
 
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-y7klju
 // @proves s-9r4b2q
 /* {#it-3orz1d} */ test( "concord dispatches the remaining utility commands", () => {

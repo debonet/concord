@@ -10,7 +10,7 @@ const sPathEntry = path.join( sDirRoot,
   "modules/concord-core/bin/agents-sync" );
 
 // @proves s-c744tt
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-y7klju
 /* {#ut-v90f1l} */ test( "agents-sync executable passes the caller context to its utility", () => {
   const sSource = fs.readFileSync( sPathEntry, "utf8" );

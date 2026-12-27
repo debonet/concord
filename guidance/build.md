@@ -25,11 +25,11 @@
 
 * {#g-uetbxu <arch for=main,architect,fixer via=prompt} Set Jest's root to `<rootDir>/test`.
 
-* {#g-hzqtr1 <arch for=main,architect,fixer via=prompt} Install dependencies with `npm install` at `~/@concord`.
+* {#g-hzqtr1 <arch for=main,architect,fixer via=prompt} Install dependencies with `npm install` at the Concord source project root.
 
-* {#g-pw9m2r <arch for=main,architect,fixer via=prompt} Run the test suite with `npm test` at `~/@concord`; add tests under `test/**/*.test.js`.
+* {#g-pw9m2r <arch for=main,architect,fixer via=prompt} Run the test suite with `npm test` at the Concord source project root; add tests under `test/**/*.test.js`.
 
-* {#g-dkmfi5 <arch for=main,architect,fixer via=prompt} Run `npm run diagnostics [-- <spec path>]` at `~/@concord` to inspect Concord itself; in adopting projects, use `concord diagnostics` for reports and `concord validate` as the gate.
+* {#g-dkmfi5 <arch for=main,architect,fixer via=prompt} Run `npm run diagnostics [-- <spec path>]` at the Concord source project root to inspect Concord itself; in adopting projects, use `concord diagnostics` for reports and `concord validate` as the gate.
 
 * {#g-yx3xrj <arch for=main,architect,fixer via=prompt} Run `npm run spec-coverage [-- <arguments>]` on demand; do not add it to `npm test`.
 

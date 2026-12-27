@@ -42,12 +42,37 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
     "link-refine": "bin/concord migrate link-refine"
   });
   expect( aPackage.scripts ).not.toHaveProperty( "reamp" );
-  expect( fsRepoText( "README.md" )).toContain(
-    "npm install --save-dev @debonet/concord --cache ./tmp/npm-cache"
-  );
-  expect( fsRepoText( "AGENTS.md" )).toContain(
-    "npm install --save-dev @debonet/concord --cache ./tmp/npm-cache"
-  );
+  const sReadme = fsRepoText( "README.md" );
+  const sAgents = fsRepoText( "AGENTS.md" );
+  expect( sReadme ).toContain( "npm install --global @debonet/concord" );
+  expect( sAgents ).toContain( "npm install --global @debonet/concord" );
+  const saPortableInstructions = [
+    sReadme, sAgents,
+    fsRepoText( "guidance/concord-process.md" ),
+    fsRepoText( "roles/fixer.md" ),
+    fsRepoText( "roles/link-refiner.md" ),
+    fsRepoText( "roles/test-refiner.md" ),
+    fsRepoText( "docs/migration-20261225.md" ),
+    fsRepoText( "docs/migration-20261226.md" )
+  ];
+  saPortableInstructions.forEach(( sText ) => {
+    expect( sText ).not.toContain( "npm install --save-dev @debonet/concord" );
+    expect( sText ).not.toContain( "~/@concord" );
+    expect( sText ).not.toContain( "In Concord's source checkout" );
+  });
+  expect( saPortableInstructions[ 2 ] ).toContain( "globally installed" );
+  expect( saPortableInstructions[ 1 ] ).toContain( "child validation uses the globally installed Concord package" );
+  expect( saPortableInstructions[ 4 ] ).toContain( "globally installed `concord` command" );
+  expect( saPortableInstructions[ 5 ] ).toContain( "globally installed `concord` command" );
+  saPortableInstructions.forEach(( sText ) => {
+    expect( sText ).not.toMatch( /\/Users\/[^\s`]+/u );
+  });
+  const sChildSpec = fsRepoText( "modules/concord-core/specs/git-subproject-validation.md" );
+  expect( sChildSpec ).toContain( "npm root --global" );
+  expect( sChildSpec ).toContain( "does not inspect or prefer a project-local package" );
+  const sMigration = fsRepoText( "docs/migration-20261226.md" );
+  expect( sMigration ).toContain( "A child no longer needs its own `@debonet/concord` entry" );
+  expect( sMigration ).toContain( "does not install packages or contact the registry" );
 });
 
 // @proves s-zrgt7e

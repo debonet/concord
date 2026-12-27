@@ -17,13 +17,13 @@
   standing rule in a rules file holds only the rule, its check (a command
   to run) and the citations of the observations it rests on.
 
-* {#g-uxc2vo <arch,s-j8ahje for=main,architect,fixer via=prompt} **Citations read from
+* {#g-uxc2vo <arch,s-auk0fv for=main,architect,fixer via=prompt} **Citations read from
   other projects.** A rules file that agents working in other projects
   read, as Concord's `AGENTS.md`, its orchestration file and its role
   texts, from which every tool's agent files are generated, states in its
   opening lines that each `[o-xxxxxx]` citation in it names an entry of its
   own project's observations file, by a path that resolves from any
-  working directory, as `~/@concord/observations.md`. Its citations keep
+  working directory, as `observations.md` in the Concord project. Its citations keep
   the `[o-xxxxxx]` form, so they resolve in its own project and are
   deleted with their entry when it retires.
 

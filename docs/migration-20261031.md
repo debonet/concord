@@ -6,7 +6,7 @@ This guide is for projects that adopted Concord while its gate refused a
 dangling pointer target, an entry of list (22), only when the pointer sat
 in a spec declaring `Statement ids: complete`. The rule has always said
 that every entry of (22) refuses a commit
-(`~/@concord/specs/concord-process.md`, The refusing entries, and "A
+(the Concord package's `specs/concord-process.md`, The refusing entries, and "A
 pointer target outside the spec set, or a malformed pointer target,
 refuses the commit"); the gate now does so. After this guide, no pointer
 in any spec of the project names a target that does not resolve, and the

@@ -111,7 +111,7 @@ Whenever you would otherwise write a Bash command that combines any of: `cd`, ou
 
 This applies to builds, tests, benchmarks, perf runs, lint/format sweeps, coverage runs, debug builds with special flags, and anything else that needs shell glue. `make bench`, `make perf-n100k`, `npm run test:integration` — short, named, substitution-free, redirection-free.
 
-**Invoke build targets via `-C` / `--directory`, never `cd`.** When the project is in a subdirectory (e.g., the parent session is running from `/Users/jsd/@the` and the project is `/Users/jsd/@the/foo-parallel`), use:
+**Invoke build targets via `-C` / `--directory`, never `cd`.** When a project is in a subdirectory of the workspace, use:
 
 * `make -C path/to/project target` — correct
 * `cargo --manifest-path path/to/project/Cargo.toml test` — correct

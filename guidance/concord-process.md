@@ -3,12 +3,10 @@
 * {#g-4n7x2q <m-7p4x2k,m-4x9q2j,m-6v3k8p,m-8c2r5v for=main via=prompt} **Timestamp progress, summarize durations.** At session start, record the UTC start time and open `tmp/session-timing-<session-id>.tsv` with columns `event_id`, `kind`, `activity`, `start_utc`, and `end_utc`. Before starting a command, investigation, edit block, wait, or agent task, append its start timestamp and activity label; append its end timestamp when that activity ends or before switching away. Use separate event ids for parallel agents and do not add overlapping durations. At least every 60 seconds, report the current UTC timestamp, elapsed wall time, active step, and actual running or investigated status. Before each long command, report its start timestamp and expected work; afterward, report its end timestamp, elapsed wall time, and result. If a command exceeds its expected duration, inspect and report its actual process or session status. The final report uses durations rather than timestamps and presents a chronological table with `Duration` and `Activity` columns, separating command execution, agent work, waiting, and unmeasured time. Compute durations from recorded start/end pairs; include an `Unaccounted for` row for every gap that has no recorded activity, and label unavailable timing data instead of estimating it.
 
 * {#g-ho8w3d <m-c2gwx4,m-f9xsif for=main,architect via=prompt} **One line in AGENTS.md.** A
-  project uses Concord when its root `AGENTS.md` holds, on a line of its
-  own, `Read @<path>/AGENTS.md before any other work; this project uses
-  Concord.` The path is the path to the Concord package's `AGENTS.md`,
-  printed by `concord init`; the `@` path is written outside backticks, so a
-  tool that imports `@` paths loads the file and any other tool reads the
-  sentence as an instruction.
+  project uses Concord when its root `AGENTS.md` holds the standalone line
+  `This project uses Concord.` Agents then use the globally installed
+  `concord` command from that project root and read the shipped Concord
+  instructions available through their harness or installed package.
 
 * {#g-rxspq4 <m-c2gwx4 for=main,architect,fixer via=prompt} **Nothing added unasked.** In a
   project whose root `AGENTS.md` does not hold the Concord line, no agent
@@ -39,19 +37,19 @@
   global `~/.claude/CLAUDE.md`, says that every project uses Concord;
   such a file holds at most the rule of this section and a pointer to it.
 
-* {#g-5z4iuo <arch,m-u4pusr,m-f9xsif for=main,architect,fixer via=prompt} **One source project.** Keep Concord's specs, build spec, tests and `README.md` in `~/@concord`; adopting projects install its public npm package and carry no duplicate checker or Concord utility.
+* {#g-5z4iuo <arch,m-u4pusr,m-f9xsif for=main,architect,fixer via=prompt} **One source project.** Keep Concord's specs, build spec, tests and `README.md` in the Concord source project; adopting projects use the globally installed npm package and carry no duplicate checker or Concord utility.
 
-* {#g-79ix6v <m-shdznw for=main,architect,fixer via=prompt} **Local development dependency.** When a project installs Concord locally instead of using the global command, agents install it as a development dependency with `npm install --save-dev @debonet/concord --cache ./tmp/npm-cache`; Concord is project tooling and is not a runtime dependency.
+* {#g-79ix6v <m-sirx20 for=main,architect,fixer via=prompt} **Global installation.** Adopting projects use the globally installed `@debonet/concord` package and run `concord` from the project root. If the command is missing, install the package globally; do not add a project-local dependency as an adoption step.
 
 * {#g-njdhjd <m-u4pusr for=main,architect,fixer via=prompt} **JavaScript on Node.** Run Concord's JavaScript commands with the Node version declared in its build spec, regardless of the adopting project's language.
 
-* {#g-q91vxm <m-u4pusr for=main,architect,fixer via=prompt} **Targets call the commands.** In an adopting project's build spec, declare each Concord target as a call to the command of that name under `~/@concord/bin`, passing arguments through unchanged and in order.
+* {#g-q91vxm <m-u4pusr for=main,architect,fixer via=prompt} **Targets call the commands.** In an adopting project's build spec, declare each Concord target as a call to the globally installed command of that name from the project root, passing arguments through unchanged and in order.
 
-* {#g-isak36 <arch,m-u4pusr for=main,architect,fixer via=prompt} **Concord's specs live in Concord.** Keep these specs in `~/@concord/specs`; adopting projects do not keep copies.
+* {#g-isak36 <arch,m-u4pusr for=main,architect,fixer via=prompt} **Concord's specs live in Concord.** Keep these specs in the Concord package's `specs/` directory; adopting projects do not keep copies.
 
 * {#g-h1uulv <arch,m-u4pusr for=main,architect,fixer via=prompt} **Concord's tests are Concord's.** Keep tests for Concord's specs in this project; adopting projects test only their own specs.
 
-* {#g-c5u386 <m-u4pusr for=main,architect,fixer via=prompt} **A carried checker retires.** When adopting Concord, retire the local checker and the scripts and tests that duplicate its work as build targets move to `~/@concord/bin`.
+* {#g-c5u386 <m-u4pusr for=main,architect,fixer via=prompt} **A carried checker retires.** When adopting Concord, retire the local checker and the scripts and tests that duplicate its work; build targets call the globally installed Concord commands.
 
 * {#g-w4tk82 <m-glaqic,m-vye0ym,m-tr5iol for=architect,main via=prompt} **A dated migration note with every adopting-project change.** A change to Concord that requires an adopting project to change its settings, specs, tests, code or rules leaves a step-by-step guide in `docs/`. Every guide's filename and heading state the date it first became relevant, using the exact filename pattern `migration-YYYYMMDD.md`. The README indexes guides by date, and the shared `AGENTS.md` tells projects when to read them. Each guide opens with checker reports to save before any step and ends with commands to compare the reports after.
 
@@ -63,7 +61,7 @@
 
 * {#g-83u1i7 <m-98trx9 for=main,architect,fixer via=prompt} **Full suite at batch completion.** One user request and its coordinated fixer plan form one work batch. Each fixer reports targeted red/green tests and its owned files without running the full project suite. The coordinator tracks all plan items, waits for every fixer and resolves shared-file work, then runs aggregate scoped Concord checks. Only after those checks pass does the coordinator run the full declared suite once and record its result and elapsed time; a failed run and its repair stay in the same batch. A full coverage fallback that completed every declared test suite counts as the one full-suite run.
 
-* {#g-adp8mx <m-asoxa8,m-2794qp for=main,architect,fixer via=prompt} **One shared instruction file.** Keep `AGENTS.md` at the Concord project root as the instructions every coding agent follows, naming the Concord specs under `~/@concord/specs` and role texts under `~/@concord/roles`.
+* {#g-adp8mx <m-asoxa8,m-2794qp for=main,architect,fixer via=prompt} **One shared instruction file.** Keep `AGENTS.md` at the Concord project root as the instructions every coding agent follows, naming the Concord specs under `specs/` and role texts under `roles/` relative to the installed package root.
 
 * {#g-13efbo <m-asoxa8,m-2794qp,m-mzt14m for=main,architect,fixer via=prompt} **Role texts live in Concord.** Keep each role's text in `roles/<role>.md` and its tool metadata beside it.
 
@@ -72,10 +70,10 @@
   of its tool metadata files in the Concord project, and then
   `agents-sync` is run; nobody edits a generated agent file.
 
-* {#g-dv6in2 <m-ckynhd for=main,architect,fixer via=prompt} **Which tools' files carry the sync.** In Concord's `AGENTS.md`, name every tool instruction file that tells its agent to run `~/@concord/bin/agents-sync` first, including Claude Code's and Codex's.
+* {#g-dv6in2 <m-ckynhd for=main,architect,fixer via=prompt} **Which tools' files carry the sync.** In Concord's `AGENTS.md`, name every tool instruction file that tells its agent to run `concord agents-sync` first, including Claude Code's and Codex's.
 
 * {#g-af16h1 <m-ckynhd for=main via=prompt} **Sync first.** At the start of each
-  session, before any other work, the agent runs `~/@concord/bin/agents-sync`
+  session, before any other work, the agent runs `concord agents-sync`
   with no argument; every tool's instruction file that Concord's `AGENTS.md`
   names carries this instruction, and the main thread that finds one
   lacking it adds it.
@@ -83,7 +81,7 @@
 * {#g-m2rkgt <arch,m-ckynhd for=main via=prompt} **When the sync cannot finish.**
   When `agents-sync` exits 3, a write it needed was denied: the agent quotes
   its stderr line to the human and asks him to run
-  `~/@concord/bin/agents-sync` in his own shell. When it exits 2 naming
+  `concord agents-sync` in his own shell. When it exits 2 naming
   hand-edited agent files, the agent shows the human those lines and asks
   whether to move the edits into the role or to run it with `--force`; no
   agent passes `--force` on its own. Either way the session's other work

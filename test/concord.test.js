@@ -968,7 +968,7 @@ describe( "artifact model — line type edge rules", () => {
 
   // @proves s-w75973
   // @proves s-en1xk7
-  // @proves s-j8ahje
+  // @proves s-auk0fv
   /* {#it-wuv5kc} */ test( "a target in no known form or empty is malformed, PAIRED with "
     + "targets of each form, which are not", () => {
     fWriteTree({

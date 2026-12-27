@@ -8,7 +8,7 @@ This migration applies when a Concord project has a nested repository or subtree
 1. Identify every nested `.git` directory and `.git` file beneath the parent project, including submodule and worktree checkouts. Also identify subtree roots that have no `.git` marker.
 2. Assign each project a stable `project_id`. Keep the id with the project when its checkout moves. Do not reuse a child id in the parent.
 3. Add each child root to the parent's `child_projects` settings with its project id, path, kind (`git-subproject` or explicitly configured `subtree`), and whether it is required.
-4. Ensure each child has its own adopting `AGENTS.md`, `concord.json`, local Concord package, and accepted module map. Child ownership and ids remain local to the child.
+4. Ensure each child has its own adopting `AGENTS.md`, `concord.json`, and accepted module map. Child ownership and ids remain local to the child. Child validation uses the globally installed Concord command; see the global-install section of the [2026-12-26 migration](migration-20261226.md).
 5. Run parent diagnostics and validation. Resolve parent-owned references or module roots that cross the child boundary. The parent index must exclude child files before assigning ownership.
 
 When a child repository is the backing for an existing parent module, add that module's stable id as `module_id` and set `required` to `true`. The parent's accepted module entry keeps the same id and name, uses the child root as its directory, and has an empty `source_files` list. The child accepted map must contain exactly one module with the same id and name. A nested project that is independent of all parent modules omits `module_id`.

@@ -222,7 +222,7 @@ const fvsNameLinkedForm = () => faRun([ "query", "--sid", "s-frm001" ]).sStdout
   }
 })
 
-// @proves s-j8ahje
+// @proves s-auk0fv
 // @proves s-8s6i8z
 /* {#ut-d7inuc} */ test(
   "a child project's spec id does not resolve as a parent test owner", () => {

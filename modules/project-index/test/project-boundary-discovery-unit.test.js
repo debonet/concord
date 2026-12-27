@@ -72,12 +72,12 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
 
 // @proves s-6g7x4f
 // @proves s-6g7x54
+// @proves s-s0wwp5
 /* {#ut-prjbd6} */ test( "accepts an explicit subtree boundary without a Git marker", () => {
   const sRoot = faRoot();
   try{
     const sChild = path.join( sRoot, "vendor", "child" );
     fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
-    fs.mkdirSync( path.join( sChild, "node_modules", "@debonet", "concord", "bin" ), { recursive: true });
     fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
       project_id: "project-0123456789abcdef"
     }));
@@ -85,8 +85,6 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     fs.writeFileSync( path.join( sChild, ".concord", "module-map.json" ), JSON.stringify({
       schema_version: 2, modules: [], retired_modules: []
     }));
-    fs.writeFileSync( path.join( sChild, "node_modules", "@debonet", "concord", "package.json" ), "{}" );
-    fs.writeFileSync( path.join( sChild, "node_modules", "@debonet", "concord", "bin", "concord" ), "" );
     const aBoundary = faProjectBoundaryInventory( sRoot, {
       project_id: "project-fedcba9876543210",
       child_projects: [{ project_id: "project-0123456789abcdef",
@@ -95,6 +93,7 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     }, [ "." ]);
     expect( aBoundary.vaIssue ).toEqual([]);
     expect( aBoundary.vaChildStatus[ 0 ]).toMatchObject({ status: "ready" });
+    expect( fs.existsSync( path.join( sChild, "node_modules" ))).toBe( false );
   }
   finally{ fzRemove( sRoot ); }
 });
@@ -125,7 +124,8 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
 // @proves s-6g7x52
 // @proves s-6g7x4h
 // @proves s-6g7x54
-/* {#ut-prjbd3} */ test( "accepts an explicitly configured adopted subproject", () => {
+// @proves s-s0wwp5
+/* {#ut-prjbd3} */ test( "accepts an adopted subproject without a project-local Concord install", () => {
   const sRoot = faRoot();
   try{
     const sChild = path.join( sRoot, "child" );
@@ -133,7 +133,6 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     fs.mkdirSync( sChild, { recursive: true });
     fs.writeFileSync( path.join( sChild, ".git" ), "gitdir: ../.git/worktrees/child\n" );
     fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
-    fs.mkdirSync( path.join( sChild, "node_modules", "@debonet", "concord", "bin" ), { recursive: true });
     fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
       project_id: "project-0123456789abcdef"
     }));
@@ -141,8 +140,6 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     fs.writeFileSync( path.join( sChild, ".concord", "module-map.json" ), JSON.stringify({
       schema_version: 2, modules: [], retired_modules: []
     }));
-    fs.writeFileSync( path.join( sChild, "node_modules", "@debonet", "concord", "package.json" ), "{}" );
-    fs.writeFileSync( path.join( sChild, "node_modules", "@debonet", "concord", "bin", "concord" ), "" );
     const aBoundary = faProjectBoundaryInventory( sRoot, {
       project_id: "project-fedcba9876543210",
       child_projects: [{ project_id: "project-0123456789abcdef",
@@ -151,6 +148,7 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     }, [ "." ]);
     expect( aBoundary.vaIssue ).toEqual([]);
     expect( aBoundary.vaChildStatus[ 0 ]).toMatchObject({ status: "ready" });
+    expect( fs.existsSync( path.join( sChild, "node_modules" ))).toBe( false );
     expect( aBoundary.vsExcludedRoot ).toEqual([ "child" ]);
   }
   finally{ fzRemove( sRoot ); }
@@ -181,12 +179,6 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
       if( !aOptions.noAgents ){
         fs.writeFileSync( path.join( sChild, "AGENTS.md" ), aOptions.notAdopted
           ? "This project does not use Concord.\n" : "This project uses Concord.\n" );
-      }
-      if( !aOptions.noPackage ){
-        const sPackage = path.join( sChild, "node_modules", "@debonet", "concord" );
-        fs.mkdirSync( path.join( sPackage, "bin" ), { recursive: true });
-        fs.writeFileSync( path.join( sPackage, "package.json" ), "{}" );
-        fs.writeFileSync( path.join( sPackage, "bin", "concord" ), "" );
       }
       if( !aOptions.noMap ){
         fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
@@ -227,7 +219,7 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     noAgents: true, noPackage: true, invalidMap: true });
   expect( aBroken.vaIssue.map(( a ) => a.code )).toEqual(expect.arrayContaining([
     "child-project-id-mismatch", "unadopted-child-project",
-    "missing-child-concord", "invalid-child-module-map"
+    "invalid-child-module-map"
   ]));
   expect( faRead( "no-map", { git: true, noMap: true }).vaIssue.map(( a ) => a.code ) )
     .toContain( "missing-child-module-map" );

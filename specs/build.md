@@ -12,7 +12,7 @@ outside these.
 
 
 ```
-~/@concord
+Concord package root
   package.json               scripts, dependencies, jest configuration
   package-lock.json          committed
   README.md

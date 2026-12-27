@@ -10,6 +10,7 @@ Statement ids: complete
 * {#s-6g7x4f <m-6g7x4b} A `git-subproject` boundary requires the configured child root to contain a `.git` directory or a regular `.git` file; a `subtree` boundary is explicit and may omit `.git`.
 * {#s-6g7x4g <m-6g7x4b} Child project ids and normalized paths are unique, child roots are safe project-relative paths inside the parent root, and child roots may not overlap or nest one another.
 * {#s-6g7x4h <m-6g7x4b} A configured child root that is missing, not a directory, has an unreadable Git marker when required, or lacks an adopting root `AGENTS.md` marker and valid `concord.json` is a blocking project-boundary finding.
+* {#s-s0wwp5 <m-sirx20} Project-boundary discovery does not require a child project's `node_modules` directory or a project-local Concord package; global Concord availability and compatibility are checked when the parent validates the child.
 
 ## Discovery and ownership
 

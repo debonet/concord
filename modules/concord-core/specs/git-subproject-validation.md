@@ -10,8 +10,9 @@ Statement ids: complete
 * {#s-6g7x4s <m-6g7x4b} A static dependency into an unregistered nested repository, unresolved child path, ambiguous child module, or dynamic/unsupported dependency remains unexamined evidence and refuses the parent gate.
 * {#s-6g7x4t <m-6g7x4b} A required child boundary is valid only when its checkout exists, the child project id matches configuration, the child has adopted Concord, its module map is valid, and its own required validation succeeds.
 * {#s-6g7x4u <m-6g7x4b} Parent validation reports each required child validation result separately and fails if the child is missing, unadopted, invalid, incompatible, or not checked.
-* {#s-6g7x4v <m-6g7x4b} When checking a child, Concord invokes only the executable resolved from that child project's installed local `@debonet/concord` package and verifies protocol compatibility before invocation; it never uses a global executable or installs/fetches a package.
-* {#s-6g7x5j <m-6g7x4b} Parent and child Concord executables are protocol-compatible when their package versions have the same major version; an incompatible or unreadable child-local package prevents child validation.
+* {#s-0h2vqg <m-sirx20} For child validation, Concord runs `npm root --global` with the child project root as its working directory, reads `@debonet/concord` from that global npm root, and invokes that package's declared `concord` executable with `validate` and the child root as its working directory; it does not inspect or prefer a project-local package or a source checkout.
+* {#s-2p3ff6 <m-sirx20} The globally installed package must have a readable, well-formed semantic version with the same major version as the parent Concord package, and its declared `concord` executable must exist; a missing global package, malformed version, incompatible major version, or failed command prevents child validation and reports the reason.
+* {#s-slpbh2 <m-sirx20} Child validation may query the locally configured global npm root but never installs packages or contacts the npm registry.
 * {#s-6g7x4w <m-6g7x4b} A parent validation command does not fetch, initialize, update, or modify a child project, its Git metadata, or its Concord files.
 
 ## Conversion and identity

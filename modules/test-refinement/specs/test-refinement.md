@@ -41,7 +41,7 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#s-3hllks <arch} The command never infers behavioral coverage from a matching `@proves` link alone. The reviewing agent inspects the region, specification, test-unit body, and checklist to determine whether the test exercises the relevant behavior.
 
-* {#s-3ofgzv <arch} In the Concord source checkout, returned continuation commands use `bin/concord`; in an adopting project, they use `concord`.
+* {#s-9wsgt4 <m-sirx20} Test-refinement continuation commands use the globally installed `concord` command from the adopting project root; no source-checkout command variant is given to adopting-project agents.
 
 ## Agent process
 

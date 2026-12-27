@@ -292,9 +292,9 @@ describe( "link-refine", () => {
   });
 
   // @proves s-xubr7e
-  // @proves s-sqvdh9
+  // @proves s-8pqezj
   // @proves s-ofjnmo
-  /* {#ut-lu6h6d} */ test( "uses Concord's local CLI in the Concord source checkout", () => {
+  /* {#ut-lu6h6d} */ test( "always returns the globally installed command, including in Concord's source checkout", () => {
     fWrite( "package.json", JSON.stringify({ name: "an-adopting-project" }));
     fWrite( "bin/concord", "#!/usr/bin/env node\n" );
     const aAdopting = JSON.parse( fsRunDirect( "--next" ).stdout );
@@ -302,12 +302,12 @@ describe( "link-refine", () => {
 
     fWrite( "package.json", JSON.stringify({ name: "@debonet/concord" }));
     const aNext = JSON.parse( fsRun( "--next" ).stdout );
-    expect( aNext.next_command ).toBe( "bin/concord migrate link-refine --next" );
+    expect( aNext.next_command ).toBe( "concord migrate link-refine --next" );
     const aLast = fsRun( "--mark", aNext.candidate.review_id, "keep" );
     const aData = JSON.parse( aLast.stdout );
-    expect( aData.next_command ).toBe( "bin/concord migrate link-refine --next" );
+    expect( aData.next_command ).toBe( "concord migrate link-refine --next" );
     expect( JSON.parse( fsRunDirect( "--next" ).stdout ).next_command )
-      .toBe( "bin/concord migrate link-refine --next" );
+      .toBe( "concord migrate link-refine --next" );
 
     const aSecond = JSON.parse( fsRun( "--next" ).stdout );
     expect( aSecond.candidate.relationship ).toBe( "tested-by" );
@@ -326,7 +326,7 @@ describe( "link-refine", () => {
     expect( aLastShard ).toBeDefined();
     expect( aLastShard.aResult.file_complete ).toBe( true );
     expect( aLastShard.aResult.next_command ).toBe(
-      "bin/concord diagnostics && bin/concord migrate link-refine --next"
+      "concord diagnostics && concord migrate link-refine --next"
         + " --shard " + aLastShard.sShard
     );
   });

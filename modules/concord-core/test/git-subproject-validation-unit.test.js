@@ -6,42 +6,63 @@ const { faValidateChildProjects } = require(
   "../scripts/module-validation.js"
 );
 const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
+const sPackageVersion = require( "../../../package.json" ).version;
+const faGlobalPackage = ( sRoot, sVersion = sPackageVersion ) => {
+  const sGlobalRoot = path.join( sRoot, "global-node-modules" );
+  const sPackage = path.join( sGlobalRoot, "@debonet", "concord" );
+  fs.mkdirSync( path.join( sPackage, "bin" ), { recursive: true });
+  fs.writeFileSync( path.join( sPackage, "package.json" ), JSON.stringify({
+    version: sVersion, bin: { concord: "bin/concord" }
+  }));
+  fs.writeFileSync( path.join( sPackage, "bin", "concord" ), "#!/usr/bin/env node\n" );
+  return { sGlobalRoot, sBin: path.join( sPackage, "bin", "concord" ) };
+};
+const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
+  ( sCommand, vaCommand, aSpawnOptions ) => {
+    vaCalls.push({ sCommand, vaCommand, aSpawnOptions });
+    if( sCommand === "npm" ){
+      return aOptions.aRootResult || { status: 0,
+        stdout: sGlobalRoot + "\n", stderr: "" };
+    }
+    if( sCommand === process.execPath && vaCommand[ 0 ] === sBin ){
+      if( aOptions.eThrow ){ throw new Error( aOptions.eThrow ); }
+      return aOptions.aValidateResult || { status: 0,
+        stdout: "Gate: pass\n", stderr: "" };
+    }
+    throw new Error( `unexpected child-validation command: ${sCommand} ${vaCommand.join( " " )}` );
+  }
+);
 
 // @proves s-6g7x4t
-// @proves s-6g7x4v
-// @proves s-6g7x5j
+// @proves s-0h2vqg
+// @proves s-slpbh2
 // @proves s-6g7x4w
 // @proves s-6g7x5x
 // @proves s-6g7x5y
-/* {#ut-gitpr6} */ test( "validates a child with its exact local Concord and never a global command", () => {
+/* {#ut-gitpr6} */ test( "validates a child with the compatible global Concord and no child-local package", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sParent = fs.mkdtempSync( path.join( sTmp, "concord-child-check-" ));
   const sChild = path.join( sParent, "child" );
-  const sLocal = path.join( sChild, "node_modules", "@debonet", "concord" );
-  fs.mkdirSync( path.join( sLocal, "bin" ), { recursive: true });
-  fs.writeFileSync( path.join( sLocal, "package.json" ), JSON.stringify({
-    version: require( "../../../package.json" ).version
-  }));
-  fs.writeFileSync( path.join( sLocal, "bin", "concord" ), "" );
+  fs.mkdirSync( sChild, { recursive: true });
+  const { sGlobalRoot, sBin } = faGlobalPackage( sParent );
   const vaArg = [];
-  const fSpawn = ( sCommand, vaCommand, aOptions ) => {
-    vaArg.push({ sCommand, vaCommand, aOptions });
-    return { status: 0, stdout: "Gate: pass\n", stderr: "" };
-  };
   try{
     const vaResult = faValidateChildProjects({
       sDirRoot: sParent,
       vaChildProjectStatus: [{ project_id: "project-0123456789abcdef",
         path: "child", required: true, status: "ready" }]
-    }, fSpawn);
+    }, fSpawnForGlobal( sGlobalRoot, sBin, vaArg ));
     expect( vaResult ).toEqual([{ project_id: "project-0123456789abcdef",
       path: "child", status: "valid" }]);
-    expect( vaArg ).toHaveLength( 1 );
-    expect( vaArg[ 0 ].sCommand ).toBe( process.execPath );
-    expect( vaArg[ 0 ].vaCommand ).toEqual([ path.join( sLocal, "bin", "concord" ), "validate" ]);
-    expect( vaArg[ 0 ].aOptions.cwd ).toBe( sChild );
-    expect( vaArg[ 0 ].aOptions ).not.toHaveProperty( "env" );
+    expect( vaArg ).toHaveLength( 2 );
+    expect( vaArg[ 0 ] ).toMatchObject({ sCommand: "npm",
+      vaCommand: [ "root", "--global" ], aSpawnOptions: { cwd: sChild }});
+    expect( vaArg[ 1 ] ).toMatchObject({ sCommand: process.execPath,
+      vaCommand: [ sBin, "validate" ], aSpawnOptions: { cwd: sChild }});
+    expect( fs.existsSync( path.join( sChild, "node_modules" ))).toBe( false );
+    expect( vaArg.some(( a ) => a.sCommand === "npm"
+      && /install|view|publish/u.test( a.vaCommand.join( " " )))).toBe( false );
   }
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });
@@ -58,55 +79,109 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
   expect( vaResult.map(( a ) => a.status )).toEqual([ "unadopted", "optional-missing" ]);
 });
 
-// @proves s-6g7x5j
-/* {#ut-gitpr9} */ test( "rejects a child-local Concord with an incompatible major version", () => {
+// @proves s-2p3ff6
+/* {#ut-gitpr9} */ test( "rejects an incompatible globally installed Concord before child validation", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sParent = fs.mkdtempSync( path.join( sTmp, "concord-child-version-" ));
   const sChild = path.join( sParent, "child" );
-  const sLocal = path.join( sChild, "node_modules", "@debonet", "concord" );
-  fs.mkdirSync( path.join( sLocal, "bin" ), { recursive: true });
-  fs.writeFileSync( path.join( sLocal, "package.json" ), JSON.stringify({ version: "99.0.0" }));
-  fs.writeFileSync( path.join( sLocal, "bin", "concord" ), "" );
+  fs.mkdirSync( sChild, { recursive: true });
+  const { sGlobalRoot, sBin } = faGlobalPackage( sParent, "99.0.0" );
+  const vaCalls = [];
   try{
     const vaResult = faValidateChildProjects({ sDirRoot: sParent,
       vaChildProjectStatus: [{ project_id: "project-0123456789abcdef",
         path: "child", required: true, status: "ready" }]
-    }, () => { throw new Error( "must not invoke incompatible executable" ); });
+    }, fSpawnForGlobal( sGlobalRoot, sBin, vaCalls ));
     expect( vaResult[ 0 ].status ).toBe( "incompatible" );
+    expect( vaCalls ).toHaveLength( 1 );
   }
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });
 
 // @proves s-6g7x4t
-// @proves s-6g7x4v
-// @proves s-6g7x5j
+// @proves s-0h2vqg
+// @proves s-2p3ff6
+// @proves s-slpbh2
 /* {#ut-gpr014} */ test( "reports unreadable package, spawn errors, and child gate failures", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sParent = fs.mkdtempSync( path.join( sTmp, "concord-child-error-" ));
   const sChild = path.join( sParent, "child" );
-  const sLocal = path.join( sChild, "node_modules", "@debonet", "concord" );
   const aReady = { project_id: "project-0123456789abcdef", path: "child",
     required: true, status: "ready" };
   try{
     fs.mkdirSync( sChild, { recursive: true });
     const aUnreadable = faValidateChildProjects({ sDirRoot: sParent,
-      vaChildProjectStatus: [ aReady ] });
-    expect( aUnreadable[ 0 ] ).toMatchObject({ status: "invalid" });
-    expect( aUnreadable[ 0 ].problem ).toMatch( /cannot read child-local Concord package/u );
+      vaChildProjectStatus: [ aReady ] }, ( sCommand ) => ({
+        status: 0, stdout: sCommand === "npm" ? path.join( sParent, "missing-global" ) : "",
+        stderr: ""
+      }));
+    expect( aUnreadable[ 0 ] ).toMatchObject({ status: "missing-global-concord" });
+    expect( aUnreadable[ 0 ].problem ).toMatch( /global @debonet\/concord package/u );
 
-    fs.mkdirSync( path.join( sLocal, "bin" ), { recursive: true });
-    fs.writeFileSync( path.join( sLocal, "package.json" ), JSON.stringify({
-      version: require( "../../../package.json" ).version
-    }));
-    fs.writeFileSync( path.join( sLocal, "bin", "concord" ), "" );
+    const { sGlobalRoot, sBin } = faGlobalPackage( sParent );
+    const vaThrowCalls = [];
     const aThrown = faValidateChildProjects({ sDirRoot: sParent,
-      vaChildProjectStatus: [ aReady ] }, () => { throw new Error( "spawn denied" ); });
-    expect( aThrown[ 0 ].problem ).toMatch( /cannot invoke child-local Concord: spawn denied/u );
+      vaChildProjectStatus: [ aReady ] }, fSpawnForGlobal( sGlobalRoot, sBin,
+      vaThrowCalls, { eThrow: "spawn denied" }));
+    expect( aThrown[ 0 ].problem ).toMatch( /cannot invoke global Concord: spawn denied/u );
+    expect( vaThrowCalls ).toHaveLength( 2 );
+    const vaFailedCalls = [];
     const aFailed = faValidateChildProjects({ sDirRoot: sParent,
-      vaChildProjectStatus: [ aReady ] }, () => ({ status: 1, stdout: "failed\nmore", stderr: "" }));
+      vaChildProjectStatus: [ aReady ] }, fSpawnForGlobal( sGlobalRoot, sBin,
+      vaFailedCalls, { aValidateResult: { status: 1,
+        stdout: "failed\nmore", stderr: "" }}));
     expect( aFailed[ 0 ] ).toMatchObject({ status: "invalid", problem: "failed | more" });
+    expect( vaFailedCalls ).toHaveLength( 2 );
+  }
+  finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
+});
+
+// @proves s-0h2vqg
+// @proves s-2p3ff6
+// @proves s-slpbh2
+/* {#ut-o5ezdb} */ test( "refuses child validation when global Concord cannot be located or executed", () => {
+  const sTmp = path.join( process.cwd(), "tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sParent = fs.mkdtempSync( path.join( sTmp, "concord-global-discovery-" ));
+  const sChild = path.join( sParent, "child" );
+  fs.mkdirSync( sChild, { recursive: true });
+  const aReady = { project_id: "project-0123456789abcdef", path: "child",
+    required: true, status: "ready" };
+  try{
+    const aRootThrows = faValidateChildProjects({ sDirRoot: sParent,
+      vaChildProjectStatus: [ aReady ] }, () => {
+      throw new Error( "npm root unavailable" );
+    });
+    expect( aRootThrows[ 0 ] ).toMatchObject({ status: "invalid" });
+    expect( aRootThrows[ 0 ].problem ).toMatch( /cannot locate global Concord/u );
+
+    const aRootFailed = faValidateChildProjects({ sDirRoot: sParent,
+      vaChildProjectStatus: [ aReady ] }, () => ({ status: 1,
+      stdout: "", stderr: "npm root failed" }));
+    expect( aRootFailed[ 0 ] ).toMatchObject({ status: "missing-global-concord" });
+    expect( aRootFailed[ 0 ].problem ).toMatch( /npm root failed/u );
+
+    const aRootAmbiguous = faValidateChildProjects({ sDirRoot: sParent,
+      vaChildProjectStatus: [ aReady ] }, () => ({ status: 0,
+      stdout: "/one\n/two\n", stderr: "" }));
+    expect( aRootAmbiguous[ 0 ] ).toMatchObject({ status: "invalid" });
+    expect( aRootAmbiguous[ 0 ].problem ).toMatch( /one absolute directory/u );
+
+    const { sGlobalRoot, sBin } = faGlobalPackage( sParent, "not-a-version" );
+    const aMalformedVersion = faValidateChildProjects({ sDirRoot: sParent,
+      vaChildProjectStatus: [ aReady ] }, fSpawnForGlobal( sGlobalRoot, sBin ));
+    expect( aMalformedVersion[ 0 ] ).toMatchObject({ status: "invalid" });
+    expect( aMalformedVersion[ 0 ].problem ).toMatch( /invalid semantic version/u );
+
+    fs.writeFileSync( path.join( sGlobalRoot, "@debonet", "concord", "package.json" ),
+      JSON.stringify({ version: sPackageVersion, bin: { concord: "bin/concord" }}));
+    fs.rmSync( sBin );
+    const aMissingExecutable = faValidateChildProjects({ sDirRoot: sParent,
+      vaChildProjectStatus: [ aReady ] }, fSpawnForGlobal( sGlobalRoot, sBin ));
+    expect( aMissingExecutable[ 0 ] ).toMatchObject({ status: "missing-global-concord" });
+    expect( aMissingExecutable[ 0 ].problem ).toMatch( /declared concord executable/u );
   }
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });
@@ -154,13 +229,8 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-child-module-" ));
   const sChild = path.join( sRoot, "modules", "delegated" );
-  const sLocal = path.join( sChild, "node_modules", "@debonet", "concord" );
-  fs.mkdirSync( path.join( sLocal, "bin" ), { recursive: true });
+  const { sGlobalRoot, sBin } = faGlobalPackage( sRoot );
   fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
-  fs.writeFileSync( path.join( sLocal, "package.json" ), JSON.stringify({
-    version: require( "../../../package.json" ).version
-  }));
-  fs.writeFileSync( path.join( sLocal, "bin", "concord" ), "" );
   const sModuleId = "module-0123456789abcdef";
   const aChildMap = { schema_version: 2, modules: [{ id: sModuleId,
     name: "Delegated Work", directory: "src/delegated", source_files: [],
@@ -184,7 +254,7 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
   try{
     const aValid = faValidateModuleMap( aModel, { schema_version: 2,
       modules: [ aParentModule ], retired_modules: [] }, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aValid.vaIssue.filter(( aIssue ) => (
       [ "module-child-boundary-overlap", "child-module-mismatch" ].includes( aIssue.code )
@@ -192,7 +262,7 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
 
     const aWrongName = faValidateModuleMap( aModel, { schema_version: 2,
       modules: [{ ...aParentModule, name: "Other Name" }], retired_modules: [] }, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aWrongName.vaIssue.some(( aIssue ) => (
       aIssue.code === "child-module-mismatch"
@@ -200,14 +270,14 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
     const aWrongRoot = faValidateModuleMap( aModel, { schema_version: 2,
       modules: [{ ...aParentModule, directory: "modules/another", source_files: [ "owned.js" ] }],
       retired_modules: [] }, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aWrongRoot.vaIssue.filter(( aIssue ) => (
       aIssue.code === "child-module-mismatch" || aIssue.code === "delegated-module-source-files"
     )).length ).toBeGreaterThanOrEqual( 1 );
     const aParentClaimsFiles = faValidateModuleMap( aModel, { schema_version: 2,
       modules: [{ ...aParentModule, source_files: [ "owned.js" ] }], retired_modules: [] }, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aParentClaimsFiles.vaIssue.some(( aIssue ) => (
       aIssue.code === "delegated-module-source-files"
@@ -218,7 +288,7 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
         ...aModel.aFiles.vaChildProjectStatus[ 0 ], module_id: "module-9999999999999999"
       }] }
     }, { schema_version: 2, modules: [], retired_modules: [] }, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aMissingParent.vaIssue.some(( aIssue ) => (
       aIssue.code === "child-module-mismatch"
@@ -234,18 +304,13 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
   fs.mkdirSync( sTmp, { recursive: true });
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-child-edge-" ));
   const sChild = path.join( sRoot, "modules", "delegated" );
-  const sLocal = path.join( sChild, "node_modules", "@debonet", "concord" );
+  const { sGlobalRoot, sBin } = faGlobalPackage( sRoot );
   const sModuleId = "module-0123456789abcdef";
   const aChildMap = { schema_version: 2, modules: [{ id: sModuleId,
     name: "Delegated Work", directory: "src/delegated", source_files: [],
     dependencies: [] }], retired_modules: [] };
-  fs.mkdirSync( path.join( sLocal, "bin" ), { recursive: true });
   fs.mkdirSync( path.join( sChild, "src", "delegated" ), { recursive: true });
   fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
-  fs.writeFileSync( path.join( sLocal, "package.json" ), JSON.stringify({
-    version: require( "../../../package.json" ).version
-  }));
-  fs.writeFileSync( path.join( sLocal, "bin", "concord" ), "" );
   fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
     read_directories: [ "." ], ignored_directories: [ ".git", "node_modules", "tmp" ]
   }));
@@ -285,7 +350,7 @@ const { faValidateModuleMap } = require( "../scripts/module-validation.js" );
   ] };
   try{
     const aResult = faValidateModuleMap( aModel, aParentMap, {
-      sRoot, fSpawnChild: () => ({ status: 0, stdout: "Gate: pass", stderr: "" })
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
     expect( aResult.vaProjectDependency ).toContainEqual(expect.objectContaining({
       from: "module-1111111111111111", to: sModuleId,

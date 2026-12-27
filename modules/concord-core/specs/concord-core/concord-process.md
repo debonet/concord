@@ -31,7 +31,6 @@ Statement ids: complete
 * {#s-46jkes <arch,m-u4pusr} A coverage measurement uses the source
   directories declared by the adopting project as its source scope.
 * {#s-4ebxr3 <arch,m-1qg3ua} `test-refine` remains a compatibility alias for `migrate test-refine` (`specs/test-refinement.md`).
-* {#s-4pq89a <m-u4pusr,m-f9xsif} **Utility commands.** Concord's utility implementations live under `~/@concord/bin`; agents and project build targets invoke them through the `concord` master command.
 * {#s-5558fm <m-97esna} A check scoped to one complete specification refuses entries selected by that specification's fence rules; an entry in those rules does not thereby become a global refusal for incomplete-spec checks.
 * {#s-6bd66f <m-9f4e1c} `concord validate` builds or safely refreshes a current project index before evaluating the gate; an absent or stale index never contributes to a pass.
 * {#s-0efd39 <m-9f4e1c} `concord validate` fails on invalid settings, malformed or duplicate artifact identities, malformed references, dangling references, stale links, and specification or motive integrity violations.

@@ -233,7 +233,7 @@ describe( "test-refine", () => {
       .toEqual([ "s-rf0001", "s-rf0002" ]);
   });
 
-  // @proves s-3ofgzv
+  // @proves s-9wsgt4
   // @proves s-yvj3ha
   // @proves s-tjult6
   // @proves s-yedf9w
@@ -241,7 +241,7 @@ describe( "test-refine", () => {
   // @proves s-ll0bzw
   // @proves s-q45siv
   // @proves s-jzskz4
-  /* {#ut-5cf5tq} */ test( "uses the local master command in the source checkout", () => {
+  /* {#ut-5cf5tq} */ test( "always returns the global master command in the source checkout", () => {
     fWrite( "package.json", JSON.stringify({ name: "@debonet/concord" }) );
     const { fzMain } = require( "../scripts/test-refine.js" );
     const fRunMain = ( vsArg, sRoot = sDirFixture ) => {
@@ -256,7 +256,7 @@ describe( "test-refine", () => {
     const nExit = aLocal.nExit;
     expect( nExit ).toBe( 0 );
     const aLocalCandidate = JSON.parse( sOut );
-    expect( aLocalCandidate.next_command ).toMatch( /^bin\/concord / );
+    expect( aLocalCandidate.next_command ).toMatch( /^concord / );
     expect( aLocalCandidate.instructions ).toContain(
       "#ut- only when a test verifies exactly one implementation region"
     );
@@ -273,7 +273,7 @@ describe( "test-refine", () => {
       .toBe( "1" );
     expect( JSON.parse( fRunMain([
       "--next", "--shard", "1/1"
-    ]).sOut ).next_command ).toMatch( /^bin\/concord diagnostics &&/ );
+    ]).sOut ).next_command ).toMatch( /^concord diagnostics &&/ );
 
     const aCandidate = fvaCandidate(
       faContextModel( sDirFixture ).aModel

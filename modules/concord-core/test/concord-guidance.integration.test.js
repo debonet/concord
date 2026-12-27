@@ -73,7 +73,7 @@ afterAll(() => {
   fs.rmSync( sDirFixture, { recursive: true, force: true });
 });
 
-// @proves s-j8ahje
+// @proves s-auk0fv
 /* {#it-gchild} */ test( "a child project's guidance id does not resolve in its parent", () => {
   const sChildText = "Child-only guidance.";
   fWriteTree({

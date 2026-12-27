@@ -3,9 +3,9 @@
 **Relevant since: 2026-11-15.**
 
 Older projects may have an adoption or opt-out line that uses Concord's former
-name. The current tools still recognize those lines, so the project remains
-classified correctly while it is upgraded. The migration changes only the
-standalone marker in the project root's `AGENTS.md`.
+name or package path. The current tools still recognize those lines, so the
+project remains classified correctly while it is upgraded. The migration
+changes only the standalone marker in the project root's `AGENTS.md`.
 
 Run the commands from the project root:
 
@@ -18,13 +18,13 @@ preserving the rest of `AGENTS.md`. `concord migrate` remains available when a
 project wants to update only that marker. An old adoption line such as:
 
 ```text
-Read @~/@concord/AGENTS.md before any other work; this project uses ConcordSTC.
+Read @/old/path/AGENTS.md before any other work; this project uses ConcordSTC.
 ```
 
 to the current line using the installed package's path:
 
 ```text
-Read @<installed-package-path>/AGENTS.md before any other work; this project uses Concord.
+This project uses Concord.
 ```
 
 It also updates the former opt-out line:

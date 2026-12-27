@@ -3,7 +3,7 @@
 **Relevant since: 2026-10-30.**
 
 This guide is for projects that adopted Concord before observations
-(`~/@concord/specs/observations.md`). After it, every observation a
+(the Concord package's `specs/observations.md`). After it, every observation a
 project has recorded (a mistake an agent made, a claim the human
 corrected, a test red in a full run and green alone, and the incident
 text written under a standing rule) lives as an entry with an id in one
@@ -28,7 +28,7 @@ count and its count of dates (`grep -c -E '[0-9]{4}-[0-9]{2}-[0-9]{2}'`).
 ## 2. Declare the observations file and the rules files
 
 Add two members to `concord.json`
-(`~/@concord/specs/concord-process.md`, The settings file):
+(the Concord package's `specs/concord-process.md`, The settings file):
 
 ```json
 "observations_file": "observations.md",

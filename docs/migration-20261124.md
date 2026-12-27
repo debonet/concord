@@ -2,7 +2,7 @@
 
 **Relevant since: 2026-11-24.**
 
-Concord now partitions each file-wide link candidate by a deterministic hash of its review id and includes a `link-refiner` role. Candidates in one source file can be assigned to different agents. After updating Concord, run `concord agents-sync` to generate the role for the available agent harnesses. When working in Concord's own source checkout, use `bin/concord` so the local source version is used.
+Concord now partitions each file-wide link candidate by a deterministic hash of its review id and includes a `link-refiner` role. Candidates in one source file can be assigned to different agents. After updating Concord, run `concord agents-sync` to generate the role for the available agent harnesses. Agents run the globally installed Concord command from the project root.
 
 When refining file-wide links, choose a fanout and launch one link-refiner agent for each shard index `1` through that fanout. Assign each shard exactly once and give all agents the same fanout. For example, with four agents use `1/4`, `2/4`, `3/4`, and `4/4`. Candidates in one file may belong to different shards. Agents must reread a file immediately before editing and verify the directive is still at the reported location. If it has shifted or `--mark` reports a stale candidate, they fetch a fresh candidate. They make a minimal patch to preserve concurrent edits to other links.
 

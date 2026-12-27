@@ -2,9 +2,9 @@
 
 **Relevant since: 2026-11-04.**
 
-This guide is for projects whose specs mark a rule written once for several surfaces or arms with a part list (`{#s-xxxxxx parts=terminal,web}`) and whose tests prove one part each (`// @proves s-xxxxxx@hhhhhhh part=web`). Concord no longer reads either form. A rule for several surfaces is now a parent statement plus one derived statement per surface, each derived statement its own id that tests prove and code implements whole (`~/@concord/specs/spec-map.md`, Derived statements). After this guide no marker carries `parts=`, no link carries `part=`, and every implementation file that implemented a split rule names the derived statement for the surface it builds.
+This guide is for projects whose specs mark a rule written once for several surfaces or arms with a part list (`{#s-xxxxxx parts=terminal,web}`) and whose tests prove one part each (`// @proves s-xxxxxx@hhhhhhh part=web`). Concord no longer reads either form. A rule for several surfaces is now a parent statement plus one derived statement per surface, each derived statement its own id that tests prove and code implements whole (the Concord package's `specs/spec-map.md`, Derived statements). After this guide no marker carries `parts=`, no link carries `part=`, and every implementation file that implemented a split rule names the derived statement for the surface it builds.
 
-The checker that refuses part lists and the `--split-parts` form ship in the same Concord change, and an adopting project runs Concord's commands from `~/@concord/bin` directly. Run this guide in the same window as that change lands, before any other commit in the project.
+The checker that refuses part lists and the `--split-parts` form ship in the same Concord change, and an adopting project runs Concord's globally installed commands from its project root. Run this guide in the same window as that change lands, before any other commit in the project.
 
 ## 1. Save the current state
 
@@ -18,7 +18,7 @@ grep -rn " parts=" specs > tmp/derived-statements-migration/part-lists-before.tx
 grep -rn "@proves s-[a-z0-9]*@[0-9a-f]* *part=" test packages/*/test > tmp/derived-statements-migration/part-links-before.txt
 ```
 
-Use the project's declared spec and suite directories if they differ. Also record, per test file, the count of test units and of link lines, as porting does (`~/@concord/specs/concord-process.md`, Measure before and after).
+Use the project's declared spec and suite directories if they differ. Also record, per test file, the count of test units and of link lines, as porting does (the Concord package's `specs/concord-process.md`, Measure before and after).
 
 ## 2. Split
 

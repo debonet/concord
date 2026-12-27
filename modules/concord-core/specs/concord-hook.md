@@ -32,8 +32,9 @@ pre-commit hook kept under version control that runs `concord validate`.
 
 * {#s-x1o2mo <arch} **The hook file.** The hook is the file
   `.githooks/pre-commit` at the project root.
-* {#s-076271 <m-x6ducn} **The gate line.** A hook file's gate line is
-  a whole line exactly `if [ -x bin/concord ]; then bin/concord validate || exit 1; else concord validate || exit 1; fi`.
+* {#s-dzel4f <m-sirx20} **The gate line.** A hook file's gate line is a whole line
+  exactly `concord validate || exit 1`; it always invokes the globally
+  installed `concord` command from the adopting project root.
   {#s-z5huj1 <arch} A hook file holds a gate line only when one whole line exactly
   matches the gate line above.
   {#s-hukhp1 <arch} The hook file `install` writes contains exactly two lines,

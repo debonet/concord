@@ -31,17 +31,6 @@ const vaChecklist = [
   "authorization, isolation, and security boundaries when behavior crosses a trust boundary"
 ];
 
-const fsConcordCommand = ( sDirRoot ) => {
-  try{
-    const aPackage = JSON.parse( fs.readFileSync(
-      path.join( sDirRoot, "package.json" ), "utf8"
-    ));
-    return aPackage.name === "@debonet/concord"
-      ? "bin/concord" : "concord";
-  }
-  catch( e ){ return "concord";}
-};
-
 const faShardParsed = ( sValue ) => {
   if( typeof sValue !== "string" ){ return null;}
   const aMatch = /^(\d+)\/(\d+)$/.exec( sValue );
@@ -233,14 +222,14 @@ const faPublicCandidate = ( aCandidate, vaChecklist, nRemaining,
 // @implements s-ll0bzw
 // @implements s-tjult6
 // @implements s-yedf9w
-// @implements s-3ofgzv
+// @implements s-9wsgt4
 // @implements s-ww297v
 // #im-b02394e8
 // @tested-by #it-5b01wv
 // @tested-by #it-pf2jqt
 // @tested-by #ut-5cf5tq
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr ) => {
-  const sConcord = fsConcordCommand( sDirRoot );
+  const sConcord = "concord";
   const sUsage = "usage: concord migrate test-refine --count [--shard <index>/<fanout>]"
     + " | --next [--shard <index>/<fanout>]\n";
   const sAction = vsArg[ 0 ];

@@ -5,7 +5,7 @@ const fs = require( "fs" );
 const path = require( "path" );
 const vm = require( "vm" );
 
-// @proves s-4pq89a
+// @proves s-39o0xv
 /* {#ut-d79q2m} */ test( "test-refine entrypoint forwards arguments, context, streams, and exit status", () => {
   const sSource = fs.readFileSync(
     path.join( __dirname, "../bin/test-refine" ), "utf8"

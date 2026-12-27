@@ -311,7 +311,7 @@ const sSpecComplete = [
 // @proves s-x1kbkj
 // @proves s-8s6i8z
 // @proves s-7h4j0s
-// @proves s-j8ahje
+// @proves s-auk0fv
 // @proves s-n7ky2n
 /* {#it-hcsjkf} */ test( "a package collection discovers child specs and accepts no matches", () => {
   fWriteTree({
@@ -595,7 +595,7 @@ describe( "gate — a tree whose entries all only report", () => {
 // @proves s-ofpack
 // @proves s-6c6fce
 // @proves s-zsvqnc
-// @proves s-4pq89a
+// @proves s-39o0xv
 // @proves s-fculuf
 // @proves s-cvcvj4
 // @proves s-u88ict

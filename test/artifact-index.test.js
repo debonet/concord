@@ -313,7 +313,7 @@ describe( "tree entries and worklist paths", () => {
     }
   });
 
-  // @proves s-j8ahje
+  // @proves s-auk0fv
   // @proves s-rrjuyz
   /* {#it-b3gw0p} */ test( "collection targets report child declaration and spec-directory problems", () => {
     fWriteConcord( sDirFixture );
