@@ -31,7 +31,7 @@ const sRoot = path.resolve( __dirname, "../.." );
 // @proves s-bnd077
 /* {#it-2xqbvl} */ test( "validation reports its analysis, integrity, and gate phases", () => {
   const aRun = spawnSync( process.execPath, [
-    path.join( sRoot, "bin/concord" ), "validate"
+    path.join( sRoot, "bin/concord" ), "validate", "--full"
   ], { cwd: sRoot, encoding: "utf8" });
 
   expect([ 0, 1 ]).toContain( aRun.status );
@@ -84,7 +84,7 @@ const sRoot = path.resolve( __dirname, "../.." );
 // @proves s-bnd077
 /* {#it-j022ab} */ test( "validation includes separately timed integrity and gate phases", () => {
   const aRun = spawnSync( process.execPath, [
-    path.join( sRoot, "bin/concord" ), "validate"
+    path.join( sRoot, "bin/concord" ), "validate", "--full"
   ], { cwd: sRoot, encoding: "utf8" });
   expect([ 0, 1 ]).toContain( aRun.status );
   expect( aRun.stderr ).toMatch(

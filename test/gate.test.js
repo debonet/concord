@@ -94,7 +94,7 @@ const faRunValidate = ( vsArg = [] ) => {
   };
 };
 
-const faRunRegistryGate = () => faRun([ "validate" ]);
+const faRunRegistryGate = () => faRun([ "validate", "--full" ]);
 
 const faRunConcord = ( vsArg, sCwd = sDirFixture ) => {
   const aResult = spawnSync(

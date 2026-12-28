@@ -17,7 +17,7 @@
 // @implements s-5x8v2n
 // @implements s-v7k3p9
 // @implements s-qd5y9b
-// @implements s-sf7a2d
+// @implements s-ia6zkj
 // @implements s-tg8b3e
 // @implements s-uh9c4f
 // @implements s-vi0d5g
@@ -29,6 +29,17 @@
 // @implements s-j6m5pc
 // @implements s-h5k9dz
 // @implements s-pyrun5
+// @implements s-uejiax
+// @implements s-wcxhet
+// @implements s-ezs63s
+// @implements s-lt93z1
+// @implements s-izfdav
+// @implements s-nouup0
+// @implements s-kgegmr
+// @tested-by #ut-r3q5n9
+// @tested-by #ut-q7d2m6
+// @tested-by #ut-88kj43
+// @tested-by #ut-k2v5d8
 // @tested-by #ut-5xxk4p
 // @tested-by #ut-r3q5n9
 // @tested-by #ut-q7d2m6
@@ -38,6 +49,8 @@
 // @tested-by #ut-k2v5d8
 // @tested-by #ut-v5d9k1
 // @tested-by #ut-c7p4j8
+// @tested-by #ut-5ee9xs
+// @tested-by #ut-88kj43
 // #im-7c31e1ac
 
 const crypto = require( "crypto" );
@@ -59,6 +72,19 @@ const sIncrementalFile = path.join(
 );
 const fsDigest = ( x ) => crypto.createHash( "sha256" )
   .update( typeof x === "string" ? x : JSON.stringify( x )).digest( "hex" );
+const fsConfigInput = ( sPath, sText ) => {
+  const sName = path.basename( sPath );
+  if( ![ "package.json", "package-lock.json", "npm-shrinkwrap.json" ]
+    .includes( sName )){ return sText; }
+  try{
+    const aPackage = JSON.parse( sText );
+    delete aPackage.version;
+    if( aPackage.packages?.[ "" ] ){
+      delete aPackage.packages[ "" ].version;
+    }
+    return JSON.stringify( aPackage );
+  } catch{ return sText; }
+};
 const fsPosix = ( s ) => s.split( path.sep ).join( "/" );
 const fsPathIncremental = ( sDirRoot ) => path.join( sDirRoot, sIncrementalFile );
 const fxSortObject = ( a ) => Object.fromEntries( Object.entries( a )
@@ -195,7 +221,8 @@ const faFilesForSnapshot = ( sDirRoot, reader, aCoverage, aRunner ) => {
   fConfigFiles( sDirRoot, reader.aConfig, aRunner ).forEach(( sPath ) => {
     try{
       const sText = fs.readFileSync( path.join( sDirRoot, sPath ), "utf8" );
-      maFile.set( sPath, { sPath, sKind: "config", sHash: fsDigest( sText ), sText });
+      maFile.set( sPath, { sPath, sKind: "config",
+        sHash: fsDigest( fsConfigInput( sPath, sText )), sText });
     } catch{}
   });
   return { maFile, aFiles, vaStale: Array.from( asStale ).sort() };
@@ -338,7 +365,8 @@ const faCurrentRunState = ( sDirRoot, aCoverage, aRunner = {}) => {
   const aModule = faReadActiveModuleMap( sDirRoot );
   if( aModule.sProblem ){ return { sProblem: aModule.sProblem }; }
   const aContract = {
-    sConfig: fsDigest( reader.aConfig ),
+    sConfig: fsDigest({ aCoverage, vsPathTest: reader.aConfig.vsPathTest || [],
+      vsLanguage: reader.aConfig.vsLanguage || [] }),
     sParser: reader.aParseCache?.sFingerprint || null,
     sRelations: fsRelationsFingerprint( aModel ),
     sModuleMap: fsDigest( aModule.aMap ),
@@ -434,15 +462,9 @@ const faChangedInputs = ( aPrevious, aCurrent, sDirRoot ) => {
   });
   const vsGit = fvsGitChanged( sDirRoot, aPrevious.aState?.sRevision );
   if( vsGit === null ){ return { vsChanged: Array.from( vsChanged ), sProblem: "Git content identities are unavailable" }; }
-  const asKnown = new Set([ ...Object.keys( maBefore ), ...Object.keys( maNow ) ]);
-  const vsUnknown = vsGit.filter(( sPath ) => !asKnown.has( sPath )
-    && aPrevious.aState.aGitInput?.[ sPath ]
-      !== aCurrent.aGitInput?.[ sPath ]);
-  if( vsUnknown.length ){
-    return { vsChanged: Array.from( vsChanged ), sProblem:
-      "changed project inputs are outside the indexed test/source/spec set: "
-      + vsUnknown.join( ", " ) };
-  }
+  // Files outside the runtime input inventory (for example README-only edits)
+  // cannot invalidate a test result. New runtime files are present in the
+  // current inventory and therefore appear in `asKnown`.
   return { vsChanged: Array.from( vsChanged ).sort(), sProblem: null };
 };
 
@@ -498,7 +520,7 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
   const aBeforeContract = aBaseline.aState.aContract || {};
   const aNowContract = aCurrent.aContract || {};
   const vsSharedContract = [ "sConfig", "sParser", "sEnvironment", "sRuntime",
-    "sRunner", "aDependencies" ];
+    "sRunner" ];
   if( vsSharedContract.some(( sKey ) => JSON.stringify( aBeforeContract[ sKey ] )
     !== JSON.stringify( aNowContract[ sKey ] ))){
     return fFull( "test configuration, environment, parser, dependency graph, or runner changed" );
@@ -628,6 +650,12 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
     vaInvalidation.push( `test records missing: ${vsMissingRecord.join( ", " )}` );
   }
   const vsRunArray = Array.from( vsRun ).filter(( sPath ) => vsTestPath.has( sPath )).sort();
+  const cTotalUnits = Object.values( aCurrent.aTestUnits || {})
+    .reduce(( c, vaUnit ) => c + vaUnit.length, 0 );
+  const cAffectedUnits = fcTestUnitsForFiles( aCurrent, vsRunArray );
+  if( cTotalUnits > 0 && cAffectedUnits / cTotalUnits >= 0.6 ){
+    return fFull( `affected tests meet full-run threshold: ${cAffectedUnits}/${cTotalUnits} test units (60%)` );
+  }
   const vsReusedTestFile = Array.from( vsTestPath ).filter(( sPath ) => (
     !vsRunArray.includes( sPath )
   ));
@@ -741,6 +769,7 @@ const faIncrementalStateRead = ( sDirRoot ) => {
 module.exports = {
   sIncrementalFile,
   fsDigest,
+  fsConfigInput,
   faEnvironmentForTests,
   fsPathIncremental,
   faCurrentRunState,

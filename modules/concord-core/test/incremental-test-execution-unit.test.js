@@ -8,11 +8,13 @@ const vm = require( "vm" );
 const { execFileSync } = require( "child_process" );
 const { spawnSync } = require( "child_process" );
 const {
-  fsDigest, faEnvironmentForTests, faPlanIncremental, faRecordsMerge,
+  fsDigest, fsConfigInput, faEnvironmentForTests, faPlanIncremental, faRecordsMerge,
   faSuiteSummaries, fConfigFiles,
   fWriteIncrementalState, faIncrementalStateRead
 } = require( "../scripts/incremental-test-state.js" );
-const { fzMain } = require( "../scripts/incremental-test-command.js" );
+const {
+  fzMain, fvaRootsForConfig, fzSaveTestCheckpoint
+} = require( "../scripts/incremental-test-command.js" );
 const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
 const { fsPathMeasurement } = require( "../scripts/spec-coverage-measure.js" );
 const {
@@ -34,6 +36,25 @@ const fWrite = ( sRoot, sPath, sText ) => {
   fs.mkdirSync( path.dirname( sAbsolute ), { recursive: true });
   fs.writeFileSync( sAbsolute, sText );
 };
+
+// @proves s-ezs63s
+/* {#ut-5ee9xs} */ test( "normalizes package and lockfile root-version-only changes", () => {
+  const sPackageA = JSON.stringify({ name: "example", version: "1.0.0",
+    scripts: { test: "concord test" }});
+  const sPackageB = JSON.stringify({ name: "example", version: "1.0.1",
+    scripts: { test: "concord test" }});
+  assert.equal( fsConfigInput( "package.json", sPackageA ),
+    fsConfigInput( "package.json", sPackageB ));
+  const sLockA = JSON.stringify({ version: "1.0.0", packages: {
+    "": { version: "1.0.0" }, "node_modules/jest": { version: "30.0.0" }
+  }});
+  const sLockB = JSON.stringify({ version: "1.0.1", packages: {
+    "": { version: "1.0.1" }, "node_modules/jest": { version: "30.0.0" }
+  }});
+  assert.equal( fsConfigInput( "package-lock.json", sLockA ),
+    fsConfigInput( "package-lock.json", sLockB ));
+  assert.equal( fsConfigInput( "package.json", "{ broken" ), "{ broken" );
+});
 
 let sRoot;
 let aBaseline;
@@ -126,10 +147,94 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   assert.ok( !vsPath.includes( "test/jest.config.js" ));
 });
 
+// @proves s-2bk6kc
+// @proves s-5c73df
+// @proves s-e2x8q4
+/* {#ut-r6q4z2} */ test( "saves complete test evidence with deduplicated roots and linked artifacts", () => {
+  const aConfig = {
+    dirs_specs: [ "spec" ], dirs_intents: [ "intent" ],
+    dirs_guidance: [ "guidance" ], vsDirTest: [ "test" ],
+    aCoverage: { vsDirSource: [ "src" ],
+      vaRun: [{ sDirRun: "test" }, { sDirRun: "test" }] }
+  };
+  const aState = {
+    bComplete: true,
+    aConfig,
+    aMeasurement: { sRevision: "revision-a" },
+    aState: {
+      aFile: {
+        "src/a.js": { sKind: "source", sHash: "source-hash" },
+        "test/a.test.js": { sKind: "test", sHash: "test-hash" }
+      },
+      aTagPath: {
+        "#s-aaaaaa": "spec/a.md",
+        "#im-bbbbbb": [ "src/a.js", "src/other.js" ]
+      },
+      aTestUnits: { "test/a.test.js": [{ sId: "ut-cccccc" }] }
+    }
+  };
+  expect( fvaRootsForConfig( aConfig )).toEqual([
+    "spec", "intent", "guidance", "test", "src"
+  ]);
+  fzSaveTestCheckpoint( sRoot, aState );
+  const aSaved = require( "../scripts/successful-evidence-checkpoint.js" )
+    .faCheckpointRead( sRoot, "test" );
+  expect( aSaved.vaRoot ).toEqual([ "spec", "intent", "guidance", "test", "src" ]);
+  expect( aSaved.vaInput.map(( a ) => a.sPath )).toEqual([
+    "src/a.js", "test/a.test.js"
+  ]);
+  expect( aSaved.vaArtifact ).toEqual([ "#ut-cccccc" ]);
+  expect( aSaved.aEvidence ).toMatchObject({ cTestFiles: 1, cTestUnits: 1,
+    sMeasurementRevision: "revision-a" });
+});
+
+// @proves s-pn4lzd
+// @proves s-2bk6kc
+/* {#ut-x2m8v4} */ test( "test command handles dirty, fresh, baseline, and explicit-full paths", () => {
+  const aConfig = { aCoverage: { vaRun: [], vsDirSource: [] }};
+  const aDone = { bComplete: true, aConfig,
+    aState: { aFile: {}, aTagPath: {}, aTestUnits: {} },
+    aMeasurement: { sRevision: "rev", aSuite: {
+    root: { cPassed: 2, cFailed: 0, cSkipped: 1 }
+  }}};
+  let sOutput = "";
+  let sError = "";
+  const fRun = ( vsArg, aOverrides = {}) => fzMain( vsArg, sRoot,
+    ( s ) => { sOutput += s; }, ( s ) => { sError += s; }, {
+      faConfigRead: () => ({ sProblem: null, aConfig }),
+      faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+      faCheckFreshness: () => ({ bReusable: false, vaChangedPath: [] }),
+      fzMeasure: ( aCtx ) => {
+        if( aOverrides.fzMeasure ){ return aOverrides.fzMeasure( aCtx ); }
+        return 0;
+      },
+      faStateRead: () => aDone,
+      ...aOverrides
+    });
+
+  expect( fRun([])).toBe( 0 );
+  expect( sOutput ).toContain( "2 passed, 0 failed, 1 skipped" );
+  sOutput = "";
+  expect( fRun([ "--full" ], { fzMeasure: ( aCtx ) => {
+    expect( aCtx.vsChanged ).toBeUndefined();
+    return 0;
+  }})).toBe( 0 );
+  expect( sOutput ).toContain( "Incremental test results" );
+
+  sError = "";
+  expect( fRun([], { faReadDirty: () => ({ sProblem: "bad queue" }) })).toBe( 1 );
+  expect( sError ).toContain( "bad queue" );
+  sError = "";
+  expect( fRun([], { faCheckFreshness: () => ({ bReusable: true,
+    aPrevious: { sId: "checkpoint-a", aEvidence: { cTestUnits: 3,
+      cTestFiles: 2 } } }) })).toBe( 0 );
+  expect( sOutput ).toContain( "checks run: 0" );
+});
+
 // @proves s-2a5v8m
 // @proves s-gt5n9r
 // @proves s-mz1u5x
-// @proves s-sf7a2d
+// @proves s-ia6zkj
 // @proves s-tg8b3e
 /* {#ut-5xxk4p} */ test( "reuses a completed result when content and relationships are unchanged", () => {
   const aPlan = faPlanIncremental({ sDirRoot: sRoot,
@@ -142,6 +247,15 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   assert.deepStrictEqual( aCurrent.aTestUnits[ "test/two.test.js" ], [
     { sId: "it-bbbbbb", sKind: "integration" }
   ]);
+
+  const aDependencyEdit = structuredClone( aCurrent );
+  aDependencyEdit.aFile[ "src/leaf.js" ].sHash = fsDigest( "require( './other' );\n" );
+  aDependencyEdit.aContract.aDependencies = [[ "src/leaf.js", [ "src/other.js" ] ]];
+  fWrite( sRoot, "src/leaf.js", "require( './other' );\n" );
+  const aDependencyPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [ "src/leaf.js" ], aBaseline, aCurrent: aDependencyEdit });
+  assert.strictEqual( aDependencyPlan.bFull, false );
+  assert.deepStrictEqual( aDependencyPlan.vsRunTestFile, [ "test/one.test.js" ] );
 
   const aConfigBaseline = structuredClone( aBaseline );
   const aConfigCurrent = structuredClone( aCurrent );
@@ -221,12 +335,12 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   const aUnknownGitInput = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline,
     aCurrent: { ...aCurrent, aGitInput: { "untracked.txt": "new-content" }} });
-  assert.match( aUnknownGitInput.sReason,
-    /outside the indexed test\/source\/spec set/ );
+  assert.equal( aUnknownGitInput.bFull, false );
   const aNoTestRecords = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline: { ...aBaseline, vaRecord: [] },
     aCurrent });
-  assert.ok( aNoTestRecords.vsRunTestFile.includes( "test/one.test.js" ));
+  assert.equal( aNoTestRecords.bFull, true );
+  assert.match( aNoTestRecords.sReason, /2\/2 test units \(60%\)/u );
   const aDynamic = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline,
     aCurrent: { ...aCurrent, vaUnexaminedConfigPath: [ "jest.config.js" ] }});
@@ -236,6 +350,9 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-hu6p0s
 // @proves s-iv7q1t
 // @proves s-ly0t4w
+// @proves s-uejiax
+// @proves s-wcxhet
+// @proves s-lt93z1
 // @proves s-e4v7qa
 // @proves s-j6m5pc
 // @proves s-h5k9dz
@@ -248,20 +365,15 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   aCurrent.aContract.aUnexamined = [[ "test/two.test.js", [ "dynamic import" ] ]];
   const aPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline, aCurrent });
-  assert.strictEqual( aPlan.bFull, false );
-  assert.deepStrictEqual( aPlan.vsRunTestFile,
-    [ "test/one.test.js", "test/two.test.js" ]);
-  assert.strictEqual( aPlan.cExecutedTestUnits, 2 );
-  assert.ok( aPlan.vaUnresolved.some(( s ) => s.includes( "dynamic import" )));
-  assert.ok( aPlan.vaCodeChanged.includes( "src/shared.js" ));
+  assert.strictEqual( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /2\/2 test units \(60%\)/u );
 
   const aUnknownDependency = { ...aCurrent,
     vaUnexaminedSourcePath: [ "src/shared.js" ] };
   const aUnknownPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline,
     aCurrent: aUnknownDependency });
-  assert.deepStrictEqual( aUnknownPlan.vsRunTestFile,
-    [ "test/one.test.js", "test/two.test.js" ]);
+  assert.strictEqual( aUnknownPlan.bFull, true );
   const aUnmeasuredBaseline = { ...aBaseline, vaRecord: aBaseline.vaRecord.map(
     ( aRecord ) => aRecord.sPathTest === "test/two.test.js"
       ? { ...aRecord, vaUnmeasured: [ "child process" ] } : aRecord
@@ -269,12 +381,12 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   const aUnmeasuredPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline: aUnmeasuredBaseline,
     aCurrent: { ...aCurrent, vaUnexaminedSourcePath: [] }});
-  assert.ok( aUnmeasuredPlan.vsRunTestFile.includes( "test/two.test.js" ));
+  assert.strictEqual( aUnmeasuredPlan.bFull, true );
 
   const aMissingRecord = { ...aBaseline, vaRecord: [ aBaseline.vaRecord[ 0 ] ] };
   const aMissingPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline: aMissingRecord, aCurrent });
-  assert.ok( aMissingPlan.vsRunTestFile.includes( "test/two.test.js" ));
+  assert.strictEqual( aMissingPlan.bFull, true );
   const aNewTest = { ...aCurrent,
     aTestUnits: { ...aCurrent.aTestUnits,
       "test/new.test.js": [{ sId: "ut-new000", sKind: "unit" }] },
@@ -283,7 +395,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   };
   const aAddedPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "src/shared.js" ], aBaseline, aCurrent: aNewTest });
-  assert.ok( aAddedPlan.vsRunTestFile.includes( "test/new.test.js" ));
+  assert.strictEqual( aAddedPlan.bFull, true );
 
   const aSpecChanged = { ...aCurrent,
     aFile: { ...aBaseline.aState.aFile,
@@ -320,10 +432,32 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   )));
 });
 
+// @proves s-izfdav
+/* {#ut-88kj43} */ test( "uses the full-run threshold only when at least 60 percent of units are affected", () => {
+  const aOneChanged = { ...aCurrent,
+    aFile: { ...aCurrent.aFile,
+      "test/one.test.js": { sKind: "test", sHash: fsDigest( "test one changed" ) }
+    }};
+  const aPartial = faPlanIncremental({ sDirRoot: sRoot, vsArg: [],
+    aBaseline, aCurrent: aOneChanged });
+  assert.equal( aPartial.bFull, false );
+  assert.deepEqual( aPartial.vsRunTestFile, [ "test/one.test.js" ] );
+
+  const aBothChanged = { ...aOneChanged,
+    aFile: { ...aOneChanged.aFile,
+      "test/two.test.js": { sKind: "test", sHash: fsDigest( "test two changed" ) }
+    }};
+  const aFull = faPlanIncremental({ sDirRoot: sRoot, vsArg: [],
+    aBaseline, aCurrent: aBothChanged });
+  assert.equal( aFull.bFull, true );
+  assert.match( aFull.sReason, /2\/2 test units \(60%\)/u );
+});
+
 // @proves s-jw8r2u
 // @proves s-kx9s3v
 // @proves s-pc4x8a
 // @proves s-qd5y9b
+// @proves s-nouup0
 /* {#ut-q7d2m6} */ test( "falls back when shared contract inputs changed and preserves state on atomic write failure", () => {
   const aPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "specs/one.md" ], aBaseline,
@@ -384,7 +518,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   ]), { root: { cPassed: 3, cFailed: 0, cSkipped: 1 }});
 });
 
-// @proves s-ax2r6d
+// @proves s-pn4lzd
 // @proves s-bn7f4k
 // @proves s-cp8h5m
 // @proves s-dq9j6n
@@ -407,7 +541,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       aSuite: { root: { cPassed: 4, cFailed: 0, cSkipped: 1 }}
     }})
   };
-  assert.strictEqual( fzMain([], sRoot, ( s ) => { sOut += s; },
+  assert.strictEqual( fzMain([ "--bogus" ], sRoot, ( s ) => { sOut += s; },
     ( s ) => { sErr += s; }, aDeps ), 2 );
   assert.match( sErr, /usage: concord test/ );
   sErr = "";
@@ -759,18 +893,12 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     .toEqual( faEnvironmentForTests({ ...aBase, UNRELATED_LAUNCHER: "two" }));
 });
 
-// @proves s-br6k1n
-/* {#ut-x8k2m5} */ test( "the test binary reports usage for an incomplete request", () => {
-  const aResult = spawnSync( process.execPath, [ path.resolve(
-    __dirname, "../bin/test"
-  ) ], { cwd: path.resolve( __dirname, "../../.." ), encoding: "utf8" });
-  assert.strictEqual( aResult.status, 2 );
-  assert.match( aResult.stderr, /usage: concord test --changed/ );
-
+// @proves s-pn4lzd
+/* {#ut-x8k2m5} */ test( "the test binary forwards the default incremental request", () => {
   const sBinary = fs.readFileSync( path.resolve( __dirname, "../bin/test" ),
     "utf8" );
   const fStdout = jest.fn();
-  const aProcess = { argv: [ "node", "bin/test", "--changed", "src/a.js" ],
+  const aProcess = { argv: [ "node", "bin/test" ],
     cwd: () => sRoot, stdout: { write: fStdout }, stderr: { write: jest.fn() }};
   vm.runInNewContext( sBinary, {
     process: aProcess,
@@ -779,7 +907,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
         throw new Error( "unexpected test binary import " + sModule );
       }
       return { fzMain: ( vsArg, sDir, fWrite ) => {
-        assert.deepStrictEqual( Array.from( vsArg ), [ "--changed", "src/a.js" ] );
+        assert.deepStrictEqual( Array.from( vsArg ), [] );
         assert.strictEqual( sDir, sRoot );
         fWrite( "completed\n" );
         return 0;
@@ -788,9 +916,41 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   }, { filename: path.resolve( __dirname, "../bin/test" ) });
   expect( fStdout ).toHaveBeenCalledWith( "completed\n" );
   assert.strictEqual( aProcess.exitCode, 0 );
+
+  const fStderr = jest.fn();
+  const aBadProcess = { argv: [ "node", "bin/test", "--bad" ],
+    cwd: () => sRoot, stdout: { write: jest.fn() }, stderr: { write: fStderr }};
+  vm.runInNewContext( sBinary, {
+    process: aBadProcess,
+    require: () => ({ fzMain: ( vsArg, sDir, fOut, fErr ) => {
+      expect( Array.from( vsArg )).toEqual([ "--bad" ]);
+      fErr( "usage\n" );
+      return 2;
+    }})
+  }, { filename: path.resolve( __dirname, "../bin/test" ) });
+  expect( fStderr ).toHaveBeenCalledWith( "usage\n" );
+  expect( aBadProcess.exitCode ).toBe( 2 );
+  const vaArgOriginal = process.argv;
+  const nExitOriginal = process.exitCode;
+  const fRealStderr = jest.spyOn( process.stderr, "write" )
+    .mockImplementation(() => true);
+  const sEntry = require.resolve( "../bin/test" );
+  try{
+    process.argv = [ "node", sEntry, "--bad" ];
+    delete require.cache[ sEntry ];
+    require( "../bin/test" );
+    expect( process.exitCode ).toBe( 2 );
+    expect( fRealStderr ).toHaveBeenCalledWith( expect.stringContaining( "usage:" ));
+  } finally {
+    fRealStderr.mockRestore();
+    process.argv = vaArgOriginal;
+    process.exitCode = nExitOriginal;
+    delete require.cache[ sEntry ];
+  }
 });
 
 // @proves s-yl3g8j
+// @proves s-kgegmr
 /* {#ut-k2v5d8} */ test( "incremental report identifies inputs, reuse, uncertainty, revision and duration", () => {
   let sReport = "";
   fWriteIncrementalRunReport({
@@ -810,7 +970,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   assert.match( sReport, /measurement revision revision-a/ );
 });
 
-// @proves s-br6k1n
+// @proves s-pn4lzd
 /* {#ut-c4w7p2} */ test( "Concord dispatches test to the incremental test entry point", () => {
   const aPlan = faDispatchPlan([ "test", "--changed", "src/shared.js" ],
     path.join( sRoot, "bin" ), { asCommands, fsBinaryForCommand });
@@ -818,7 +978,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   assert.deepStrictEqual( aPlan.vsForward, [ "--changed", "src/shared.js" ]);
 });
 
-// @proves s-sf7a2d
+// @proves s-ia6zkj
 /* {#ut-z7v3j1} */ test( "spec-coverage --changed selects through the incremental measurement path", () => {
   let sErr = "";
   assert.strictEqual( fzCoverageMain([ "--changed" ], sRoot,

@@ -10,11 +10,12 @@ const aPackage = require( "../../../package.json" );
 const sRoot = path.resolve( __dirname, "../../.." );
 const sPathConcord = path.join( sRoot, "bin", "concord" );
 
-// @proves s-wkn4ht
-// @proves s-ielv20
+// @proves s-hffc34
+// @proves s-pn4lzd
 // @proves s-n5x9d1
-/* {#ut-nx07q4} */ test( "npm test includes the website test in the suite", () => {
-  expect( aPackage.scripts.test ).toContain( "run-jest.js" );
+/* {#ut-nx07q4} */ test( "the default and full test commands use Concord's declared suites", () => {
+  expect( aPackage.scripts.test ).toBe( "bin/concord test" );
+  expect( aPackage.scripts[ "test:full" ] ).toBe( "bin/concord test --full" );
   expect( aPackage.scripts[ "test:website" ] ).toContain( "run-jest.js" );
   expect( aPackage.scripts[ "test:website" ] ).toContain( "test/website.test.js" );
   expect( fs.existsSync( path.join(
@@ -33,7 +34,7 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
     .toBe( true );
 });
 
-// @proves s-p5xc9h
+// @proves s-3bi3jy
 /* {#ut-te4xor} */ test( "browser installation script installs Chromium", () => {
   expect( aPackage.scripts[ "install:website-browser" ] ).toContain(
     "playwright install chromium"

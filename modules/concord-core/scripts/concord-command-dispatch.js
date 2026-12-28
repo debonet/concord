@@ -10,7 +10,7 @@ const asCommands = new Set([
   "spec-coverage", "test", "test-refine", "tree", "validate"
 ]);
 
-// @implements s-br6k1n
+// @implements s-pn4lzd
 // @tested-by #ut-c4w7p2
 // #im-543e0559
 const fsBinaryForCommand = ( sCommand ) => (

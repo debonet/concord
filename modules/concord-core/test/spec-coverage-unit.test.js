@@ -1455,7 +1455,7 @@ describe( "a suite that does not run to completion keeps the previous "
       .toBe( false );
   });
 
-  // @proves s-9prjr2
+  // @proves s-ofznxe
   /* {#ut-y7bor2} */ test( "an interrupted suite preserves the previous measurement", () => {
     faMeasure();
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
@@ -1468,7 +1468,6 @@ describe( "a suite that does not run to completion keeps the previous "
     expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
   });
 
-  // @proves s-9prjr2
   // @proves s-k77gwh
   /* {#ut-gxm5w6} */ test( "a web build that fails runs no suite, says so and exits non-zero",
   () => {
@@ -1490,7 +1489,7 @@ describe( "a suite that does not run to completion keeps the previous "
 });
 
 
-// @proves s-vhve0l
+// @proves s-ofznxe
 /* {#ut-05gfpw} */ test( "a failed test run preserves the previous completed measurement", () => {
   faMeasure();
   const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
@@ -1526,7 +1525,6 @@ describe( "a suite that does not run to completion keeps the previous "
 });
 
 describe( "the measurement records the time it was taken", () => {
-  // @proves s-vhve0l
   // @proves s-y27nq4
   /* {#ut-hxc57m} */ test( "with no clock given, the time is the moment of measuring", () => {
     const sBefore = new Date().toISOString();

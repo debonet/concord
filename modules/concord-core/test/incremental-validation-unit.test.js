@@ -10,6 +10,9 @@ const { fzMain, fzChanged, fsChangedReport } = require(
   "../scripts/validate-command.js"
 );
 const { fbAffectedValidationLine } = require( "../scripts/validate.js" );
+const { faCheckpointRead } = require(
+  "../scripts/successful-evidence-checkpoint.js"
+);
 const sTmp = path.join( __dirname, "../../../tmp" );
 
 const fModel = ( sText = "Before.\n", bFile = true ) => ({
@@ -396,6 +399,133 @@ const fReader = ( sRoot ) => {
   assert.match( sNoBaseline, /Deleted tags: unavailable/ );
 });
 
+// @proves s-f0qtd0
+/* {#ut-a6osaf} */ test( "validation reports changed and deleted tags and fallback", () => {
+  const sReport = fsChangedReport({
+    vaPath: [ "spec/a.md" ], vaChangedTag: [ "#s-abc123" ],
+    vaDeletedTag: [ "#s-deleted" ], vaAffected: [ "#s-abc123" ],
+    sFallback: "relationship index absent"
+  }, "Gate: pass\n" );
+  assert.match( sReport, /Inputs: spec\/a\.md/u );
+  assert.match( sReport, /Changed or added tags: 1: #s-abc123/u );
+  assert.match( sReport, /Deleted tags: 1: #s-deleted/u );
+  assert.match( sReport, /Fallback: full validation index rebuilt/u );
+  assert.match( sReport, /Gate: pass/u );
+});
+
+// @proves s-lt2m8x
+/* {#ut-qup30a} */ test( "a successful full gate clears dirty work while a failed full gate preserves it", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-full-clears-dirty-" ));
+  fs.mkdirSync( path.join( sRoot, "spec" ), { recursive: true });
+  fs.mkdirSync( path.join( sRoot, ".concord" ), { recursive: true });
+  fs.writeFileSync( path.join( sRoot, "spec/a.md" ), "spec content\n" );
+  fs.writeFileSync( path.join( sRoot, "spec/a.md.concord" ), "directive\n" );
+  fs.writeFileSync( path.join( sRoot, "concord.json" ), "{}\n" );
+  fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ), "{}\n" );
+  fs.writeFileSync( path.join( sRoot, ".concord/specification-hashes.json" ), "{}\n" );
+  fs.writeFileSync( path.join( sRoot, ".concord/motive-hashes.json" ), "{}\n" );
+  let cCleared = 0;
+  const aContext = { sProblem: null,
+    reader: { aConfig: { dirs_specs: [ "spec" ], dirs_intents: [],
+      dirs_guidance: [], vsDirRead: [ "." ], vsDirTest: [ "test" ],
+      aCoverage: { vsDirSource: [ "src" ] } }},
+    aModel: {
+      vaSourceFastCheck: [{ sPath: "spec/a.md",
+        sPathSidecar: "spec/a.md.concord" }],
+      vaMarker: [{ sId: "s-abc123" }],
+      vaCallTest: [{ sUnitId: "ut-bbbbbb", sTestKind: "unit" }],
+      vaImplements: [{ sImplementationId: "cccccccc" }]
+    }};
+  const aDeps = {
+    faContextModel: () => aContext,
+    fzGate: () => 0,
+    faCheckFreshness: () => ({ bReusable: false,
+      sReason: "no compatible successful checkpoint", vaChangedPath: [] }),
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+    fClearDirty: () => { cCleared++; return null; }
+  };
+  try{
+    assert.strictEqual( fzMain([ "--full" ], sRoot, () => {}, () => {}, aDeps ), 0 );
+    const aCheckpoint = faCheckpointRead( sRoot, "validate" );
+    expect( aCheckpoint.vaArtifact ).toEqual([
+      "#im-cccccccc", "#s-abc123", "#ut-bbbbbb"
+    ]);
+    expect( aCheckpoint.vaInput.map(( a ) => a.sPath )).toEqual(
+      expect.arrayContaining([ "spec/a.md", "spec/a.md.concord", "concord.json",
+        ".concord/module-map.json", ".concord/specification-hashes.json",
+        ".concord/motive-hashes.json" ])
+    );
+    assert.strictEqual( fzMain([], sRoot, () => {}, () => {}, aDeps ), 0 );
+    assert.strictEqual( cCleared, 2 );
+    assert.strictEqual( fzMain([ "--full" ], sRoot, () => {}, () => {}, {
+      ...aDeps, fzGate: () => 1
+    }), 1 );
+    assert.strictEqual( cCleared, 2 );
+    let sClearError = "";
+    expect( fzMain([ "--full" ], sRoot, () => {},
+      ( s ) => { sClearError += s; }, {
+        ...aDeps, fClearDirty: () => "cannot clear queue"
+      })).toBe( 1 );
+    expect( sClearError ).toMatch( /dirty worklist could not be cleared: cannot clear queue/u );
+    let sContextError = "";
+    expect( fzMain([ "--full" ], sRoot, () => {},
+      ( s ) => { sContextError += s; }, {
+        ...aDeps, faContextModel: () => ({ sProblem: "invalid project index" })
+      })).toBe( 2 );
+    expect( sContextError ).toContain( "invalid project index" );
+  } finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-r9d7x3
+/* {#ut-c2v7m9} */ test( "validation checkpoints omit broad read roots but include source roots", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-validation-roots-" ));
+  fs.mkdirSync( path.join( sRoot, "spec" ), { recursive: true });
+  fs.writeFileSync( path.join( sRoot, "spec/a.md" ), "spec content\n" );
+  fs.writeFileSync( path.join( sRoot, "concord.json" ), "{}\n" );
+  const aContext = {
+    sProblem: null,
+    reader: { aConfig: { dirs_specs: [ "spec" ], dirs_intents: [ "intent" ],
+      dirs_guidance: [ "guidance" ], vsDirRead: [ "." ],
+      vsDirTest: [ "test" ], aCoverage: { vsDirSource: [ "src" ] } }},
+    aModel: { vaSourceFastCheck: [{ sPath: "spec/a.md" }], vaMarker: [] }
+  };
+  try{
+    expect( fzMain([ "--full" ], sRoot, () => {}, () => {}, {
+      faContextModel: () => aContext,
+      fzGate: () => 0,
+      fClearDirty: () => null
+    })).toBe( 0 );
+    expect( faCheckpointRead( sRoot, "validate" ).vaRoot ).toEqual([
+      "spec", "intent", "guidance", "test", "src"
+    ]);
+  } finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-6lt364
+/* {#ut-k4n7s2} */ test( "full gate routes changed checkpoint paths into scoped validation", () => {
+  const vaChanged = [];
+  const nExit = fzMain([], "root", () => {}, () => {}, {
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+    faCheckFreshness: () => ({ bReusable: false,
+      aPrevious: { sId: "old-checkpoint" },
+      vaChangedPath: [ "src/changed.js" ], sReason: "relevant inputs changed" }),
+    fzChanged: ( ...vaArg ) => { vaChanged.push( vaArg ); return 0; }
+  });
+  expect( nExit ).toBe( 0 );
+  expect( vaChanged[ 0 ][ 0 ]).toEqual([ "--changed", "src/changed.js" ]);
+});
+
+// @proves s-6lt364
+/* {#ut-f8m2s7} */ test( "ordinary validation refuses a malformed dirty worklist", () => {
+  let sError = "";
+  const nExit = fzMain([], "root", () => {}, ( s ) => { sError += s; }, {
+    faReadDirty: () => ({ sProblem: "dirty worklist is malformed",
+      vaPath: [], vaTag: [] })
+  });
+  expect( nExit ).toBe( 1 );
+  expect( sError ).toContain( "dirty worklist is malformed" );
+});
+
 // @proves s-6lt364
 // @proves s-axxvxq
 // @proves s-h8x6hl
@@ -504,7 +634,7 @@ const fReader = ( sRoot ) => {
 });
 
 // @proves s-6lt364
-// @proves s-n7k4ce
+// @proves s-dq3q6a
 // @proves s-b8v5jt
 /* {#ut-q3n7dv} */ test( "dirty validation consumes queued roots and rejects a corrupt queue", () => {
   const vaCalls = [];

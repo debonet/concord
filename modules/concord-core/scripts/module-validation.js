@@ -7,7 +7,9 @@ const { faImplementationRegions } = require( "./modularization-regions.js" );
 const { faDependenciesByFile } = require( "./modularization-dependencies.js" );
 
 const sModuleMapPath = ".concord/module-map.json";
-const sConcordPackageVersion = require( "../../../package.json" ).version;
+const sConcordPackageVersion = JSON.parse( fs.readFileSync(
+  path.join( __dirname, "../../../package.json" ), "utf8"
+)).version;
 const fsPosix = ( sPath ) => typeof sPath === "string"
   ? path.posix.normalize( sPath.replace( /\\/g, "/" )) : "";
 const fbInside = ( sPath, sRoot ) => sPath === sRoot

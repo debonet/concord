@@ -250,11 +250,6 @@ Statement ids: complete
 * {#s-ul3cij <m-hcwpy6} When producing a report, the coverage map reads
   current specification and test file contents for proof relationships; it
   does not reuse relationships captured at measurement time.
-* {#s-vhve0l <arch} If any test fails, the run is
-  incomplete: the command reports that suite's passed, failed and skipped
-  counts, keeps the previous completed measurement, and exits non-zero. Lines
-  executed by passing or failing tests may be collected during the run, but a
-  run with failures does not replace the completed measurement.
 * {#s-vn5mcf <arch} It writes in the checkout only under `tmp/spec-coverage/`,
   replacing the previous measurement there when a new one completes.
 * {#s-vqckkr <m-hcwpy6} The verdict `missing-test` records that the region's
@@ -298,7 +293,6 @@ Statement ids: complete
 
 ## Incremental measurement
 
-* {#s-sf7a2d <m-k8p3qv} `concord spec-coverage --changed <tag-or-file> [<tag-or-file> ...]` selects affected test units from the last complete measurement and current Concord relationship index; ordinary `concord spec-coverage` remains a full measurement.
 * {#s-tg8b3e <m-k8p3qv} Incremental coverage reuses a prior per-test record only when the test identity, relevant source content, specification and relationship inputs, module ownership, dependency edges, runner and environment fingerprints, and execution evidence are current.
 * {#s-uh9c4f <m-k8p3qv} Incremental coverage includes tests affected through transitive static dependencies and recorded runtime execution, and preserves the distinction between unit and integration tests.
 * {#s-vi0d5g <m-k8p3qv} A changed or added source region is included in an incremental coverage result only after the affected tests have measured it; a deleted file or test removes its obsolete records from the newly completed measurement.

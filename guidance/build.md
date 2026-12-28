@@ -27,11 +27,11 @@
 
 * {#g-hzqtr1 <arch for=main,architect,fixer via=prompt} Install dependencies with `npm install` at the Concord source project root.
 
-* {#g-pw9m2r <arch for=main,architect,fixer via=prompt} Run the test suite with `npm test` at the Concord source project root; add tests under `test/**/*.test.js`.
+* {#g-pw9m2r <arch for=main,architect,fixer via=prompt} Run `npm test` for incremental checks at the Concord source project root and `npm run test:full` for an explicit full suite; add tests under `test/**/*.test.js`.
 
 * {#g-dkmfi5 <arch for=main,architect,fixer via=prompt} Run `npm run diagnostics [-- <spec path>]` at the Concord source project root to inspect Concord itself; in adopting projects, use `concord diagnostics` for reports and `concord validate` as the gate.
 
-* {#g-yx3xrj <arch for=main,architect,fixer via=prompt} Run `npm run spec-coverage [-- <arguments>]` on demand; do not add it to `npm test`.
+* {#g-yx3xrj <arch for=main,architect,fixer via=prompt} Run `npm run spec-coverage [-- <arguments>]` on demand; `npm test` routes through Concord's incremental test command.
 
 * {#g-etaqj7 <arch for=main,architect,fixer via=prompt} After changing `roles/`, run `npm run agents-sync` to regenerate supported agent files (`specs/agents-sync.md`).
 

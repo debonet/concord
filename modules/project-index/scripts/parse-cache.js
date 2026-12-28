@@ -108,6 +108,9 @@ const fClearParseCache = ( sDirRoot ) => {
 
 const fClearCache = ( sDirRoot ) => {
   fClearParseCache( sDirRoot );
+  fs.rmSync( path.join( sDirRoot, "tmp", "concord", "evidence" ), {
+    recursive: true, force: true
+  });
   fs.rmSync( path.join( sDirRoot, "tmp", "spec-coverage" ), {
     recursive: true, force: true
   });
@@ -234,6 +237,7 @@ class ParseCache {
 // @implements s-7wq05d
 // @implements s-etnggy
 // @implements s-0vnzcm
+// @implements s-ns75aa
 // @implements s-abnt7s
 // @implements s-7tvl91
 // @implements s-gb47zx

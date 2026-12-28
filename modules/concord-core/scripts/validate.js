@@ -81,6 +81,7 @@ const aReport = faReportComposition();
 const { fbAlways, vaListFence, vtListRefusing } = aReport;
 const { fsPlace, fsRegion, fsLineForObsoleteSpec } = aReport;
 const sUsage = "usage: concord validate [--help]\n"
+  + "       concord validate --full\n"
   + "       concord validate --changed <tag-or-file> [<tag-or-file> ...]\n"
   + "       concord validate --dirty\n";
 

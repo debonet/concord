@@ -12,8 +12,8 @@ const aPackage = require( "../../../package.json" );
 // @proves s-n5x9d1
 // @proves s-w8xj3a
 /* {#ut-rjzek4} */ test( "the project scripts route full and targeted Jest runs through the timing wrapper", () => {
-  assert.equal( aPackage.scripts.test,
-    "node modules/concord-core/scripts/run-jest.js" );
+  assert.equal( aPackage.scripts.test, "bin/concord test" );
+  assert.equal( aPackage.scripts[ "test:full" ], "bin/concord test --full" );
   assert.equal( aPackage.scripts[ "test:website" ],
     "node modules/concord-core/scripts/run-jest.js --runInBand test/website.test.js" );
   const sReporter = path.resolve(

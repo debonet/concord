@@ -1,11 +1,14 @@
 "use strict";
 
 const { spawnSync } = require( "child_process" );
+const fs = require( "fs" );
 const path = require( "path" );
 const { faDispatchPlan, asCommands, fsBinaryForCommand } = require( "./concord-command-dispatch.js" );
 const { fnMigrateHelp } = require( "./concord-migrate-help.js" );
 const { fnRunDispatch } = require( "./concord-dispatch-runner.js" );
-const sPackageVersion = require( "../../../package.json" ).version;
+const sPackageVersion = JSON.parse( fs.readFileSync(
+  path.join( __dirname, "../../../package.json" ), "utf8"
+)).version;
 // @implements s-6v1maj
 // #im-d4691c6c
 // @tested-by #ut-r7v0o7

@@ -1092,7 +1092,7 @@ describe( "concord-settings — the default spec directory may be missing", () =
   /* {#it-0onyda} */ test( "a project with no spec_directories and no specs directory has no "
     + "specs and no command fails for it", () => {
     fWriteTree({ "concord.json": fsConcordJson() });
-    [ [ "remap" ], [ "diagnostics" ], [ "query", "--hashes" ], [ "validate" ]]
+    [ [ "remap" ], [ "diagnostics" ], [ "query", "--hashes" ], [ "validate", "--full" ]]
       .forEach(( vsArg ) => {
       const aRun = faRun( vsArg );
       expect( aRun.sStderr ).toBe( "" );

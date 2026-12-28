@@ -4,7 +4,6 @@ Statement ids: complete
 
 ## Commands
 
-* {#s-ax2r6d <m-k8p3qv} `concord test --changed <tag-or-file> [<tag-or-file> ...]` runs a conservative incremental test selection; `npm test` and `npm run test:website` remain full and targeted full commands respectively.
 * {#s-bn7f4k <m-k8p3qv} A changed argument may be a Concord artifact tag or a project-relative file path; unknown or ambiguous tags, absolute paths, paths outside the project, and unknown paths produce a clear error and nonzero exit.
 * {#s-cp8h5m <m-k8p3qv} With no reusable completed baseline, an unsafe index, or an incomplete dependency record, `concord test --changed` reports the reason and runs the full declared test suite.
 * {#s-dq9j6n <arch,m-k8p3qv} `concord test --changed` obtains its completed baseline from a full `concord spec-coverage` run whose test suites completed successfully, which records per-test execution evidence as well as test results; coverage findings do not make otherwise complete test results unusable.

@@ -25,3 +25,5 @@ Statement ids: complete
 * {#s-cs7m2n <m-k8p3qv} `concord clean` also removes persisted incremental test and coverage records and their reusable full-run baseline.
 * {#s-yr6v2k <m-k8p3qv} Automatic parser-cache invalidation rebuilds only parsed-source data and preserves completed incremental test and coverage records; `concord clean` is the operation that removes both cache classes.
 * {#s-t8c4vn <m-b4f921} A parsed-source cache entry records the cache schema version and parser/input fingerprint used to create it; a reader discards and recomputes the entry when its schema version is missing or unsupported or its recorded fingerprint does not match the current recognized inputs.
+
+* {#s-ns75aa <m-fna28a} Concord updates source indexes only for changed, added, or deleted files and maintains project-wide relationship, ownership, and dependency aggregates without rereading unchanged source contents.

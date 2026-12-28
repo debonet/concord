@@ -1,10 +1,81 @@
 "use strict";
 
+const fs = require( "fs" );
+const path = require( "path" );
 const { faContextModel } = require( "../../project-index/scripts/project-relationship-context.js" );
 const { fRunPhase } = require( "./command-timing.js" );
 const { fzGate, sUsage } = require( "./validate.js" );
 const { faIncrementalState } = require( "./incremental-validation.js" );
 const { faReadDirty, faAddDirty, fClearDirty } = require( "./dirty-worklist.js" );
+const { faCheckFreshness, fzWriteCheckpoint } = require(
+  "./successful-evidence-checkpoint.js"
+);
+
+// @implements s-r9d7x3
+// @tested-by #ut-c2v7m9
+// #im-932f414a
+const sValidationPolicy = "validation-gate-v2";
+const faValidationInputs = ( sRoot, reader, aModel ) => {
+  const maInput = new Map();
+  ( aModel.vaSourceFastCheck || []).forEach(( aFile ) => {
+    if( typeof aFile.sPath === "string" ){
+      maInput.set( aFile.sPath.replace( /\\/g, "/" ), { sPath: aFile.sPath,
+        sKind: "indexed-source" } );
+    }
+    if( typeof aFile.sPathSidecar === "string" ){
+      maInput.set( aFile.sPathSidecar.replace( /\\/g, "/" ), {
+        sPath: aFile.sPathSidecar, sKind: "sidecar"
+      } );
+    }
+  });
+  [ "concord.json", ".concord/module-map.json",
+    ".concord/specification-hashes.json", ".concord/motive-hashes.json" ]
+    .forEach(( sPath ) => maInput.set( sPath, { sPath, sKind: "configuration" }));
+  const vaArtifact = Array.from( new Set([
+    ...( aModel.vaMarker || []).map(( a ) => a.sId
+      ? ( a.sId.startsWith( "#" ) ? a.sId : "#" + a.sId ) : null ),
+    ...( aModel.vaCallTest || []).map(( a ) => a.sUnitId
+      ? ( a.sTestKind === "integration" ? "#it-" : "#ut-" )
+        + a.sUnitId.replace( /^#?(?:ut|it)-/u, "" ) : null ),
+    ...( aModel.vaImplements || []).map(( a ) => a.sImplementationId
+      ? "#im-" + a.sImplementationId : null )
+  ].filter( Boolean ))).sort();
+  return { vaInput: Array.from( maInput.values()).filter(( aInput ) => {
+    try{ return fs.statSync( path.join( sRoot, aInput.sPath )).isFile(); }
+    catch{ return false; }
+  }), vaArtifact };
+};
+const fSaveValidationEvidence = ( sRoot, aContext, aEvidence ) => {
+  const aInputs = faValidationInputs( sRoot, aContext.reader, aContext.aModel );
+  return fzWriteCheckpoint( sRoot, "validate", {
+    sPolicy: sValidationPolicy,
+    vaRoot: [ ...( aContext.reader.aConfig.dirs_specs || []),
+      ...( aContext.reader.aConfig.dirs_intents || []),
+      ...( aContext.reader.aConfig.dirs_guidance || []),
+      ...( aContext.reader.aConfig.vsDirTest || []),
+      ...( aContext.reader.aConfig.aCoverage?.vsDirSource || []) ],
+    ...aInputs, aEvidence
+  });
+};
+
+// @implements s-lt2m8x
+// @tested-by #ut-qup30a
+// #im-4090299a
+const fzFinishFullGate = ( sRoot, aContext, nGate, sMode,
+  aDeps, fWriteErr ) => {
+  if( nGate !== 0 ){ return nGate; }
+  fSaveValidationEvidence( sRoot, aContext, {
+    sResult: "pass", sMode,
+    cChecks: aContext.aModel.vaMarker?.length || 0
+  });
+  const sProblem = ( aDeps.fClearDirty || fClearDirty )( sRoot );
+  if( sProblem ){
+    ( fWriteErr )( "validate: full gate passed but the dirty worklist could not be cleared: "
+      + sProblem + "\n" );
+    return 1;
+  }
+  return 0;
+};
 
 const fsReportIds = ( vaId, nLimit = 30 ) => vaId.length <= nLimit
   ? `${vaId.length}: ${vaId.join( ", " )}`
@@ -13,6 +84,8 @@ const fsReportIds = ( vaId, nLimit = 30 ) => vaId.length <= nLimit
 
 // @implements s-n1onkx
 // @implements s-kfaikz
+// @implements s-f0qtd0
+// @tested-by #ut-a6osaf
 // @tested-by #ut-hojq9k
 // #im-7be5946a
 const fsChangedReport = ( aState, sGateOutput = "" ) => (
@@ -96,6 +169,12 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     aIncrementalState: aState,
     vsPathFileWideExceptions: aContext.reader.aConfig.vsPathFileWideExceptions || []
   });
+  if( nGate === 0 ){
+    fSaveValidationEvidence( sDirRoot, aContext, {
+      sResult: "pass", sMode: "incremental",
+      cChecks: aState.vaAffected.length
+    });
+  }
   if( aDeps.bConsumeDirty && nGate === 0 ){
     const sProblem = ( aDeps.fClearDirty || fClearDirty )( sDirRoot );
     if( sProblem ){
@@ -110,12 +189,16 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 };
 
 // @implements s-w3k8vn
-// @implements s-n7k4ce
+// @implements s-dq3q6a
+// @implements s-t9nvvu
+// @implements s-c174rr
+// @tested-by #ut-l06uzu
+// @tested-by #ut-qdrvq0
 // @implements s-b8v5jt
 // @implements s-we8aly
 // @implements s-k91bzm
 // @implements s-6lt364
-// @implements s-9lpx7a
+// @implements s-dq3q6a
 // @implements s-84263e
 // @implements s-6p4m8v
 // @implements s-3f32d1
@@ -124,6 +207,8 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @tested-by #ut-o5k4p4
 // @tested-by #ut-8zey5c
 // @tested-by #ut-o2egis
+// @tested-by #ut-k4n7s2
+// @tested-by #ut-f8m2s7
 // #im-563e826e
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   if( vsArg[ 0 ] === "--dirty" && vsArg.length === 1 ){
@@ -147,6 +232,21 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
       vsArg, sDirRoot, fWrite, fWriteErr, aDeps
     );
   }
+  if( vsArg[ 0 ] === "--full" && vsArg.length === 1 ){
+    const aContext = ( aDeps.faContextModel || faContextModel )( sDirRoot, {
+      fRunPhase: aDeps.fRunPhase || fRunPhase
+    });
+    if( aContext.sProblem !== null ){
+      ( fWriteErr || fWrite )( "validate: " + aContext.sProblem + "\n" );
+      return 2;
+    }
+    const nGate = ( aDeps.fzGate || fzGate )( aContext.reader, fWrite, {
+      bStrict: true, fRunPhase: aDeps.fRunPhase || fRunPhase,
+      vsPathFileWideExceptions: aContext.reader.aConfig.vsPathFileWideExceptions || []
+    });
+    return fzFinishFullGate( sDirRoot, aContext, nGate, "full", aDeps,
+      fWriteErr || fWrite );
+  }
   if( vsArg.length === 1 && vsArg[ 0 ] === "--help" ){
     fWrite( sUsage );
     return 0;
@@ -155,6 +255,36 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     ( fWriteErr || fWrite )( sUsage );
     return 2;
   }
+  const aDirty = ( aDeps.faReadDirty || faReadDirty )( sDirRoot );
+  if( aDirty.sProblem ){
+    ( fWriteErr || fWrite )( "validate: " + aDirty.sProblem + "\n" );
+    return 1;
+  }
+  if( aDirty.vaPath.length || aDirty.vaTag.length ){
+    return ( aDeps.fzMain || fzMain )(
+      [ "--dirty" ], sDirRoot, fWrite, fWriteErr, aDeps
+    );
+  }
+  const aFresh = ( aDeps.faCheckFreshness || faCheckFreshness )(
+    sDirRoot, "validate", sValidationPolicy
+  );
+  if( aFresh.bReusable ){
+    fWrite( `Gate: pass (reused checkpoint ${aFresh.aPrevious.sId}; `
+      + "no relevant inputs changed)\n"
+      + "Checks run: 0\n"
+      + `Checks reused: ${aFresh.aPrevious.vaArtifact.length}\n` );
+    return 0;
+  }
+  if( aFresh.aPrevious && aFresh.vaChangedPath.length ){
+    ( fWriteErr || fWrite )( `Validation checkpoint invalidated: ${aFresh.sReason}; `
+      + `${aFresh.vaChangedPath.length} candidate input(s) changed.\n` );
+    return ( aDeps.fzChanged || fzChanged )(
+      [ "--changed", ...aFresh.vaChangedPath ], sDirRoot, fWrite, fWriteErr,
+      aDeps
+    );
+  }
+  ( fWriteErr || fWrite )( `Validation checkpoint unavailable: ${aFresh.sReason}; `
+    + "running full validation.\n" );
   const aContext = ( aDeps.faContextModel || faContextModel )( sDirRoot, {
     fRunPhase: aDeps.fRunPhase || fRunPhase
   });
@@ -162,11 +292,13 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     ( fWriteErr || fWrite )( "validate: " + aContext.sProblem + "\n" );
     return 2;
   }
-  return fzGate( aContext.reader, fWrite, {
+  const nGate = ( aDeps.fzGate || fzGate )( aContext.reader, fWrite, {
     bStrict: true,
     fRunPhase: aDeps.fRunPhase || fRunPhase,
     vsPathFileWideExceptions: aContext.reader.aConfig.vsPathFileWideExceptions || []
   });
+  return fzFinishFullGate( sDirRoot, aContext, nGate, "full", aDeps,
+    fWriteErr || fWrite );
 };
 
 module.exports = { fzMain, fzChanged, fsChangedReport, fsDirtyReport, sUsage };

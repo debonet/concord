@@ -1,12 +1,9 @@
 "use strict";
 
 // @implements s-9prjr2
-// @implements s-vhve0l
 // #im-6ac9351a
 // @tested-by #ut-0pqnb8
 // @tested-by #ut-mrxh2o
-// @tested-by #ut-y7bor2
-// @tested-by #ut-05gfpw
 const fsWhyIncomplete = ( aRun ) => {
   const aSummary = aRun.aSummary;
   if( aSummary === null ){ return "jest exited " + aRun.xStatus;}

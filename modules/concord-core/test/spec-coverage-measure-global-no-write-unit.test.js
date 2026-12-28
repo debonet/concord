@@ -79,6 +79,7 @@ const fIncrementalFixture = ( sRoot ) => {
     + "// #im-aaaaaa\nexports.one = 1;\n" );
   fWrite( "test/one.test.js", "// @proves s-aaaaaa\n"
     + "/* {#ut-aaaaaa} */ test( \"one\", () => {} );\n" );
+  fWrite( "test/two.test.js", "/* {#it-bbbbbb} */ test( \"two\", () => {} );\n" );
   const fGit = (...vsArg) => spawnSync( "git", vsArg, {
     cwd: sRoot, encoding: "utf8", stdio: [ "ignore", "pipe", "ignore" ]
   });
@@ -95,13 +96,17 @@ const fIncrementalFixture = ( sRoot ) => {
     ftGit,
     faConfigRead: () => ({}),
     sFingerprint: "fixture-runner",
-    faRunSuite: ( aSuite, sDirRun ) => {
+    faRunSuite: ( aSuite, sDirRun, vsTestFile ) => {
       fs.mkdirSync( sDirRun, { recursive: true });
-      fs.writeFileSync( path.join( sDirRun, "rec-fixture.json" ), JSON.stringify({
-        sSuite: "root", sPathTest: "test/one.test.js", bWindow: true,
-        vaTest: [{ sName: "one", nSourceLine: 2, nSourceColumn: 20,
-          avzRaised: {} }], aFile: {}, aSummary: { cPassed: 1, cFailed: 0, cSkipped: 0 }
-      }));
+      const vsSelected = vsTestFile || [ "test/one.test.js", "test/two.test.js" ];
+      vsSelected.forEach(( sPathTest, n ) => {
+        fs.writeFileSync( path.join( sDirRun, `rec-fixture-${n}.json` ), JSON.stringify({
+          sSuite: "root", sPathTest, bWindow: true,
+          vaTest: [{ sName: n === 0 ? "one" : "two", nSourceLine: 2,
+            nSourceColumn: 20, avzRaised: {} }],
+          aFile: {}, aSummary: { cPassed: 1, cFailed: 0, cSkipped: 0 }
+        }));
+      });
       return { aSummary: { cPassed: 1, cFailed: 0, cSkipped: 0 } };
     }
   };
@@ -267,6 +272,19 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
       fsTime: () => "fixture-time"
     })).toBe( 0 );
     const fSuite = aRunner.faRunSuite;
+    fs.appendFileSync( path.join( sIncrementalRoot, "test/one.test.js" ),
+      "// modified test input\n" );
+    aRunner.faRunSuite = jest.fn(( ...vaArg ) => fSuite( ...vaArg ));
+    expect( fzMeasure({
+      sDirRoot: sIncrementalRoot, aConfig: {}, aCoverage: aIncrementalCoverage,
+      runner: aRunner, fWriteErr: fWriteErrIncremental,
+      fsTime: () => "fixture-time", vsChanged: [ "#ut-aaaaaa" ]
+    })).toBe( 0 );
+    expect( aRunner.faRunSuite ).toHaveBeenCalledWith(
+      expect.objectContaining({ sSuite: "root" }), expect.any( String ),
+      [ "test/one.test.js" ]
+    );
+    aRunner.faRunSuite = fSuite;
     fWriteErrIncremental.mockClear();
     expect( fzMeasure({
       sDirRoot: sIncrementalRoot, aConfig: {}, aCoverage: aIncrementalCoverage,
@@ -287,7 +305,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     expect( aReused.aIncrementalRun ).toMatchObject({
       bComplete: true, bFullFallback: false,
       cExecutedSuites: 0, cReusedSuites: 1,
-      cExecutedTestFiles: 0, cReusedTestFiles: 1
+      cExecutedTestFiles: 0, cReusedTestFiles: 2
     });
     expect( fWriteErrIncremental.mock.calls.map(([ s ]) => s).join( "" ))
       .toContain( "incremental" );
@@ -332,7 +350,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
       path.join( sIncrementalRoot, "tmp/spec-coverage/measurement.json" ), "utf8"
     ));
     expect( aProblemFallback.aIncrementalRun ).toMatchObject({
-      bComplete: true, bFullFallback: true, cExecutedTestUnits: 1
+      bComplete: true, bFullFallback: true, cExecutedTestUnits: 2
     });
     expect( fWriteErrIncremental.mock.calls.map(([ s ]) => s).join( "" ))
       .toContain( "invalid module-map schema" );

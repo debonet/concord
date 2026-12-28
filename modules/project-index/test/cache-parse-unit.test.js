@@ -30,6 +30,7 @@ afterAll(() => fs.rmSync( sDirFixture, { recursive: true, force: true }));
 // @proves s-ies8q2
 // @proves s-mc9anz
 // @proves s-0vnzcm
+// @proves s-ns75aa
 /* {#ut-p9mmmr} */ test( "ParseCache reuses current parse results and invalidates only changed inputs", () => {
   const vaParsed = [];
   const fxParse = ( aInput ) => ( vaParsed.push( aInput.sPath ), aInput.sText );

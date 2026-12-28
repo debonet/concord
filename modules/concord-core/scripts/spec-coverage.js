@@ -10,6 +10,21 @@ const {
 const { fzReport, fzQuery } = require( "./spec-coverage-query.js" );
 const { ConfigReader } = require( "../../project-index/scripts/concord-config.js" );
 const { faIncrementalStateRead } = require( "./incremental-test-state.js" );
+const { faCheckFreshness, fzWriteCheckpoint } = require(
+  "./successful-evidence-checkpoint.js"
+);
+const { fsTestPolicy, fzSaveTestCheckpoint } = require(
+  "./incremental-test-command.js"
+);
+const { faReadDirty } = require( "./dirty-worklist.js" );
+
+const fzSaveCoverageCheckpoint = ( aCtx, aState, nResult ) => {
+  if( nResult !== 0 || !aState?.bComplete || !aState.aMeasurement ){ return; }
+  fzSaveTestCheckpoint( aCtx.sDirRoot,
+    { ...aState, aConfig: aCtx.aConfig }, "coverage" );
+  fzSaveTestCheckpoint( aCtx.sDirRoot,
+    { ...aState, aConfig: aCtx.aConfig }, "test" );
+};
 
 // @implements s-c4ht17
 // @implements s-sywry8
@@ -29,11 +44,20 @@ const fzMeasureAndReport = ( aCtx ) => {
   const zMeasure = ( aCtx.fzMeasure || fzMeasure )( aCtx );
   if( zMeasure !== 0 ){ return zMeasure;}
   const aSaved = ( aCtx.faStateRead || faIncrementalStateRead )( aCtx.sDirRoot );
-  return ( aCtx.fzReport || fzReport )( aCtx, aSaved?.aMeasurement
-    || faMeasurementRead( fsPathMeasurement( aCtx.sDirRoot )));
+  const aState = aSaved || { aMeasurement: faMeasurementRead(
+    fsPathMeasurement( aCtx.sDirRoot )) };
+  const nReport = ( aCtx.fzReport || fzReport )( aCtx, aState.aMeasurement );
+  fzSaveCoverageCheckpoint( aCtx, aState, nReport );
+  return nReport;
 };
 
-// @implements s-sf7a2d
+// @implements s-ia6zkj
+// @implements s-ofznxe
+// @implements s-wrbysk
+// @tested-by #ut-y7bor2
+// @tested-by #ut-05gfpw
+// @tested-by #ut-rkf6u0
+// @tested-by #ut-j3qaf3
 // @tested-by #ut-z7v3j1
 // #im-3ed48beb
 const fzMeasureChangedAndReport = ( aCtx, vsChanged ) => {
@@ -58,7 +82,50 @@ const fzMeasureChangedAndReport = ( aCtx, vsChanged ) => {
     + `${aRun?.cReusedSourceFiles || 0} reused; measurement revision `
     + `${aMeasurement?.sRevision || "unknown"}; elapsed `
     + `${aRun?.nElapsedMs ?? "unknown"} ms\n` );
-  return ( aCtx.fzReport || fzReport )( aCtx, aMeasurement );
+  const nReport = ( aCtx.fzReport || fzReport )( aCtx, aMeasurement );
+  const aSaved = ( aCtx.faStateRead || faIncrementalStateRead )(
+    aCtx.sDirRoot
+  );
+  fzSaveCoverageCheckpoint( aCtx, aSaved, nReport );
+  return nReport;
+};
+
+const fzMeasureDefaultAndReport = ( aCtx ) => {
+  const aDirty = ( aCtx.faReadDirty || faReadDirty )( aCtx.sDirRoot );
+  if( aDirty.sProblem ){
+    aCtx.fWriteErr( "spec-coverage: " + aDirty.sProblem + "\n" );
+    return 1;
+  }
+  const aFresh = ( aCtx.faCheckFreshness || faCheckFreshness )(
+    aCtx.sDirRoot, "coverage", fsTestPolicy( aCtx.aConfig, "coverage" )
+  );
+  if( aFresh.bReusable && !( aDirty.vaPath || []).length
+    && !( aDirty.vaTag || []).length
+  ){
+    const aEvidence = aFresh.aPrevious.aEvidence || {};
+    aCtx.fWrite( `Coverage: complete (reused checkpoint ${aFresh.aPrevious.sId}; `
+      + "no relevant inputs changed)\n"
+      + "Tests run: 0\n"
+      + `Test units reused: ${aEvidence.cTestUnits || 0}\n`
+      + `Test files reused: ${aEvidence.cTestFiles || 0}\n`
+      + `Measurement revision: ${aFresh.aPrevious.sRevision || "unknown"}\n` );
+    return 0;
+  }
+  const vaDirty = [ ...( aDirty.vaPath || [] ), ...( aDirty.vaTag || []) ];
+  if( vaDirty.length ){
+    return fzMeasureChangedAndReport( aCtx, Array.from( new Set([
+      ...vaDirty, ...( aFresh.vaChangedPath || [])
+    ])).sort() );
+  }
+  const zMeasure = ( aCtx.fzMeasure || fzMeasure )({
+    ...aCtx, vsChanged: aFresh.vaChangedPath || []
+  });
+  if( zMeasure !== 0 ){ return zMeasure; }
+  const aState = ( aCtx.faStateRead || faIncrementalStateRead )( aCtx.sDirRoot );
+  const nReport = ( aCtx.fzReport || fzReport )( aCtx, aState?.aMeasurement
+    || faMeasurementRead( fsPathMeasurement( aCtx.sDirRoot )));
+  fzSaveCoverageCheckpoint( aCtx, aState, nReport );
+  return nReport;
 };
 
 // @implements s-bnd004
@@ -78,6 +145,7 @@ const fzMeasureChangedAndReport = ( aCtx, vsChanged ) => {
 // @tested-by #ut-6jky3h
 // @tested-by #ut-zy0bmh
 // @tested-by #ut-e6w159
+// @tested-by #ut-v1x4q8
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
   const aRead = ( aDeps || {}).faConfigRead
     ? aDeps.faConfigRead( sDirRoot )
@@ -101,9 +169,14 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
     fsTime: ( aDeps || {}).fsTime || (() => new Date().toISOString()),
     fzMeasure: ( aDeps || {}).fzMeasure,
     faStateRead: ( aDeps || {}).faStateRead,
-    fzReport: ( aDeps || {}).fzReport
+    fzReport: ( aDeps || {}).fzReport,
+    faCheckFreshness: ( aDeps || {}).faCheckFreshness,
+    faReadDirty: ( aDeps || {}).faReadDirty
   };
-  if( vsArg.length === 0 ){ return fzMeasureAndReport( aCtx );}
+  if( vsArg.length === 0 ){ return fzMeasureDefaultAndReport( aCtx );}
+  if( vsArg.length === 1 && vsArg[ 0 ] === "--full" ){
+    return fzMeasureAndReport( aCtx );
+  }
   if( vsArg[ 0 ] === "--changed" ){
     return fzMeasureChangedAndReport( aCtx, vsArg.slice( 1 ));
   }
@@ -115,4 +188,5 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps ) => {
   return 2;
 };
 
-module.exports = { fzMain, fzMeasureAndReport, fzMeasureChangedAndReport };
+module.exports = { fzMain, fzMeasureAndReport, fzMeasureChangedAndReport,
+  fzMeasureDefaultAndReport };

@@ -10,7 +10,7 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 const sDirRepo = path.join( __dirname, "../../.." );
 
 // @spec modules/concord-core/specs/concord-core/build.md
-// @proves s-br6k1n
+// @proves s-pn4lzd
 /* {#ut-86h2za} */ test( "bin/test forwards successful command output to stdout", () => {
   const sTemp = fs.mkdtempSync( path.join( sDirRepo, "tmp", "bin-test-output-" ));
   const sIncrementalModule = path.join(

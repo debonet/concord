@@ -36,7 +36,7 @@ afterEach(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-we8aly
 // @proves s-rrsxdk
 // @proves s-k91bzm
-// @proves s-9lpx7a
+// @proves s-dq3q6a
 // @proves s-84263e
 // @proves s-6p4m8v
 /* {#ut-o5k4p4} */ test( "validate rejects retired bypass options and keeps ordinary findings", () => {

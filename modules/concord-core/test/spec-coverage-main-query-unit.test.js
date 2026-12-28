@@ -101,3 +101,49 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( sErr ).toMatch( /measurement is unavailable or incompatible/u );
   expect( sErr ).toMatch( /run concord spec-coverage/u );
 });
+
+// @proves s-c05bac
+// @proves s-y27nq4
+/* {#ut-v1x4q8} */ test( "coverage command supports full measurement and default checkpoint reuse", () => {
+  const aConfig = { aCoverage: { vsDirSource: [], vaRun: [] }};
+  const aState = { bComplete: true, aConfig,
+    aMeasurement: { sRevision: "saved", aSuite: {} },
+    aState: { aFile: {}, aTagPath: {}, aTestUnits: {} }};
+  const aDeps = {
+    faConfigRead: () => ({ sProblem: null, aConfig }),
+    fzMeasure: () => 0,
+    faStateRead: () => aState,
+    fzReport: ( aCtx, aMeasurement ) => {
+      aCtx.fWrite( "Coverage report " + aMeasurement.sRevision + "\n" );
+      return 0;
+    },
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+    faCheckFreshness: () => ({ bReusable: false, vaChangedPath: [] })
+  };
+  let sOut = "";
+  expect( fzMain([ "--full" ], sDirRoot, ( s ) => { sOut += s; },
+    () => {}, aDeps )).toBe( 0 );
+  expect( sOut ).toContain( "Coverage" );
+  sOut = "";
+  expect( fzMain([], sDirRoot, ( s ) => { sOut += s; }, () => {}, aDeps ))
+    .toBe( 0 );
+  expect( sOut ).toContain( "Coverage report saved" );
+  sOut = "";
+  expect( fzMain([], sDirRoot, ( s ) => { sOut += s; }, () => {}, {
+    ...aDeps,
+    faCheckFreshness: () => ({ bReusable: true,
+      aPrevious: { sId: "saved-checkpoint", sRevision: "saved",
+        aEvidence: { cTestUnits: 2, cTestFiles: 1 } } })
+  })).toBe( 0 );
+  expect( sOut ).toContain( "Coverage: complete (reused checkpoint saved-checkpoint" );
+
+  let sErr = "";
+  expect( fzMain([], sDirRoot, () => {}, ( s ) => { sErr += s; }, {
+    ...aDeps, faReadDirty: () => ({ sProblem: "malformed dirty queue" })
+  })).toBe( 1 );
+  expect( sErr ).toContain( "malformed dirty queue" );
+  sErr = "";
+  expect( fzMain([ "--unknown" ], sDirRoot, () => {},
+    ( s ) => { sErr += s; }, aDeps )).toBe( 2 );
+  expect( sErr ).toContain( "unknown argument --unknown" );
+});
