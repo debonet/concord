@@ -441,6 +441,14 @@ complete whole-file moves and file splits, repair imports and test setup, then
 run scoped module and Concord checks. The coordinator runs the full test suite
 once after every fixer item in the architectural batch is complete.
 
+Modules are useful even when they serve only one project. A well-drawn module
+is a focused, replaceable unit: agents can usually understand and verify a
+change using that module's specifications, code, tests, and declared
+dependencies, without loading unrelated parts of the project. Changes to a
+public contract or cross-module behavior can still require checking affected
+neighbors and consumers; the boundary narrows routine work rather than making
+those relationships disappear.
+
 Use `concord propose-modules --select <proposal-id> --module <module-id> [...]`
 or `--select <proposal-id> --all` to create the durable fixer checklist.
 `--next` returns the current module's targeted behavior work. Fixers run
@@ -460,10 +468,18 @@ artifact identities. Read [migration 2026-12-23](docs/migration-20261223.md).
 
 #### Git subprojects as module storage
 
-A module can stay under its accepted directory root in this repository or use
-an independently versioned child Concord project at that root. The module id
-and name remain stable; repository storage does not change the ownership
-boundary. A first-party child registration looks like:
+A Git subproject is an optional repository boundary for a module, not what
+makes the module a module. Consider it when another project could use the
+component and keeping it in its own repository and version lifecycle would be
+useful. If it only needs to be a clean replacement boundary or a focused area
+for agents in this project, keep it as an ordinary directory module. Reuse
+potential alone is not enough to justify a repository split if independent
+versioning and project ownership add more coordination than they remove.
+
+Either way, the module id, name, and ownership boundary stay the same. A
+directory module stays under its accepted root in this repository; a Git
+subproject is an independently versioned child Concord project at that root.
+A first-party child registration looks like:
 
 ```json
 {

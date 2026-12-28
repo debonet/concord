@@ -16,6 +16,7 @@ Describe the public landing page at `inconcord.dev`, aimed at people discovering
 * {#s-jncvuz <m-sgeazi} The links following the installation prompt are GitHub, Documentation, and npm.
 * {#s-ihhmbi <m-sgeazi} After the installation prompt and its links, the landing page presents the illustrated Preservation, Verification, Comprehensiveness, and Consistency pillars.
 * {#s-ip8hlm <m-sgeazi} The “Built for big projects” section follows the four purpose pillars.
+* {#s-t5qa7t <m-5dyho3,m-gascsh} The “Built for big projects” section explains that module boundaries make components easier to replace and reuse, and let agents focus on one part of the system without routinely needing unrelated project context.
 * {#s-tqu2kz <m-sgeazi} The section about bringing Concord to an existing project follows “Built for big projects.”
 * {#s-0mj7lm <m-sgeazi} The Concord model section follows the existing-project section and contains the relationship graph and artifact table.
 * {#s-psszeb <m-sgeazi} Learn more follows the Concord model section.
