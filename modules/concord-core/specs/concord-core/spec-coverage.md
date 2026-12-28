@@ -40,6 +40,7 @@ Statement ids: complete
 * {#s-9prjr2 <arch} When a suite fails to start, is interrupted, or cannot
   produce complete execution records, the command names the suite and reason
   on stderr, keeps the previous completed measurement and exits non-zero.
+* {#s-pycov2 <m-pycov1} When an incomplete coverage run has current-run test or source-execution data, the command prints a clearly labeled partial-coverage summary with the available suite counts, source-file and executed-line counts, and attribution gaps; it identifies the data as incomplete and not saved as a completed measurement. If no current-run coverage data was produced, the command says so. In both cases it keeps the previous completed measurement and exits nonzero.
 * {#s-a15jla <arch} For a root it does the same over the tests
   proving any statement beneath it through any number of conclusions.
 * {#s-aw1u7o <arch} No other command runs it: `npm test`, its `pretest`, the web

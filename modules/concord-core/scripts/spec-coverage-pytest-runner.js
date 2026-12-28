@@ -96,10 +96,14 @@ const faSummary = ( cPassed, cFailed, cSkipped, cSuiteRuntimeError, vsPathSuiteE
   bInterrupted: false, vsPathSuiteError
 });
 
-const faIncomplete = ( sDirRun, sSuite, sReason ) => {
-  const aSummary = faSummary( 0, 1, 0, 1, [ sReason ]);
+const faIncomplete = ( sDirRun, sSuite, sReason, aPartial = null ) => {
+  const aSummary = aPartial === null
+    ? faSummary( 0, 1, 0, 1, [ sReason ])
+    : faSummary( aPartial.cPassed || 0, aPartial.cFailed || 0,
+      aPartial.cSkipped || 0, 1, [ sReason ]);
   fWriteAtomic( path.join( sDirRun, sFileSummary ), JSON.stringify( aSummary ));
-  return { xStatus: 1, aSummary, sProblem: sSuite + ": " + sReason };
+  return { xStatus: 1, aSummary, sProblem: sSuite + ": " + sReason,
+    ...( aPartial === null ? {} : { aPartial }) };
 };
 
 // @implements s-qx8v2t
@@ -231,7 +235,27 @@ const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
       aSummary: { cPassed, cFailed, cSkipped }, aFile, vaUnmeasured: []
     });
   }
-  return { vaRecord, vsUnmeasured };
+  const cPassed = vaRecord.reduce(( c, a ) => c + a.aSummary.cPassed, 0 );
+  const cFailed = vaRecord.reduce(( c, a ) => c + a.aSummary.cFailed, 0 );
+  const cSkipped = vaRecord.reduce(( c, a ) => c + a.aSummary.cSkipped, 0 );
+  const cExecutedLines = Object.values( aCoverageFile )
+    .reduce(( c, a ) => c + a.vnLine.length, 0 );
+  const cAttributedLines = Object.values( aCoverageFile ).reduce(( c, a ) => {
+    const vnLine = Object.entries( a.aContexts ).filter(([, vsContext ]) => (
+      vsContext.some(( sContext ) => fnContextItem( sContext, asAllNodeId ) !== null )
+    )).map(([ sLine ]) => Number( sLine ));
+    return c + new Set( vnLine ).size;
+  }, 0 );
+  return { vaRecord, vsUnmeasured, aPartial: {
+    cCollectedItems: vaItem.length,
+    cMappedItems: vaItem.filter(( a ) => Number.isInteger( a.nLine )).length,
+    cUnmappedItems: vaItem.filter(( a ) => !Number.isInteger( a.nLine )).length,
+    cPassed, cFailed, cSkipped,
+    cSourceFiles: Object.keys( aCoverageFile ).length,
+    cExecutedLines,
+    cAttributedLines,
+    cAttributionGaps: vsUnmeasured.length
+  }};
 };
 
 const faRunPytestSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync = spawnSync,
@@ -293,7 +317,8 @@ const faRunPytestSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync = spawnSync,
     vsDirSource: vsDirSource || [], vsPathTest });
   if( aRun.vsUnmeasured.length || aRun.vaRecord.some(( a ) => a.vaTest.some(( aTest ) => aTest.bAttributionIncomplete ))){
     return faIncomplete( sDirRun, aSuite.sSuite,
-      aRun.vsUnmeasured[ 0 ]?.sReason || "a collected pytest item cannot map to one test-unit source location" );
+      aRun.vsUnmeasured[ 0 ]?.sReason || "a collected pytest item cannot map to one test-unit source location",
+      aRun.aPartial );
   }
   aRun.vaRecord.forEach(( aRecord ) => fWriteAtomic(
     fsPathRecord( sDirRun, path.resolve( sDirRoot, aRecord.sPathTest )),

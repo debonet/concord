@@ -41,6 +41,9 @@ const {
   faConfigForSuite, fsHashForRegion, SuiteRunner, faMeasurementForRecords,
   fsEnvironmentResolved, fsPathModuleResolved, fvsUntracedBashCommand
 } = require( "../scripts/spec-coverage-measure.js" );
+const { faPartialCoverage, fsPartialCoverageText } = require(
+  "../scripts/spec-coverage-measure.js"
+);
 const {
   ChildCoverage, fvaScriptForDump, fvzCountForOffsets
 } = require( "../scripts/spec-coverage-v8.js" );
@@ -1425,6 +1428,7 @@ describe( "spec-coverage-writes-only-tmp", () => {
 describe( "a suite that does not run to completion keeps the previous "
   + "measurement", () => {
   // @proves s-9prjr2
+  // @proves s-pycov2
   /* {#ut-0pqnb8} */ test( "jest erroring names the suite and exits non-zero", () => {
     faMeasure();
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );
@@ -1434,6 +1438,8 @@ describe( "a suite that does not run to completion keeps the previous "
     expect( aOut.z ).not.toBe( 0 );
     expect( aOut.sOut ).toBe( "" );
     expect( aOut.sErr ).toMatch( /the web suite did not run to completion/ );
+    expect( aOut.sErr ).toContain( "partial current-run coverage" );
+    expect( aOut.sErr ).toContain( "no current-run coverage data was produced" );
     expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
   });
 
@@ -1498,7 +1504,25 @@ describe( "a suite that does not run to completion keeps the previous "
   expect( aOut.sErr ).toContain(
     "the root suite did not run to completion (915 passed, 3 failed, 0 skipped)"
   );
+  expect( aOut.sErr ).toContain( "partial current-run coverage" );
+  expect( aOut.sErr ).toContain( "source file(s)" );
   expect( fsRead( "tmp/spec-coverage/measurement.json" )).toBe( sBefore );
+});
+
+// @proves s-pycov2
+/* {#ut-pycov7} */ test( "partial coverage output includes available current-run counts", () => {
+  const aPartial = faPartialCoverage( sDir, sDir, {
+    aSummary: { cPassed: 2, cFailed: 1, cSkipped: 0 },
+    aPartial: { cSourceFiles: 3, cExecutedLines: 12,
+      cAttributedLines: 9, cAttributionGaps: 3,
+      cCollectedItems: 4, cMappedItems: 3, cUnmappedItems: 1 }
+  });
+  expect( fsPartialCoverageText( "root", "one test failed", aPartial )).toContain(
+    "3 source file(s), 12 executed line(s), 9 line(s) attributed to a test"
+  );
+  expect( fsPartialCoverageText( "root", "one test failed", aPartial )).toContain(
+    "test identity mapping: 3/4 mapped; 1 unmapped"
+  );
 });
 
 describe( "the measurement records the time it was taken", () => {

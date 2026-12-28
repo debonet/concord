@@ -124,7 +124,7 @@
   ]);
 });
 
-// @proves s-qx8v2k
+// @proves s-pycv03
 // @proves s-qx8v2g
 /* {#ut-15bb58} */ test( "Python identity insertion precedes decorators and preserves CRLF", () => {
   const aPython = require( "../scripts/languages/python.js" )({});
@@ -135,8 +135,9 @@
   );
 });
 
-// @proves s-pyrun2
-// @proves s-pyrun3
+// @proves s-pycv04
+// @proves s-pycv06
+// @proves s-pycv07
 /* {#ut-pyline} */ test( "Python test units expose declaration and identity lines separately", () => {
   const aPython = require( "../scripts/languages/python.js" )({});
   const sText = [
@@ -151,10 +152,23 @@
     "../../project-index/scripts/test-identity-for-call.js"
   );
 
-  expect( aCall ).toMatchObject({ nLine: 2, nIdentityLine: 1 });
+  expect( aCall ).toMatchObject({ nLine: 2, nFirstLine: 2,
+    nLastLine: 3, nIdentityLine: 1, nInlineIdentityLine: 3 });
   expect( fvaIdentityForCall({ vaTestIdentity: [
     { sId: "ut-abc123", sKind: "unit", nLine: 1, nStart: 0 }
   ], vaCall: [ aCall ] }, aCall ).map(( aId ) => aId.sId )).toEqual([ "ut-abc123" ]);
+
+  const sInlineText = "def test_inline(): # {#it-def456}\n    pass\n";
+  const [ aInlineCall ] = aPython.fvaTestUnit({
+    sText: sInlineText, sPath: "test/test_python.py", bExplicitTest: true
+  });
+  const aInlineMarker = {
+    sId: "it-def456", sKind: "integration", nLine: 1,
+    nStart: sInlineText.indexOf( "{#it-def456}" ), bWell: true
+  };
+  expect( aInlineCall ).toMatchObject({ nInlineIdentityLine: 1 });
+  expect( fvaIdentityForCall({ vaTestIdentity: [ aInlineMarker ],
+    vaCall: [ aInlineCall ] }, aInlineCall )).toEqual([ aInlineMarker ]);
 });
 
 // @proves s-qx8v2o

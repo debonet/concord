@@ -10,7 +10,7 @@
 // @implements s-qx8v2h
 // @implements s-qx8v2i
 // @implements s-qx8v2j
-// @implements s-qx8v2k
+// @implements s-pycv03
 // @implements s-qx8v2m
 // @implements s-qx8v2n
 // @implements s-qx8v2o
@@ -18,8 +18,9 @@
 // @implements s-qx8v2r
 // @implements s-qx8v2y
 // @implements s-qx8v2z
-// @implements s-pyrun2
-// @implements s-pyrun3
+// @implements s-pycv04
+// @implements s-pycv06
+// @implements s-pycv07
 // @tested-by #ut-77f628
 // @tested-by #ut-d0ec04
 // @tested-by #ut-3ffd48
@@ -151,8 +152,10 @@ const fTestFunctions = ( sText, sPath, bExplicitTest = false ) => {
       : sClass.startsWith( "Test" ) && aFn.sName.startsWith( "test_" ));
   }).map(( aFn ) => ({
     ...aFn, sName: aFn.sQualifiedName, sKind: "test",
+    nFirstLine: aFn.nStartLine, nLastLine: aFn.nEndLine,
     nLine: aFn.nDeclLine - 1,
     nIdentityLine: aFn.nStartLine - 1,
+    nInlineIdentityLine: aFn.nDeclLine,
     nStart: aFn.nDeclStart,
     nInsert: aFn.nStart
   }));

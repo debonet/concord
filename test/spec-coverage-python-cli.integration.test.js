@@ -97,7 +97,8 @@ jest.setTimeout( 120000 );
 // @proves s-qx8v2u
 // @proves s-qx8v2v
 // @proves s-pycol2
-// @proves s-pyrun7
+// @proves s-pycv05
+// @proves s-pycov2
 /* {#it-pycli2} */ test( "the public coverage command maps ordinary, unittest, and decorated Python declarations", () => {
   if( aPythonCheck.status !== 0 ){
     console.warn( "Python pytest integration skipped: pytest, coverage.py, and pytest-cov are unavailable" );
@@ -151,5 +152,43 @@ jest.setTimeout( 120000 );
 
   expect( aRun.stdout + aRun.stderr ).not.toContain( "suite did not run to completion" );
   expect( fs.existsSync( fsPathMeasurement( sDirRoot ))).toBe( true );
+  fs.rmSync( sDirRoot, { recursive: true, force: true });
+});
+
+// @proves s-pycov2
+/* {#it-pycov3} */ test( "failed Python attribution reports partial coverage and preserves the completed measurement", () => {
+  if( aPythonCheck.status !== 0 ){
+    console.warn( "Python pytest integration skipped: pytest, coverage.py, and pytest-cov are unavailable" );
+    return;
+  }
+  const sDirRoot = fs.mkdtempSync( path.join( sDirConcord, "tmp/pytest-cli-partial-" ));
+  asDirFixture.push( sDirRoot );
+  fWriteFixture( sDirRoot, [
+    "from src.calc import answer",
+    "",
+    "# {#ut-a1b2c7}",
+    "def test_answer():",
+    "    assert answer() == 42",
+    ""
+  ].join( "\n" ));
+  const aComplete = faCoverageRun( sDirRoot );
+  expect( fs.existsSync( fsPathMeasurement( sDirRoot ))).toBe( true );
+  const sMeasurement = fs.readFileSync( fsPathMeasurement( sDirRoot ), "utf8" );
+
+  fWriteFixture( sDirRoot, [
+    "from src.calc import answer",
+    "",
+    "# {#ut-a1b2c7}",
+    "def test_answer():",
+    "    assert answer() == 41",
+    ""
+  ].join( "\n" ));
+  const aPartial = faCoverageRun( sDirRoot );
+  expect( aPartial.status ).not.toBe( 0 );
+  const sPartialOutput = aPartial.stdout + aPartial.stderr;
+  expect( sPartialOutput ).toContain( "partial current-run coverage" );
+  expect( sPartialOutput ).toContain( "source file(s)" );
+  expect( sPartialOutput ).toContain( "1 failed" );
+  expect( fs.readFileSync( fsPathMeasurement( sDirRoot ), "utf8" )).toBe( sMeasurement );
   fs.rmSync( sDirRoot, { recursive: true, force: true });
 });

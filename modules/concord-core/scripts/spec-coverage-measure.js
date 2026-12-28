@@ -52,6 +52,70 @@ const fvaRecordForRun = ( sDirRun, sDirRoot ) => {
     });
 };
 
+// @implements s-pycov2
+// @tested-by #ut-pycov7
+// #im-559242d2
+const faPartialCoverage = ( sDirRun, sDirRoot, aRun ) => {
+  let vaRecord = [];
+  try{ vaRecord = fvaRecordForRun( sDirRun, sDirRoot );}
+  catch( xErr ){ /* Partial reporting must not replace the original failure. */ }
+  const aExplicit = aRun.aPartial || {};
+  const asSource = new Set();
+  const aLines = new Map();
+  vaRecord.forEach(( aRecord ) => Object.entries( aRecord.aFile || {}).forEach(([
+    sPath, aFile
+  ]) => {
+    asSource.add( sPath );
+    const anLine = aLines.get( sPath ) || new Set();
+    ( aFile.vnLine || []).forEach(( nLine ) => anLine.add( nLine ));
+    aLines.set( sPath, anLine );
+  }));
+  const cRecordedLines = Array.from( aLines.values() )
+    .reduce(( c, anLine ) => c + anLine.size, 0 );
+  const aSummary = aRun.aSummary || {};
+  return {
+    cPassed: aSummary.cPassed || 0,
+    cFailed: aSummary.cFailed || 0,
+    cSkipped: aSummary.cSkipped || 0,
+    cSourceFiles: Number.isInteger( aExplicit.cSourceFiles )
+      ? aExplicit.cSourceFiles : asSource.size,
+    cExecutedLines: Number.isInteger( aExplicit.cExecutedLines )
+      ? aExplicit.cExecutedLines : cRecordedLines,
+    cAttributedLines: Number.isInteger( aExplicit.cAttributedLines )
+      ? aExplicit.cAttributedLines : cRecordedLines,
+    cAttributionGaps: aExplicit.cAttributionGaps || 0,
+    cCollectedItems: aExplicit.cCollectedItems,
+    cMappedItems: aExplicit.cMappedItems,
+    cUnmappedItems: aExplicit.cUnmappedItems
+  };
+};
+
+const fsPartialCoverageText = ( sSuite, sWhy, aPartial ) => {
+  const vsLine = [
+    "spec-coverage: the " + sSuite + " suite did not run to completion ("
+      + sWhy + "); the previous measurement is kept",
+    "spec-coverage: partial current-run coverage (not saved as a completed measurement)",
+    "  suite " + sSuite + ": " + aPartial.cPassed + " passed, "
+      + aPartial.cFailed + " failed, " + aPartial.cSkipped + " skipped"
+  ];
+  if( aPartial.cSourceFiles === 0 && aPartial.cExecutedLines === 0 ){
+    vsLine.push( "  coverage data: no current-run coverage data was produced" );
+  } else {
+    vsLine.push( "  coverage data: " + aPartial.cSourceFiles + " source file(s), "
+      + aPartial.cExecutedLines + " executed line(s), "
+      + aPartial.cAttributedLines + " line(s) attributed to a test" );
+  }
+  if( Number.isInteger( aPartial.cUnmappedItems )){
+    vsLine.push( "  test identity mapping: " + aPartial.cMappedItems + "/"
+      + aPartial.cCollectedItems + " mapped; " + aPartial.cUnmappedItems
+      + " unmapped" );
+  }
+  vsLine.push( "  attribution gaps: " + aPartial.cAttributionGaps,
+    "  incomplete reason: " + sWhy,
+    "  previous completed measurement is kept" );
+  return vsLine.join( "\n" ) + "\n";
+};
+
 const fsCommandFailed = ( runner, vsCommand ) => vsCommand.find((
   sCommand
 ) => !runner.fbCommand( sCommand ));
@@ -173,9 +237,8 @@ const fzMeasure = ({
     const aRun = runner.faRunSuite( aSuiteDef, sDirRun, vsSuiteTest );
     const sWhy = fsWhyIncomplete( aRun );
     if( sWhy !== null ){
-      fWriteErr( "spec-coverage: the " + aSuiteDef.sSuite + " suite did not "
-        + "run to completion (" + sWhy + "); the previous measurement is "
-        + "kept\n" );
+      fWriteErr( fsPartialCoverageText( aSuiteDef.sSuite, sWhy,
+        faPartialCoverage( sDirRun, sDirRoot, aRun )));
       return 1;
     }
     cSuiteExecuted++;
@@ -313,6 +376,8 @@ module.exports = {
   faMeasurementRunMetadata,
   faMeasurementForRecords,
   fvaRecordForRun,
+  faPartialCoverage,
+  fsPartialCoverageText,
   SuiteRunner,
   fzMeasure
 };

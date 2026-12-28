@@ -55,6 +55,13 @@ const faTest = ( vaCall, vaTestIdentity ) => ({
   expect( fvaIdentityForCall( aSameLine, aFirst )).toEqual([]);
   expect( fvaIdentityForCall( aSameLine, aSecond )).toEqual([ aBetween ]);
 
+  const aInlineCall = faCall({ nStart: 10, nEnd: 20,
+    nIdentityLine: 4, nInlineIdentityLine: 5 });
+  const aInlineMarker = faMarker({ nLine: 5, nStart: 80 });
+  expect( fvaIdentityForCall(
+    faTest([ aInlineCall ], [ aInlineMarker ]), aInlineCall
+  )).toEqual([ aInlineMarker ]);
+
   const aEarlierMarker = faMarker({ nStart: 5 });
   const aInterveningCall = faCall({ nStart: 20, nEnd: 30 });
   const aLaterCall = faCall({ nStart: 40, nEnd: 60 });

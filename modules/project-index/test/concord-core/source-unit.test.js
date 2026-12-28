@@ -10,7 +10,7 @@ const faModelForTestText = ( sText ) => faModel({
   vaTest: [{ sPath: "test/source.test.js", sText }]
 });
 
-// @proves s-pyrun7
+// @proves s-pycv05
 /* {#ut-pyid01} */ test( "associates a Python identity before a decorator with its test declaration", () => {
   const aModel = faModel({ vaSpec: [], vaTest: [{
     sPath: "test/test_sample.py",
