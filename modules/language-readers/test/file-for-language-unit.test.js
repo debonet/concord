@@ -25,10 +25,16 @@ const { faCreateLanguageRegistry } = require( "../scripts/language-registry.js" 
     fs.writeFileSync( path.join( sRoot, "bin", "node-tool" ),
       "#!/usr/bin/env node\nprocess.exit( 0 );\n" );
     fs.chmodSync( path.join( sRoot, "bin", "node-tool" ), 0o755 );
+    fs.mkdirSync( path.join( sRoot, "src" ));
+    fs.writeFileSync( path.join( sRoot, "src", "main.py" ),
+      "#!/usr/bin/env python3\nprint( 'ready' )\n" );
+    fs.chmodSync( path.join( sRoot, "src", "main.py" ), 0o755 );
 
     const { fbFileForLanguages } = faCreateLanguageRegistry(() => ({}));
 
     expect( fbFileForLanguages( "src/main.js", [ "javascript" ], sRoot ))
+      .toBe( true );
+    expect( fbFileForLanguages( "src/main.py", [ "python" ], sRoot ))
       .toBe( true );
     expect( fbFileForLanguages( "src/main.py", [ "javascript" ], sRoot ))
       .toBe( false );
