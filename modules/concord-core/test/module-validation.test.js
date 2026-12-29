@@ -288,6 +288,24 @@ describe( "accepted directory-root module validation", () => {
     )).length, 1 );
   });
 
+  // @proves s-4z8c1m
+  // @proves s-4z8c1r
+  /* {#ut-mvld17} */ test( "validates an absent map as one non-persisted whole-project module", () => {
+    const aResult = faValidateModuleMap( fModel(), null, {
+      sRoot: process.cwd(), bImplicitWholeProject: true
+    });
+    assert.strictEqual( aResult.bValid, true );
+    assert.strictEqual( aResult.bImplicitWholeProject, true );
+    assert.deepStrictEqual( aResult.vaUnassigned.specification_ids, []);
+    assert.deepStrictEqual( aResult.vaUnassigned.implementation_ids, []);
+    assert.deepStrictEqual( aResult.vaUnassigned.unit_test_ids, []);
+    const aEmptyMap = faValidateModuleMap( fModel(), {
+      schema_version: 2, modules: [], reviewed_external_dependencies: []
+    });
+    assert.strictEqual( aEmptyMap.bValid, true );
+    assert.strictEqual( aEmptyMap.bImplicitWholeProject, true );
+  });
+
   // @proves s-x6q3va
   // @proves s-a7n4kz
   /* {#ut-mvld03} */ test( "reports a specification relationship crossing module directories", () => {
@@ -350,7 +368,6 @@ describe( "accepted directory-root module validation", () => {
   });
 
   // @proves s-b4559b
-  // @proves s-599976
   // @proves s-k7m2v9
   // @proves s-w8q3m1
   // @proves s-a8q3n6
@@ -528,17 +545,21 @@ describe( "accepted directory-root module validation", () => {
 });
 
 describe( "validate-modules command", () => {
-  // @proves s-19b75a
-  // @proves s-q3w7kp
-  // @proves s-599976
-  /* {#ut-mvld07} */ test( "reports a missing module map and directs setup", () => {
+  // @proves s-4z8c1n
+  // @proves s-4z8c1m
+  /* {#ut-mvld07} */ test( "validates a missing map using the implicit project module and recommends modularization", () => {
     const sTmp = path.join( __dirname, "../../../tmp" );
     fs.mkdirSync( sTmp, { recursive: true });
     const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-validate-modules-" ));
     try {
+      fs.mkdirSync( path.join( sRoot, "specs" ), { recursive: true });
+      require( "../../../test/concord-fixture.js" ).fWriteConcord( sRoot, {
+        spec_directories: [ "specs" ], read_directories: [ "specs" ],
+        ignored_directories: [], suites: [{ name: "root", directories: [ "test" ] }]
+      });
       let sOutput = "";
-      assert.strictEqual( fzMain( [], sRoot, ( sText ) => { sOutput += sText; }), 2 );
-      assert.match( sOutput, /No accepted module map/ );
+      assert.strictEqual( fzMain( [], sRoot, ( sText ) => { sOutput += sText; }), 0 );
+      assert.match( sOutput, /implicit whole-project module/ );
       assert.match( sOutput, /concord propose-modules --prompt/ );
     }
     finally { fs.rmSync( sRoot, { recursive: true, force: true }); }

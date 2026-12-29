@@ -3,6 +3,7 @@
 Statement ids: complete
 
 
+* {#s-si50ho <m-gw0qm6} When a project command cannot run because the root `concord.json` is absent, its diagnostic says the project is not initialized, gives `concord init` as the exact next command, briefly explains that initialization creates the project settings and baseline integration, and tells the user to review reported conflicts or failures; the command exits 2 and does not initialize the project.
 * {#s-05w2v7 <arch,s-jhtp93,m-smey68,m-fi6q34} An `observations_file` path must be outside every matched spec, intent and guidance directory.
   * {#s-0h4a2x <s-zstgty} Each path in `file_wide_relationship_exceptions` names an existing regular file.
 * {#s-0w4rbg <arch} A project that declares none has no rules files.

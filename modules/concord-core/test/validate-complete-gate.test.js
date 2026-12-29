@@ -59,9 +59,9 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 // @proves s-4b757c
 // @proves s-3f32d1
 // @proves s-742401
-// @proves s-19b75a
+// @proves s-4z8c1p
 // @proves s-d37738
-// @proves s-a7d269
+// @proves s-4z8c1q
 // @proves s-c86db3
 // @proves s-c05bac
 // @proves s-6bd66f
@@ -73,7 +73,7 @@ afterAll(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   const aRun = faRun();
   expect( aRun.cExit ).toBe( 1 );
   expect( aRun.sOut ).toContain( "specification is incomplete" );
-  expect( aRun.sOut ).toContain( "no accepted module map" );
+  expect( aRun.sOut ).toContain( "implicit whole-project module" );
   expect( aRun.sOut ).toContain( "project declares no runtime coverage" );
   expect( aRun.sOut ).toMatch( /Gate: refused, \d+ entries\n$/ );
   expect( faRun([ "--allow-file-wide" ]).cExit ).toBe( 2 );

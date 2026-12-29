@@ -5,7 +5,7 @@ Statement ids: complete
 
 * {#s-ace983 <m-1eac59} `concord validate-modules` validates the materialized accepted module map independently of semantic module proposal generation.
 * {#s-b4559b <m-1eac59} `concord validate-modules` reads the accepted module map and current Concord index; it does not read, score, store, or modify model proposals.
-* {#s-599976 <m-1eac59} If no accepted module map exists, `concord validate-modules` reports that no materialized module map is available and directs the agent to `concord propose-modules`.
+* {#s-4z8c1m <m-9c8e7q} If no accepted module map exists, Concord validates the project as one implicit whole-project module, excludes registered child-project roots from that module, and recommends `concord propose-modules --prompt` for semantic modularization.
 
 ## Valid module invariants
 
@@ -30,14 +30,15 @@ Statement ids: complete
 
 * {#s-4j5n8q <arch} `concord validate-modules --help` prints command usage to stdout, exits 0, and returns before reading the accepted module map or building project context.
 * {#s-5a1772 <m-1eac59} `concord validate-modules` exits 1 when any of the listed module-validity invariants fail.
-* {#s-q3w7kp <arch,m-z2mod1} When no accepted module map exists, `concord validate-modules` exits 2 to report that module validation has not been configured; it does not report a successful validation.
+* {#s-4z8c1n <m-9c8e7q} With no accepted module map, `concord validate-modules` checks the implicit whole-project module and exits 1 only for an actual module invariant failure; otherwise it exits 0 and recommends semantic modularization.
 * {#s-v7qc2x <arch} For each dependency reference in module-owned code whose project-local target is dynamic, ambiguous, unresolved, unsupported by the language reader, or outside the project, `concord validate-modules` reports unexamined project-dependency evidence with the source path, line, written specifier when available, and reason; it does not treat that dependency as absent.
 * {#s-a9m6k3 <arch} A dependency that the language reader identifies as an external package or runtime built-in is reported separately as external evidence, when dependency evidence is displayed, and is not treated as an unresolved project dependency or an edge between project modules.
 * {#s-c3r9vt <m-1eac59} If any unexamined-dependency finding exists, `concord validate-modules` does not report the accepted module map as valid and exits 1, even when the checked dependency graph has no cycle.
 * {#s-a3bc17 <m-1eac59} `concord validate-modules` does not modify the module map, project files, or proposal decisions.
-* {#s-19b75a <m-9f4e1c} `concord validate` requires a valid accepted module map and fails when the module map is absent, unreadable, stale, incomplete, or violates ownership, file-root, relationship-closure, or dependency-acyclicity rules.
+* {#s-4z8c1p <m-9c8e7q} `concord validate` validates a valid accepted module map when one exists; when the map is absent it validates the project as one implicit whole-project module and recommends semantic modularization without failing solely because no map exists.
 * {#s-d37738 <m-9f4e1c} `concord validate` checks module ownership for all specification, implementation, and unit-test artifacts; each artifact and source file has exactly one module owner, while integration tests remain unassigned.
-* {#s-a7d269 <m-9f4e1c} A pending or submitted model proposal is not evaluated by `concord validate`; the gate validates the accepted module map and fails if no accepted map exists.
+* {#s-4z8c1q <m-9c8e7q} A pending or submitted model proposal is not evaluated by `concord validate`; absent an accepted map, the gate checks the implicit whole-project module and does not require a proposal to pass.
+* {#s-4z8c1r <m-9c8e7q} The implicit whole-project module is validation-only: Concord does not persist it, assign it a durable module identity, or treat it as an accepted semantic module map.
 
 ## Reviewed runtime extensions
 

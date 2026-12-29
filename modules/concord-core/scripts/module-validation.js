@@ -48,7 +48,7 @@ const faCycleForComponent = ( vaId, maEdges ) => {
   return vaCycle;
 };
 
-// @implements s-6g7x4t
+// @implements s-4z8c1s
 // @implements s-0h2vqg
 // @implements s-2p3ff6
 // @implements s-slpbh2
@@ -249,6 +249,8 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-b7k2w4
 // @implements s-9c3a7f
 // @implements s-4d8b1c
+// @implements s-4z8c1m
+// @implements s-4z8c1r
 // @implements s-bnd015
 // @implements s-bnd017
 // @implements s-y6c4p8
@@ -257,14 +259,14 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-p3v7k1
 // @implements s-t8q2m5
 // @implements s-bnd014
-// @implements s-6g7x4t
+// @implements s-4z8c1s
 // @implements s-6g7x4p
 // @implements s-6g7x4q
 // @implements s-6g7x4r
 // @implements s-6g7x5i
 // @implements s-6g7x4u
 // @implements s-6g7x5m
-// @implements s-6g7x5n
+// @implements s-4z8c1t
 // @tested-by #ut-mvld01
 // @tested-by #ut-mvld02
 // @tested-by #ut-mvld16
@@ -280,6 +282,8 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @tested-by #ut-1olvas
 // @tested-by #ut-b7xbyw
 // @tested-by #ut-yhtdmc
+// @tested-by #ut-mvld17
+// @tested-by #ut-gitp10
 // @implements s-xpvyrx
 // @implements s-gexzl9
 // @implements s-qh7ynb
@@ -287,6 +291,16 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // #im-20064303
 const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   const vaIssue = [];
+  const bImplicitWholeProject = aOptions.bImplicitWholeProject === true
+    || Array.isArray( aModuleMap?.modules ) && aModuleMap.modules.length === 0;
+  if( bImplicitWholeProject ){
+    aModuleMap = {
+      ...( aModuleMap || {}), schema_version: 2,
+      modules: [{ id: "implicit-whole-project", name: "Whole Project",
+        purpose: "Validation boundary for a project without accepted modules.",
+        directory: ".", dependencies: [] }]
+    };
+  }
   const fIssue = ( code, message, aExtra = {}) => vaIssue.push({
     code, message, module_ids: [], path: null, line: null, artifact_id: null,
     ...aExtra
@@ -331,7 +345,8 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       fIssue( "module-shape", `modules[${nModule}] must be an object` ); return;
     }
     const { id, name, purpose, directory } = aModule;
-    if( typeof id !== "string" || !/^module-[a-f0-9]{16}$/u.test( id )){
+    if( typeof id !== "string" || !( bImplicitWholeProject
+      && id === "implicit-whole-project" ) && !/^module-[a-f0-9]{16}$/u.test( id )){
       fIssue( "module-id", `modules[${nModule}] needs a stable module id` ); return;
     }
     if( maModule.has( id )){
@@ -349,8 +364,9 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     if( typeof directory !== "string" || !directory.trim()
       || path.posix.isAbsolute( directory )
       || fsPosix( directory ).split( "/" ).includes( ".." )
-      || fsPosix( directory ) === "."
-      || fsPosix( directory ).split( "/" ).some(( sPart ) => !sPart || sPart === "." )
+      || !bImplicitWholeProject && fsPosix( directory ) === "."
+      || !( bImplicitWholeProject && fsPosix( directory ) === "." )
+        && fsPosix( directory ).split( "/" ).some(( sPart ) => !sPart || sPart === "." )
       || fsPosix( directory ) !== directory.replace( /\\/g, "/" ).replace( /\/$/, "" )
     ){
       fIssue( "module-directory", `${id} needs a project-relative root directory`, {
@@ -362,7 +378,7 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     const aDelegatedChild = ( aFiles?.vaChildProjectStatus || []).find(( aChild ) => (
       fsPosix( aChild.path ) === sDirectory && aChild.module_id === id
     ));
-    for( const aChild of aFiles?.vaChildProjectStatus || [] ){
+    for( const aChild of bImplicitWholeProject ? [] : aFiles?.vaChildProjectStatus || [] ){
       const sChildPath = fsPosix( aChild.path );
       if( fbInside( sChildPath, sDirectory ) || fbInside( sDirectory, sChildPath )){
         if( aDelegatedChild && sChildPath === sDirectory ){ continue; }
@@ -372,14 +388,15 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       }
     }
     const sAbsolute = path.resolve( sRoot, sDirectory );
-    if( sAbsolute === sRoot || !sAbsolute.startsWith( sRoot + path.sep )){
+    if( !bImplicitWholeProject
+      && ( sAbsolute === sRoot || !sAbsolute.startsWith( sRoot + path.sep ))){
       fIssue( "module-directory", `${id} directory must be below the project root`, {
         module_ids: [ id ], path: sDirectory
       });
       return;
     }
     let sWalk = sRoot, bSymlink = false;
-    for( const sPart of sDirectory.split( "/" )){
+    for( const sPart of bImplicitWholeProject ? [] : sDirectory.split( "/" )){
       sWalk = path.join( sWalk, sPart );
       try {
         if( fs.lstatSync( sWalk ).isSymbolicLink()){ bSymlink = true; break; }
@@ -459,9 +476,9 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     vaDirectory.push({ id, directory: sDirectory });
     maDirectoryOwner.set( id, sDirectory );
     const sAbsoluteDirectory = path.join( sRoot, sDirectory );
-    if( !fs.existsSync( sAbsoluteDirectory )
+    if( !bImplicitWholeProject && ( !fs.existsSync( sAbsoluteDirectory )
       || !fs.statSync( sAbsoluteDirectory ).isDirectory()
-    ){
+    )){
       fIssue( "missing-module-directory", `${sDirectory} is not an existing directory`, {
         module_ids: [ id ], path: sDirectory
       });
@@ -475,7 +492,7 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     }
   });
   for( const aChild of aFiles?.vaChildProjectStatus || [] ){
-    if( !aChild.module_id ){ continue; }
+    if( !aChild.module_id || bImplicitWholeProject ){ continue; }
     const aParentModule = maModule.get( aChild.module_id );
     if( !aParentModule ){
       fIssue( "child-module-mismatch",
@@ -493,7 +510,8 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     const vaChildModule = ( aChild.aModuleMap?.modules || []).filter(( aModule ) => (
       aModule?.id === aChild.module_id
     ));
-    if( vaChildModule.length !== 1 || vaChildModule[ 0 ]?.name !== aParentModule.name ){
+    if( aChild.aModuleMap?.modules?.length
+      && ( vaChildModule.length !== 1 || vaChildModule[ 0 ]?.name !== aParentModule.name )){
       fIssue( "child-module-mismatch",
         `child project ${aChild.project_id} must contain exactly one module ${aChild.module_id} named ${aParentModule.name}`,
         { module_ids: [ aChild.module_id ], path: aChild.path, project_id: aChild.project_id });
@@ -510,7 +528,11 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   const faModuleForPath = ( sRawPath ) => {
     const sPath = fsPosix( sRawPath );
     const vsOwner = new Set( vaDirectory.filter(( aEntry ) => (
-      fbInside( sPath, aEntry.directory )
+      bImplicitWholeProject && aEntry.directory === "."
+        ? !( aFiles?.vaChildProjectStatus || []).some(( aChild ) => (
+          fbInside( sPath, fsPosix( aChild.path ))
+        ))
+        : fbInside( sPath, aEntry.directory )
     )).map(( aEntry ) => aEntry.id ));
     const sSourceOwner = maSourceOwner.get( sPath );
     if( sSourceOwner ){ vsOwner.add( sSourceOwner ); }
@@ -761,7 +783,8 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   });
 
   return {
-    bValid: vaIssue.length === 0, vaIssue, vaUnassigned,
+    bValid: vaIssue.length === 0, bImplicitWholeProject,
+    vaIssue, vaUnassigned,
     vaDependency: vaDependency.sort(( aA, aB ) => (
       aA.from.localeCompare( aB.from ) || aA.to.localeCompare( aB.to )
         || aA.path.localeCompare( aB.path ) || ( aA.line || 0 ) - ( aB.line || 0 )
@@ -769,7 +792,8 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     vaReviewedExternalDependency, vaCycles, vaChildValidation,
     vaProjectDependency: vaProjectDependency.sort(( aA, aB ) => (
       aA.from.localeCompare( aB.from ) || aA.to_project_id.localeCompare( aB.to_project_id )
-        || aA.to.localeCompare( aB.to ) || aA.path.localeCompare( aB.path )
+        || String( aA.to || "" ).localeCompare( String( aB.to || "" ))
+        || aA.path.localeCompare( aB.path )
     ))
   };
 };

@@ -25,12 +25,17 @@ class ConfigReader {
     const sPath = path.join( this.sDirRoot, sFileConfig );
 // @tested-by #ut-g7i4yf
     // @implements s-2fs4an
+    // @implements s-si50ho
     // #im-5c226f65
     // @tested-by #it-dal7u5
     if( !fs.existsSync( sPath )){
       return {
         aConfig: null,
-        sProblem: sFileConfig + " is missing from the working directory"
+        sProblem: sFileConfig + " is missing from the working directory; "
+          + "this project is not initialized for Concord. "
+          + "To initialize it, run `concord init` from the project root. "
+          + "It creates the project settings and baseline integration; "
+          + "review any conflicts or failures it reports."
       };
     }
     try{

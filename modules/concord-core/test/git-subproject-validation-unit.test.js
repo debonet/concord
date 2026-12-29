@@ -33,7 +33,7 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
   }
 );
 
-// @proves s-6g7x4t
+// @proves s-4z8c1s
 // @proves s-0h2vqg
 // @proves s-slpbh2
 // @proves s-6g7x4w
@@ -67,7 +67,38 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });
 
-// @proves s-6g7x4t
+// @proves s-4z8c1s
+// @proves s-4z8c1t
+/* {#ut-gitp10} */ test( "allows recursion to a required child without a module map", () => {
+  const sTmp = path.join( process.cwd(), "tmp" );
+  fs.mkdirSync( sTmp, { recursive: true });
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-child-implicit-module-" ));
+  const sChild = path.join( sRoot, "child" );
+  fs.mkdirSync( sChild, { recursive: true });
+  const { sGlobalRoot, sBin } = faGlobalPackage( sRoot );
+  try{
+    const aModel = { aFiles: {
+      sDirRoot: sRoot,
+      aConfig: { project_id: "project-fedcba9876543210", child_projects: [] },
+      vaProjectBoundaryIssue: [],
+      vaChildProjectStatus: [{ project_id: "project-0123456789abcdef",
+        path: "child", required: true, status: "ready", aModuleMap: null }]
+    }, vaGeneratedOutput: [], vaMarker: [], vaCallTest: [], aLines: {},
+    vaCode: [], vaTestParsed: [], vaSpecParsed: [] };
+    const aResult = faValidateModuleMap( aModel, null, {
+      sRoot, bImplicitWholeProject: true,
+      fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
+    });
+    expect( aResult.bValid ).toBe( true );
+    expect( aResult.bImplicitWholeProject ).toBe( true );
+    expect( aResult.vaChildValidation ).toEqual([{
+      project_id: "project-0123456789abcdef", path: "child", status: "valid"
+    }]);
+  }
+  finally{ fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-4z8c1s
 // @proves s-6g7x4u
 /* {#ut-gitpr7} */ test( "fails required children when local validation fails and tolerates an absent optional child", () => {
   const vaResult = faValidateChildProjects({ sDirRoot: process.cwd(),
@@ -99,7 +130,7 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
   finally{ fs.rmSync( sParent, { recursive: true, force: true }); }
 });
 
-// @proves s-6g7x4t
+// @proves s-4z8c1s
 // @proves s-0h2vqg
 // @proves s-2p3ff6
 // @proves s-slpbh2
@@ -190,7 +221,7 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
 // @proves s-6g7x4p
 // @proves s-6g7x4u
 // @proves s-6g7x5m
-// @proves s-6g7x5n
+// @proves s-4z8c1t
 /* {#ut-gitpr8} */ test( "rejects a parent module root that overlaps a child project root", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -223,7 +254,7 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
 });
 
 // @proves s-6g7x5m
-// @proves s-6g7x5n
+// @proves s-4z8c1t
 /* {#ut-gpr011} */ test( "accepts a delegated module only when parent and child identity agree", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -290,8 +321,33 @@ const fSpawnForGlobal = ( sGlobalRoot, sBin, vaCalls = [], aOptions = {}) => (
     }, { schema_version: 2, modules: [], retired_modules: [] }, {
       sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
     });
+    expect( aMissingParent.bImplicitWholeProject ).toBe( true );
     expect( aMissingParent.vaIssue.some(( aIssue ) => (
       aIssue.code === "child-module-mismatch"
+    ))).toBe( false );
+
+    const aMissingMappedParent = faValidateModuleMap({ ...aModel,
+      aFiles: { ...aModel.aFiles, vaChildProjectStatus: [{
+        ...aModel.aFiles.vaChildProjectStatus[ 0 ], module_id: "module-9999999999999999"
+      }] }
+    }, { schema_version: 2, modules: [ aParentModule ], retired_modules: [] }, {
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
+    });
+    expect( aMissingMappedParent.vaIssue.some(( aIssue ) => (
+      aIssue.code === "child-module-mismatch"
+    ))).toBe( true );
+
+    const sChildSource = path.join( sChild, "src.js" );
+    fs.writeFileSync( sChildSource, "module.exports = 1;\n" );
+    const aGeneratedFromChild = faValidateModuleMap({ ...aModel,
+      vaGeneratedOutput: [{ path: "generated/output.js", source_path:
+        "modules/delegated/src.js", source_paths: [ "modules/delegated/src.js" ],
+        tags_match: true }]
+    }, { schema_version: 2, modules: [], retired_modules: [] }, {
+      sRoot, fSpawnChild: fSpawnForGlobal( sGlobalRoot, sBin )
+    });
+    expect( aGeneratedFromChild.vaIssue.some(( aIssue ) => (
+      aIssue.code === "generated-source-reference"
     ))).toBe( true );
   }
   finally{ fs.rmSync( sRoot, { recursive: true, force: true }); }

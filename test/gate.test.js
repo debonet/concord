@@ -288,7 +288,7 @@ const sSpecComplete = [
   expect( faRun([ "diagnostics" ]).sStdout ).toContain( "s-gatp05  opening" );
   const aGate = faRun([ "validate" ]);
   expect( aGate.sStdout ).not.toContain( "(25)" );
-  expect( aGate.sStdout ).toContain( "(66)" );
+  expect( aGate.sStdout ).toContain( "implicit whole-project module" );
   expect( aGate.sStdout ).toContain( "(67)" );
   expect( aGate.cExit ).toBe( 1 );
 });
@@ -362,7 +362,7 @@ const sSpecComplete = [
   );
 });
 
-// @proves s-19b75a
+// @proves s-4z8c1p
 // @proves s-6c6fce
 /* {#it-2omb8x} */ test( "the report lists a complete statement without an implementation "
   + "reference and an implementation file without links", () => {
@@ -536,7 +536,7 @@ describe( "gate — a tree whose entries all only report", () => {
     const aRun = faRunRegistryGate();
     expect( aRun.sStderr ).toBe( "" );
     expect( aRun.sStdout ).not.toContain( "Completeness:" );
-    expect( aRun.sStdout ).toContain( "(66)" );
+    expect( aRun.sStdout ).toContain( "implicit whole-project module" );
     expect( aRun.sStdout ).toContain( "(67)" );
     expect( aRun.cExit ).toBe( 1 );
   });
@@ -762,8 +762,7 @@ describe( "gate — guard lines", () => {
     const aRun = faRunRegistryGate();
     expect( aRun.cExit ).toBe( 1 );
     const vsGate = aRun.sStdout.trim().split( "\n" );
-    expect( vsGate ).toContain( "(66) " + path.join( sDirFixture,
-      ".concord/module-map.json" ) + ": no accepted module map; run concord propose-modules" );
+    expect( aRun.sStdout ).toContain( "implicit whole-project module" );
     expect( vsGate ).toContainEqual( expect.stringMatching(
       /^\(8\) test\/t\.test\.js:6 .*s-zzz996.* guard +\(no such statement\); inspect/
     ));
@@ -850,7 +849,7 @@ describe( "gate — unit and integration test kinds", () => {
     fsKindFixture( "unit", false );
     const aValidUnitRun = faRunValidate();
     expect( aValidUnitRun.cExit ).toBe( 1 );
-    expect( aValidUnitRun.sStdout ).toContain( "(66)" );
+    expect( aValidUnitRun.sStdout ).toContain( "implicit whole-project module" );
     expect( aValidUnitRun.sStdout ).toContain( "(67)" );
   });
 });

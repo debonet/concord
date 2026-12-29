@@ -53,6 +53,7 @@ snapshot, while preserving the ordinary project-wide gate invariants.
 * {#s-c3f8a1 <m-5f6e2b} A missing dirty-worklist record means no work is queued, but a malformed, unreadable, or unsupported-version record that remains after the specified legacy cleanup makes `concord dirty` and `concord validate --dirty` fail without overwriting or clearing that record.
 * {#s-7e4b2c <m-5f6e2b} Concord never writes internal module graph-node values to the dirty worklist; only normalized project-relative file paths and valid stable artifact tags may be persisted.
 * {#s-2cf8vn <m-5f6e2b} A completed full validation clears the durable dirty worklist after checking every current artifact, even when gate findings cause refusal; a run that cannot complete full validation leaves the worklist intact.
+* {#s-xhrdsf <m-n4q5x2} When ordinary `concord validate` detects changed checkpoint inputs that are validation metadata rather than indexed source files, such as `concord.json` or files under `.concord/`, it explains why those inputs cannot be passed to `validate --changed` and runs full validation.
 
 ## Dependencies
 

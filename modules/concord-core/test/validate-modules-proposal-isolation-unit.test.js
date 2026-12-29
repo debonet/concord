@@ -69,7 +69,7 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     );
 
     expect( nExit ).toBe( 1 );
-    expect( sOutput ).toContain( "Module map: invalid" );
+    expect( sOutput ).toContain( "Module validation: invalid" );
     expect( sOutput ).toMatch( /multiple module source lists|shared file/u );
     expect( sOutput ).toMatch( /dependency cycle|cycle:/u );
     expect( sOutput ).not.toContain( "pending.json" );

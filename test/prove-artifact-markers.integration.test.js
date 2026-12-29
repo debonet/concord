@@ -192,11 +192,11 @@ afterAll(() => {
   expect( faRun([ "remap" ]).cExit ).toBe( 0 );
   const aFirstGate = faRun([ "validate" ]);
   expect( aFirstGate.cExit ).toBe( 1, aFirstGate.sStdout + aFirstGate.sStderr );
-  expect( aFirstGate.sStdout ).toContain( "no accepted module map" );
+  expect( aFirstGate.sStdout ).toContain( "implicit whole-project module" );
   fWriteMisplaced({ "src/a.js": vsHead.concat([ sRef, "" ]).join( "\n" ) });
   expect( faRun([ "remap" ]).cExit ).toBe( 0 );
   const aGate = faRun([ "validate" ]);
   expect( aGate.cExit ).toBe( 1, aGate.sStdout + aGate.sStderr );
-  expect( aGate.sStdout ).toContain( "no accepted module map" );
+  expect( aGate.sStdout ).toContain( "implicit whole-project module" );
   expect( aGate.sStdout ).toContain( "project declares no runtime coverage" );
 });

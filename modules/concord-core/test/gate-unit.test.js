@@ -24,7 +24,7 @@ const {
   expect( aRunAfter.sStdout ).not.toContain( "(9) " );
   expect( aRunAfter.sStdout ).not.toContain( "s-zzz999" );
   expect( aRunAfter.sStdout ).toMatch( /Gate: refused, \d+ entries\n$/ );
-  expect( aRunAfter.sStdout ).toContain( "no accepted module map" );
+  expect( aRunAfter.sStdout ).toContain( "implicit whole-project module" );
   expect( aRunAfter.sStdout ).toContain( "project declares no runtime coverage" );
 });
 

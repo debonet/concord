@@ -168,6 +168,7 @@ afterAll(() => {
 // @proves s-2fs4an
 // @proves s-jhtp93
 // @proves s-7qhptx
+// @proves s-si50ho
 // @proves s-92u5vq
 // @proves s-zrgt7e
 describe( "concord-settings — a command run with no settings file", () => {

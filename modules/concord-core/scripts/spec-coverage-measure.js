@@ -3,6 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { performance } = require( "perf_hooks" );
+const { fsDuration } = require( "./command-timing.js" );
 const { SourceIndex, fxJsonRead } = require( "./spec-coverage-collect.js" );
 const { ChildCoverage } = require( "./spec-coverage-v8.js" );
 const { ConfigReader } = require( "../../project-index/scripts/concord-config.js" );
@@ -177,6 +178,7 @@ const fsDirRunForSuite = ( sDirRoot, aSuite ) => path.join(
 // @implements s-sywry8
 // @implements s-il6j8g
 // @implements s-q7f4w2
+// @implements s-n7ivv6
 // #im-d3152744
 // @tested-by #it-rcis2u
 // @tested-by #it-vmu01k
@@ -229,12 +231,24 @@ const fzMeasure = ({
         || sPath.startsWith( sDir + "/" );
     });
     if( vsSuiteTest !== null && vsSuiteTest.length === 0 ){
+      fWriteErr( `spec-coverage: reusing suite ${aSuiteDef.sSuite}; `
+        + "no affected test files\n" );
       cSuiteReused++;
       continue;
     }
     const sDirRun = fsDirRunForSuite( sDirRoot, aSuiteDef );
     fs.mkdirSync( sDirRun, { recursive: true });
+    const nSuiteStarted = performance.now();
+    fWriteErr( `spec-coverage: starting suite ${aSuiteDef.sSuite} `
+      + `(${vsSuiteTest === null ? "all tests"
+        : `${vsSuiteTest.length} selected test file(s)`})\n` );
     const aRun = runner.faRunSuite( aSuiteDef, sDirRun, vsSuiteTest );
+    const aSuiteSummary = aRun.aSummary || {};
+    fWriteErr( `spec-coverage: finished suite ${aSuiteDef.sSuite}: `
+      + `${aSuiteSummary.cPassed || 0} passed, `
+      + `${aSuiteSummary.cFailed || 0} failed, `
+      + `${aSuiteSummary.cSkipped || 0} skipped in `
+      + `${fsDuration( performance.now() - nSuiteStarted )}\n` );
     const sWhy = fsWhyIncomplete( aRun );
     if( sWhy !== null ){
       fWriteErr( fsPartialCoverageText( aSuiteDef.sSuite, sWhy,

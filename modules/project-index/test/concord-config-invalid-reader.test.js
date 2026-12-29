@@ -107,6 +107,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 });
 
 // @proves s-2fs4an
+// @proves s-si50ho
 /* {#ut-g7i4yf} */ test( "the settings reader reports a missing config file before command handling", () => {
   fs.rmSync( path.join( sDirRoot, "concord.json" ), {
     recursive: true, force: true
@@ -115,6 +116,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
   expect( aRead.aConfig ).toBeNull();
   expect( aRead.sProblem ).toBe(
-    "concord.json is missing from the working directory"
+    "concord.json is missing from the working directory; this project is not "
+      + "initialized for Concord. "
+      + "To initialize it, run `concord init` from the project root. It creates "
+      + "the project settings and baseline integration; review any conflicts "
+      + "or failures it reports."
   );
 });

@@ -97,13 +97,17 @@ const sRoot = path.resolve( __dirname, "../../.." );
 // @proves s-bnd002
 // @proves s-1wdy1l
 // @proves s-xcy77w
+// @proves s-n7ivv6
 /* {#ut-2x38l2} */ test( "phase timing emits each phase once with accumulated elapsed duration", () => {
   const sTimingPath = require.resolve( "../scripts/command-timing.js" );
   const sEntry = "/fixture/concord-command.js";
   const sCode = `
     process.argv[1] = ${JSON.stringify( sEntry )};
     const { fRunPhase } = require(${JSON.stringify( sTimingPath )});
-    fRunPhase( "configuration and cache setup", () => 0 );
+    fRunPhase( "configuration and cache setup", () => {
+      process.stderr.write( "phase body\\n" );
+      return 0;
+    });
     fRunPhase( "source discovery and parsing", () => 1 );
     fRunPhase( "relationship indexing", () => 2 );
   `;
@@ -117,6 +121,10 @@ const sRoot = path.resolve( __dirname, "../../.." );
     }
   });
   assert.equal( aRun.status, 0, aRun.stderr );
+  assert.ok( aRun.stderr.indexOf( "configuration and cache setup starting" )
+    < aRun.stderr.indexOf( "phase body" ));
+  assert.match( aRun.stderr,
+    /Concord phase \[fixture\]: configuration and cache setup starting/ );
   assert.match( aRun.stderr,
     /Concord phase \[fixture\]: source discovery and parsing .*\(\d+ ms\)/ );
   assert.match( aRun.stderr,

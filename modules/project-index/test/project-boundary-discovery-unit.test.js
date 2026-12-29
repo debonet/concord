@@ -157,6 +157,7 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
 // @proves s-6g7x4g
 // @proves s-6g7x4h
 // @proves s-6g7x5k
+// @proves s-4z8c1u
 /* {#ut-prjbdc} */ test( "reports unsafe, missing, non-adopted, and invalid child boundaries", () => {
   const faRead = ( sName, aOptions = {}) => {
     const sRoot = faRoot();
@@ -183,7 +184,7 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
       if( !aOptions.noMap ){
         fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
         fs.writeFileSync( path.join( sChild, ".concord", "module-map.json" ),
-          aOptions.invalidMap ? "{}" : JSON.stringify({
+          aOptions.unreadableMap ? "{not json" : aOptions.invalidMap ? "{}" : JSON.stringify({
           schema_version: 2, modules: aOptions.wrongModule
             ? [{ id: "module-9999999999999999" }] : [],
             retired_modules: []
@@ -221,8 +222,10 @@ const fzRemove = ( sRoot ) => fs.rmSync( sRoot, { recursive: true, force: true }
     "child-project-id-mismatch", "unadopted-child-project",
     "invalid-child-module-map"
   ]));
+  expect( faRead( "unreadable", { git: true, unreadableMap: true })
+    .vaIssue.map(( aIssue ) => aIssue.code )).toContain( "invalid-child-module-map" );
   expect( faRead( "no-map", { git: true, noMap: true }).vaIssue.map(( a ) => a.code ) )
-    .toContain( "missing-child-module-map" );
+    .not.toContain( "missing-child-module-map" );
   expect( faRead( "wrong-module", { git: true, moduleId: true, wrongModule: true })
     .vaIssue.map(( a ) => a.code ) )
     .toContain( "child-module-mismatch" );

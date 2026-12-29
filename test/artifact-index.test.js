@@ -526,7 +526,7 @@ describe( "motive supersession metadata", () => {
     const aRetargeted = faRun([ "validate" ]);
     expect( aRetargeted.cExit ).toBe( 1 );
     expect( aRetargeted.sOut ).not.toMatch( /\(8\).*s-spec02/ );
-    expect( aRetargeted.sOut ).toContain( "no accepted module map" );
+    expect( aRetargeted.sOut ).toContain( "implicit whole-project module" );
     expect( aRetargeted.sOut ).toContain( "project declares no runtime coverage" );
   });
 
@@ -2948,7 +2948,7 @@ describe( "derived statements", () => {
     const aRunPath = faRun( [ "diagnostics", sPathSpecA ], null, { bSkipIntegrityBootstrap: true });
     const aGate = faRun( [ "validate" ]);
     expect( aGate.cExit ).toBe( 1 );
-    expect( aGate.sStdout ).toContain( "no accepted module map" );
+    expect( aGate.sStdout ).toContain( "implicit whole-project module" );
     expect( aGate.sStdout ).toContain( "project declares no runtime coverage" );
     expect( aGate.sStdout ).not.toMatch( /s-sm0000/ );
     expect( aRunPath.cExit ).toBe( 0 );

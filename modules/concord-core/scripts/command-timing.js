@@ -75,6 +75,7 @@ const fFlushPhases = () => {
 // @implements s-bnd002
 // @implements s-1wdy1l
 // @implements s-xcy77w
+// @implements s-n7ivv6
 // @tested-by #ut-2x38l2
 // #im-b9e07c4a
 const fRunPhase = ( sPhase, fRun ) => {
@@ -84,6 +85,9 @@ const fRunPhase = ( sPhase, fRun ) => {
     process.once( "exit", fFlushPhases );
   }
   const nStarted = performance.now();
+  process.stderr.write(
+    `Concord phase [${sTimingCommand}]: ${sPhase} starting\n`
+  );
   try{
     return fRun();
   }

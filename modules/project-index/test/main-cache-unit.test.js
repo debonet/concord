@@ -55,7 +55,7 @@ const faRun = ( sDirRoot, vsArg ) => {
 
     const aValidated = faRun( sDirRoot, [ "validate" ]);
     expect( aValidated.cExit ).toBe( 1 );
-    expect( aValidated.sOut ).toContain( "no accepted module map" );
+    expect( aValidated.sOut ).toContain( "implicit whole-project module" );
     expect( aValidated.sOut ).toContain( "project declares no runtime coverage" );
     expect( aValidated.sOut ).not.toContain( "s-?fresh" );
   }

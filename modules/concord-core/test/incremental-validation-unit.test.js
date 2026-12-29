@@ -504,6 +504,7 @@ const fReader = ( sRoot ) => {
 });
 
 // @proves s-6lt364
+// @proves s-xhrdsf
 /* {#ut-k4n7s2} */ test( "full gate routes changed checkpoint paths into scoped validation", () => {
   const vaChanged = [];
   const nExit = fzMain([], "root", () => {}, () => {}, {
@@ -515,6 +516,53 @@ const fReader = ( sRoot ) => {
   });
   expect( nExit ).toBe( 0 );
   expect( vaChanged[ 0 ][ 0 ]).toEqual([ "--changed", "src/changed.js" ]);
+});
+
+// @proves s-xhrdsf
+/* {#ut-wj354d} */ test( "full gate falls back for changed validation metadata", () => {
+  const vaChanged = [];
+  const vaContext = [];
+  const vaGateOptions = [];
+  let sError = "";
+  const aContext = { sProblem: null,
+    reader: { aConfig: { vsPathFileWideExceptions: [] }},
+    aModel: { vaMarker: [] }};
+  const nExit = fzMain([], "root", () => {}, ( s ) => { sError += s; }, {
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+    faCheckFreshness: () => ({ bReusable: false,
+      aPrevious: { sId: "old-checkpoint", vaInput: [
+        { sPath: ".concord/specification-hashes.json", sKind: "configuration" }
+      ]},
+      vaChangedPath: [ ".concord/specification-hashes.json" ],
+      sReason: "relevant inputs changed" }),
+    faContextModel: ( ...vaArg ) => { vaContext.push( vaArg ); return aContext; },
+    fzGate: ( _reader, _fWrite, aOptions ) => {
+      vaGateOptions.push( aOptions ); return 0;
+    },
+    fzChanged: ( ...vaArg ) => { vaChanged.push( vaArg ); return 2; },
+    fClearDirty: () => null
+  });
+  expect( nExit ).toBe( 0 );
+  expect( vaChanged ).toEqual([]);
+  expect( vaContext ).toHaveLength( 1 );
+  expect( vaGateOptions[ 0 ].bStrict ).toBe( true );
+  expect( sError ).toContain(
+    "changed validation metadata cannot be supplied as indexed file roots"
+  );
+  expect( sError ).toContain( "running full validation" );
+
+  sError = "";
+  expect( fzMain([], "root", () => {}, ( s ) => { sError += s; }, {
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [] }),
+    faCheckFreshness: () => ({ bReusable: false,
+      aPrevious: { vaInput: [
+        { sPath: ".concord/motive-hashes.json", sKind: "configuration" }
+      ]},
+      vaChangedPath: [ ".concord/motive-hashes.json" ],
+      sReason: "relevant inputs changed" }),
+    faContextModel: () => ({ sProblem: "cannot rebuild current project index" })
+  })).toBe( 2 );
+  expect( sError ).toContain( "cannot rebuild current project index" );
 });
 
 // @proves s-6lt364

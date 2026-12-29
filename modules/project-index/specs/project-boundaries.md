@@ -19,4 +19,5 @@ Statement ids: complete
 * {#s-6g7x4k <m-6g7x4b} A `.git` directory and a regular `.git` file both identify a nested Git root; a `.git` file is not followed or interpreted as an artifact file.
 * {#s-6g7x5k <m-6g7x4b} A configured Git-subproject `.git` file must name an existing Git metadata directory; a missing or invalid gitdir is reported as an uninitialized child checkout and blocks required-child validation.
 * {#s-6g7x4n <m-6g7x4b} A child checkout relocation changes its configured relative path only through an explicit configuration update; its `project_id` and artifact identities remain unchanged.
+* {#s-4z8c1u <m-9c8e7q} A child project without an accepted module map is treated as one implicit whole-project module during child validation; the missing map alone is not a project-boundary finding.
 

@@ -40,11 +40,10 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
 // @implements s-ace983
 // @implements s-887d80
 // @implements s-b4559b
-// @implements s-599976
-// @implements s-5a1772
-// @implements s-q3w7kp
 // @implements s-6g7x4u
-// @implements s-19b75a
+// @implements s-4z8c1m
+// @implements s-5a1772
+// @implements s-4z8c1n
 // @implements s-b02258
 // @implements s-c3r9vt
 // @implements s-v7qc2x
@@ -56,7 +55,6 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
 // @implements s-mv1cre
 // @implements s-c3r9vt
 // @implements s-a3bc17
-// @implements s-q3w7kp
 // @tested-by #ut-mvld07
 // @tested-by #ut-meri1m
 // @tested-by #ut-buyvi5
@@ -65,7 +63,8 @@ const fsReviewedExternalDependencies = ( aResult ) => aResult.vaReviewedExternal
 const fsProjectDependencies = ( aResult ) => aResult.vaProjectDependency?.length
   ? "\nChild-project module dependencies\n" + aResult.vaProjectDependency.map(( aEdge ) => (
     `  ${aEdge.from_project_id || "<parent>"}/${aEdge.from} -> `
-      + `${aEdge.to_project_id}/${aEdge.to}  ${aEdge.path}:${aEdge.line || "?"}`
+      + `${aEdge.to_project_id}/${aEdge.to || "implicit whole-project module"}`
+      + `  ${aEdge.path}:${aEdge.line || "?"}`
   )).join( "\n" ) + "\n" : "";
 const fsChildValidation = ( aResult ) => aResult.vaChildValidation?.length
   ? "\nChild project validation\n" + aResult.vaChildValidation.map(( aChild ) => (
@@ -84,10 +83,6 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr ) => {
     ( fWriteErr || fWrite )( `validate-modules: ${aRead.sProblem}\n` );
     return 1;
   }
-  if( aRead.bMissing ){
-    fWrite( "No accepted module map is available; run concord propose-modules --prompt.\n" );
-    return 2;
-  }
   const aContext = faContextModel( sRoot );
   if( aContext.sProblem !== null ){
     ( fWriteErr || fWrite )(
@@ -95,11 +90,19 @@ const fzMain = ( vsArg, sRoot, fWrite, fWriteErr ) => {
     );
     return 2;
   }
-  const aResult = faValidateModuleMap( aContext.aModel, aRead.aMap, { sRoot });
+  const aResult = faValidateModuleMap( aContext.aModel, aRead.aMap, {
+    sRoot, bImplicitWholeProject: aRead.bMissing
+  });
   const vaLine = aResult.vaIssue.map( fsModuleValidationIssue );
   const sStatus = aResult.bValid
-    ? "Module map: valid\n" : `Module map: invalid (${aResult.vaIssue.length} findings)\n`;
-  fWrite( sStatus + ( vaLine.length ? vaLine.join( "\n" ) + "\n" : "" )
+    ? aResult.bImplicitWholeProject
+      ? "Module validation: valid (implicit whole-project module)\n"
+      : "Module map: valid\n"
+    : `Module validation: invalid (${aResult.vaIssue.length} findings)\n`;
+  const sRecommendation = aResult.bImplicitWholeProject
+    ? "Recommendation: run concord propose-modules --prompt to define semantic modules.\n"
+    : "";
+  fWrite( sStatus + sRecommendation + ( vaLine.length ? vaLine.join( "\n" ) + "\n" : "" )
     + fsUnassigned( aResult ) + fsDependencies( aResult )
     + fsExternalDependencies( aResult )
     + fsReviewedExternalDependencies( aResult )

@@ -1165,6 +1165,7 @@ describe( "spec-coverage-reports-uncovered-region", () => {
   // @proves s-sywry8
   // @proves s-vn5mcf
   // @proves s-y27nq4
+  // @proves s-n7ivv6
   /* {#ut-k8t1c2} */ test( "measurement and report use the declared runs and replace only the "
     + "completed data under tmp/spec-coverage", () => {
     const aRead = new ConfigReader( sDir ).faConfig();
@@ -1190,7 +1191,14 @@ describe( "spec-coverage-reports-uncovered-region", () => {
     expect( runner.vsCall ).toEqual([ sCommandBuild, "root", "web" ]);
     expect( vsOutput.join( "" )).toContain( "root suite: 3 passed, 0 failed, 1 skipped" );
     expect( fs.existsSync( fsPathAbs( "tmp/spec-coverage/map.json" ))).toBe( true );
-    expect( vsError ).toEqual([]);
+    expect( vsError.join( "" )).toContain(
+      "spec-coverage: starting suite root (all tests)"
+    );
+    expect( vsError.join( "" )).toContain( "spec-coverage: finished suite root:" );
+    expect( vsError.join( "" )).toContain(
+      "spec-coverage: starting suite web (all tests)"
+    );
+    expect( vsError.join( "" )).toContain( "spec-coverage: finished suite web:" );
 
     aCtx.fsTime = () => "2026-10-12T12:00:00.000Z";
     expect( fzMeasureAndReport( aCtx )).toBe( 1 );

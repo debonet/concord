@@ -566,7 +566,7 @@ describe( "observations — the gate", () => {
         + "observation marker)"
     );
     expect( vsGate ).toContain( "(35) AGENTS.md:3  o-zzz009" );
-    expect( vsGate.some(( sLine ) => /\(66\).*no accepted module map/.test( sLine ))).toBe( true );
+    expect( vsGate.some(( sLine ) => /implicit whole-project module/.test( sLine ))).toBe( true );
     expect( vsGate ).toContain( "(67) project declares no runtime coverage; add coverage settings and run concord spec-coverage" );
     expect( vsGate.at( -1 )).toMatch( /^Gate: refused, \d+ entries$/ );
   });

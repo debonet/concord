@@ -52,6 +52,7 @@ Statement ids: complete
 
 
 * {#s-1wdy1l <arch,m-t1m1ng} Phase timing uses monotonic measurements around existing work and does not reread project files or add work whose cost materially changes command runtime.
+* {#s-n7ivv6 <m-kxc65l} Long-running project commands write a concise progress line to stderr before each measured phase or test suite begins, identifying what is starting and whether full or selected test work is running, then report completion and elapsed duration; progress output does not change stdout, command results, or exit status.
 
 ## Dirty artifacts and direct mutation
 

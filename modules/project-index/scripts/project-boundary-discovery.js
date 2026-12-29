@@ -38,6 +38,7 @@ const faGitMarker = ( sRoot, sRelative ) => {
 // @implements s-6g7x4d
 // @implements s-6g7x4f
 // @implements s-6g7x4g
+// @implements s-4z8c1u
 // #im-6a18d3f2
 // @tested-by #ut-prjbd1
 // @tested-by #ut-prjbd3
@@ -129,7 +130,9 @@ const faProjectBoundaryInventory = ( sRoot, aConfig, vaReadDirectory ) => {
     const sModuleMapPath = path.join( sChildRoot, ".concord", "module-map.json" );
     try{ aChildModuleMap = JSON.parse( fs.readFileSync( sModuleMapPath, "utf8" )); }
     catch{
-      fIssue( "missing-child-module-map", `${sChildPath} has no readable accepted child module map`, sChildPath, aChild.project_id );
+      if( fs.existsSync( sModuleMapPath )){
+        fIssue( "invalid-child-module-map", `${sChildPath} has an unreadable accepted child module map`, sChildPath, aChild.project_id );
+      }
     }
     if( aChildModuleMap && ( aChildModuleMap.schema_version !== 2
       || !Array.isArray( aChildModuleMap.modules )
@@ -137,6 +140,7 @@ const faProjectBoundaryInventory = ( sRoot, aConfig, vaReadDirectory ) => {
       fIssue( "invalid-child-module-map", `${sChildPath} child module map has an invalid schema`, sChildPath, aChild.project_id );
     }
     if( aChild.module_id && Array.isArray( aChildModuleMap?.modules )
+      && aChildModuleMap.modules.length
       && aChildModuleMap.modules.filter(( aModule ) => aModule?.id === aChild.module_id ).length !== 1
     ){
       fIssue( "child-module-mismatch", `${sChildPath} child module map must contain exactly one ${aChild.module_id}`, sChildPath, aChild.project_id );

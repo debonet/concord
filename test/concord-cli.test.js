@@ -1330,7 +1330,8 @@ const fInit = (
     assert.strictEqual( aResult.status, 1, aResult.stderr + aResult.stdout );
     assert.match( aResult.stdout, /created concord\.json/ );
     assert.match( aResult.stdout, /created AGENTS\.md adoption line/ );
-    assert.match( aResult.stdout, /no accepted module map/ );
+    assert.match( aResult.stdout,
+      /implicit whole-project module; run concord propose-modules --prompt/ );
     assert.match( aResult.stdout, /project declares no runtime coverage/ );
     assert.match( aResult.stdout, /Gate: refused/ );
   } finally{

@@ -96,6 +96,7 @@ const fDependencyGraph = () => {
 // @proves s-6g7x4r
 // @proves s-6g7x4s
 // @proves s-6g7x5i
+// @proves s-4z8c1v
 /* {#ut-gitpr2} */ test( "resolves a static import into a registered child module by project identity", () => {
   const sTmp = path.join( process.cwd(), "tmp" );
   fs.mkdirSync( sTmp, { recursive: true });
@@ -103,10 +104,12 @@ const fDependencyGraph = () => {
   try{
     const sChild = path.join( sRoot, "vendor", "child" );
     const sSecondChild = path.join( sRoot, "vendor", "second-child" );
+    const sImplicitChild = path.join( sRoot, "vendor", "implicit-child" );
     fs.mkdirSync( path.join( sChild, "src" ), { recursive: true });
     fs.mkdirSync( path.join( sChild, ".concord" ), { recursive: true });
     fs.mkdirSync( path.join( sSecondChild, "src" ), { recursive: true });
     fs.mkdirSync( path.join( sSecondChild, ".concord" ), { recursive: true });
+    fs.mkdirSync( path.join( sImplicitChild, "src" ), { recursive: true });
     fs.writeFileSync( path.join( sChild, "concord.json" ), JSON.stringify({
       read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules" ]
     }));
@@ -125,11 +128,16 @@ const fDependencyGraph = () => {
         directory: "src", source_files: [] }]
     }));
     fs.writeFileSync( path.join( sSecondChild, "src", "index.js" ), "export const child = false;\n" );
+    fs.writeFileSync( path.join( sImplicitChild, "concord.json" ), JSON.stringify({
+      read_directories: [ "src" ], ignored_directories: [ ".git", "node_modules" ]
+    }));
+    fs.writeFileSync( path.join( sImplicitChild, "src", "index.js" ), "export const child = 'implicit';\n" );
     const aResult = faDependenciesByFile({
       aLines: { vaImplements: [{ sPath: "src/client.js", sReason: null, sId: "s-1" }]},
       vaCode: [{ sPath: "src/client.js", sText: [
         'import "../vendor/child/src/index.js";',
-        'import "../vendor/second-child/src/index.js";'
+        'import "../vendor/second-child/src/index.js";',
+        'import "../vendor/implicit-child/src/index.js";'
       ].join( "\n" ) + "\n" }],
       aFiles: {
         sDirRoot: sRoot,
@@ -138,13 +146,16 @@ const fDependencyGraph = () => {
             { project_id: "project-0123456789abcdef",
               path: "vendor/child", kind: "git-subproject", required: true },
             { project_id: "project-1123456789abcdef",
-              path: "vendor/second-child", kind: "git-subproject", required: true }
+              path: "vendor/second-child", kind: "git-subproject", required: true },
+            { project_id: "project-2123456789abcdef",
+              path: "vendor/implicit-child", kind: "subtree", required: true }
           ],
           vsDirRead: [ "src" ], vaSuite: [] },
         fvsPathFile: () => [ "src/client.js" ]
       }
     });
-    assert.deepStrictEqual( aResult.vaProjectDependency.map(( aEdge ) => ({
+    assert.deepStrictEqual( aResult.vaProjectDependency.slice()
+      .sort(( aA, aB ) => aA.project_id.localeCompare( aB.project_id )).map(( aEdge ) => ({
       path: aEdge.path, target_path: aEdge.target_path,
       project_id: aEdge.project_id, target_module_id: aEdge.target_module_id
     })), [
@@ -153,7 +164,9 @@ const fDependencyGraph = () => {
         target_module_id: "module-0123456789abcdef" },
       { path: "src/client.js", target_path: "vendor/second-child/src/index.js",
         project_id: "project-1123456789abcdef",
-        target_module_id: "module-0123456789abcdef" }
+        target_module_id: "module-0123456789abcdef" },
+      { path: "src/client.js", target_path: "vendor/implicit-child/src/index.js",
+        project_id: "project-2123456789abcdef", target_module_id: null }
     ]);
     assert.deepStrictEqual( aResult.vaUnexamined, [] );
   }

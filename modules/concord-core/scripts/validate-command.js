@@ -228,6 +228,7 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @implements s-dq3q6a
 // @implements s-84263e
 // @implements s-6p4m8v
+// @implements s-xhrdsf
 // @implements s-3f32d1
 // @tested-by #ut-q3n7dv
 // @tested-by #it-21yfl8
@@ -235,6 +236,7 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @tested-by #ut-8zey5c
 // @tested-by #ut-o2egis
 // @tested-by #ut-k4n7s2
+// @tested-by #ut-wj354d
 // @tested-by #ut-f8m2s7
 // @tested-by #ut-b3n6q8
 // #im-563e826e
@@ -306,6 +308,34 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     return 0;
   }
   if( aFresh.aPrevious && aFresh.vaChangedPath.length ){
+    const maPreviousInput = new Map(( aFresh.aPrevious.vaInput || []).map(
+      ( aInput ) => [ aInput.sPath, aInput ]
+    ));
+    const vsChangedMetadata = aFresh.vaChangedPath.filter(( sPath ) => (
+      sPath === "concord.json" || sPath === ".concord"
+      || sPath.startsWith( ".concord/" )
+      || maPreviousInput.get( sPath )?.sKind === "configuration"
+    ));
+    if( vsChangedMetadata.length ){
+      ( fWriteErr || fWrite )(
+        "Validation checkpoint invalidated: changed validation metadata cannot "
+        + "be supplied as indexed file roots ("
+        + vsChangedMetadata.join( ", " ) + "); running full validation.\n"
+      );
+      const aContext = ( aDeps.faContextModel || faContextModel )( sDirRoot, {
+        fRunPhase: aDeps.fRunPhase || fRunPhase
+      });
+      if( aContext.sProblem !== null ){
+        ( fWriteErr || fWrite )( "validate: " + aContext.sProblem + "\n" );
+        return 2;
+      }
+      const nGate = ( aDeps.fzGate || fzGate )( aContext.reader, fWrite, {
+        bStrict: true, fRunPhase: aDeps.fRunPhase || fRunPhase,
+        vsPathFileWideExceptions: aContext.reader.aConfig.vsPathFileWideExceptions || []
+      });
+      return fzFinishFullGate( sDirRoot, aContext, nGate, "full", aDeps,
+        fWriteErr || fWrite );
+    }
     ( fWriteErr || fWrite )( `Validation checkpoint invalidated: ${aFresh.sReason}; `
       + `${aFresh.vaChangedPath.length} candidate input(s) changed.\n` );
     return ( aDeps.fzChanged || fzChanged )(

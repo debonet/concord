@@ -85,6 +85,8 @@ through those stable test-unit identities; proof groups have no separate tag.
 
 From the project root inside your coding harness, run `concord init` and follow the setup instructions it prints. This is Concord's first setup step.
 
+Having Concord installed does not mean a project is initialized. A project needs its own root `concord.json` and baseline integration. If an agent is only asked to check a project and the configuration is missing, it should explain this state, give `concord init` as the next command, and ask before running setup. The missing-settings error remains a failure, not a passing gate.
+
 If `concord` is not installed yet, install it globally and then rerun `concord init`:
 
 ```sh
@@ -170,7 +172,7 @@ Run commands from the adopting project root:
 | `concord set <tag> <file> <string>` | Replaces one tag's parsed payload or adds a new tagged payload, preserving the supplied bytes. It queues the changed tag and file automatically. |
 | `concord move <tag> [<tag> ...] <destination-file> [...]` | Moves one or more parsed tags and their exact associated source spans in a batch. A destination ends each group; all paths and spans are checked before writing. Sidecar-backed tags are refused safely. |
 | `concord remove <tag> [<tag> ...]` | Removes one or more parsed tags only after every outside reference is detached; references among tags in the same removal batch are allowed. The batch is atomic and queues changed tags/files. |
-| `concord validate-modules` | Runs the focused module-map check. `concord validate` also runs it and requires an accepted, valid map. |
+| `concord validate-modules` | Checks module invariants. With no accepted map it checks one implicit whole-project module and recommends semantic modularization; `concord validate` does the same as part of the full gate. |
 | `concord propose-modules --prompt [--module <id>]` | Prints a compact model prompt ending with the current module list; use `concord get`, `find`, and `query` to retrieve other evidence. |
 | `concord propose-modules --preview <proposal.json>` | Displays a proposed partition, cycle-resolution plans, and remediation tasks without checking current module validity. |
 | `concord propose-modules --submit <proposal.json>` | Stores a proposal and its remediation state for human review without changing current module ownership. |
@@ -210,6 +212,8 @@ Run commands from the adopting project root:
 | `concord migrate test-refine --count [--shard <index>/<fanout>]` | Counts implementation regions that lack a unit-test link. |
 | `concord migrate test-refine --next [--shard <index>/<fanout>]` | Gives the generated agent one region, its specification, relevant test units, and the test checklist. |
 | `concord migrate --split-parts` | Converts legacy multi-part statements into separate derived statements. |
+
+Long-running commands write progress to stderr before measured phases and test suites begin, then report suite results and elapsed durations as work completes. Standard output remains available for command data and machine-readable reports.
 
 Validation treats missing implementation or test evidence, incomplete specs,
 placeholder identities, invalid module ownership, and incomplete or stale
@@ -534,8 +538,15 @@ module is a separate, explicitly approved migration that needs a
 human-provided repository location and a history-preserving transfer plan.
 Ordinary directory modules need no Git subproject conversion.
 
-`concord validate` checks only an accepted module map; it does not evaluate
-pending proposals. `concord validate-modules`
+`concord validate` checks an accepted module map when one exists; it does not
+evaluate pending proposals. Without a map, it checks the project as one
+implicit whole-project module and reports a nonblocking recommendation to
+modularize. The focused `concord validate-modules` command follows the same
+rule. This lets a project pass the module check before its first semantic
+split and lets nested child validation reach projects at the bottom of the
+subproject tree. The
+implicit module is only a validation boundary: Concord does not save it or
+assign it a durable module ID. `concord validate-modules`
 checks directory ownership, relationship closure, and dependency cycles. The
 tree's Modules tab displays only the accepted map, and Suggested changes shows
 current model proposals directly from proposal records. If no accepted map

@@ -137,6 +137,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-sb9jpz
 // @proves s-il6j8g
 // @proves s-q7f4w2
+// @proves s-n7ivv6
 /* {#ut-gmlce4} */ test( "fzMeasure runs declared suites, writes only under tmp and preserves the last measurement on unresolved calls", () => {
   runner.faRunSuite.mockClear();
   fWriteProtected();
@@ -159,6 +160,11 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     .toEqual([ "root", "web" ]);
   expect( runner.faRunSuite.mock.calls.map(( aCall ) => aCall[ 2 ]))
     .toEqual([ null, null ]);
+  const sProgress = fWriteErr.mock.calls.map(([ s ]) => s).join( "" );
+  expect( sProgress ).toContain( "starting suite root (all tests)" );
+  expect( sProgress ).toContain( "finished suite root:" );
+  expect( sProgress ).toContain( "starting suite web (all tests)" );
+  expect( sProgress ).toContain( "finished suite web:" );
   expect( faProtectedSnapshot()).toEqual( aProtectedBefore );
 
   const sPathMeasurement = path.join(

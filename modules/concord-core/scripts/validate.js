@@ -116,7 +116,7 @@ const fbAffectedValidationLine = ( sLine, aState ) => {
 // @implements s-211529
 // @implements s-ofpack
 // @implements s-91be28
-// @implements s-19b75a
+// @implements s-4z8c1p
 // @implements s-e1w4a9
 // @implements s-mig033
 // @implements s-mig034
@@ -128,7 +128,7 @@ const fbAffectedValidationLine = ( sLine, aState ) => {
 // @implements s-31sdut
 // @implements s-x77vur
 // @implements s-d37738
-// @implements s-a7d269
+// @implements s-4z8c1q
 // @implements s-c86db3
 // @implements s-c05bac
 // @implements s-047d34
@@ -162,7 +162,8 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
   const aMap = fRunPhaseCurrent( "analysis", () =>
     faMapForModel( aModel, aAnalysis, undefined )
   );
-  const { aIntegrity, aMotiveIntegrity, vaModuleIssue, vaChildValidation } = fRunPhaseCurrent(
+  const { aIntegrity, aMotiveIntegrity, vaModuleIssue, vaChildValidation,
+    bImplicitWholeProject } = fRunPhaseCurrent(
     "integrity and module validation", () => {
       const aSpecIntegrity = faSpecificationIntegrity( reader.sDirRoot, aModel );
       const aMotiveHashIntegrity = faMotiveIntegrity( reader.sDirRoot, aModel );
@@ -177,15 +178,16 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
       const aModuleRead = faReadActiveModuleMap( reader.sDirRoot );
       const aModule = aModuleRead.sProblem
         ? [{ sProblem: aModuleRead.sProblem }]
-        : aModuleRead.aMap
-          ? faValidateModuleMap( aModel, aModuleRead.aMap )
-          : [{ sProblem: aModuleRead.sPath
-            + ": no accepted module map; run concord propose-modules" }];
+        : faValidateModuleMap( aModel, aModuleRead.aMap, {
+          sRoot: reader.sDirRoot,
+          bImplicitWholeProject: aModuleRead.bMissing
+        });
       return {
         aIntegrity: aSpecIntegrity,
         aMotiveIntegrity: aMotiveHashIntegrity,
         vaModuleIssue: Array.isArray( aModule ) ? aModule : aModule.vaIssue,
-        vaChildValidation: Array.isArray( aModule ) ? [] : aModule.vaChildValidation
+        vaChildValidation: Array.isArray( aModule ) ? [] : aModule.vaChildValidation,
+        bImplicitWholeProject: !Array.isArray( aModule ) && aModule.bImplicitWholeProject
       };
     }
   );
@@ -265,7 +267,11 @@ const fzGate = ( reader, fWrite, aOptions = {} ) => {
     + vsLineModule.length + vsLineCoverage.length + vsLineSpecIncomplete.length
     + vaManual.filter(( aEntry ) => aEntry.bRefuses ).length
     + vaStrict.filter(( aEntry ) => aEntry.bRefuses ).length;
+  const vsModularizationNotice = bImplicitWholeProject
+    ? [ "Modularization recommendation: this project is validated as one implicit whole-project module; run concord propose-modules --prompt to define semantic modules." ]
+    : [];
   fWrite( vsLine.concat(
+    vsModularizationNotice,
     vsLineChild,
     [ cRefusing === 0 ? fsGatePassFooter() : fsGateRefusalFooter( cRefusing ) ]
   ).join( "\n" ) + "\n" );

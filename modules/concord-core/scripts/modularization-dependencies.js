@@ -35,6 +35,7 @@ const fsExternalKind = ( sSpecifier ) => {
 // @implements s-6g7x4r
 // @implements s-6g7x4s
 // @implements s-6g7x5i
+// @implements s-4z8c1v
 // #im-d45ff11a
 // @tested-by #ut-sq7csn
 // @tested-by #ut-zp7w2c
@@ -133,11 +134,14 @@ const faDependenciesByFile = ( aModel ) => {
           const sRelativeTarget = path.posix.relative( aChild.path, sTarget );
           const vsChildTarget = fCandidates( sRelativeTarget, aChild.vsFile );
           if( vsChildTarget.length === 1 ){
-            const vaOwner = ( aChild.aMap?.modules || []).filter(( aModule ) => (
+            const vaOwner = Array.isArray( aChild.aMap?.modules )
+              && aChild.aMap.modules.length
+              ? aChild.aMap.modules.filter(( aModule ) => (
               vsChildTarget[ 0 ] === aModule.directory
               || vsChildTarget[ 0 ].startsWith( aModule.directory.replace( /\/$/u, "" ) + "/" )
               || ( aModule.source_files || []).includes( vsChildTarget[ 0 ] )
-            ));
+              ))
+              : [{ id: null, name: "Whole Project (implicit)" }];
             if( vaOwner.length === 1 ){
               vaProjectDependency.push({ path: sPath,
                 target_path: path.posix.join( aChild.path, vsChildTarget[ 0 ]),

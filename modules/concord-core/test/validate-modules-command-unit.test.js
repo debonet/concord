@@ -10,7 +10,6 @@ const { faDependenciesByFile } = require( "../scripts/modularization-dependencie
 const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
 
 // @proves s-6g7x4u
-// @proves s-2p3ff6
 /* {#ut-gpr017} */ test( "renders project-qualified dependency and child validation evidence", () => {
   expect( fsProjectDependencies({ vaProjectDependency: [
     { from_project_id: "project-parent", from: "module-a",
@@ -133,7 +132,7 @@ const { fWriteConcord } = require( "../../../test/concord-fixture.js" );
     );
 
     expect( nExit ).toBe( 1 );
-    expect( sOutput ).toContain( "Module map: invalid" );
+    expect( sOutput ).toContain( "Module validation: invalid" );
     expect( sOutput ).toContain( "Unassigned specifications (1): s-unassg" );
     expect( sOutput ).toContain( "./missing.js" );
     expect( sOutput ).toContain( "External dependency evidence" );
