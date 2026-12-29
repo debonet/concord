@@ -2,7 +2,7 @@
 
 Statement ids: complete
 
-* {#s-vz10aq <arch} `aFormLink` is `{reText:/^\s*@proves/, reLine:/^\s*\/\/ @proves +([a-z]-[a-z0-9]{6})(?:@([0-9a-f]{7}))?\s*$/, reLoose:/@proves\s+([a-z]-[a-z0-9]*)@?(\S*)/, bGuard:false}`.
+* {#s-pyfix2 <m-pyfix6} `aFormLink.reLine` matches `$$$CONCORD$$$ @proves` followed by one six-character statement id, an optional seven-character lowercase hexadecimal legacy hash, and trailing whitespace only.
 * {#s-8pgxax <arch} `aFormGuard` provides the text, line, and loose patterns for `@guards` and sets `bGuard:true`.
 
 ## Dependencies

@@ -14,7 +14,7 @@ const { aFormGuard } = require( "../scripts/test-directive-syntax.js" );
   });
   assert.strictEqual( aFormGuard.reText.test( "@guards s-abc123" ), true );
   assert.deepStrictEqual(
-    aFormGuard.reLine.exec( "// @guards s-abc123@1234567" )?.slice( 1 ),
+    aFormGuard.reLine.exec( "$$$CONCORD$$$ @guards s-abc123@1234567" )?.slice( 1 ),
     [ "s-abc123", "1234567" ]
   );
   assert.strictEqual( aFormGuard.reLoose.test( "@guards s-abc123" ), true );

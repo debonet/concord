@@ -18,8 +18,8 @@ const aParser = faTestSourceParser({
   fvaRegionScope: ( vaRef ) => vaRef,
   reRunLine: /^$/,
   reOwnerText: /^@spec/,
-  reOwnerLine: /^\/\/ @spec\s+(\S+)\s*$/,
-  reLinkPart: /^\s*\/\/ @proves\s+(\S+)\s+(part=(\S+))\s*$/,
+  reOwnerLine: /^\$\$\$CONCORD\$\$\$ @spec\s+(\S+)\s*$/,
+  reLinkPart: /^\s*\$\$\$CONCORD\$\$\$ @proves\s+(\S+)\s+(part=(\S+))\s*$/,
   vtKindMisplacedInTest: [],
   fsPosix: ( sPath ) => sPath
 });

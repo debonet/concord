@@ -39,6 +39,7 @@
 // @proves s-qx8v2e
 // @proves s-qx8v2f
 // @proves s-qx8v2g
+// @proves s-pyfix3
 /* {#ut-d0ec04} */ test( "Python source masks real comments but preserves strings and original offsets", () => {
   const fCreatePython = require( "../scripts/languages/python.js" );
   const aPython = fCreatePython({});
@@ -59,7 +60,15 @@
   expect( aSource.asnComment.has( sText.indexOf( "# trailing comment" )))
     .toBe( true );
   const fvaMisplacedForFile = jest.fn(() => []);
-  const aReader = fCreatePython({ fvaMisplacedForFile, fsPosix: ( sPath ) => sPath });
+  const {
+    aFormImplements, aFormTestedBy, aFormChecks
+  } = require( "../../project-index/scripts/implementation-directive-syntax.js" );
+  const aReader = fCreatePython({
+    fvaMisplacedForFile, fsPosix: ( sPath ) => sPath,
+    reImplementsLine: aFormImplements.reLine,
+    reTestedByLine: aFormTestedBy.reLine,
+    reChecksLine: aFormChecks.reLine
+  });
   const vaReference = aReader.fvaCodeReference({ sPath: "src/app.py", sText });
   expect( vaReference ).toHaveLength( 1 );
   expect( vaReference ).toContainEqual(

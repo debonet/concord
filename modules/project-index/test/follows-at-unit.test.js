@@ -69,9 +69,9 @@ const { aFollowsSyntax } = require( "../scripts/guidance-reference-syntax.js" );
 // @proves s-5un01z
 /* {#ut-8lvn3w} */ test( "guidance directive forms match their comment syntax", () => {
   expect( aFollowsSyntax.reText.test( "  @follows" )).toBe( true );
-  expect( aFollowsSyntax.reLine.test( "// @follows g-abc123@abcdef1" ))
+  expect( aFollowsSyntax.reLine.test( "$$$CONCORD$$$ @follows g-abc123@abcdef1" ))
     .toBe( true );
-  expect( aFollowsSyntax.reBlock.test( "/* @follows g-abc123@abcdef1 */" ))
+  expect( aFollowsSyntax.reBlock.test( "$$$CONCORD$$$ @follows g-abc123@abcdef1" ))
     .toBe( true );
   expect(Array.from( aFollowsSyntax.reLoose.exec(
     "@follows g-abc123@abcdef1"

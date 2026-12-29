@@ -11,7 +11,7 @@ const { fbLineRunWhole } = faTestSourceParser({
     fsDirectiveLine: ( sLine ) => sLine.startsWith( "///" ) ? "" : sLine
   }),
   fnLineAt,
-  reRunLine: /^\s*\/\/\s*@(?:spec|proves|guards|implements)/
+  reRunLine: /^\s*\$\$\$CONCORD\$\$\$\s*@(?:spec|proves|guards|implements)/
 });
 
 const faRustSource = ( vsLine ) => {

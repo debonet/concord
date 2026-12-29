@@ -86,17 +86,22 @@ const aMarkdownStructure = require( "../../artifact-model/scripts/artifact-markd
 const aReferenceSyntax = require( "../../artifact-model/scripts/artifact-reference-syntax.js" );
 const { faIndexForMarkers } = require( "./specification-statements.js" );
 const { fvaLinkAny } = require( "./test-reference-aggregation.js" );
+const { sDirectiveSentinelPattern } = require( "../../language-readers/scripts/directive-comment-sentinel.js" );
 const {
   asLanguageName, faProgramForPath, ftMaskRust, fnRustBlockEnd
 } = require( "../../language-readers/scripts/languages/index" );
 
 
 const reOwnerText = /^\s*@spec/;
-const reOwnerLine = /^\s*\/\/ @spec +(\S+\.md)\s*$/;
+const reOwnerLine = new RegExp(
+  `^\\s*${sDirectiveSentinelPattern} @spec +(\\S+\\.md)\\s*$`
+);
 const reLinkText = aFormLink.reText;
 const reLinkLine = aFormLink.reLine;
 const reLinkLoose = aFormLink.reLoose;
-const reLinkPart = /^(\s*\/\/ @(?:proves|guards) +)(\S+?)\s+part=(\S*)/;
+const reLinkPart = new RegExp(
+  `^(\\s*${sDirectiveSentinelPattern} @(?:proves|guards) +)(\\S+?)\\s+part=(\\S*)`
+);
 const reImplementsText = aFormCodeImplements.reText;
 const reImplementsLine = aFormCodeImplements.reLine;
 const reImplementsLoose = aFormCodeImplements.reLoose;
@@ -112,7 +117,9 @@ const vtKindMisplacedInTest = [
 ];
 const reNever = /(?!)/;
 const reFileJsx = /\.(?:jsx|tsx)$/;
-const reRunLine = /^\s*\/\/\s*@(?:spec|proves|guards|implements)/;
+const reRunLine = new RegExp(
+  `^\\s*${sDirectiveSentinelPattern}\\s*@(?:spec|proves|guards|implements)`
+);
 const asKeyAnswer = new Set([ "pass", "fail", "unable" ]);
 const sLineComplete = "Statement ids: complete";
 

@@ -5,6 +5,7 @@ const fRust = require( "../scripts/languages/rust.js" );
 
 // @proves s-wut129
 // @proves s-zrjuk3
+// @proves s-pyfix3
 /* {#ut-5hxd9a} */ test( "Rust code references ignore doc and block directives and recognize the inner-attribute header", () => {
   const f = {
     fvnLineStart: ( vsLine ) => vsLine.map(( _sLine, nLine ) => (

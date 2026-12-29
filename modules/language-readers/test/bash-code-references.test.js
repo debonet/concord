@@ -7,6 +7,7 @@ const fCreateBash = require( "../scripts/languages/bash.js" );
 // @proves s-9fk6j3
 // @proves s-sqyhjm
 // @proves s-eomkj8
+// @proves s-pyfix3
 /* {#ut-1bl4le} */ test( "Bash code references ignore literal and here-document hashes", () => {
   let nHeaderLine = null;
   const fvnLineStart = ( vsLine ) => {
@@ -28,13 +29,13 @@ const fCreateBash = require( "../scripts/languages/bash.js" );
       return [];
     },
     reImplementsText: /^\s*@implements\b/,
-    reImplementsLine: /^\s*\/\/ @implements +\S+\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements +\S+\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /^\s*@tested-by\b/,
-    reTestedByLine: /^\s*\/\/ @tested-by +(\S+)\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by +(\S+)\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /^\s*@checks\b/,
-    reChecksLine: /^\s*\/\/ @checks +\S+\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks +\S+\s*$/,
     reChecksLoose: /@checks\s+(\S+)/
   };
   const aReader = fCreateBash( f );

@@ -1,5 +1,7 @@
 "use strict";
 
+const { fsDirectiveLine } = require( "../directive-comment-sentinel.js" );
+
 // @implements s-qx8v2a
 // @implements s-qx8v2b
 // @implements s-qx8v2c
@@ -18,6 +20,7 @@
 // @implements s-qx8v2r
 // @implements s-qx8v2y
 // @implements s-qx8v2z
+// @implements s-pyfix3
 // @implements s-pycv04
 // @implements s-pycv06
 // @implements s-pycv07
@@ -208,6 +211,11 @@ const fCreatePython = ( f ) => {
     const vsLine = aFile.sText.split( /\r\n|\n|\r/ );
     const aSource = faSource( aFile.sText );
     const vaReference = [];
+    const reWellForKind = {
+      implements: f.reImplementsLine,
+      "tested-by": f.reTestedByLine,
+      checks: f.reChecksLine
+    };
     let nOffset = 0, nHeaderEnd = Infinity, bHeader = true;
     vsLine.forEach(( sLine, nLine ) => {
       const sTrim = sLine.trim();
@@ -230,7 +238,10 @@ const fCreatePython = ( f ) => {
             nLine: nLine + 1, sKind: vsDirective[ 1 ],
             sTarget: vsStamped ? vsStamped[ 1 ] : "",
             sStamp: vsStamped?.[ 2 ] || "",
-            bWell: /^\S+$/.test( sRest ) && vsStamped !== null,
+            bWell: typeof reWellForKind[ vsDirective[ 1 ]] === "object"
+              && reWellForKind[ vsDirective[ 1 ]].test( fsDirectiveLine(
+                sLine, nComment
+              )),
             sText: sLine.trim()
           });
         }

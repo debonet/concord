@@ -98,10 +98,10 @@ const faTestSource = (
     aFormGuard,
     aFormImplements,
     fvaRegionScope,
-    reRunLine: /^\s*\/\/\s*@(?:spec|proves|guards|implements)/,
+    reRunLine: /^\s*\$\$\$CONCORD\$\$\$\s*@(?:spec|proves|guards|implements)/,
     reOwnerText: /^\s*@spec/,
-    reOwnerLine: /^\s*\/\/ @spec +(\S+\.md)\s*$/,
-    reLinkPart: /^\s*\/\/ @(?:proves|guards) +(\S+?)\s+part=(\S*)/,
+    reOwnerLine: /^\s*\$\$\$CONCORD\$\$\$ @spec +(\S+\.md)\s*$/,
+    reLinkPart: /^\s*\$\$\$CONCORD\$\$\$ @(?:proves|guards) +(\S+?)\s+part=(\S*)/,
     vtKindMisplacedInTest: [
       [ "tested-by", /^\s*@tested-by/, /@tested-by\s+(\S+)/ ],
       [ "checks", /^\s*@checks/, /@checks\s+(\S+)/ ]
@@ -139,6 +139,18 @@ const faTestSource = (
   expect( aParsed.vaGuard[ 0 ].nLine ).toBe( 5 );
   expect( aParsed.vaRefMisplaced.map(( aRef ) => [ aRef.sKind, aRef.nLine ]))
     .toEqual([ [ "tested-by", 7 ], [ "checks", 8 ] ]);
+});
+
+// @proves s-pyfix1
+/* {#ut-psen3t} */ test( "directive comment openers are canonicalized before strict parsing", () => {
+  const sText = [
+    "// @proves s-abc123@1234567",
+    "test(\"works\", () => {});",
+    ""
+  ].join( "\n" );
+  const aParsed = faTestSource( "test/parser.test.js", sText );
+  expect( aParsed.vaLink.map(( aLink ) => aLink.sId )).toEqual([ "s-abc123" ]);
+  expect( aParsed.sText ).toBe( sText );
 });
 
 // @proves s-fiabr2

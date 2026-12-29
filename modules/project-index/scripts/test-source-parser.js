@@ -1,6 +1,9 @@
 "use strict";
 
 const { fbCommentContainsOffset } = require( "../../artifact-model/scripts/source-text-utilities.js" );
+const {
+  sDirectiveSentinel, fsDirectiveLine
+} = require( "../../language-readers/scripts/directive-comment-sentinel.js" );
 
 // Factory for parsed test-source helpers.
 // @implements s-1acspc
@@ -60,15 +63,11 @@ const faTestSourceParser = ({
   // @tested-by #ut-tp37e6
   const fbLineRunWhole = ( aSource, nLine ) => {
     const sLine = aSource.vsLine[ nLine ] || "";
-    const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
     const nComment = Array.from( aSource.asnComment ).find(( nAt ) => (
       fnLineAt( aSource.vnLineStart, nAt ) === nLine
     ));
     const sDirective = nComment === undefined ? sLine
-      : aLanguage !== null && typeof aLanguage.fsDirectiveLine === "function"
-        ? aLanguage.fsDirectiveLine(
-          sLine, nComment - aSource.vnLineStart[ nLine ]
-        ) : sLine;
+      : fsDirectiveLine( sLine, nComment - aSource.vnLineStart[ nLine ] );
     return reRunLine.test( sDirective )
       && aSource.vsLineMasked[ nLine ].trim() === "";
   };
@@ -80,10 +79,10 @@ const faTestSourceParser = ({
   // @tested-by #ut-6op1f9
   const faCallBelowRun = ( aSource, vaCall, nLine ) => {
     let nNext = nLine + 1;
+    const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
     while( fbLineRunWhole( aSource, nNext )
-      || ( faLanguageForPath( aSource.sPath, aSource.sText ) || {
-        fbDirectiveGapLine: () => false
-      }).fbDirectiveGapLine( aSource.vsLine[ nNext ] || "" )
+      || ( typeof aLanguage?.fbDirectiveGapLine === "function"
+        && aLanguage.fbDirectiveGapLine( aSource.vsLine[ nNext ] || "" ))
     ){ nNext++;}
     return vaCall.find(( aCall ) => (
       aCall.nLine === nNext
@@ -92,15 +91,16 @@ const faTestSourceParser = ({
     )) || null;
   };
 
+  // @implements s-pyfix1
+  // @tested-by #ut-psen3t
+  // @tested-by #it-pyfix1
+  // #im-4b7e92c1
   const ftCommentAt = ( aSource, nComment ) => {
     const nLine = fnLineAt( aSource.vnLineStart, nComment );
     const sLine = aSource.vsLine[ nLine ];
     const nCol = nComment - aSource.vnLineStart[ nLine ];
-    const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
-    const sDirective = aLanguage !== null
-      && typeof aLanguage.fsDirectiveLine === "function"
-      ? aLanguage.fsDirectiveLine( sLine, nCol ) : sLine;
-    return [ nLine, sLine, sDirective.slice( nCol + 2 ) ];
+    const sDirective = fsDirectiveLine( sLine, nCol );
+    return [ nLine, sLine, sDirective.slice( nCol + sDirectiveSentinel.length ) ];
   };
 
   // @implements s-98jxk4
@@ -110,12 +110,9 @@ const faTestSourceParser = ({
   const faOwnerDirectiveForComment = ( aSource, nComment ) => {
     const [ nLine, sLine, sAfter ] = ftCommentAt( aSource, nComment );
     if( !reOwnerText.test( sAfter )){ return null;}
-    const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
-    const sDirective = aLanguage !== null
-      && typeof aLanguage.fsDirectiveLine === "function"
-      ? aLanguage.fsDirectiveLine(
-        sLine, nComment - aSource.vnLineStart[ nLine ]
-      ) : sLine;
+    const sDirective = fsDirectiveLine(
+      sLine, nComment - aSource.vnLineStart[ nLine ]
+    );
     const vsGroup = sDirective.match( reOwnerLine );
     return {
       nLine, sLine,
@@ -168,12 +165,9 @@ const faTestSourceParser = ({
   const faLinkForComment = ( aSource, nComment, aForm ) => {
     const [ nLine, sLine, sAfter ] = ftCommentAt( aSource, nComment );
     if( !aForm.reText.test( sAfter )){ return null;}
-    const aLanguage = faLanguageForPath( aSource.sPath, aSource.sText );
-    const sDirective = aLanguage !== null
-      && typeof aLanguage.fsDirectiveLine === "function"
-      ? aLanguage.fsDirectiveLine(
-        sLine, nComment - aSource.vnLineStart[ nLine ]
-      ) : sLine;
+    const sDirective = fsDirectiveLine(
+      sLine, nComment - aSource.vnLineStart[ nLine ]
+    );
     const vsWell = sDirective.match( aForm.reLine );
     const vsLoose = sAfter.match( aForm.reLoose );
     return {

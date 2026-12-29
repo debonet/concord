@@ -1,11 +1,13 @@
 "use strict";
 
+const { sDirectiveSentinelPattern } = require( "../../language-readers/scripts/directive-comment-sentinel.js" );
+
 // @implements s-9eix2j
 // @tested-by #ut-zwazl5
 // #im-df04de6a
 const reGuardText = /^\s*@guards/;
 const reGuardLine = new RegExp(
-  "^\\s*// @guards +([a-z]-[a-z0-9]{6})(?:@([0-9a-f]{7}))?\\s*$"
+  `^\\s*${sDirectiveSentinelPattern} @guards +([a-z]-[a-z0-9]{6})(?:@([0-9a-f]{7}))?\\s*$`
 );
 const reGuardLoose = /@guards\s+([a-z]-[a-z0-9]*)@?(\S*)/;
 

@@ -9,13 +9,13 @@ const fCreateJavaScript = require( "../scripts/languages/javascript.js" );
     fsPosix: ( sPath ) => path.posix.normalize( sPath ),
     fvaMisplacedForFile: () => [],
     reImplementsText: /@implements\b/,
-    reImplementsLine: /^\s*\/\/ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /@tested-by\b/,
-    reTestedByLine: /^\s*\/\/ @tested-by \S+\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by \S+\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /@checks\b/,
-    reChecksLine: /^\s*\/\/ @checks [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reChecksLoose: /@checks\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/
   });
   const aFile = {

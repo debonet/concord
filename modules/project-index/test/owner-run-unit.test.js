@@ -15,7 +15,7 @@ const {
     fbDirectiveGapLine: ( sLine ) => /^\s*(?:#\[|\/\/\/)/.test( sLine )
   }),
   fnLineAt,
-  reRunLine: /^\s*\/\/\s*@(?:spec|proves|guards|implements)/
+  reRunLine: /^\s*\$\$\$CONCORD\$\$\$\s*@(?:spec|proves|guards|implements)/
 });
 
 const faRustSource = ( vsLine ) => {

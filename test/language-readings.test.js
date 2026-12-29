@@ -115,13 +115,13 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     fvaFollowsForCommentReader: ( aFile ) => [{ sPath: aFile.sPath, sTarget: "g-css" }],
     fvaMisplacedForFile: () => [],
     reImplementsText: /@implements\b/,
-    reImplementsLine: /^\s*\/\* @implements \S+ \*\/\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements \S+\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /@tested-by\b/,
-    reTestedByLine: /^\s*\/\* @tested-by \S+ \*\/\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by \S+\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /@checks\b/,
-    reChecksLine: /^\s*\/\* @checks \S+ \*\/\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks \S+\s*$/,
     reChecksLoose: /@checks\s+(\S+)/
   }).get( "css" );
   expect( aCssWithDelegation.fvaCodeReference({
@@ -240,13 +240,13 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     fnLineAt: aMap.fnLineAt,
     fvaMisplacedForFile: () => [],
     reImplementsText: /^\s*@implements\b/,
-    reImplementsLine: /^\s*\/\/ @implements +\S+\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements +\S+\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /^\s*@tested-by\b/,
-    reTestedByLine: /^\s*\/\/ @tested-by +(\S+)\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by +(\S+)\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /^\s*@checks\b/,
-    reChecksLine: /^\s*\/\/ @checks +(\S+)\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks +(\S+)\s*$/,
     reChecksLoose: /@checks\s+(\S+)/
   }).get( "bash" );
   const sQuoted = "printf '%s' $'escaped \\' # still literal'\n"
@@ -411,13 +411,13 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     fnLineAt: ( vnStart, nOffset ) => vnStart.findLastIndex(( n ) => n <= nOffset ),
     fsPosix: ( sPath ) => path.posix.normalize( sPath ),
     reImplementsText: /@implements\b/,
-    reImplementsLine: /^\s*#\s*@implements\s+\S+$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$\s*@implements\s+\S+$/,
     reImplementsLoose: /@implements\s+(\S+)/,
     reTestedByText: /@tested-by\b/,
-    reTestedByLine: /^\s*#\s*@tested-by\s+\S+$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$\s*@tested-by\s+\S+$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /@checks\b/,
-    reChecksLine: /^\s*#\s*@checks\s+\S+$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$\s*@checks\s+\S+$/,
     reChecksLoose: /@checks\s+(\S+)/,
     fvaMisplacedForFile: () => []
   }).get( "bash" );
@@ -528,7 +528,7 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     [ 0 ], []
   ]);
   expect( aBash.fsDirectiveLine( "# @implements s-lng005", 0 ) )
-    .toBe( "// @implements s-lng005" );
+    .toBe( "$$$CONCORD$$$ @implements s-lng005" );
 
   let nMisplacedLine = null;
   const aBashReferenceReader = faReaders({
@@ -543,13 +543,13 @@ const sTitleOwnerBad = "owner lines that do not resolve";
     fnLineAt: ( vnStart, nOffset ) => vnStart.findLastIndex(( n ) => n <= nOffset ),
     fsPosix: ( sPath ) => path.posix.normalize( sPath ),
     reImplementsText: /^\s*@implements/,
-    reImplementsLine: /^\s*\/\/ @implements +[a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements +[a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/,
     reTestedByText: /^\s*@tested-by/,
-    reTestedByLine: /^\s*\/\/ @tested-by +\S+\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by +\S+\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /^\s*@checks/,
-    reChecksLine: /^\s*\/\/ @checks +\S+\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks +\S+\s*$/,
     reChecksLoose: /@checks\s+(\S+)/,
     fvaMisplacedForFile: ( aFile, nLineCode ) => {
       nMisplacedLine = nLineCode;
@@ -1463,13 +1463,13 @@ describe( "language-readings — the Rust reading", () => {
     ),
     fnLineAt: ( vnStart, nOffset ) => vnStart.findLastIndex(( n ) => n <= nOffset ),
     reImplementsText: /@implements\b/,
-    reImplementsLine: /^\s*\/\/ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /@tested-by\b/,
-    reTestedByLine: /^\s*\/\/ @tested-by \S+\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by \S+\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /@checks\b/,
-    reChecksLine: /^\s*\/\/ @checks [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reChecksLoose: /@checks\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/
   };
   const aReader = aJavaScript( fForReader );
@@ -1707,13 +1707,13 @@ describe( "language-readings — the Rust reading", () => {
     ftCommentAt: () => [ 0, 0, "" ],
     fnLineAt: ( vnStart, nOffset ) => vnStart.findLastIndex(( n ) => n <= nOffset ),
     reImplementsText: /@implements\b/,
-    reImplementsLine: /^\s*\/\/ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
+    reImplementsLine: /^\s*\$\$\$CONCORD\$\$\$ @implements [a-z]-[a-z0-9]{6}@[0-9a-f]{7}\s*$/,
     reImplementsLoose: /@implements\s+([a-z]-[a-z0-9]{6})@?([0-9a-f]{7})/,
     reTestedByText: /@tested-by\b/,
-    reTestedByLine: /^\s*\/\/ @tested-by \S+\s*$/,
+    reTestedByLine: /^\s*\$\$\$CONCORD\$\$\$ @tested-by \S+\s*$/,
     reTestedByLoose: /@tested-by\s+(\S+)/,
     reChecksText: /@checks\b/,
-    reChecksLine: /^\s*\/\/ @checks \S+\s*$/,
+    reChecksLine: /^\s*\$\$\$CONCORD\$\$\$ @checks \S+\s*$/,
     reChecksLoose: /@checks\s+(\S+)/
   });
   expect( fTypeScript.fbCanReadPath( "src/types.ts" )).toBe( true );

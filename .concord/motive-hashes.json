@@ -793,6 +793,10 @@
       "hash": "e74acd1825253ed34c99ffb55a27d69823e1a1c4ca27cb88f96d9b35e89ff5a1",
       "status": "active"
     },
+    "m-px3n2q": {
+      "hash": "9ecf2565e73a2810ae7c6c7a511a78821c1c532ffafc636694bc67e6692b6c04",
+      "status": "retired"
+    },
     "m-py0001": {
       "hash": "394c60ca755d5a0c4a71359ce1a428b5b4b24942c3c0a0096a996c8ba1436030",
       "status": "retired"
@@ -803,6 +807,14 @@
     },
     "m-pycov1": {
       "hash": "460d14496f4e210e961f6dd6cc46931db8d2c8e2f14616d5370c4ad487760d2c",
+      "status": "active"
+    },
+    "m-pyfix6": {
+      "hash": "4afa776a7e9cc83a05bc83aa8109e34b9cd4f6a6749febdb65c4bda93314f2dd",
+      "status": "active"
+    },
+    "m-pynorm": {
+      "hash": "91829d019a8b4f523b0765cd7cb4c7ce652067cfa9f9a4e103baaca58e8a0d81",
       "status": "active"
     },
     "m-q15axd": {

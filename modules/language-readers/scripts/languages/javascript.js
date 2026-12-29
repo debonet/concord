@@ -1,6 +1,7 @@
 "use strict";
 
 const babelParser = require( "@babel/parser" );
+const { fsDirectiveLine } = require( "../directive-comment-sentinel.js" );
 const asWordBeforeRegex = new Set([
   "return", "typeof", "case", "in", "of", "void", "delete", "instanceof",
   "new", "throw", "yield", "await", "else", "do"
@@ -432,6 +433,7 @@ const fvsClassForReading = ( aReading ) => {
 };
 
 // @implements s-v8q2n5
+// @implements s-pyfix3
 // @tested-by #ut-v8q2n5
 // #im-ba2226a7
 const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
@@ -476,9 +478,7 @@ const fvaCodeReferenceForJavaScript = ( aFile, f ) => {
         : sLine.slice( nLocal + 2, nClose < 0 ? undefined : nClose );
       vaDirective.forEach(([ sKind, reText, reWell, reLoose ]) => {
         if( !reText.test( sComment )){ return;}
-        const vsWell = sLine.match( reWell ) || sLine.match(
-          new RegExp( "^\\s*/\\* *@" + sKind + " +([^*]+) *\\*/\\s*$" )
-        );
+        const vsWell = fsDirectiveLine( sLine, nLocal ).match( reWell );
         const vsLoose = sComment.match( reLoose );
         vaRef.push({
           sPath: f.fsPosix( aFile.sPath ), nLine: n + 1, sKind,

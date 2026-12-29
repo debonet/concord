@@ -1,11 +1,12 @@
 "use strict";
 
 const { fnLineAt } = require( "../../artifact-model/scripts/source-text-utilities.js" );
+const {
+  sDirectiveSentinel, fsDirectiveLine
+} = require( "../../language-readers/scripts/directive-comment-sentinel.js" );
 const { aFollowsSyntax } = require( "./guidance-reference-syntax.js" );
 
-const faGuidanceReferenceAt = ({
-  faLanguageForPath = () => null
-} = {}) => {
+const faGuidanceReferenceAt = () => {
   const {
     reText: reFollowsText, reLine: reFollowsLine,
     reBlock: reFollowsBlock, reLoose: reFollowsLoose
@@ -21,14 +22,9 @@ const faGuidanceReferenceAt = ({
     const sLine = aFile.sText.slice(
       vnLineStart[ nLine ], vnLineStart[ nLine + 1 ] - 1
     );
-    const aLanguage = faLanguageForPath( aFile.sPath, aFile.sText );
     const nColumn = nComment - vnLineStart[ nLine ];
-    const sDirective = aLanguage !== null
-      && typeof aLanguage.fsDirectiveLine === "function"
-      ? aLanguage.fsDirectiveLine( sLine, nColumn ) : sLine;
-    const sAfterRaw = sDirective.slice( nColumn + 2 );
-    const nClose = bBlock ? sAfterRaw.indexOf( "*/" ) : -1;
-    const sAfter = nClose < 0 ? sAfterRaw : sAfterRaw.slice( 0, nClose );
+    const sDirective = fsDirectiveLine( sLine, nColumn );
+    const sAfter = sDirective.slice( nColumn + sDirectiveSentinel.length );
     if( !reFollowsText.test( sAfter )){ return null;}
     const vsWell = sDirective.match( bBlock ? reFollowsBlock : reFollowsLine );
     const vsLoose = sAfter.match( reFollowsLoose );

@@ -72,10 +72,10 @@ const faParsedOwners = ( sPath, sText ) => {
     aFormGuard,
     aFormImplements,
     fvaRegionScope: ( vaRef ) => vaRef,
-    reRunLine: /^\s*\/\/\s*@(?:spec|proves|guards|implements)/,
+    reRunLine: /^\s*\$\$\$CONCORD\$\$\$\s*@(?:spec|proves|guards|implements)/,
     reOwnerText: /^\s*@spec/,
-    reOwnerLine: /^\s*\/\/ @spec\s+(\S+\.md)\s*$/,
-    reLinkPart: /^\s*\/\/ @(?:proves|guards)\s+(\S+)\s+part=(\S+)\s*$/,
+    reOwnerLine: /^\s*\$\$\$CONCORD\$\$\$ @spec\s+(\S+\.md)\s*$/,
+    reLinkPart: /^\s*\$\$\$CONCORD\$\$\$ @(?:proves|guards)\s+(\S+)\s+part=(\S+)\s*$/,
     vtKindMisplacedInTest: [],
     fsPosix: ( sPathInput ) => sPathInput.replaceAll( "\\", "/" )
   });

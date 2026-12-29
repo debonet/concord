@@ -15,12 +15,12 @@ const {
   const sPayload = "@implements s-abc123@abcdef1";
   expect( reImplementsText.test( sPayload )).toBe( true );
   expect( reImplementsText.test( "@tested-by test/a.test.js" )).toBe( false );
-  expect( Array.from( reImplementsLine.exec( "// " + sPayload ))).toEqual([
-    "// " + sPayload,
+  expect( Array.from( reImplementsLine.exec( "$$$CONCORD$$$ " + sPayload ))).toEqual([
+    "$$$CONCORD$$$ " + sPayload,
     "s-abc123",
     "abcdef1"
   ]);
-  expect( reImplementsLine.test( "// " + sPayload + " trailing" )).toBe( false );
+  expect( reImplementsLine.test( "$$$CONCORD$$$ " + sPayload + " trailing" )).toBe( false );
   expect( Array.from( reImplementsLoose.exec( sPayload ))).toEqual([
     sPayload,
     "s-abc123",
@@ -49,7 +49,7 @@ const {
   ]);
   expect( aFormTestedBy.bGuard ).toBe( false );
   expect( aFormTestedBy.reText.test( "@tested-by #ut-abc123" )).toBe( true );
-  expect( aFormTestedBy.reLine.test( "// @tested-by #ut-abc123" ))
+  expect( aFormTestedBy.reLine.test( "$$$CONCORD$$$ @tested-by #ut-abc123" ))
     .toBe( true );
   expect( aFormTestedBy.reLoose.test( "// @tested-by #ut-abc123" ))
     .not.toBeNull();

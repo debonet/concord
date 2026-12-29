@@ -1,5 +1,9 @@
 "use strict";
 
+const { fsDirectiveLine, sDirectiveSentinel, sDirectiveSentinelPattern } = require(
+  "../directive-comment-sentinel.js"
+);
+
 // @implements s-z6r8qu
 // @implements s-p069rs
 // @implements s-wut129
@@ -202,6 +206,7 @@ const fsMaskRustMacroTrees = ( sMasked ) => {
 
 // @implements s-wut129
 // @implements s-zrjuk3
+// @implements s-pyfix3
 // #im-149bed52
 // @tested-by #ut-5hxd9a
 // @tested-by #it-fifuae
@@ -214,16 +219,18 @@ const fvaCodeReferenceForRust = ( aFile, f ) => {
   const nLineCode = nLineCodeFound < 0 ? Infinity : nLineCodeFound;
   const vaDirective = [
     [ "implements", /^\s*@implements/, /@implements\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/,
-      /^\s*\/\/ @implements +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\s*$/ ],
+      new RegExp( `^\\s*${sDirectiveSentinelPattern} @implements +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\\s*$` ) ],
     [ "tested-by", /^\s*@tested-by/, /@tested-by\s+(\S+)/,
-      /^\s*\/\/ @tested-by +(\S+)\s*$/ ],
+      new RegExp( `^\\s*${sDirectiveSentinelPattern} @tested-by +(\\S+)\\s*$` ) ],
     [ "checks", /^\s*@checks/, /@checks\s+([a-z]-[a-z0-9]*)@?([0-9a-f]*)/,
-      /^\s*\/\/ @checks +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\s*$/ ]
+      new RegExp( `^\\s*${sDirectiveSentinelPattern} @checks +(s-[a-z0-9]{6}(?:@[0-9a-f]{7})?|[a-z]-[a-z0-9]{6}@[0-9a-f]{7})\\s*$` ) ]
   ];
   return vnLineComment.flatMap(( nComment ) => {
     const nLine = f.fnLineAt( vnLineStart, nComment );
     const sLine = vsLine[ nLine ];
-    const sAfter = sLine.slice( nComment - vnLineStart[ nLine ] + 2 );
+    const nColumn = nComment - vnLineStart[ nLine ];
+    const sDirective = fsDirectiveLine( sLine, nColumn );
+    const sAfter = sDirective.slice( nColumn + sDirectiveSentinel.length );
     return vaDirective.flatMap(([ sKind, reText, reLoose, reWell ]) => {
       if( !reText.test( sAfter )){ return [];}
       const vsLoose = sAfter.match( reLoose );
@@ -231,7 +238,7 @@ const fvaCodeReferenceForRust = ( aFile, f ) => {
         sPath: f.fsPosix( aFile.sPath ), nLine: nLine + 1, sKind,
         sTarget: vsLoose === null ? "" : vsLoose[ 1 ],
         sStamp: vsLoose === null ? "" : vsLoose[ 2 ] || "",
-        bWell: reWell.test( sLine ), sText: sLine.trim()
+        bWell: reWell.test( sDirective ), sText: sLine.trim()
       }];
     });
   }).concat( f.fvaMisplacedForFile( aFile, nLineCode ));

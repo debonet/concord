@@ -24,18 +24,25 @@ const {
 const { fvaRegionScope } = require( "./implementation-region-index.js" );
 const { faInputForReader } = require( "./project-source-assembly.js" );
 const { faSourceReader } = require( "./project-source-reader.js" );
+const { sDirectiveSentinelPattern } = require( "../../language-readers/scripts/directive-comment-sentinel.js" );
 const { faModel } = require( "./relationship-index.js" );
 const fRunPhaseNoop = ( sPhase, fRun ) => fRun();
 
 const fsPosix = ( sPath ) => sPath.split( path.sep ).join( "/" );
 const reOwnerText = /^\s*@spec/;
-const reOwnerLine = /^\s*\/\/ @spec +(\S+\.md)\s*$/;
-const reLinkPart = /^(\s*\/\/ @(?:proves|guards) +)(\S+?)\s+part=(\S*)/;
+const reOwnerLine = new RegExp(
+  `^\\s*${sDirectiveSentinelPattern} @spec +(\\S+\\.md)\\s*$`
+);
+const reLinkPart = new RegExp(
+  `^(\\s*${sDirectiveSentinelPattern} @(?:proves|guards) +)(\\S+?)\\s+part=(\\S*)`
+);
 const vtKindMisplacedInTest = [
   [ "tested-by", aFormTestedBy.reText, aFormTestedBy.reLoose ],
   [ "checks", aFormChecks.reText, aFormChecks.reLoose ]
 ];
-const reRunLine = /^\s*\/\/\s*@(?:spec|proves|guards|implements)/;
+const reRunLine = new RegExp(
+  `^\\s*${sDirectiveSentinelPattern}\\s*@(?:spec|proves|guards|implements)`
+);
 let ftCommentAtImpl;
 let fvaFollowsForScriptImpl;
 let fvaMisplacedForFileImpl;

@@ -22,14 +22,14 @@ const faParser = () => faTestSourceParser({
     ]
   }),
   fnLineAt,
-  aFormLink: { reText: /^\s*@proves/, reLine: /^\s*\/\/ @proves +([^\s]+)\s*$/, reLoose: /@proves\s+([^\s]+)/, bGuard: false },
-  aFormGuard: { reText: /^\s*@guards/, reLine: /^\s*\/\/ @guards +([^\s]+)\s*$/, reLoose: /@guards\s+([^\s]+)/, bGuard: true },
-  aFormImplements: { reText: /^\s*@implements/, reLine: /^\s*\/\/ @implements +([^\s]+)\s*$/, reLoose: /@implements\s+([^\s]+)/, bGuard: false },
+  aFormLink: { reText: /^\s*@proves/, reLine: /^\s*\$\$\$CONCORD\$\$\$ @proves +([^\s]+)\s*$/, reLoose: /@proves\s+([^\s]+)/, bGuard: false },
+  aFormGuard: { reText: /^\s*@guards/, reLine: /^\s*\$\$\$CONCORD\$\$\$ @guards +([^\s]+)\s*$/, reLoose: /@guards\s+([^\s]+)/, bGuard: true },
+  aFormImplements: { reText: /^\s*@implements/, reLine: /^\s*\$\$\$CONCORD\$\$\$ @implements +([^\s]+)\s*$/, reLoose: /@implements\s+([^\s]+)/, bGuard: false },
   fvaRegionScope: ( vaRef ) => vaRef,
-  reRunLine: /^\s*\/\/ @test-wrapper/,
+  reRunLine: /^\s*\$\$\$CONCORD\$\$\$ @test-wrapper/,
   reOwnerText: /^\s*@spec/,
-  reOwnerLine: /^\s*\/\/ @spec\s+(\S+)\s*$/,
-  reLinkPart: /^\s*\/\/ @proves\s+(\S+)\s+part=(\S+)\s*$/,
+  reOwnerLine: /^\s*\$\$\$CONCORD\$\$\$ @spec\s+(\S+)\s*$/,
+  reLinkPart: /^\s*\$\$\$CONCORD\$\$\$ @proves\s+(\S+)\s+part=(\S+)\s*$/,
   vtKindMisplacedInTest: [],
   fsPosix: ( sPath ) => sPath.replaceAll( "\\", "/" )
 });

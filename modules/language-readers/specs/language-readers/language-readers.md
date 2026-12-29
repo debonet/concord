@@ -18,6 +18,7 @@ Statement ids: complete
 * {#s-1lzwxr <m-efrniq} A language reading returns source text for a file it reads.
 
 * {#s-ovyl2e <m-efrniq} A language reading locates comments and directive markers in source text.
+* {#s-pyfix3 <m-pyfix6} Language readers that validate directive lines canonicalize the actual recognized comment opener to the unique `$$$CONCORD$$$` sentinel before applying strict directive-line patterns.
 
 * {#s-cn3oqp <m-efrniq} A language reading determines the test units in a test file.
 

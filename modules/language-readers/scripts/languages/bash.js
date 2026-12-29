@@ -2,6 +2,7 @@
 
 const fs = require( "fs" );
 const path = require( "path" );
+const { fsDirectiveLine } = require( "../directive-comment-sentinel.js" );
 
 const reTestName = /^(?:.+\.test\.(?:sh|bash)|test_.+\.sh|.+_test\.sh|run_tests\.sh)$/;
 const fsLineComment = ( sLine ) => sLine.replace( /^\s*#\s?/, "" );
@@ -374,6 +375,7 @@ const fInsertTestIdentityBash = ( sText, aCall, sId ) => {
 // @implements s-9fk6j3
 // @implements s-sqyhjm
 // @implements s-eomkj8
+// @implements s-pyfix3
 // #im-7cf0df4c
 // @tested-by #ut-1bl4le
 const fvaCodeReferenceForBash = ( aFile, f ) => {
@@ -408,7 +410,9 @@ const fvaCodeReferenceForBash = ( aFile, f ) => {
         sPath: f.fsPosix( aFile.sPath ), nLine: n + 1, sKind,
         sTarget: vsLoose === null ? "" : vsLoose[ 1 ],
         sStamp: vsLoose === null ? "" : vsLoose[ 2 ] || "",
-        bWell: reWell.test( sLine.replace( /^(\s*)#/, "$1//" )),
+        bWell: reWell.test( fsDirectiveLine(
+          sLine, nComment - vnLineStart[ n ]
+        )),
         sText: sLine.trim()
       });
     });
@@ -491,13 +495,12 @@ const fCreate = ( f ) => ({
   fvaDependencies: ( aFile ) => faDependenciesForBash( aFile.sText ),
   fvaFollows: ( aFile ) => f.fvaFollowsForCommentReader( aFile ),
   ftComments: ( aFile ) => [ ftMaskBash( aFile.sText )[ 1 ], [] ],
-  fsDirectiveLine: ( sLine, nColumn ) => sLine.slice( 0, nColumn )
-    + "//" + sLine.slice( nColumn + 1 ),
   // @implements s-tty9h2
   // @tested-by #ut-oyi82z
   // #im-d7a3135f
   freCallWrapper: () => null,
-  fbDirectiveGapLine: () => false
+  fbDirectiveGapLine: () => false,
+  fsDirectiveLine
 });
 fCreate.sLanguageName = "bash";
 fCreate.fbCanReadPath = ( sPath, sText ) => /\.(?:sh|bash)$/.test( sPath )
