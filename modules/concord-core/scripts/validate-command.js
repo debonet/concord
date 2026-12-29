@@ -116,6 +116,13 @@ const fsDirtyReport = ( aState, sGateOutput = "" ) => (
       : "Fallback: none; indexed unchanged files reused\n" )
     + sGateOutput
 );
+const fReportLegacyDirtyCleanup = ( aDirty, fWrite ) => {
+  if( aDirty.cRemovedLegacy > 0 ){
+    const sNoun = aDirty.cRemovedLegacy === 1 ? "entry" : "entries";
+    fWrite( `validate: removed ${aDirty.cRemovedLegacy} legacy internal module graph `
+      + `${sNoun} from the dirty worklist\n` );
+  }
+};
 
 // @implements s-h8x6hl
 // @implements s-5th05m
@@ -192,6 +199,7 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @implements s-dq3q6a
 // @implements s-t9nvvu
 // @implements s-c174rr
+// @implements s-9d72c4
 // @tested-by #ut-l06uzu
 // @tested-by #ut-qdrvq0
 // @implements s-b8v5jt
@@ -209,6 +217,7 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
 // @tested-by #ut-o2egis
 // @tested-by #ut-k4n7s2
 // @tested-by #ut-f8m2s7
+// @tested-by #ut-b3n6q8
 // #im-563e826e
 const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   if( vsArg[ 0 ] === "--dirty" && vsArg.length === 1 ){
@@ -217,6 +226,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
       ( fWriteErr || fWrite )( "validate --dirty: " + aDirty.sProblem + "\n" );
       return 1;
     }
+    fReportLegacyDirtyCleanup( aDirty, fWrite );
     const vsDirty = [ ...aDirty.vaTag, ...aDirty.vaPath ];
     if( vsDirty.length === 0 ){
       fWrite( "Dirty incremental validation\nNo dirty inputs are queued.\n" );
@@ -260,6 +270,7 @@ const fzMain = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
     ( fWriteErr || fWrite )( "validate: " + aDirty.sProblem + "\n" );
     return 1;
   }
+  fReportLegacyDirtyCleanup( aDirty, fWrite );
   if( aDirty.vaPath.length || aDirty.vaTag.length ){
     return ( aDeps.fzMain || fzMain )(
       [ "--dirty" ], sDirRoot, fWrite, fWriteErr, aDeps

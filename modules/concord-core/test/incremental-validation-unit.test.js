@@ -665,6 +665,19 @@ const fReader = ( sRoot ) => {
   assert.match( sError, /dirty worklist is malformed/u );
 });
 
+// @proves s-9d72c4
+/* {#ut-b3n6q8} */ test( "ordinary validation reports legacy worklist cleanup", () => {
+  let sOutput = "";
+  const nExit = fzMain([], "root", ( s ) => { sOutput += s; }, () => {}, {
+    faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [],
+      cRemovedLegacy: 3 }),
+    faCheckFreshness: () => ({ bReusable: true,
+      aPrevious: { sId: "checkpoint", vaArtifact: [] } })
+  });
+  expect( nExit ).toBe( 0 );
+  expect( sOutput ).toContain( "removed 3 legacy internal module graph entries" );
+});
+
 // @proves s-6lt364
 /* {#ut-o2egis} */ test( "routes changed validation through the canonical validate command", () => {
   const vaCalls = [];

@@ -49,7 +49,9 @@ snapshot, while preserving the ordinary project-wide gate invariants.
 * {#s-g9w2rv <m-z7q4c2} A motive-only change invalidates specifications rooted in that motive and the tests and implementation regions connected to those specifications; it does not invalidate unrelated runtime coverage records.
 * {#s-j6m5pc <m-z7q4c2} Index and runtime-coverage freshness is determined from per-file content and relationship records plus shared runner/configuration inputs; a project-wide relationship fingerprint change alone does not invalidate every test result.
 * {#s-x8c3qf <m-z7q4c2} `concord validate --changed` performs the same affected-closure validation for its supplied roots without adding them to the durable dirty worklist; `concord validate --dirty` reports and clears only the queued work it successfully validates.
-* {#s-f7n2ac <m-z7q4c2} A missing dirty-worklist record means no work is queued, but a malformed, unreadable, or unsupported-version record makes `concord dirty` and `concord validate --dirty` fail without overwriting or clearing that record.
+* {#s-9d72c4 <m-5f6e2b} When reading a schema-1 dirty worklist, Concord atomically removes only legacy internal module graph-node values matching `module:module-` followed by exactly 16 lowercase hexadecimal characters; it preserves all valid queued paths and artifact tags, persists the repaired worklist, and reports how many legacy values it removed.
+* {#s-c3f8a1 <m-5f6e2b} A missing dirty-worklist record means no work is queued, but a malformed, unreadable, or unsupported-version record that remains after the specified legacy cleanup makes `concord dirty` and `concord validate --dirty` fail without overwriting or clearing that record.
+* {#s-7e4b2c <m-5f6e2b} Concord never writes internal module graph-node values to the dirty worklist; only normalized project-relative file paths and valid stable artifact tags may be persisted.
 * {#s-lt2m8x <m-fna28a} A successful full validation clears the durable dirty worklist because it checks every current artifact; a failed full validation leaves the worklist intact.
 
 ## Dependencies

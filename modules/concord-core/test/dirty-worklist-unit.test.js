@@ -23,7 +23,7 @@ const fsRoot = () => fs.mkdtempSync(
   } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
 });
 
-// @proves s-f7n2ac
+// @proves s-c3f8a1
 /* {#ut-r6m1zn} */ test( "refuses malformed worklists without replacing their contents", () => {
   const sRoot = fsRoot();
   try{
@@ -39,7 +39,7 @@ const fsRoot = () => fs.mkdtempSync(
   } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
 });
 
-// @proves s-f7n2ac
+// @proves s-c3f8a1
 /* {#ut-2m8x6d} */ test( "rejects valid JSON with an unsupported schema or invalid paths", () => {
   const sRoot = fsRoot();
   try{
@@ -57,6 +57,90 @@ const fsRoot = () => fs.mkdtempSync(
         /malformed or unsupported/u );
       assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
     }
+  } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
+});
+
+// @proves s-9d72c4
+// @proves s-c3f8a1
+// @proves s-7e4b2c
+/* {#ut-9x4c2m} */ test( "atomically removes only legacy internal module nodes from a worklist", () => {
+  const sRoot = fsRoot();
+  try{
+    fs.mkdirSync( path.join( sRoot, ".git/concord/cache" ), { recursive: true });
+    const sPath = path.join( sRoot, ".git/concord/cache/dirty-worklist.json" );
+    fs.writeFileSync( sPath, JSON.stringify({ nSchema: 1,
+      vaPath: [ "src/a.js" ],
+      vaTag: [ "#s-abc123", "module:module-3a79e65c2bf014d8",
+        "module:module-b416d8a0e37c295f" ] }) + "\n" );
+    const aRead = faReadDirty( sRoot );
+    assert.deepStrictEqual( aRead, { nSchema: 1,
+      vaPath: [ "src/a.js" ], vaTag: [ "#s-abc123" ],
+      sProblem: null, cRemovedLegacy: 2 });
+    assert.deepStrictEqual( JSON.parse( fs.readFileSync( sPath, "utf8" )), {
+      nSchema: 1, vaPath: [ "src/a.js" ], vaTag: [ "#s-abc123" ]
+    });
+  } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
+});
+
+// @proves s-c3f8a1
+/* {#ut-4k7p2s} */ test( "keeps a legacy worklist untouched when other malformed values remain", () => {
+  const sRoot = fsRoot();
+  try{
+    fs.mkdirSync( path.join( sRoot, ".git/concord/cache" ), { recursive: true });
+    const sPath = path.join( sRoot, ".git/concord/cache/dirty-worklist.json" );
+    const sBefore = JSON.stringify({ nSchema: 1, vaPath: [],
+      vaTag: [ "module:module-3a79e65c2bf014d8", "not-an-artifact" ] });
+    fs.writeFileSync( sPath, sBefore );
+    assert.match( faReadDirty( sRoot ).sProblem, /malformed or unsupported/u );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+  } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
+});
+
+// @proves s-9d72c4
+/* {#ut-7b2c4n} */ test( "reports an atomic legacy repair failure without replacing the worklist", () => {
+  const sRoot = fsRoot();
+  const sPath = path.join( sRoot, ".git/concord/cache/dirty-worklist.json" );
+  const fsModule = require( "fs" );
+  try{
+    fs.mkdirSync( path.dirname( sPath ), { recursive: true });
+    const sBefore = JSON.stringify({ nSchema: 1, vaPath: [ "src/a.js" ],
+      vaTag: [ "module:module-3a79e65c2bf014d8" ] });
+    fs.writeFileSync( sPath, sBefore );
+    const fRename = jest.spyOn( fsModule, "renameSync" ).mockImplementation(() => {
+      throw new Error( "rename denied" );
+    });
+    try{
+      assert.match( faReadDirty( sRoot ).sProblem, /legacy entries could not be repaired/u );
+      assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBefore );
+    } finally{ fRename.mockRestore(); }
+  } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
+});
+
+// @proves s-7e4b2c
+/* {#ut-6m8r1v} */ test( "does not persist internal module graph nodes from incremental roots", () => {
+  const sRoot = fsRoot();
+  try{
+    fs.mkdirSync( path.join( sRoot, ".git" ));
+    const aAdded = faAddDirty( sRoot, { vaPath: [ "src/a.js" ], vaTag: [
+      "module:module-3a79e65c2bf014d8", "#s-abc123"
+    ] });
+    assert.strictEqual( aAdded.sProblem, null );
+    assert.deepStrictEqual( faReadDirty( sRoot ), {
+      nSchema: 1, vaPath: [ "src/a.js" ], vaTag: [ "#s-abc123" ], sProblem: null
+    });
+  } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
+});
+
+// @proves s-7e4b2c
+/* {#ut-4t6v1q} */ test( "rejects malformed dirty updates without persisting them", () => {
+  const sRoot = fsRoot();
+  try{
+    fs.mkdirSync( path.join( sRoot, ".git" ));
+    const aAdded = faAddDirty( sRoot, { vaTag: [ "not-an-artifact" ] });
+    assert.match( aAdded.sProblem, /malformed paths or tags/u );
+    assert.deepStrictEqual( faReadDirty( sRoot ), {
+      nSchema: 1, vaPath: [], vaTag: [], sProblem: null
+    });
   } finally{ fs.rmSync( sRoot, { recursive: true, force: true });}
 });
 
