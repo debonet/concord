@@ -110,9 +110,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
     aAfterModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa" ) ],
       vaSpecParsed: [], aRootRefs: {} };
     expect( fCheck({ ...aMarkerEntry, sArtifactKind: "implementation" })
-      .sProblem ).toBe(
-      "projected files change the parsed payload of #s-aaaaaa"
-    );
+      .sProblem ).toBe( null );
 
     aBeforeModelVariant = { vaMarker: [ faMarkerVariant( "s-aaaaaa", " old" ) ],
       vaSpecParsed: [], aRootRefs: {} };
@@ -142,10 +140,10 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
       aModel: aModelWithImplementation( sRoot === a.sRoot ? "before" : "after" ),
       reader: { sDirRoot: sRoot }
     });
-    const aImplementationTree = () => ({ vaNode: [{
+    const aImplementationTree = ( aModel ) => ({ vaNode: [{
       sType: "impl", sKey: "#im-aaaaaaaa", sPath: sImplementation,
       nLine: 1, nEndLine: 1, nSnippetStart: 0, nSnippetEnd: 6,
-      sText: "after"
+      sText: aModel.vaCode[ 0 ].sText
     }] });
     expect( faProjectedIntegrity( a.sRoot,
       new Map([[ path.join( a.sRoot, sImplementation ), Buffer.from( "after\n" ) ]]),
@@ -571,6 +569,7 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
 })
 
 // @proves s-k8m2vx
+// @proves s-cm7d2e
 /* {#ut-p0z0kl} */ test( "refuses a batch when projected parsing changes a payload", () => {
   const a = faProject();
   try{
@@ -616,6 +615,78 @@ const fClean = ({ sRoot }) => fs.rmSync( sRoot, { recursive: true, force: true }
   }
   finally{ fClean( a );}
 })
+
+// @proves s-cm7d2e
+/* {#ut-6q3pn8} */ test( "uses freshly parsed payloads instead of stale lookup entries", () => {
+  const a = faProject();
+  try{
+    const sTarget = "spec/target.md";
+    const sTest = "test/neon.test.js";
+    fs.mkdirSync( path.join( a.sRoot, "spec" ), { recursive: true });
+    fs.mkdirSync( path.join( a.sRoot, "test" ), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, sTarget ), "{#s-aaaaaa} remove\n" );
+    const sTestText = "// {#ut-n30n01}\ntest_neon()\n";
+    fs.writeFileSync( path.join( a.sRoot, sTest ), sTestText );
+    const aTarget = {
+      sId: "s-aaaaaa", sPath: sTarget, sTextRaw: " remove", sType: "s",
+      nLine: 1, nOffset: 0, sToken: "{#s-aaaaaa}", bMalformed: false
+    };
+    const aNeonTest = {
+      sPath: sTest, sText: sTestText,
+      vaCall: [{ sUnitId: "ut-n30n01", nStart: 0, nEnd: sTestText.length,
+        nFirstLine: 1, nLastLine: 2, sBody: "test_neon()" }],
+      vaTestIdentity: [{ sId: "ut-n30n01", nStart: 3, bSide: false }]
+    };
+    const fModel = ( sRoot ) => ({
+      sProblem: null,
+      aModel: { vaMarker: sRoot === a.sRoot ? [ aTarget ] : [],
+        vaSpecParsed: [], vaTestParsed: [ aNeonTest ], aRootRefs: {} },
+      reader: { sDirRoot: sRoot }
+    });
+    const aStaleNeon = {
+      sId: "#ut-n30n01", sPath: sTest, sArtifactKind: "test",
+      sText: " stale Neon payload",
+      nStartOffset: 1, nEndOffset: sTestText.length
+    };
+    const aBefore = { vaById: [
+      [ "#s-aaaaaa", [{ sId: "#s-aaaaaa", sPath: sTarget,
+        sArtifactKind: "marker", sMarkerType: "s", sText: " remove" }]],
+      [ "#ut-n30n01", [ aStaleNeon ] ]
+    ] };
+    const aResult = faProjectedIntegrity( a.sRoot, new Map([[
+      path.join( a.sRoot, sTarget ), Buffer.from( "" )
+    ]]), aBefore, [], {
+      asRemoveTag: new Set([ "#s-aaaaaa" ]), faContextModel: fModel
+    });
+    expect( aResult.sProblem ).toBe( null );
+  }
+  finally{ fClean( a );}
+});
+
+// @proves s-cm7d2e
+/* {#ut-v5k2m8} */ test( "refuses when a current artifact unexpectedly changes location", () => {
+  const a = faProject();
+  try{
+    const aMarker = ( sPath ) => ({
+      sId: "s-aaaaaa", sPath, sTextRaw: " payload", sType: "s",
+      nLine: 1, nOffset: 0, sToken: "{#s-aaaaaa}", bMalformed: false
+    });
+    fs.mkdirSync( path.join( a.sRoot, "spec" ), { recursive: true });
+    fs.writeFileSync( path.join( a.sRoot, "spec/a.md" ), "original\n" );
+    const fModel = ( sRoot ) => ({
+      sProblem: null,
+      aModel: { vaMarker: [ aMarker( sRoot === a.sRoot
+        ? "spec/a.md" : "spec/b.md" ) ], vaSpecParsed: [], aRootRefs: {} },
+      reader: { sDirRoot: sRoot }
+    });
+    const aResult = faProjectedIntegrity( a.sRoot, new Map([
+      [ path.join( a.sRoot, "spec/a.md" ), Buffer.from( "changed\n" ) ]
+    ]), { vaById: [] }, [], { faContextModel: fModel });
+    expect( aResult.sProblem )
+      .toBe( "projected files change the parsed payload of #s-aaaaaa" );
+  }
+  finally{ fClean( a );}
+});
 
 // @proves s-u4j7da
 /* {#ut-w207af} */ test( "refuses a sidecar-backed tag without changing either file", () => {

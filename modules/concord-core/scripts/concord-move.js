@@ -237,12 +237,15 @@ const fsHeaderSeparatorForPath = ( sPath ) => {
 
 // @implements s-k8m2vx
 // @implements s-7c4a91
+// @implements s-cm7d2e
 // @tested-by #ut-p0z0kl
+// @tested-by #ut-6q3pn8
+// @tested-by #ut-v5k2m8
 // @tested-by #it-rd0qei
 // @tested-by #ut-qq77tc
 // @tested-by #ut-9z5k2p
 // #im-54af3fe4
-const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => {
+const faProjectedIntegrity = ( sRoot, maOutput, _aBefore, vaMove, aDeps = {}) => {
   const sTempRoot = path.join( sRoot, "tmp",
     `.concord-move-check-${process.pid}-${crypto.randomBytes( 8 ).toString( "hex" )}`
   );
@@ -283,7 +286,12 @@ const faProjectedIntegrity = ( sRoot, maOutput, aBefore, vaMove, aDeps = {}) => 
     }
     const aIndex = faIndex( aProjected, {}, aDeps.faTreeData );
     const maProjected = new Map( aIndex.vaById );
-    const maBefore = new Map( aBefore.vaById );
+    // Use the fresh parse as the baseline; the lookup snapshot can be stale.
+    const aCurrentIndex = faIndex({
+      ...aBeforeParsed,
+      reader: aBeforeParsed.reader || { sDirRoot: sRoot }
+    }, {}, aDeps.faTreeData );
+    const maBefore = new Map( aCurrentIndex.vaById );
     const asRemove = aDeps.asRemoveTag || new Set();
     const maMoved = new Map( vaMove.map(( aMove ) => [
       aMove.sTag, aMove.sDestination

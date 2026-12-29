@@ -29,6 +29,8 @@ Statement ids: complete
 
 ## Payload spans
 
+* {#s-cm7d2e <m-90e617} Projected integrity compares projected artifacts with a fresh parse of the current source tree; it must not use lookup-cache payloads as the pre-change baseline, so stale unrelated cached payloads cannot alone refuse a transaction.
+
 * {#s-r4h8n2 <m-mv2b7q} `move` is a canonical Concord command dispatched by the master `concord` program to one focused command handler.
 * {#s-r9d4vx <m-mv2b7q} Every group contains at least one tag and one destination, and the invocation contains at least one complete group. Malformed grouping or an argument that cannot be parsed as either a tag or destination prints `concord move` usage to stderr and exits 2 without changing files.
 * {#s-u4j7da <m-mv2b7q} Every move involving a tag represented through a `.concord` sidecar is rejected before writing, including file-wide groups. The command leaves both sidecars and their underlying targets unchanged; sidecar moves are supported only after source and destination overlays can be rewritten without changing virtual directive placement or target-file bytes.
