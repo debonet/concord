@@ -1076,6 +1076,11 @@
       "status": "active",
       "algorithmVersion": 2
     },
+    "s-2cf8vn": {
+      "hash": "bf55079ed25681a5f48310d625ceb486b60ca052fd6d1e19e4a79e5a28c966cf",
+      "status": "active",
+      "algorithmVersion": 2
+    },
     "s-2ci94r": {
       "hash": "4af78f42643ebae2bd5006dcc832a5a84b0a6fc326875a3779d271a33a189df7",
       "status": "active",
@@ -10403,7 +10408,7 @@
     },
     "s-lt2m8x": {
       "hash": "8371498cef24284d4ce5a1b558d2897e3ded9556054e1fc4659321da3ad90847",
-      "status": "active",
+      "status": "retired",
       "algorithmVersion": 2
     },
     "s-lt93z1": {

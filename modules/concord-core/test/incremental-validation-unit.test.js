@@ -413,8 +413,8 @@ const fReader = ( sRoot ) => {
   assert.match( sReport, /Gate: pass/u );
 });
 
-// @proves s-lt2m8x
-/* {#ut-qup30a} */ test( "a successful full gate clears dirty work while a failed full gate preserves it", () => {
+// @proves s-2cf8vn
+/* {#ut-qup30a} */ test( "a completed full gate clears dirty work whether it passes or refuses", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-full-clears-dirty-" ));
   fs.mkdirSync( path.join( sRoot, "spec" ), { recursive: true });
   fs.mkdirSync( path.join( sRoot, ".concord" ), { recursive: true });
@@ -460,13 +460,15 @@ const fReader = ( sRoot ) => {
     assert.strictEqual( fzMain([ "--full" ], sRoot, () => {}, () => {}, {
       ...aDeps, fzGate: () => 1
     }), 1 );
-    assert.strictEqual( cCleared, 2 );
+    assert.strictEqual( cCleared, 3 );
     let sClearError = "";
     expect( fzMain([ "--full" ], sRoot, () => {},
       ( s ) => { sClearError += s; }, {
         ...aDeps, fClearDirty: () => "cannot clear queue"
       })).toBe( 1 );
-    expect( sClearError ).toMatch( /dirty worklist could not be cleared: cannot clear queue/u );
+    expect( sClearError ).toMatch(
+      /full validation completed but the dirty worklist could not be cleared: cannot clear queue/u
+    );
     let sContextError = "";
     expect( fzMain([ "--full" ], sRoot, () => {},
       ( s ) => { sContextError += s; }, {
@@ -676,6 +678,33 @@ const fReader = ( sRoot ) => {
   });
   expect( nExit ).toBe( 0 );
   expect( sOutput ).toContain( "removed 3 legacy internal module graph entries" );
+});
+
+// @proves s-t4c8mx
+// @proves s-2cf8vn
+/* {#ut-8n5m2c} */ test( "dirty validation falls back to full when a queued tag is stale", () => {
+  let sOutput = "";
+  let bCleared = false;
+  const aContext = { sProblem: null,
+    reader: { aConfig: { vsPathFileWideExceptions: [] }},
+    aModel: { vaMarker: [] }};
+  const nExit = fzMain([ "--dirty" ], "root", ( s ) => { sOutput += s; },
+    () => {}, {
+      faContextModel: () => aContext,
+      faReadDirty: () => ({ sProblem: null, vaPath: [], vaTag: [ "#s-j6y8r2" ] }),
+      faIncrementalState: () => ({ vaProblem: [ "unknown tag #s-j6y8r2" ] }),
+      fzGate: ( _reader, fWrite, aOptions ) => {
+        expect( aOptions.aIncrementalState ).toBeUndefined();
+        fWrite( "Gate: refused, 1 entry\n" );
+        return 1;
+      },
+      fClearDirty: () => { bCleared = true; return null; }
+    });
+  expect( nExit ).toBe( 1 );
+  expect( bCleared ).toBe( true );
+  expect( sOutput ).toContain( "Fallback: full validation (queued roots could not be resolved: "
+    + "unknown tag #s-j6y8r2)" );
+  expect( sOutput ).toContain( "Gate: refused, 1 entry" );
 });
 
 // @proves s-6lt364

@@ -58,23 +58,24 @@ const fSaveValidationEvidence = ( sRoot, aContext, aEvidence ) => {
   });
 };
 
-// @implements s-lt2m8x
+// @implements s-2cf8vn
 // @tested-by #ut-qup30a
 // #im-4090299a
 const fzFinishFullGate = ( sRoot, aContext, nGate, sMode,
   aDeps, fWriteErr ) => {
-  if( nGate !== 0 ){ return nGate; }
-  fSaveValidationEvidence( sRoot, aContext, {
-    sResult: "pass", sMode,
-    cChecks: aContext.aModel.vaMarker?.length || 0
-  });
+  if( nGate === 0 ){
+    fSaveValidationEvidence( sRoot, aContext, {
+      sResult: "pass", sMode,
+      cChecks: aContext.aModel.vaMarker?.length || 0
+    });
+  }
   const sProblem = ( aDeps.fClearDirty || fClearDirty )( sRoot );
   if( sProblem ){
-    ( fWriteErr )( "validate: full gate passed but the dirty worklist could not be cleared: "
-      + sProblem + "\n" );
+    ( fWriteErr )( "validate: full validation completed but the dirty worklist "
+      + "could not be cleared: " + sProblem + "\n" );
     return 1;
   }
-  return 0;
+  return nGate;
 };
 
 const fsReportIds = ( vaId, nLimit = 30 ) => vaId.length <= nLimit
@@ -129,10 +130,12 @@ const fReportLegacyDirtyCleanup = ( aDirty, fWrite ) => {
 // @implements s-6lt364
 // @implements s-q5f9da
 // @implements s-x8c3qf
+// @implements s-t4c8mx
 // @implements s-rgsb4s
 // @implements s-vilgpl
 // @implements s-91lbrr
 // @tested-by #ut-xr6czn
+// @tested-by #ut-8n5m2c
 // #im-66c6337e
 const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   const faContext = aDeps.faContextModel || faContextModel;
@@ -149,6 +152,22 @@ const fzChanged = ( vsArg, sDirRoot, fWrite, fWriteErr, aDeps = {}) => {
   }
   const aState = faState( aContext.reader, aContext.aModel, vsInput );
   if( aState.vaProblem.length ){
+    if( aDeps.bConsumeDirty ){
+      let sGateOutput = "";
+      const nGate = fzRunGate( aContext.reader,
+        ( s ) => { sGateOutput += s; }, {
+          bStrict: true,
+          aModel: aContext.aModel,
+          vsPathFileWideExceptions:
+            aContext.reader.aConfig.vsPathFileWideExceptions || []
+        });
+      fWrite( "Dirty incremental validation\n"
+        + "Fallback: full validation (queued roots could not be resolved: "
+        + aState.vaProblem.join( "; " ) + ")\n"
+        + sGateOutput );
+      return fzFinishFullGate( sDirRoot, aContext, nGate, "dirty-fallback",
+        aDeps, fWriteErr || fWrite );
+    }
     ( fWriteErr || fWrite )( "validate --changed: "
       + aState.vaProblem.join( "; " ) + "\n" );
     return 2;

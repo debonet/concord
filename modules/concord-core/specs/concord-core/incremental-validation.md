@@ -52,7 +52,7 @@ snapshot, while preserving the ordinary project-wide gate invariants.
 * {#s-9d72c4 <m-5f6e2b} When reading a schema-1 dirty worklist, Concord atomically removes only legacy internal module graph-node values matching `module:module-` followed by exactly 16 lowercase hexadecimal characters; it preserves all valid queued paths and artifact tags, persists the repaired worklist, and reports how many legacy values it removed.
 * {#s-c3f8a1 <m-5f6e2b} A missing dirty-worklist record means no work is queued, but a malformed, unreadable, or unsupported-version record that remains after the specified legacy cleanup makes `concord dirty` and `concord validate --dirty` fail without overwriting or clearing that record.
 * {#s-7e4b2c <m-5f6e2b} Concord never writes internal module graph-node values to the dirty worklist; only normalized project-relative file paths and valid stable artifact tags may be persisted.
-* {#s-lt2m8x <m-fna28a} A successful full validation clears the durable dirty worklist because it checks every current artifact; a failed full validation leaves the worklist intact.
+* {#s-2cf8vn <m-5f6e2b} A completed full validation clears the durable dirty worklist after checking every current artifact, even when gate findings cause refusal; a run that cannot complete full validation leaves the worklist intact.
 
 ## Dependencies
 
