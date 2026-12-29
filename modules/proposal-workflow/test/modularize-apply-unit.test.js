@@ -206,7 +206,9 @@ const fModelWithTwoSpecs = ( sRoot ) => {
 // @proves s-4g2ld5
 // @proves s-70d9ed
 // @proves s-c2xp4n
-// @proves s-54ecb3
+// @proves s-8n7r4q
+// @proves s-4j81xk
+// @proves s-pz3md8
 // @proves s-54ecb4
 // @proves s-54ecb5
 /* {#ut-b2a6rv} */ test( "apply submits all specification moves in one batch before accepting their module map", () => {
@@ -217,10 +219,10 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     const aProposal = {
       schema_version: 2, project_fingerprint: "old", scope: null,
       modules: [
-        { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha", purpose: "Alpha work.",
+        { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha Module", purpose: "Alpha work.",
           specification_ids: [ "s-aaaaaa" ], implementation_ids: [],
           implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] },
-        { id: "module-bbbbbbbbbbbbbbbb", name: "Beta", purpose: "Beta work.",
+        { id: "module-bbbbbbbbbbbbbbbb", name: "Beta Module", purpose: "Beta work.",
           specification_ids: [ "s-bbbbbb" ], implementation_ids: [],
           implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] }
       ],
@@ -228,30 +230,31 @@ const fModelWithTwoSpecs = ( sRoot ) => {
       unexamined_dependencies: [], remediation_tasks: [], cycle_resolution_plans: [],
       file_split_plan: [{ source_path: "spec/mixed.md", artifact_groups: [
         { module_id: "module-aaaaaaaaaaaaaaaa", artifact_ids: [ "s-aaaaaa" ],
-          target_path: "modules/alpha/spec/alpha.md",
+          target_path: "modules/alpha-module/spec/alpha.md",
           destination_reason: "The Alpha module's existing contract file owns this behavior.",
           application: "mechanical" },
         { module_id: "module-bbbbbbbbbbbbbbbb", artifact_ids: [ "s-bbbbbb" ],
-          target_path: "modules/beta/spec/beta.md",
+          target_path: "modules/beta-module/spec/beta.md",
           destination_reason: "The Beta module's existing contract file owns this behavior.",
           application: "mechanical" }
       ] }]
     };
-    const aModuleMap = { modules: [
-      { id: "module-aaaaaaaaaaaaaaaa", directory: "modules/alpha" },
-      { id: "module-bbbbbbbbbbbbbbbb", directory: "modules/beta" }
-    ] };
     aProposal.modules = [
-      { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha", purpose: "Alpha contracts.",
+      { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha Module", purpose: "Alpha contracts.",
         specification_ids: [ "s-aaaaaa" ], implementation_ids: [],
         implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] },
-      { id: "module-bbbbbbbbbbbbbbbb", name: "Beta", purpose: "Beta contracts.",
+      { id: "module-bbbbbbbbbbbbbbbb", name: "Beta Module", purpose: "Beta contracts.",
         specification_ids: [ "s-bbbbbb" ], implementation_ids: [],
         implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] }
     ];
-    aProposal.project_fingerprint = faProposalContext( aModel, {
-      aModuleMap
-    }).sProjectFingerprint;
+    [ "modules/alpha-module/spec/alpha.md", "modules/beta-module/spec/beta.md" ]
+      .forEach(( sPath, nIndex ) => {
+        const sContents = nIndex === 0 ? "Existing alpha\n" : "Existing beta\n";
+        fs.mkdirSync( path.dirname( path.join( sRoot, sPath )), { recursive: true });
+        fs.writeFileSync( path.join( sRoot, sPath ), sContents );
+        aModel.vaSpecParsed.push({ sPath, sText: sContents, vaMarker: [] });
+      });
+    aProposal.project_fingerprint = faProposalContext( aModel ).sProjectFingerprint;
     const aCandidate = { id: aOptions.sId, kind: "model-proposal",
       evidence_fingerprint: "a".repeat( 64 ), proposal: aProposal };
     const aState = { maRecord: new Map([[ aCandidate.id, {
@@ -262,13 +265,13 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     const fFresh = () => {
       const vaMarker = [
         { ...aModel.vaMarker[ 0 ],
-          sPath: "modules/alpha/spec/alpha.md" },
+          sPath: "modules/alpha-module/spec/alpha.md" },
         { ...aModel.vaMarker[ 1 ],
-          sPath: "modules/beta/spec/beta.md" }
+          sPath: "modules/beta-module/spec/beta.md" }
       ];
       const vaSpecParsed = [ "spec/mixed.md",
-        "modules/alpha/spec/alpha.md",
-        "modules/beta/spec/beta.md" ]
+        "modules/alpha-module/spec/alpha.md",
+        "modules/beta-module/spec/beta.md" ]
         .map(( sPath ) => ({ sPath,
           sText: fs.readFileSync( path.join( sRoot, sPath ), "utf8" ) }));
       aFreshContext = { sProblem: null, aModel: {
@@ -282,11 +285,11 @@ const fModelWithTwoSpecs = ( sRoot ) => {
       aOptions, vaRecommendation: [ aCandidate ], aState,
       aContext: { aModel }, sDirRoot: sRoot, fWrite: ( s ) => { sOut += s; },
       fWriteErr: ( s ) => { sErr += s; },
-      aPreviousMap: aModuleMap,
+      aPreviousMap: null,
       aDeps: { faContextModel: fFresh, fzMove: ( vsArg ) => {
         vaMoveArg = vsArg;
-        [ "modules/alpha/spec/alpha.md",
-          "modules/beta/spec/beta.md" ].forEach(( sDest ) => {
+        [ "modules/alpha-module/spec/alpha.md",
+          "modules/beta-module/spec/beta.md" ].forEach(( sDest ) => {
           fs.writeFileSync( path.join( sRoot, sDest ), "moved\n" );
         });
         return 0;
@@ -298,8 +301,8 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     });
     assert.strictEqual( nExit, 0, sErr );
     assert.deepStrictEqual( vaMoveArg, [ "#s-aaaaaa",
-      "modules/alpha/spec/alpha.md", "#s-bbbbbb",
-      "modules/beta/spec/beta.md" ] );
+      "modules/alpha-module/spec/alpha.md", "#s-bbbbbb",
+      "modules/beta-module/spec/beta.md" ] );
     assert.ok( fs.readFileSync( path.join( sRoot, "spec/mixed.md" ), "utf8" )
       .includes( "#s-aaaaaa" ), "the injected move handler owns source editing" );
     assert.ok( aReportMap );
@@ -310,8 +313,8 @@ const fModelWithTwoSpecs = ( sRoot ) => {
       aStoredMap.source_fingerprint );
     assert.strictEqual( aReportModel, aFreshContext.aModel );
     assert.deepStrictEqual( aReportModel.vaSpecParsed.map(( aFile ) => aFile.sPath ), [
-      "spec/mixed.md", "modules/alpha/spec/alpha.md",
-      "modules/beta/spec/beta.md"
+      "spec/mixed.md", "modules/alpha-module/spec/alpha.md",
+      "modules/beta-module/spec/beta.md"
     ]);
     assert.match( sOut, /"applied": true/ );
     assert.match( sOut, /proposal_move_batch/ );
@@ -427,7 +430,8 @@ const fModelWithTwoSpecs = ( sRoot ) => {
 // @proves s-aa3e22
 // @proves s-d91d58
 // @proves s-54ecb5
-/* {#ut-a4z2mx} */ test( "apply refuses a spec split without a pre-existing accepted module destination", () => {
+// @proves s-pz3md8
+/* {#ut-a4z2mx} */ test( "apply refuses a first-map spec split when its destination is not pre-existing", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-mod-apply-" ));
   try {
     const aCandidate = { id: "mod-0123456789abcdef", kind: "model-proposal",
@@ -468,7 +472,7 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     });
     assert.strictEqual( nExit, 2 );
     assert.match( sErr, /proposal-wide preflight refused/ );
-    assert.match( sErr, /separate decision|accepted module map is required/ );
+    assert.match( sErr, /not an existing specification file|regular project file/ );
     assert.strictEqual( cMove, 0, "no part of an invalid split reaches concord move" );
     assert.strictEqual( fs.existsSync( path.join( sRoot, ".concord/module-map.json" )), false );
     assert.strictEqual( sOut, "" );

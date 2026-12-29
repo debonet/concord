@@ -80,12 +80,14 @@ const fbGenericSpecDestination = ( sPath ) => {
 // @implements s-m7x3a1
 // @implements s-gy3324
 // @implements s-f2d815
-// @implements s-eed814
-// @implements s-00ee40
+// @implements s-vn2k7f
+// @implements s-4j81xk
+// @implements s-pz3md8
+// @implements s-jx51kn
 // @implements s-21eb21
 // @implements s-aa3e22
 // @implements s-4c9830
-// @implements s-54ecb3
+// @implements s-8n7r4q
 // @implements s-54ecb4
 // @implements s-54ecb5
 // @implements s-61bba2
@@ -424,8 +426,32 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
           `proposal must preserve registered child boundary ${aChild.project_id} at ${aChild.path} for ${aChild.module_id}` );
       }
     });
+  const aModuleMap = aOptions.aModuleMap;
+  const vaIndexedSpecPath = ( aModel.vaSpecParsed || []).map(( aFile ) => fsPosix( aFile.sPath ));
+  const vaProposalSplitGroups = [
+    ...( Array.isArray( aProposal.file_split_plan ) ? aProposal.file_split_plan : [])
+      .flatMap(( aPlan ) => Array.isArray( aPlan?.artifact_groups )
+        ? aPlan.artifact_groups : []),
+    ...( Array.isArray( aProposal.remediation_tasks ) ? aProposal.remediation_tasks : [])
+      .filter(( aTask ) => aTask?.kind === "file-split")
+      .flatMap(( aTask ) => Array.isArray( aTask.artifact_groups )
+        ? aTask.artifact_groups : [])
+  ];
+  const fAllowFirstMapRoot = ( aModule, sDirectory ) => !aModuleMap
+    && vaProposalSplitGroups.some(( aGroup ) => {
+      const sTarget = fsPosix( aGroup?.target_path || "" );
+      return aGroup?.module_id === aModule.id
+        && sTarget.startsWith( sDirectory + "/" )
+        && vaIndexedSpecPath.includes( sTarget )
+        && ( aGroup.artifact_ids || []).map( fsSplitId ).some(( sId ) => (
+          maSpec.has( sId ) && ( maOwners.get( sId ) || []).some(( aOwner ) => (
+            aOwner.module_id === aModule.id
+          ))
+        ));
+    });
   const aDirectories = faModuleDirectoryAssignments(
-    aProposal.modules, aOptions.aModuleMap, aOptions.sRoot || process.cwd()
+    aProposal.modules, aModuleMap, aOptions.sRoot || process.cwd(),
+    { fAllowExistingRoot: fAllowFirstMapRoot }
   );
   aDirectories.vaIssue.forEach(( aIssue ) => fIssue(
     aIssue.code, aIssue.message, aIssue
@@ -523,9 +549,7 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
       .flatMap(( aTask ) => aTask.artifact_groups || [])
   ].filter(( aGroup ) => Array.isArray( aGroup?.artifact_ids )
     && aGroup.artifact_ids.some(( sId ) => maSpec.has( fsSplitId( sId ))));
-  const aModuleMap = aOptions.aModuleMap;
   const sRoot = aOptions.sRoot || null;
-  const vaIndexedSpecPath = ( aModel.vaSpecParsed || []).map(( aFile ) => fsPosix( aFile.sPath ));
   const faCheckSpecCoverage = ( sSource, vaGroup, sLabel ) => {
     const sSourcePath = fsPosix( sSource );
     const vsExpected = Array.from( maSpec.keys()).filter(( sId ) => (
@@ -601,19 +625,13 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
         : "specification split destination is not an existing specification file in the pre-split index",
       { group: nGroup, module_id: sModuleId, target_path: sTarget });
     }
-    if( !aModuleMap || !Array.isArray( aModuleMap.modules )){
-      fIssue( "file-split-module-map-missing",
-        "cannot establish the receiving module directory; a current accepted module map is required",
-        { group: nGroup, module_id: sModuleId, target_path: sTarget });
-    } else {
-      const aReceiving = aModuleMap.modules.find(( aModule ) => aModule.id === sModuleId );
-      const sDirectory = fsPosix( aReceiving?.directory || "" ).replace( /\/$/, "" );
-      if( !aReceiving || !sDirectory || !sTarget.startsWith( sDirectory + "/" )){
-        fIssue( "file-split-destination-module",
-          "specification split destination must be under the receiving module's accepted directory root",
-          { group: nGroup, module_id: sModuleId, target_path: sTarget,
-            receiving_directory: sDirectory || null });
-      }
+    const sDirectory = fsPosix( aDirectories.maDirectory.get( sModuleId ) || "" )
+      .replace( /\/$/, "" );
+    if( !sDirectory || !sTarget.startsWith( sDirectory + "/" )){
+      fIssue( "file-split-destination-module",
+        "specification split destination must be under the module root accepted from the map or derived from the first proposal",
+        { group: nGroup, module_id: sModuleId, target_path: sTarget,
+          receiving_directory: sDirectory || null });
     }
     if( sRoot ){
       const sFull = path.resolve( sRoot, sTarget );
@@ -826,7 +844,7 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
     "file-split-plan-shape", "file-split-statement-destinations",
     "file-split-destination-kind", "file-split-generic-destination",
     "file-split-destination-ambiguous", "file-split-destination-not-indexed",
-    "file-split-module-map-missing", "file-split-destination-module",
+    "file-split-destination-module",
     "file-split-destination-not-file", "file-split-project-root-missing" ].includes( aIssue.code ));
   if( vaFatalFinal.length ){ return fInvalid(); }
   const aNormalized = structuredClone( aProposal );

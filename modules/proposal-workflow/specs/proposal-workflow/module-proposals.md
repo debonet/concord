@@ -49,7 +49,7 @@ Statement ids: complete
 
 ## Proposal application planning
 
-* {#s-54ecb3 <m-f2d814} A specification split proposal is applicable only when every resulting statement group has an explicit, semantically justified destination that was a regular specification file in the pre-split Concord index and belongs to the receiving module's accepted directory root.
+* {#s-8n7r4q <m-91vrad} A specification split proposal is applicable only when every resulting statement group has an explicit, semantically justified destination that was a regular specification file in the pre-split Concord index and belongs to the receiving module root stored in the accepted map or derived by Concord for a first module map.
 * {#s-54ecb4 <m-f2d814} Proposal application validates all specification destinations against one pre-move index snapshot before invoking `concord move`; a missing, ambiguous, wrong-module, new-file, catch-all, or generated/hash-named destination refuses the entire split batch without creating files or directories or moving any statement.
 * {#s-54ecb5 <m-f2d814} If a receiving module has no suitable pre-existing indexed specification file, proposal application stops and reports that a separate decision is needed to establish an appropriate destination; it does not invent a path or create a destination.
 

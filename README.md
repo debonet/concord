@@ -420,8 +420,12 @@ proposal is applied with `--apply`; Concord moves declared tagged spans in one
 atomic `concord move` batch before activating the accepted directory map.
 
 For a specification split, every statement group must name an existing,
-indexed Markdown specification file beneath its receiving module's accepted
-directory root and include a short reason that the file fits the statements.
+indexed Markdown specification file beneath its receiving module root and
+include a short reason that the file fits the statements. Use the stored root
+for an existing module; for a first module map, use the root Concord derives
+from the proposal's semantic name. An existing indexed destination beneath
+that derived root authorizes the root and does not cause Concord to add a
+collision suffix.
 The destination must already exist in the index before the split starts;
 proposals cannot create files or directories or use generic catch-all or
 generated/hash-named files. If no suitable file exists, leave the split

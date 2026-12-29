@@ -25,6 +25,7 @@ const fsModuleSlug = ( sName ) => {
 // @implements s-wn6q87
 // @implements s-1ft9j8
 // @implements s-c8w4m2
+// @implements s-4j81xk
 // @tested-by #ut-mdir03
 // @tested-by #ut-mdir04
 // @tested-by #ut-mdir05
@@ -33,6 +34,7 @@ const fsModuleSlug = ( sName ) => {
 // @tested-by #ut-mdir08
 // @tested-by #ut-mdir10
 // @tested-by #ut-mdir11
+// @tested-by #ut-mdir12
 // #im-99107630
 const faModuleDirectoryAssignments = ( vaModule, aPrevious = null, sRoot = process.cwd(), aDeps = {}) => {
   const fExists = aDeps.existsSync || fs.existsSync;
@@ -83,7 +85,9 @@ const faModuleDirectoryAssignments = ( vaModule, aPrevious = null, sRoot = proce
     let sSlug = sBase, nSuffix = 2;
     const fbTaken = () => {
       const sCandidate = path.posix.join( sParent, sSlug );
-      return vsReserved.has( sCandidate ) || fExists( path.resolve( sRoot, sCandidate ));
+      return vsReserved.has( sCandidate )
+        || ( fExists( path.resolve( sRoot, sCandidate ))
+          && !( aDeps.fAllowExistingRoot || (() => false ))( a, sCandidate ));
     };
     while( fbTaken() ){
       const sSuffix = `-${nSuffix++}`;

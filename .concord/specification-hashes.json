@@ -18,7 +18,7 @@
     },
     "s-00ee40": {
       "hash": "b3faa778cc9ae88bee23c7eb7ab76b7686ba8029a28206285b33f83fabaeddd9",
-      "status": "active",
+      "status": "retired",
       "algorithmVersion": 2
     },
     "s-00p5e4": {
@@ -2186,6 +2186,11 @@
       "status": "active",
       "algorithmVersion": 2
     },
+    "s-4j81xk": {
+      "hash": "563941d751e0d9f64bbb796b5245c242ed5c26f1a6dfa8419e2ba872cda8b9ed",
+      "status": "active",
+      "algorithmVersion": 2
+    },
     "s-4jegoj": {
       "hash": "7f6b21672f52440067aa8ffc9bb2a62472e224a96e7405aeb7d518b5949af97a",
       "status": "retired",
@@ -2468,7 +2473,7 @@
     },
     "s-54ecb3": {
       "hash": "2638f2c7f945588b6cbb22ef3be098bdfe2a7726bfd5e5aa88aa42fab7da1e3e",
-      "status": "active",
+      "status": "retired",
       "algorithmVersion": 2
     },
     "s-54ecb4": {
@@ -4599,6 +4604,11 @@
     "s-8mrscu": {
       "hash": "7ae4bcce914dc0e932368ec04de5f58f25b1f66adcadb4e9452d8e21033d02d9",
       "status": "retired",
+      "algorithmVersion": 2
+    },
+    "s-8n7r4q": {
+      "hash": "fca1715fd643274971c7da36ad90ce8997b84a89b5cf3f2876edb51fab24655c",
+      "status": "active",
       "algorithmVersion": 2
     },
     "s-8orqhq": {
@@ -7623,7 +7633,7 @@
     },
     "s-eed814": {
       "hash": "aa71c2937d02ce8f66a2b27535f72f82841d9d680f19d17ec5b70b70d29e85ac",
-      "status": "active",
+      "status": "retired",
       "algorithmVersion": 2
     },
     "s-eel840": {
@@ -9633,6 +9643,11 @@
     },
     "s-jw8r2u": {
       "hash": "147411445c3648d0c524a3ae2fbe47a849c06e2e1cf655d20e2f19a090a0e636",
+      "status": "active",
+      "algorithmVersion": 2
+    },
+    "s-jx51kn": {
+      "hash": "157bbcb06d47258f5cbe99ecb00d284d700f6e739d0ff2b6083cf7d856ba970e",
       "status": "active",
       "algorithmVersion": 2
     },
@@ -12226,6 +12241,11 @@
       "status": "active",
       "algorithmVersion": 2
     },
+    "s-pz3md8": {
+      "hash": "bdd954d41d2b38e66c94a04488db97094c79c9fae065912474c9621c7fac54eb",
+      "status": "active",
+      "algorithmVersion": 2
+    },
     "s-pz8x64": {
       "hash": "6282ae544ec3960e2698ca4072037397d9155d3618d79516259fd60dacf42cc2",
       "status": "active",
@@ -14643,6 +14663,11 @@
     },
     "s-vmwsli": {
       "hash": "78e374dfb6e1fd41a85a36f911121a442202fb588cb7a43d8120fe7553f18712",
+      "status": "active",
+      "algorithmVersion": 2
+    },
+    "s-vn2k7f": {
+      "hash": "f1154f4d1a17722d46ea25fa3c47402c72de5f9e49c89e519542bfe839058dd3",
       "status": "active",
       "algorithmVersion": 2
     },

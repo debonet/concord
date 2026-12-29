@@ -116,3 +116,21 @@ const { fsModuleSlug, faModuleDirectoryAssignments } = require(
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
+
+// @proves s-4j81xk
+/* {#ut-mdir12} */ test( "uses an occupied derived root only when indexed split evidence authorizes it", () => {
+  const aModule = { id: "module-1111111111111111", name: "Agent Sync" };
+  const aAuthorized = faModuleDirectoryAssignments([ aModule ], null, process.cwd(), {
+    existsSync: ( sPath ) => sPath.endsWith( path.join( "modules", "agent-sync" )),
+    fAllowExistingRoot: ( aCandidate, sDirectory ) => (
+      aCandidate.id === aModule.id && sDirectory === "modules/agent-sync"
+    )
+  });
+  expect( aAuthorized.vaIssue ).toEqual( [] );
+  expect( aAuthorized.maDirectory.get( aModule.id )).toBe( "modules/agent-sync" );
+
+  const aUnapproved = faModuleDirectoryAssignments([ aModule ], null, process.cwd(), {
+    existsSync: ( sPath ) => sPath.endsWith( path.join( "modules", "agent-sync" ))
+  });
+  expect( aUnapproved.maDirectory.get( aModule.id )).toBe( "modules/agent-sync-2" );
+});

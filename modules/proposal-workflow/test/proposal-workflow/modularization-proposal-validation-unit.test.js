@@ -224,13 +224,15 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
 };
 
 // @proves s-f2d815
-// @proves s-eed814
-// @proves s-00ee40
+// @proves s-vn2k7f
+// @proves s-4j81xk
+// @proves s-pz3md8
+// @proves s-jx51kn
 // @proves s-21eb21
 // @proves s-aa3e22
 // @proves s-9eb8e4
 // @proves s-4c9830
-// @proves s-54ecb3
+// @proves s-8n7r4q
 // @proves s-54ecb4
 // @proves s-54ecb5
 /* {#ut-5p2z1a} */ test( "specification split destinations must pre-exist in the receiving module index", () => {
@@ -238,8 +240,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   fs.mkdirSync( sTmp, { recursive: true });
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-spec-split-preflight-" ));
   const sModuleA = "module-1111111111111111", sModuleB = "module-2222222222222222";
-  const sDestA = `modules/${sModuleA}/spec/alpha.md`;
-  const sDestB = `modules/${sModuleB}/spec/beta.md`;
+  const sDestA = "modules/alpha-module/spec/alpha.md";
+  const sDestB = "modules/beta-module/spec/beta.md";
   const sMixed = "spec/mixed.md";
   const fWrite = ( sPath, sText ) => {
     fs.mkdirSync( path.dirname( path.join( sRoot, sPath )), { recursive: true });
@@ -283,8 +285,8 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
           application: "mechanical" }
       ] }];
     const aModuleMap = { modules: [
-      { id: sModuleA, directory: `modules/${sModuleA}` },
-      { id: sModuleB, directory: `modules/${sModuleB}` }
+      { id: sModuleA, directory: "modules/alpha-module" },
+      { id: sModuleB, directory: "modules/beta-module" }
     ] };
     const fValidate = ( aCandidate = aProposal, aCurrent = aModel, aMap = aModuleMap ) => {
       const aCurrentProposal = structuredClone( aCandidate );
@@ -366,9 +368,9 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     )), JSON.stringify( aNonMarkdownResult.vaIssue ));
 
     const aNoMapResult = fValidate( aProposal, aModel, null );
-    assert.ok( aNoMapResult.vaIssue.some(( aIssue ) => (
-      aIssue.code === "file-split-module-map-missing"
-    )), JSON.stringify( aNoMapResult.vaIssue ));
+    assert.strictEqual( aNoMapResult.bValid, true,
+      "first-map splits use roots derived from proposal names when indexed destinations exist there"
+        + JSON.stringify( aNoMapResult.vaIssue ));
     const aNoRootProposal = structuredClone( aProposal );
     aNoRootProposal.project_fingerprint = faProposalContext( aModel, {
       aModuleMap

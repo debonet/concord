@@ -46,8 +46,8 @@ const fSpecModel = ( sRoot ) => {
 // @proves s-9b0v9c
 // @proves s-c7q4m2
 // @proves s-f2d815
-// @proves s-eed814
-// @proves s-00ee40
+// @proves s-8n7r4q
+// @proves s-pz3md8
 // @proves s-aa3e22
 // @proves s-d91d58
 /* {#ut-v5q2pd} */ test( "plans spec-tag moves only into existing indexed specification files", () => {

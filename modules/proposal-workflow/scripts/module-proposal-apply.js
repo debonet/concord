@@ -116,9 +116,11 @@ const faProposalMoveArgs = ( aModel, aProposal ) => {
 // @implements s-p8m4cz
 // @implements s-aa3e22
 // @implements s-d91d58
-// @implements s-54ecb3
+// @implements s-8n7r4q
 // @implements s-54ecb4
 // @implements s-54ecb5
+// @implements s-4j81xk
+// @implements s-pz3md8
 // #im-6c8e4703
 const fzApply = ({ aOptions, vaRecommendation, aState, aContext,
   sDirRoot, aPreviousMap, fWrite, fWriteErr, fzReport, aDeps = {} }) => {
@@ -138,14 +140,6 @@ const fzApply = ({ aOptions, vaRecommendation, aState, aContext,
     fWriteErr( `propose-modules: proposal ${aCandidate.id} requires a current acted-upon decision and linked human motive before apply\n` );
     return 2;
   }
-  const aRootPreflight = faModuleDirectoryAssignments(
-    aCandidate.proposal.modules, aPreviousMap, sDirRoot
-  );
-  if( aRootPreflight.vaIssue.length ){
-    fWriteErr( "propose-modules: module-root preflight refused; no moves were applied\n"
-      + JSON.stringify( aRootPreflight.vaIssue, null, 2 ) + "\n" );
-    return 2;
-  }
   const vaSpecSplit = [
     ...( Array.isArray( aCandidate.proposal.file_split_plan )
       ? aCandidate.proposal.file_split_plan : []).flatMap(( aPlan ) => (
@@ -157,6 +151,25 @@ const fzApply = ({ aOptions, vaRecommendation, aState, aContext,
   ].filter(( aGroup ) => ( aGroup.artifact_ids || []).some(( sId ) => (
     typeof sId === "string" && /^#?s-/.test( sId )
   )));
+  const vaIndexedSpecPath = ( aContext.aModel.vaSpecParsed || []).map(( aFile ) => (
+    String( aFile.sPath || "" ).replace( /\\/g, "/" )
+  ));
+  const fAllowFirstMapRoot = ( aModule, sDirectory ) => !aPreviousMap
+    && vaSpecSplit.some(( aGroup ) => {
+      const sTarget = String( aGroup.target_path || "" ).replace( /\\/g, "/" );
+      return aGroup.module_id === aModule.id
+        && sTarget.startsWith( sDirectory + "/" )
+        && vaIndexedSpecPath.includes( sTarget );
+    });
+  const aRootPreflight = faModuleDirectoryAssignments(
+    aCandidate.proposal.modules, aPreviousMap, sDirRoot,
+    { fAllowExistingRoot: fAllowFirstMapRoot }
+  );
+  if( aRootPreflight.vaIssue.length ){
+    fWriteErr( "propose-modules: module-root preflight refused; no moves were applied\n"
+      + JSON.stringify( aRootPreflight.vaIssue, null, 2 ) + "\n" );
+    return 2;
+  }
   if( vaSpecSplit.length ){
     const aPreflight = faProposalValidation( aContext.aModel, aCandidate.proposal, {
       aModuleMap: aPreviousMap, sRoot: sDirRoot
