@@ -13,7 +13,6 @@ Statement ids: complete
 * {#s-3fd4a2 <m-1eac59} A proposal records concrete work to resolve every current shared specification, implementation, or unit-test identity, every cross-module unit-test relationship, and every file that must be split or moved.
 * {#s-511430 <m-220f5e} The module worklist stores the full accepted proposal snapshot so later `--select` calls can add previously unselected modules without rebuilding the proposal from a changed source tree.
 * {#s-550f5d <m-220f5e} A module prompt includes only the dependency-cycle plans that involve that module, along with the relevant cycle path and edge changes.
-* {#s-55d0e3 <m-220f5e} Initial worklist selection requires the proposal's id to match the accepted proposal id in `.concord/module-map.json`; later selections for that worklist use its saved proposal snapshot even after source changes.
 * {#s-5cc766 <m-220f5e} `concord propose-modules --block <proposal-id> <module-id> --note <reason>` records a blocked module and lets `--next` continue to another pending selected module.
 * {#s-640095 <m-z2mod1} Proposal intake checks the response schema, project fingerprint, referenced artifact identities, and required remediation descriptions without running `concord validate-modules`.
 * {#s-6cb8fa <m-220f5e} The work checklist is independent of the proposal's source fingerprint and remains readable while implementation changes make the original proposal stale.
@@ -41,11 +40,15 @@ Statement ids: complete
 * {#s-3jgvyu <arch} Creating the selected-module worklist runs module validation against the accepted map and current project; if the map is invalid, the command reports the findings and leaves any existing worklist unchanged.
 * {#s-u3k7p2 <arch} A persisted worklist is usable only when its schema version is 1, its `proposal_id` matches its file id, it contains module and selected-module arrays, and it contains a proposal snapshot; malformed JSON or any invalid required field is reported with the record path and is not replaced by a new worklist.
 * {#s-q9m4v6 <arch} If the worklist directory is absent, worklist discovery returns an empty set; if the directory or any record cannot be read, it reports the path and error rather than silently skipping that data.
-* {#s-k2p8w4 <arch} Initial selection reads the accepted module map and saved proposal record and requires the applied proposal id, map schema, recommendation id, and cycle-resolution-plan list to match; failure exits 2 without creating or changing a worklist.
 * {#s-x4m7q2 <arch} Selection of an unknown module id or an empty requested module list exits 2 and leaves any existing worklist unchanged; selecting already-selected modules is idempotent.
 * {#s-f6r2m9 <arch} Worklist JSON writes use a temporary sibling and atomic rename; on failure the command reports the write error, removes its temporary file when possible, and leaves the previous complete worklist intact.
 * {#s-v8k3p1 <arch} Worklist status transitions permit completion only after both validation stages and only from `in_progress`, permit blocking only from `in_progress`, and permit reopening only from `blocked` or `completed`; a rejected transition changes neither status nor history.
 * {#s-z5n2c8 <arch} Stage evidence is accepted only for the selected `in_progress` module and its current stage in order (`concord`, then `behavior`); a rejected stage claim does not change the worklist.
+
+* {#s-v2wl01 <arch} Initial module worklist selection accepts the current schema-version-2 accepted module map and the separate schema-version-1 worklist format; it never rewrites or downgrades the accepted map.
+* {#s-v2wl05 <arch} The saved proposal record's `recommendation_id` identifies the requested proposal and its `proposal.modules` records define its intended module composition; the accepted map's `modules` records define the applied composition. A non-null `accepted_proposal_id` in the map must match the requested id and the matching saved proposal composition must match the map. If the map has no applied proposal id, exactly one saved proposal must have normalized module ids, names, purposes, and dependencies matching the accepted map.
+* {#s-v2wl06 <arch} If the requested proposal id or saved proposal record is malformed or missing, its module composition does not match the accepted map, or matching saved proposal records make application identity ambiguous, selection exits 2 and does not create or alter a worklist. Requested module ids must all belong to the matched accepted composition.
+* {#s-v2wl04 <arch} A new worklist records schema version 1 independently of the accepted module map's schema version 2; its source fingerprint, when present, comes from the saved proposal record rather than an assumed module-map field.
 
 ## Proposal application planning
 

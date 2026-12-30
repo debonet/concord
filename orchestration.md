@@ -2,11 +2,11 @@
 
 ## Architectural work-batch lifecycle
 
-One user request, its architect's specification changes, and the coordinated fixer plan form one batch. The coordinator gives each plan item a task label, owner, owned files or responsibility, dependencies, targeted test command, and status (`pending`, `running`, `complete`, or `blocked`) in the active task checklist. Fixers may run in parallel only for independent, non-overlapping ownership. A shared file has one owner or is handled after parallel work is joined. A final-suite failure and its repair stay in the same batch.
+One user request and its coordinated specification/fixer plan form one architectural batch. The coordinator owns a durable `.concord/work-batches/<batch-id>.md` checklist. Each item records its agent, module, owned paths, dependencies, focused test command, status (`pending`, `running`, `complete`, or `blocked`), and exact command/result evidence. Module work is parallel only when specifications and ownership are independent; no two active agents own the same path.
 
-The architect finishes specification work first. After spec changes, the coordinator runs `concord remap` and checks scoped to those changes; it does not run the full suite at this stage. Each fixer adds tests first, confirms the intended failure, implements, confirms targeted tests pass, updates links, and returns exact test evidence. Fixers do not run the full suite. The coordinator waits for every assigned item and verifies its completion report before aggregate checks.
+The coordinating architect first identifies and settles cross-module contracts, assigning one owner to each shared interface and naming every affected module. Only then does the coordinator launch one architect per independent affected module with disjoint specification ownership. Module architects change specifications only. After all report, the coordinator reconciles their work, runs `concord remap` and scoped specification checks, then launches one fixer per independent module with disjoint code/test ownership. Fixers add or update tests first, confirm the intended failure, implement, confirm focused tests pass, update links, and return exact evidence. Fixers do not run the full project suite or `concord validate --full`.
 
-After all fixers finish, the coordinator checks the complete changed neighborhood: motives, specs, files, links, affected tests, runtime coverage, and module invariants. Use `concord validate` and `concord spec-coverage`; their successful checkpoints reuse unaffected evidence. Use `--changed` to provide explicit roots when the dirty journal does not already contain them. If current index and dependency evidence cannot establish the affected set, expand it or use the explicit full command. Only after these checks pass does the coordinator run the explicit full declared test suite once (`npm run test:full` in Concord itself). If the full check fails, the owning fixer gets a targeted repair assignment, the coordinator repeats affected checks, then reruns the full suite. A full coverage fallback that itself completed all declared suites counts as the batch's full run.
+After all fixers finish, compare the checklist with live agents and confirm every assignment is complete or explicitly blocked. If context was lost, reconcile `running` items with the live-agent list; resume or reassign only after the previous agent is confirmed stopped. Integrate completed work, then run regular `bin/concord validate` over the aggregate changed state. It may reuse successful evidence, expand the affected set, or rebuild stale index data as needed. This architectural workflow does not run or request the full project test suite or `bin/concord validate --full`. Those commands remain available for deliberate full audits outside this workflow.
 
 Rules for the agent that launches and coordinates architects and fixers in a Concord project, whatever its tool. Each rule cites the observations it rests on, by id, in `observations.md` in the Concord project; they were made in AIOS (`~/@aios`), so paths and commands in the rules are AIOS's. In another project, substitute that project's assign command, hash table, direct-change queue and suites (its `AGENTS.md` names them). Tool names (`Agent`, `SendMessage`, `ListAgents`, `Edit`/`Write`, `Bash`, `model: "sonnet"`) are Claude Code's; use your tool's equivalent. A tool without subagents plays each role in turn and skips the rules about concurrent agents.
 
@@ -36,17 +36,10 @@ Rules for the agent that launches and coordinates architects and fixers in a Con
   result would FALSIFY the claim; if a passing result is compatible with the
   failure you fear, the step is decoration.
 * **Never commit while an agent is running.** A running fixer is mid-write;
-  `git add -A` captures a half-finished file. Run BOTH suites (root and web are
-  separate) immediately before the commit; if either is red, no commit.
-  **Gate it mechanically — never chain `git commit` after a suite run in the
-  same script.** Run the suites in one call, read the `Tests:` lines, commit in
-  a later call (or gate with `&&` on an explicit zero-failure check). [o-cshxls]
-  **A fixer's green report is not the pre-commit run.** The commit call must follow a
-  suite call of MINE in this turn, whose `Tests:` lines I read. [o-algt8e]
-  **A spec-only batch still needs its batch-level suite.** The coordinator
-  runs one full root suite after all fixers and aggregate scoped Concord checks
-  finish. Do not run it once per fixer or repeat it at commit when no changes
-  followed the recorded batch run. [o-u30qif]
+  `git add -A` captures a half-finished file. Confirm the batch checklist is
+  integrated and run regular `bin/concord validate` before commit. Do not
+  require a full project suite or `concord validate --full` for this workflow;
+  reserve those commands for deliberate audits outside it. [o-cshxls] [o-algt8e]
 * **Never mutate the tree to isolate a failure.** `git stash`, `git checkout
   <path>`, `git restore` are WRITES; a `stash pop` 3-way-merges and can reorder
   hunks with no conflict. Isolate by narrowing what you RUN (`npx jest <the one
@@ -129,7 +122,7 @@ Rules for the agent that launches and coordinates architects and fixers in a Con
 * **A re-link wave must leave every test title byte-identical.** Check after any wave that edits only comment lines: `git diff -U0 -- test packages/*/test | grep -cE "^-\s*(test|it|describe)(\.each\([^)]*\))?\("` prints 0, and every `-` line in the diff is a comment line. [o-c9rqyo]
 * **A brief that says "write a NEW file" lets an agent overwrite an existing one.** Check after every wave, before any commit: `for f in $(git diff --name-only -- test packages/*/test | grep -E "\.test\.(js|jsx|mjs)$"); do a=$(git show HEAD:$f 2>/dev/null | grep -cE "^\s*(test|it)(\.each\([^)]*\))?\("); b=$(grep -cE "^\s*(test|it)(\.each\([^)]*\))?\(" $f); [ -n "$a" ] && [ "$b" -lt "$a" ] && echo "DROP $f $a->$b"; done` — every DROP must be a retirement a brief named. In briefs write "append to the file if it exists (Read it first); create it only if `ls` shows it absent". The check, not the brief line, is the countermeasure: run it before every commit. [o-sw5sc7]
 * **Write the group→agentId map to a file in the same turn as a batch launch.** Check: after any batch Agent call, `tmp/<wave>/agents.txt` holds `NN <agentId>`, and every SendMessage to a group takes its id from `grep "^NN " tmp/<wave>/agents.txt`. [o-8zxxj9]
-* **A link-only wave still has one coordinator-owned check boundary.** Before any linking/proving wave, dump the hash table once (`concord query --hashes > tmp/<wave>/hashes.txt`) and put the hash source in each brief. Fixers run no full suite; after every group reports complete, the coordinator runs scoped diagnostics/validation and affected coverage, then the one batch-level full suite when needed. [o-woku9o]
+* **A link-only wave still has one coordinator-owned check boundary.** Before any linking/proving wave, dump the hash table once (`concord query --hashes > tmp/<wave>/hashes.txt`) and put the hash source in each brief. Fixers run focused tests only; after every group reports complete, the coordinator runs regular `bin/concord validate` over the integrated work. [o-woku9o]
 * **A wave that deletes comment lines can silently delete tests.** An `Edit`
   with an empty `new_string` leaves the newline behind it. Check after any
   wave that removes lines from tests: per changed file, compare

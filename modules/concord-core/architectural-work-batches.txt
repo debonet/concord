@@ -1,0 +1,19 @@
+ARCHITECTURAL WORK BATCHES
+
+One user request is one architectural work batch. The coordinator keeps a durable checklist at .concord/work-batches/<batch-id>.md. It records each module, agent, owned paths, dependencies, focused test command, status, and exact result. The checklist is the recovery point after context loss. Compare running items with live agents and reassign only after the prior agent has stopped.
+
+CONTRACT AND SPECIFICATION PHASE
+
+The coordinating architect first identifies every cross-module contract change, assigns one owner to each shared interface, and names all affected modules. Settle those contracts before module-local work starts. Launch one architect for each independent module, with non-overlapping specification ownership. Module architects edit specifications only. After all report, reconcile their assumptions, run bin/concord remap, and run checks scoped to the changed specifications. Do not block fixers on a full validation pass at this stage.
+
+IMPLEMENTATION PHASE
+
+After the specification barrier, launch one fixer for each independent module. Assign disjoint implementation and test paths. Each fixer writes or updates focused tests first, confirms the intended red against unchanged implementation, implements from the approved specifications, and confirms focused green. Fixers update Concord links and records and report their exact commands and results. They do not edit specifications or run the full project test suite.
+
+Shared files have one owner or are handled after parallel work joins. Module dependencies do not merge module ownership. Track each item as pending, running, complete, or blocked; a blocked module does not prevent independent modules from progressing.
+
+INTEGRATION AND COMPLETION
+
+Wait for every fixer, resolve shared-file work, and integrate every completed item. Recompute the affected set across the batch. Run regular bin/concord validate after integration. It may reuse successful evidence, expand the affected set, or rebuild stale index data. Do not run or request the full project test suite or bin/concord validate --full for this workflow. If validation refuses, fix the reported findings, rerun focused tests for affected work, and rerun regular validation.
+
+The selected-module proposal worklist remains sequential. Its item completion is distinct from this coordinator-owned batch checklist and does not close the user request.

@@ -42,10 +42,13 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
     "link-refine": "bin/concord migrate link-refine"
   });
   expect( aPackage.scripts ).not.toHaveProperty( "reamp" );
+  expect( aPackage.scripts[ "test:full" ] ).toBe( "bin/concord test --full" );
   const sReadme = fsRepoText( "README.md" );
   const sAgents = fsRepoText( "AGENTS.md" );
   expect( sReadme ).toContain( "npm install --global @debonet/concord" );
   expect( sAgents ).toContain( "npm install --global @debonet/concord" );
+  expect( sReadme ).toMatch( /`npm run test:full`/ );
+  expect( sReadme ).toMatch( /`concord validate --full`/ );
   const saPortableInstructions = [
     sReadme, sAgents,
     fsRepoText( "guidance/concord-process.md" ),

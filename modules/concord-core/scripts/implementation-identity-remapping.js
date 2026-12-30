@@ -13,6 +13,7 @@ const crypto = require( "crypto" );
 // @implements s-q69lmx
 // @implements s-ldd87r
 // @implements s-6l6aqw
+// @implements s-hjbk70
 // #im-0c7461ba
 // @tested-by #it-3jstkx
 // @tested-by #ut-0oyel3
@@ -20,6 +21,7 @@ const crypto = require( "crypto" );
 // @tested-by #ut-sgq9m9
 // @tested-by #ut-wgmxka
 // @tested-by #ut-z1e989
+// @tested-by #ut-t2ytcz
 const fsImplementationIdentityComment = ( sLine, sId, bSide ) => {
   const sIndent = sLine.match( /^\s*/ )[ 0 ];
   if( bSide ){ return sIndent + "#im-" + sId; }
@@ -126,7 +128,8 @@ const faConfigIdentityMigration = ( reader, bMigrate ) => {
 const fvsLineImplementationIdentity = (
   reader, aModel, bMigrate = false
 ) => {
-  const vaGroup = aModel.aLines.vaImplementationGroup || [];
+  const vaGroup = ( aModel.aLines.vaImplementationGroup || [])
+    .filter(( aGroup ) => !aGroup.vaRef?.every(( aRef ) => aRef.bTest ));
   fvsPreflightImplementationIdentity( aModel, bMigrate );
   const aConfigMigration = faConfigIdentityMigration( reader, bMigrate );
   const asUsed = new Set(

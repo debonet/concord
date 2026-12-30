@@ -4,7 +4,7 @@
 // @follows g-ardoie@9d61865
 // @follows g-w33h0o@58a7e80
 // @follows g-jg8wve@23ec2a9
-// @follows g-gzwup4@de19b10
+// @follows g-ln4w80@c6b04f6
 // @follows g-2o6dic@3c837a4
 // @follows g-mxnv5l@ec78eb1
 "use strict";
@@ -206,6 +206,19 @@ afterAll(() => {
   );
   expect( aResult.instructions ).toContain( "never guess a legacy test's kind" );
   expect( aResult.next_command ).toBe( "concord diagnostics && concord migrate test-refine --next" );
+
+  const sRole = fs.readFileSync(
+    path.join( sDirRepo, "roles", "test-refiner.md" ), "utf8"
+  );
+  expect( sRole ).toContain(
+    "Run only targeted tests for each candidate edit and report the exact commands and results with the shard count."
+  );
+  expect( sRole ).toContain(
+    "After every assigned shard reports complete, the coordinator integrates the changes, recomputes the affected set, and runs regular `concord validate`."
+  );
+  expect( sRole ).toContain(
+    "Do not run or request the full project test suite or `concord validate --full`."
+  );
 
   fWrite( "test/a.test.js", [
     "// @spec specs/a.md",

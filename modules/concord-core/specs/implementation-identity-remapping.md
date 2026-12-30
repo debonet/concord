@@ -13,6 +13,7 @@ Preflight and materialize persistent identities for implementation regions.
 * {#s-q69lmx <arch} `fsImplementationIdentityComment(sLine, sId, bSide)` emits a sidecar marker for sidecar directives, and for inline directives emits the identity using the directive's recognized comment syntax; if an inline directive has no supported syntax, it throws before the reader writes any file.
 * {#s-ldd87r <arch} `fsNewImplementationIdentity` tries at most 32 cryptographic nonce values that produce unused IDs; when all collide, remapping reports identity allocation failure and writes no source, sidecar, or configuration file.
 * {#s-6l6aqw <arch} In migration mode, `fvsLineImplementationIdentity` validates that the root `concord.json` is readable and is a JSON object before writing any implementation markers; missing or invalid configuration aborts the migration without changing any project file.
+* {#s-hjbk70 <arch} `fvsLineImplementationIdentity` assigns persistent `#im-` markers only to code implementation groups. An `@implements` relationship in a test file is a test-implementation reference whose identity is carried by the stable test-unit marker, so it does not require or receive a separate `#im-` marker.
 
 ## Dependencies
 

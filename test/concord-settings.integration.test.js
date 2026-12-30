@@ -1857,6 +1857,42 @@ const fsRepoText = ( sPathRel ) => fs.readFileSync(
   expect( vsSync.length ).toBeGreaterThan( 0 );
 });
 
+// @proves s-iu1d3i
+// @proves s-tbjngd
+// @proves s-ij83le
+// @proves s-u2obpm
+// @proves s-kclw71
+// @proves s-dy0usj
+// @proves s-uz8h64
+// @proves s-62cf0v
+// @proves s-b3tyiy
+// @proves s-vusvwd
+// @proves s-587cyf
+// @proves s-3khnhc
+// @proves s-7pqv95
+/* {#it-x92p3q} */ test( "concord-settings — architectural module batches coordinate settled contracts, "
+  + "disjoint parallel work, durable status, and regular validation", () => {
+  const sAgents = fsRepoText( "AGENTS.md" );
+  const sOrchestration = fsRepoText( "orchestration.md" );
+  const sArchitect = fsRepoText( "roles/architect.md" );
+  const sFixer = fsRepoText( "roles/fixer.md" );
+  const sGuidance = fsRepoText( "guidance/concord-process.md" );
+  const sReadme = fsRepoText( "README.md" );
+
+  expect( sAgents ).toContain( ".concord/work-batches/<batch-id>.md" );
+  expect( sAgents ).toMatch( /does not run or request.*full project suite/i );
+  expect( sAgents ).toMatch( /does not run or request.*`?concord validate --full`?/i );
+  expect( sOrchestration ).toContain( ".concord/work-batches/<batch-id>.md" );
+  expect( sOrchestration ).toMatch( /cross.module (?:contract|interface)/i );
+  expect( sArchitect ).toMatch( /one architect per independent affected module/i );
+  expect( sArchitect ).toMatch( /cross.module contracts.*Only then/i );
+  expect( sFixer ).toMatch( /one fixer per independent module/i );
+  expect( sFixer ).toMatch( /focused tests?/i );
+  expect( sFixer ).toMatch( /does not run or request.*full project test suite/i );
+  expect( sGuidance ).toMatch( /reassign.*only after.*prior agent.*confirmed stopped/i );
+  expect( sReadme ).toContain( ".concord/work-batches/<batch-id>.md" );
+});
+
 /* {#it-j1tgq0} */ test( "concord-settings — each role, architect and fixer among them, has its "
   + "text and each tool's metadata side by side under roles/", () => {
   const vsName = fs.readdirSync( path.join( sDirRepo, "roles" ))

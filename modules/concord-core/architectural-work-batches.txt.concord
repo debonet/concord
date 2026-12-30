@@ -1,0 +1,19 @@
+--- a/modules/concord-core/architectural-work-batches.txt
++++ b/modules/concord-core/architectural-work-batches.txt
+@@ -0,0 +1,16 @@
++@------
++@implements s-iu1d3i
++@implements s-tbjngd
++@implements s-ij83le
++@implements s-u2obpm
++@implements s-kclw71
++@implements s-dy0usj
++@implements s-uz8h64
++@implements s-62cf0v
++@implements s-b3tyiy
++@implements s-vusvwd
++@implements s-587cyf
++@implements s-3khnhc
++@implements s-7pqv95
++@tested-by #ut-h7zypv
++#im-401bf275

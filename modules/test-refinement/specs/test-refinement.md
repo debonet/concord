@@ -61,7 +61,7 @@ Give an agent a repeatable process for each implementation region that lacks a s
 
 * {#g-jg8wve for=test-refiner} The agent does not claim behavioral coverage merely to clear a queue item, does not delete or weaken behavior, and does not edit Concord's generated coverage or review state by hand.
 
-* {#g-gzwup4 <m-98trx9 for=test-refiner} After edits, the agent runs `concord diagnostics`; it continues with the returned `next_command`, which runs `concord diagnostics` at each source-file boundary. Each shard runs only targeted tests for its edits and reports its evidence. After every assigned shard finishes, the coordinator runs aggregate scoped diagnostics, coverage, and module checks, then the full declared suite once for the work batch.
+* {#g-ln4w80 <m-7wmknz for=test-refiner} After edits, the agent runs `concord diagnostics`; it continues with the returned `next_command`, which runs `concord diagnostics` at each source-file boundary. Each shard runs only targeted tests for its edits and reports exact evidence. After every assigned shard finishes, the coordinator integrates the edits, recomputes the affected set, and runs regular `concord validate`. This workflow does not run or request the full project test suite or `concord validate --full`.
 
 * {#g-2o6dic for=test-refiner} Parallel reviewers receive distinct shards. Reviewers reread current files before editing; if another reviewer changed the candidate or shared test file, they refresh the map and candidate before proceeding.
 

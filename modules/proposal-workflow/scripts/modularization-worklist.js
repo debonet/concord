@@ -10,6 +10,142 @@ const fsModuleMapPath = ( sRoot ) => path.join( sRoot, ".concord/module-map.json
 const fsProposalRecordPath = ( sRoot, sId ) => path.join( sRoot,
   ".concord/modularization-proposals", sId + ".json" );
 
+const fsSafeMapDirectory = ( sValue ) => typeof sValue === "string"
+  && sValue.length > 0 && !path.posix.isAbsolute( sValue.replace( /\\/g, "/" ))
+  && !sValue.replace( /\\/g, "/" ).split( "/" ).some(( sPart ) => (
+    !sPart || sPart === "." || sPart === ".."
+  ));
+
+const faNormalizedModules = ( vaModule, sLabel ) => {
+  if( !Array.isArray( vaModule )){ throw new Error( sLabel + " modules must be an array" ); }
+  const vsId = new Set();
+  return vaModule.map(( aModule ) => {
+    if( !aModule || typeof aModule !== "object"
+      || typeof aModule.id !== "string" || !aModule.id
+      || typeof aModule.name !== "string" || !aModule.name.trim()
+      || typeof aModule.purpose !== "string" || !aModule.purpose.trim()
+      || !Array.isArray( aModule.dependencies )
+      || aModule.dependencies.some(( sDependency ) => typeof sDependency !== "string")
+      || vsId.has( aModule.id )
+    ){ throw new Error( sLabel + " contains a malformed or duplicate module record" ); }
+    vsId.add( aModule.id );
+    return { id: aModule.id, name: aModule.name, purpose: aModule.purpose,
+      dependencies: aModule.dependencies.slice().sort() };
+  }).sort(( aA, aB ) => aA.id.localeCompare( aB.id ));
+};
+
+const fsModuleComposition = ( vaModule ) => JSON.stringify(
+  faNormalizedModules( vaModule, "module composition" )
+);
+
+const faReadAppliedProposal = ( sRoot, aMap, sRequestedId ) => {
+  const sProposalDir = path.join( sRoot, ".concord/modularization-proposals" );
+  const bHasAppliedId = aMap.accepted_proposal_id !== undefined
+    && aMap.accepted_proposal_id !== null;
+  if( bHasAppliedId
+    && aMap.accepted_proposal_id !== sRequestedId
+  ){
+    return { aRecord: null, sProblem: "accepted module map names a different applied proposal" };
+  }
+  const sMapComposition = fsModuleComposition( aMap.modules );
+  const sRequestedPath = fsProposalRecordPath( sRoot, sRequestedId );
+  let aRequested;
+  try { aRequested = JSON.parse( fs.readFileSync( sRequestedPath, "utf8" )); }
+  catch( e ){
+    return { aRecord: null, sProblem: "cannot read saved proposal record for "
+      + sRequestedId + ": " + e.message };
+  }
+  const fValidRecord = ( aRecord, sExpectedId = sRequestedId ) => aRecord
+    && aRecord.schema_version === 2
+    && typeof aRecord.recommendation_id === "string"
+    && aRecord.recommendation_id.length > 0
+    && aRecord.recommendation_id === sExpectedId
+    && aRecord.proposal && typeof aRecord.proposal === "object"
+    && Array.isArray( aRecord.proposal.cycle_resolution_plans )
+    && typeof aRecord.project_fingerprint === "string" && aRecord.project_fingerprint;
+  if( !fValidRecord( aRequested )){
+    return { aRecord: null, sProblem: sRequestedPath + ": malformed saved proposal record" };
+  }
+  let sRequestedComposition;
+  try { sRequestedComposition = fsModuleComposition( aRequested.proposal.modules ); }
+  catch( e ){ return { aRecord: null, sProblem: sRequestedPath + ": " + e.message }; }
+  if( sRequestedComposition !== sMapComposition ){
+    return { aRecord: null, sProblem: "saved proposal module composition does not match the accepted module map" };
+  }
+  if( bHasAppliedId ){
+    return { aRecord: aRequested, sProblem: null };
+  }
+  let vsFile;
+  try {
+    vsFile = fs.readdirSync( sProposalDir ).filter(( sName ) => sName.endsWith( ".json" )).sort();
+  }
+  catch( e ){
+    return { aRecord: null, sProblem: sProposalDir + ": " + e.message };
+  }
+  const vaMatching = [];
+  for( const sName of vsFile ){
+    const sPath = path.join( sProposalDir, sName );
+    let aRecord;
+    try { aRecord = JSON.parse( fs.readFileSync( sPath, "utf8" )); }
+    catch( e ){
+      return { aRecord: null, sProblem: sPath + ": invalid or unreadable saved proposal ("
+        + e.message + ")" };
+    }
+    if( !fValidRecord( aRecord, aRecord?.recommendation_id )){
+      return { aRecord: null, sProblem: sPath + ": malformed saved proposal record" };
+    }
+    if( sName !== aRecord.recommendation_id + ".json" ){
+      return { aRecord: null, sProblem: sPath + ": proposal filename does not match its id" };
+    }
+    try {
+      if( fsModuleComposition( aRecord.proposal.modules ) === sMapComposition ){
+        vaMatching.push( aRecord );
+      }
+    }
+    catch( e ){
+      return { aRecord: null, sProblem: sPath + ": " + e.message };
+    }
+  }
+  if( vaMatching.length !== 1 || vaMatching[ 0 ].recommendation_id !== sRequestedId ){
+    return { aRecord: null, sProblem: vaMatching.length > 1
+      ? "accepted module map matches multiple saved proposals; application is ambiguous"
+      : "saved proposal module composition does not match the accepted module map" };
+  }
+  return { aRecord: aRequested, sProblem: null };
+};
+
+const faValidateAcceptedMap = ( aMap, sPath ) => {
+  if( !aMap || typeof aMap !== "object" || Array.isArray( aMap )
+    || aMap.schema_version !== 2 || !Array.isArray( aMap.modules )
+    || aMap.retired_modules !== undefined && !Array.isArray( aMap.retired_modules )
+    || aMap.accepted_proposal_id !== undefined && aMap.accepted_proposal_id !== null
+      && typeof aMap.accepted_proposal_id !== "string"
+  ){
+    return sPath + ": invalid accepted module-map schema";
+  }
+  const vsId = new Set(), vsDirectory = new Set();
+  for( const aModule of aMap.modules ){
+    const sDirectory = typeof aModule?.directory === "string"
+      ? aModule.directory.replace( /\\/g, "/" ) : "";
+    if( !aModule || typeof aModule !== "object"
+      || typeof aModule.id !== "string" || !/^module-[a-f0-9]{16}$/.test( aModule.id )
+      || typeof aModule.name !== "string" || !aModule.name.trim()
+      || typeof aModule.purpose !== "string" || !aModule.purpose.trim()
+      || !fsSafeMapDirectory( aModule.directory )
+      || !Array.isArray( aModule.dependencies )
+      || aModule.dependencies.some(( sId ) => typeof sId !== "string")
+      || aModule.source_files !== undefined && (!Array.isArray( aModule.source_files )
+        || aModule.source_files.some(( sFile ) => typeof sFile !== "string"))
+      || vsId.has( aModule.id ) || vsDirectory.has( sDirectory )
+    ){
+      return sPath + ": malformed or duplicate accepted module record";
+    }
+    vsId.add( aModule.id );
+    vsDirectory.add( sDirectory );
+  }
+  return null;
+};
+
 // @implements s-f6r2m9
 // @tested-by #ut-m2p7q4
 // #im-b5e7e0ca
@@ -161,71 +297,90 @@ const faOutput = ( aWorklist, aCurrent = null, sMessage = null ) => {
   };
 };
 
+// @implements s-v2wl01
+// @implements s-v2wl05
+// @implements s-v2wl06
+// @implements s-v2wl04
 // @implements s-78f9e4
 // @implements s-a4f4b9
 // @implements s-1df490
-// @implements s-55d0e3
 // @implements s-390343
 // @implements s-7616ce
-// @implements s-k2p8w4
 // @implements s-x4m7q2
 // @tested-by #ut-0a5e71
 // @tested-by #ut-b07dbc
 // @tested-by #ut-84229a
 // @tested-by #ut-z9k5p1
 // @tested-by #ut-k2p8w4
+// @tested-by #ut-v2wl01
+// @tested-by #ut-v2wl02
+// @tested-by #ut-v2wl03
+// @tested-by #ut-v2wl04
+// @tested-by #ut-v2wl05
+// @tested-by #ut-v2wl06
+// @tested-by #ut-kz2m8p
 // #im-00465398
 const fzSelect = ( sRoot, aOptions, fWrite, fWriteErr ) => {
+  if( !/^mod-[a-f0-9]{16}$/.test( aOptions.sId || "" )){
+    fWriteErr( "propose-modules: invalid proposal id for worklist selection\n" ); return 2;
+  }
   let aWorklist;
   const aExisting = faReadWorklist( sRoot, aOptions.sId );
   if( aExisting.sProblem ){
     fWriteErr( "propose-modules: " + aExisting.sProblem + "\n" ); return 2;
   }
+  const sMapPath = fsModuleMapPath( sRoot );
+  let aMap;
+  try { aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" )); }
+  catch( e ){
+    fWriteErr( "propose-modules: cannot read accepted module map "
+      + sMapPath + ": " + e.message + "\n" ); return 2;
+  }
+  const sMapProblem = faValidateAcceptedMap( aMap, sMapPath );
+  if( sMapProblem ){
+    fWriteErr( "propose-modules: " + sMapProblem + "\n" ); return 2;
+  }
+  const aApplied = faReadAppliedProposal( sRoot, aMap, aOptions.sId );
+  if( aApplied.sProblem ){
+    fWriteErr( "propose-modules: cannot establish applied proposal "
+      + aOptions.sId + ": " + aApplied.sProblem + "\n" ); return 2;
+  }
   if( aExisting.aWorklist ){
     aWorklist = aExisting.aWorklist;
+    try {
+      if( fsModuleComposition( aWorklist.proposal_snapshot?.modules )
+        !== fsModuleComposition( aMap.modules )
+      ){
+        fWriteErr( "propose-modules: existing worklist is stale for the accepted module map\n" );
+        return 2;
+      }
+    }
+    catch( e ){
+      fWriteErr( "propose-modules: existing worklist is malformed: " + e.message + "\n" );
+      return 2;
+    }
   }
   else {
-    const sMapPath = fsModuleMapPath( sRoot );
-    let aMap;
-    try { aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" )); }
-    catch( e ){
-      fWriteErr( "propose-modules: cannot read accepted module map "
-        + sMapPath + ": " + e.message + "\n" ); return 2;
-    }
-    if( aMap.schema_version !== 1 || aMap.accepted_proposal_id !== aOptions.sId
-      || !Array.isArray( aMap.modules )
-    ){
-      fWriteErr( "propose-modules: selection requires the applied module map for proposal "
-        + aOptions.sId + "\n" ); return 2;
-    }
-    let aProposalRecord;
-    try {
-      aProposalRecord = JSON.parse( fs.readFileSync(
-        fsProposalRecordPath( sRoot, aOptions.sId ), "utf8" ));
-    }
-    catch( e ){
-      fWriteErr( "propose-modules: cannot read saved proposal record for "
-        + aOptions.sId + ": " + e.message + "\n" ); return 2;
-    }
-    if( aProposalRecord.recommendation_id !== aOptions.sId
-      || !Array.isArray( aProposalRecord.proposal?.cycle_resolution_plans )
-    ){
-      fWriteErr( "propose-modules: saved proposal record is invalid or has no cycle-resolution plans for "
-        + aOptions.sId + "\n" ); return 2;
-    }
+    const aProposalRecord = aApplied.aRecord;
+    const maAccepted = new Map( aMap.modules.map(( aModule ) => [ aModule.id, aModule ]));
+    const vaSnapshotModule = aProposalRecord.proposal.modules.map(( aModule ) => {
+      const aAccepted = maAccepted.get( aModule.id );
+      return { ...aModule, directory: aAccepted.directory,
+        source_files: aAccepted.source_files || [], dependencies: aAccepted.dependencies };
+    });
     aWorklist = {
       schema_version: 1,
       proposal_id: aOptions.sId,
-      source_fingerprint: aMap.project_fingerprint,
+      source_fingerprint: aProposalRecord.project_fingerprint,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       selected_module_ids: [],
       modules: [],
       proposal_snapshot: {
-        modules: aMap.modules,
-        integration_test_ids: aMap.integration_test_ids || [],
-        unexamined_dependencies: aMap.unexamined_dependencies || [],
-        remediation_tasks: aMap.pending_remediation || [],
+        modules: vaSnapshotModule,
+        integration_test_ids: aProposalRecord.proposal.integration_test_ids || [],
+        unexamined_dependencies: aProposalRecord.proposal.unexamined_dependencies || [],
+        remediation_tasks: aMap.pending_remediation || aProposalRecord.proposal.remediation_tasks || [],
         cycle_resolution_plans: aProposalRecord.proposal.cycle_resolution_plans
       }
     };
@@ -314,7 +469,7 @@ const fzNext = ( sRoot, sProposalId, fWrite, fWriteErr ) => {
 // @implements s-21c8qe
 // @implements s-93x21b
 // @implements s-3c91ye
-// @implements s-2c2wpo
+// @implements s-q9x5m2
 // @implements s-208f17
 // @tested-by #ut-72c94a
 // @tested-by #ut-h2m6r8
@@ -360,7 +515,7 @@ const fzNextFromWorklist = ( sRoot, aWorklist, fWrite, fWriteErr ) => {
   const sStagePrompt = aCurrent.validation_stage === "behavior"
       ? [
         "Validate behavior for this module. Compare every owned implementation region and unit test against its specification; add or strengthen behavioral cases where the existing evidence does not distinguish required behavior from incorrect behavior.",
-        "Run targeted tests for this module. Do not run `concord validate`, `concord validate-modules`, full coverage, or the full declared project suite for this module item. The batch coordinator runs aggregate module and Concord validation after all selected work items are complete. Record this stage only when targeted tests pass, using `concord propose-modules --stage "
+        "Run targeted tests for this module. Do not run `concord validate`, `concord validate --full`, `concord validate-modules`, full coverage, or the full declared project suite for this module item. The batch coordinator runs aggregate module and Concord validation after all selected work items are complete. Record this stage only when targeted tests pass, using `concord propose-modules --stage "
           + aWorklist.proposal_id + " " + aCurrent.id
           + " behavior --note <targeted test evidence>`. Then record this item complete with `--complete`; batch completion still belongs to the coordinator."
       ].join( "\n\n" )

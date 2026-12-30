@@ -7,6 +7,8 @@ const { fzWorklistCommand, faReadWorklist, fsWorklistPath, faOutput } = require(
   "../scripts/modularization-worklist.js"
 );
 const { faReadWorklists } = require( "../scripts/modularization-worklist.js" );
+const { fzApply } = require( "../scripts/module-proposal-apply.js" );
+const { faProposalContext } = require( "../scripts/modularization-proposal-context.js" );
 
 const sTmp = path.join( __dirname, "../../../tmp" );
 fs.mkdirSync( sTmp, { recursive: true });
@@ -26,17 +28,17 @@ const faModule = ( id, name, dependencies = []) => ({
 });
 
 const fzRoot = () => fs.mkdtempSync( path.join( sTmp, "concord-module-worklist-" ));
-const fzMap = ( sRoot, sAcceptedId = sProposal ) => {
+const fzMap = ( sRoot, sAcceptedId = sProposal, bIncludeAppliedId = true ) => {
   fs.mkdirSync( path.join( sRoot, ".concord" ), { recursive: true });
   fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ), JSON.stringify({
-    schema_version: 1,
-    accepted_proposal_id: sAcceptedId,
-    project_fingerprint: "fingerprint-before-refactoring",
-    source_fingerprint: "ownership-fingerprint",
+    schema_version: 2,
+    ...( bIncludeAppliedId ? { accepted_proposal_id: sAcceptedId } : {}),
     modules: [ faModule( sModuleA, "Artifact Parser", [ sModuleB ] ),
-      faModule( sModuleB, "Source Reader" ), faModule( sModuleC, "Tree Viewer" ) ],
-    integration_test_ids: [],
-    unexamined_dependencies: [],
+      faModule( sModuleB, "Source Reader" ), faModule( sModuleC, "Tree Viewer" ) ]
+      .map(( aModule ) => ({ id: aModule.id, name: aModule.name,
+        purpose: aModule.purpose, directory: "modules/" + aModule.name.toLowerCase().replace( / /g, "-" ),
+        source_files: aModule.implementation_files, dependencies: aModule.dependencies })),
+    retired_modules: [],
     pending_remediation: [{ id: "split-artifact-file", kind: "file-split",
       artifact_ids: [ "#im-00465398", "#im-other" ],
       artifact_groups: [{ module_id: sModuleA, artifact_ids: [ "#im-00465398" ],
@@ -49,7 +51,11 @@ const fzMap = ( sRoot, sAcceptedId = sProposal ) => {
   fs.writeFileSync( path.join( sRoot, ".concord/modularization-proposals",
     sAcceptedId + ".json" ), JSON.stringify({
       schema_version: 2, recommendation_id: sAcceptedId,
-      proposal: { cycle_resolution_plans: [{
+      project_fingerprint: "fingerprint-before-refactoring",
+      proposal: { modules: [ faModule( sModuleA, "Artifact Parser", [ sModuleB ] ),
+        faModule( sModuleB, "Source Reader" ), faModule( sModuleC, "Tree Viewer" ) ],
+      integration_test_ids: [], unexamined_dependencies: [], remediation_tasks: [],
+      cycle_resolution_plans: [{
         cycle: [ sModuleA, sModuleB, sModuleA ],
         dependency_changes: [{ from: sModuleB, to: sModuleA,
           action: "remove", reason: "Remove the reverse dependency." }]
@@ -81,6 +87,7 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-1df490
 // @proves s-7616ce
 // @proves s-390343
+// @proves s-v2wl04
 /* {#ut-0a5e71} */ test( "selection creates and extends a durable module checklist", () => {
   const sRoot = fzRoot();
   try {
@@ -100,17 +107,271 @@ const fzRun = ( aOptions, sRoot ) => {
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     assert.strictEqual( aReselect.nExit, 0, aReselect.sErr );
     assert.strictEqual( aReselect.aOutput.modules[ 0 ].status, "in_progress" );
+    const aBeforeRepeat = faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ];
     const aSelectMore = fzRun({ sMode: "select", sId: sProposal,
       bAll: false, vsModule: [ sModuleB ] }, sRoot );
     assert.strictEqual( aSelectMore.nExit, 0, aSelectMore.sErr );
     assert.deepStrictEqual( aSelectMore.aOutput.modules.map(( a ) => [ a.id, a.status ]), [
       [ sModuleA, "in_progress" ], [ sModuleB, "pending" ]
     ]);
+    const aAfterRepeat = faReadWorklist( sRoot, sProposal ).aWorklist.modules[ 0 ];
+    assert.deepStrictEqual( aAfterRepeat.history, aBeforeRepeat.history );
+    assert.strictEqual( aAfterRepeat.status, aBeforeRepeat.status );
     assert.strictEqual( faReadWorklist( sRoot, sProposal ).aWorklist
       .proposal_snapshot.remediation_tasks[ 0 ].id, "split-artifact-file" );
     assert.deepStrictEqual( faReadWorklist( sRoot, sProposal ).aWorklist
       .proposal_snapshot.cycle_resolution_plans[ 0 ].cycle,
     [ sModuleA, sModuleB, sModuleA ] );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl01
+// @proves s-v2wl05
+// @proves s-v2wl06
+/* {#ut-v2wl01} */ test( "v2 map without an applied id is matched by one saved proposal composition", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot, sProposal, false );
+    const sMapPath = path.join( sRoot, ".concord/module-map.json" );
+    const aMapBeforeSelect = JSON.parse( fs.readFileSync( sMapPath, "utf8" ));
+    delete aMapBeforeSelect.retired_modules;
+    fs.writeFileSync( sMapPath, JSON.stringify( aMapBeforeSelect ));
+    const aSelected = fzRun({ sMode: "select", sId: sProposal,
+      bAll: false, vsModule: [ sModuleB ] }, sRoot );
+    assert.strictEqual( aSelected.nExit, 0, aSelected.sErr );
+    assert.deepStrictEqual( aSelected.aOutput.modules.map(( aModule ) => aModule.id ), [ sModuleB ]);
+    const aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" ));
+    assert.strictEqual( aMap.schema_version, 2 );
+    assert.strictEqual( Object.hasOwn( aMap, "project_fingerprint" ), false );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl06
+/* {#ut-v2wl02} */ test( "map composition ambiguity refuses before creating a worklist", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot, sProposal, false );
+    const sMapPath = path.join( sRoot, ".concord/module-map.json" );
+    const aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" ));
+    aMap.accepted_proposal_id = null;
+    fs.writeFileSync( sMapPath, JSON.stringify( aMap ));
+    const sProposalPath = path.join( sRoot, ".concord/modularization-proposals",
+      "mod-5555555555555555.json" );
+    const aOther = JSON.parse( fs.readFileSync(
+      path.join( sRoot, ".concord/modularization-proposals", sProposal + ".json" ), "utf8" ));
+    aOther.recommendation_id = "mod-5555555555555555";
+    fs.writeFileSync( sProposalPath, JSON.stringify( aOther ));
+    const aSelected = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aSelected.nExit, 2 );
+    assert.match( aSelected.sErr, /application is ambiguous/ );
+    assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl01
+// @proves s-v2wl05
+// @proves s-v2wl04
+/* {#ut-v2wl03} */ test( "actual proposal apply writes a v2 map consumed by schema-1 worklist selection", () => {
+  const sRoot = fzRoot();
+  const sId = "mod-6666666666666666";
+  const aModel = { vaMarker: [], vaSpecParsed: [], aRootRefs: { vaList: [] },
+    aLines: { vaImplements: [] }, vaCallTest: [], vaCode: [], vaTestParsed: [] };
+  const aModules = [ faModule( sModuleA, "Artifact Parser" ),
+    faModule( sModuleB, "Source Reader" ) ];
+  const aProposal = { schema_version: 2, project_fingerprint: "pending",
+    scope: null, modules: aModules, integration_test_ids: [], unclassified_test_ids: [],
+    unexamined_dependencies: [], remediation_tasks: [], cycle_resolution_plans: [] };
+  const aCandidate = { id: sId, kind: "model-proposal", evidence_fingerprint: "e".repeat( 64 ),
+    proposal: aProposal };
+  aProposal.project_fingerprint = faProposalContext( aModel ).sProjectFingerprint;
+  fs.mkdirSync( path.join( sRoot, ".concord/modularization-proposals" ), { recursive: true });
+  fs.writeFileSync( path.join( sRoot, ".concord/modularization-proposals", sId + ".json" ),
+    JSON.stringify({ schema_version: 2, recommendation_id: sId,
+      project_fingerprint: aProposal.project_fingerprint, proposal: aProposal,
+      completeness: { complete: true }, validation_issues: [], submitted_at: "2026-12-29T00:00:00.000Z" }));
+  let sErr = "";
+  try {
+    const nApply = fzApply({
+      aOptions: { sMode: "apply", sId }, vaRecommendation: [ aCandidate ],
+      aState: { maRecord: new Map([[ sId, { disposition: "acted-upon",
+        evidence_fingerprint: aCandidate.evidence_fingerprint, intent_id: "m-human1" } ]]) },
+      aContext: { aModel }, sDirRoot: sRoot, fWrite: () => {},
+      fWriteErr: ( s ) => { sErr += s; }, fzReport: () => {},
+      aDeps: { faContextModel: () => ({ sProblem: null, aModel }) }
+    });
+    assert.strictEqual( nApply, 0, sErr );
+    const aMap = JSON.parse( fs.readFileSync( path.join( sRoot, ".concord/module-map.json" ), "utf8" ));
+    assert.strictEqual( aMap.schema_version, 2 );
+    const aSubset = fzRun({ sMode: "select", sId, bAll: false,
+      vsModule: [ sModuleA ] }, sRoot );
+    assert.strictEqual( aSubset.nExit, 0, aSubset.sErr );
+    assert.deepStrictEqual( aSubset.aOutput.modules.map(( aModule ) => aModule.id ), [ sModuleA ]);
+    const aSelected = fzRun({ sMode: "select", sId, bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aSelected.nExit, 0, aSelected.sErr );
+    const aWorklist = faReadWorklist( sRoot, sId ).aWorklist;
+    assert.strictEqual( aWorklist.schema_version, 1 );
+    assert.deepStrictEqual( aWorklist.modules.map(( aModule ) => aModule.id ), [ sModuleA, sModuleB ]);
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl06
+// @proves s-1df490
+/* {#ut-v2wl04} */ test( "a stale applied map refuses repeated selection without changing worklist history", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal, bAll: false,
+      vsModule: [ sModuleA ] }, sRoot );
+    const sWorklistPath = fsWorklistPath( sRoot, sProposal );
+    const sBefore = fs.readFileSync( sWorklistPath, "utf8" );
+    const sMapPath = path.join( sRoot, ".concord/module-map.json" );
+    const aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" ));
+    aMap.accepted_proposal_id = "mod-9999999999999999";
+    fs.writeFileSync( sMapPath, JSON.stringify( aMap ));
+    const aRefused = fzRun({ sMode: "select", sId: sProposal, bAll: true,
+      vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /different applied proposal/ );
+    assert.strictEqual( fs.readFileSync( sWorklistPath, "utf8" ), sBefore );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl05
+// @proves s-v2wl06
+/* {#ut-v2wl05} */ test( "selection refuses malformed maps and saved proposal records without writing", () => {
+  const sRoot = fzRoot();
+  try {
+    const aBadId = fzRun({ sMode: "select", sId: "not-a-proposal",
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aBadId.nExit, 2 );
+    assert.match( aBadId.sErr, /invalid proposal id/ );
+
+    fzMap( sRoot );
+    const sMapPath = path.join( sRoot, ".concord/module-map.json" );
+    const aMap = JSON.parse( fs.readFileSync( sMapPath, "utf8" ));
+    aMap.modules[ 0 ].dependencies = null;
+    fs.writeFileSync( sMapPath, JSON.stringify( aMap ));
+    let aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /malformed or duplicate accepted module record/ );
+    assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
+
+    fzMap( sRoot );
+    const sProposalPath = path.join( sRoot, ".concord/modularization-proposals",
+      sProposal + ".json" );
+    const aProposal = JSON.parse( fs.readFileSync( sProposalPath, "utf8" ));
+    aProposal.proposal.modules.pop();
+    fs.writeFileSync( sProposalPath, JSON.stringify( aProposal ));
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /module composition does not match/ );
+
+    fzMap( sRoot );
+    const aDuplicateProposal = JSON.parse( fs.readFileSync( sProposalPath, "utf8" ));
+    aDuplicateProposal.proposal.modules.push( aDuplicateProposal.proposal.modules[ 0 ]);
+    fs.writeFileSync( sProposalPath, JSON.stringify( aDuplicateProposal ));
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /malformed or duplicate module record/ );
+    assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
+
+// @proves s-v2wl05
+// @proves s-v2wl06
+/* {#ut-v2wl06} */ test( "fallback proposal discovery rejects unreadable, malformed, and mismatched records", () => {
+  const sRoot = fzRoot();
+  const fsProposalDir = path.join( sRoot, ".concord/modularization-proposals" );
+  const sPeer = "mod-5555555555555555";
+  const fReaddir = fs.readdirSync;
+  try {
+    fzMap( sRoot, sProposal, false );
+    fs.readdirSync = ( sPath, ...vaArgs ) => {
+      if( path.resolve( sPath ) === path.resolve( fsProposalDir )){
+        throw new Error( "simulated proposal-directory read failure" );
+      }
+      return fReaddir.call( fs, sPath, ...vaArgs );
+    };
+    let aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /simulated proposal-directory read failure/ );
+    fs.readdirSync = fReaddir;
+
+    const sPeerPath = path.join( fsProposalDir, sPeer + ".json" );
+    fs.writeFileSync( sPeerPath, "{bad json", "utf8" );
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /invalid or unreadable saved proposal/ );
+
+    fs.writeFileSync( sPeerPath, JSON.stringify({}), "utf8" );
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /malformed saved proposal record/ );
+
+    const aRequested = JSON.parse( fs.readFileSync(
+      path.join( fsProposalDir, sProposal + ".json" ), "utf8" ));
+    const aMisnamed = { ...aRequested, recommendation_id: "mod-4444444444444444" };
+    fs.writeFileSync( sPeerPath, JSON.stringify( aMisnamed ), "utf8" );
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /filename does not match its id/ );
+
+    const aDuplicate = structuredClone( aRequested );
+    aDuplicate.recommendation_id = sPeer;
+    aDuplicate.proposal.modules.push( aDuplicate.proposal.modules[ 0 ]);
+    fs.writeFileSync( sPeerPath, JSON.stringify( aDuplicate ), "utf8" );
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /malformed or duplicate module record/ );
+    assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
+  }
+  finally {
+    fs.readdirSync = fReaddir;
+    fs.rmSync( sRoot, { recursive: true, force: true });
+  }
+});
+
+// @proves s-v2wl06
+/* {#ut-kz2m8p} */ test( "repeated selection refuses stale or malformed saved worklist composition atomically", () => {
+  const sRoot = fzRoot();
+  try {
+    fzMap( sRoot );
+    fzRun({ sMode: "select", sId: sProposal, bAll: false,
+      vsModule: [ sModuleA ] }, sRoot );
+    const sPath = fsWorklistPath( sRoot, sProposal );
+    const aWorklist = JSON.parse( fs.readFileSync( sPath, "utf8" ));
+    aWorklist.proposal_snapshot.modules[ 0 ].purpose = "Tampered snapshot.";
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ));
+    const sBeforeStale = fs.readFileSync( sPath, "utf8" );
+    let aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /existing worklist is stale/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBeforeStale );
+
+    aWorklist.proposal_snapshot.modules = null;
+    fs.writeFileSync( sPath, JSON.stringify( aWorklist ));
+    const sBeforeMalformed = fs.readFileSync( sPath, "utf8" );
+    aRefused = fzRun({ sMode: "select", sId: sProposal,
+      bAll: true, vsModule: [] }, sRoot );
+    assert.strictEqual( aRefused.nExit, 2 );
+    assert.match( aRefused.sErr, /existing worklist is malformed/ );
+    assert.strictEqual( fs.readFileSync( sPath, "utf8" ), sBeforeMalformed );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
@@ -124,13 +385,21 @@ const fzRun = ( aOptions, sRoot ) => {
     const aResult = fzRun({ sMode: "select", sId: sProposal,
       bAll: true, vsModule: [] }, sRoot );
     assert.strictEqual( aResult.nExit, 0, aResult.sErr );
+    const aModuleMap = JSON.parse( fs.readFileSync(
+      path.join( sRoot, ".concord/module-map.json" ), "utf8" ));
+    const aWorklist = JSON.parse( fs.readFileSync(
+      fsWorklistPath( sRoot, sProposal ), "utf8" ));
+    assert.strictEqual( aModuleMap.schema_version, 2 );
+    assert.strictEqual( aWorklist.schema_version, 1 );
+    assert.strictEqual( aWorklist.source_fingerprint, "fingerprint-before-refactoring" );
     assert.deepStrictEqual( aResult.aOutput.progress,
       { selected: 3, pending: 3, in_progress: 0, completed: 0, blocked: 0, remaining: 3 });
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
-// @proves s-55d0e3
+// @proves s-v2wl05
+// @proves s-v2wl06
 // @proves s-x4m7q2
 /* {#ut-84229a} */ test( "selection requires the matching applied proposal and rejects unknown modules", () => {
   const sRoot = fzRoot();
@@ -197,7 +466,7 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-93x21b
 // @proves s-3c91ye
 // @proves s-kt9f4v
-// @proves s-2c2wpo
+// @proves s-q9x5m2
 // @proves s-208f17
 /* {#ut-h2m6r8} */ test( "next returns the current behavior-stage validation prompt", () => {
   const sRoot = fzRoot();
@@ -215,7 +484,8 @@ const fzRun = ( aOptions, sRoot ) => {
     assert.match( aNext.aOutput.current.prompt, /Validate behavior for this module/ );
     assert.match( aNext.aOutput.current.prompt, /Run targeted tests for this module/ );
     assert.match( aNext.aOutput.current.prompt, /batch coordinator runs aggregate module and Concord validation after all selected work items are complete/ );
-    assert.match( aNext.aOutput.current.prompt, /Do not run `concord validate`, `concord validate-modules`, full coverage, or the full declared project suite/ );
+    assert.match( aNext.aOutput.current.prompt,
+      /Do not run `concord validate`, `concord validate --full`, `concord validate-modules`, full coverage, or the full declared project suite/ );
     assert.strictEqual( aNext.aOutput.current.validation_stage, "behavior" );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
@@ -224,7 +494,7 @@ const fzRun = ( aOptions, sRoot ) => {
 // @proves s-317e77
 // @proves s-220379
 // @proves s-b6ebd2
-// @proves s-2c2wpo
+// @proves s-q9x5m2
 // @proves s-3c91ye
 // @proves s-93x21b
 // @proves s-8c6r2d
@@ -246,6 +516,8 @@ const fzRun = ( aOptions, sRoot ) => {
     assert.strictEqual( aCurrent.aOutput.current.validation_stage, "behavior" );
     assert.match( aCurrent.aOutput.current.prompt, /Run targeted tests for this module/ );
     assert.doesNotMatch( aCurrent.aOutput.current.prompt, /Run `concord validate`/ );
+    assert.match( aCurrent.aOutput.current.prompt,
+      /Do not run `concord validate`, `concord validate --full`, `concord validate-modules`, full coverage, or the full declared project suite/ );
     const aPremature = fzRun({ sMode: "complete", sId: sProposal,
       sModule: sModuleA, sNote: "Too early." }, sRoot );
     assert.strictEqual( aPremature.nExit, 2 );
@@ -359,7 +631,7 @@ const fzRun = ( aOptions, sRoot ) => {
 });
 
 // @proves s-u3k7p2
-// @proves s-k2p8w4
+// @proves s-v2wl06
 /* {#ut-z9k5p1} */ test( "invalid worklist and accepted proposal records are refused without creating a checklist", () => {
   const sRoot = fzRoot();
   try {
@@ -373,11 +645,11 @@ const fzRun = ( aOptions, sRoot ) => {
     fs.rmSync( fsWorklistPath( sRoot, sProposal ));
     fzMap( sRoot );
     fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ),
-      JSON.stringify({ schema_version: 2, accepted_proposal_id: sProposal, modules: [] }));
+      JSON.stringify({ schema_version: 1, accepted_proposal_id: sProposal, modules: [] }));
     const aBadMap = fzRun({ sMode: "select", sId: sProposal,
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     assert.strictEqual( aBadMap.nExit, 2 );
-    assert.match( aBadMap.sErr, /requires the applied module map/ );
+    assert.match( aBadMap.sErr, /invalid accepted module-map schema/ );
     assert.strictEqual( fs.existsSync( fsWorklistPath( sRoot, sProposal )), false );
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
@@ -439,7 +711,7 @@ const fzRun = ( aOptions, sRoot ) => {
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
 
-// @proves s-k2p8w4
+// @proves s-v2wl06
 // @proves s-x4m7q2
 /* {#ut-k2p8w4} */ test( "selection reports unreadable maps, missing or invalid proposals, and empty requests", () => {
   const sRoot = fzRoot();
@@ -455,7 +727,7 @@ const fzRun = ( aOptions, sRoot ) => {
     aResult = fzRun({ sMode: "select", sId: sProposal,
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     assert.strictEqual( aResult.nExit, 2 );
-    assert.match( aResult.sErr, /cannot read saved proposal record/ );
+    assert.match( aResult.sErr, /cannot establish applied proposal.*cannot read saved proposal record/ );
 
     fzMap( sRoot );
     fs.writeFileSync( path.join( sRoot, ".concord/modularization-proposals",
@@ -464,7 +736,7 @@ const fzRun = ( aOptions, sRoot ) => {
     aResult = fzRun({ sMode: "select", sId: sProposal,
       bAll: false, vsModule: [ sModuleA ] }, sRoot );
     assert.strictEqual( aResult.nExit, 2 );
-    assert.match( aResult.sErr, /saved proposal record is invalid/ );
+    assert.match( aResult.sErr, /malformed saved proposal record/ );
 
     fzMap( sRoot );
     aResult = fzRun({ sMode: "select", sId: sProposal,

@@ -79,6 +79,7 @@ Concord where it stands.
 * {#p-wmy83x >modules/artifact-model/specs/artifact-model-core-boundary.md,modules/artifact-model/specs/artifact-reference-syntax.md,specs/artifact-model.md#statements-that-describe-a-test} The reverse links from tests and implementation files, the implementation references a test file carries for a statement that describes a test, and the map that checks coverage.
 * {#p-ph98jc >s-e287lm,s-3pkw1n,s-b8vvpd,s-xuw25u} What a run with no argument
   reports and what a run with one spec's path, that spec's fence, fails on.
+* {#p-t76ixs >modules/concord-core/specs/concord-core/architectural-work-batches.md} Parallel architectural module work, coordinator ownership, durable batch tracking, and final validation.
 
 ## Which projects use Concord
 

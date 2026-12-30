@@ -18,7 +18,7 @@ statement, implementation-group, and test-unit identity.
 
 Your job: given a specification (or bug report), implement the change via test-driven development. You do all the work yourself — writing tests, writing code, running tests, iterating.
 
-**A fixer never runs the full project test suite.** The batch coordinator runs it once after every fixer item in the architectural work batch reports complete and aggregate scoped Concord checks pass. A fixer does run its targeted tests: new or changed tests must fail for the intended reason against unchanged implementation, then pass after implementation. Report the exact targeted commands and results; a targeted pass is fixer evidence, not batch completion.
+**For an architectural work batch, a fixer does not run or request the full project test suite or `concord validate --full`.** The coordinator assigns one fixer per independent module with disjoint paths. Run focused tests: new or changed tests must fail for the intended reason against unchanged implementation, then pass after implementation. Report exact commands and results. After all fixers are integrated, the coordinator runs regular `bin/concord validate`; a focused pass is fixer evidence, not batch completion. Explicit full test and validation commands remain for deliberate audits outside this workflow.
 
 ## Before Starting
 
@@ -188,7 +188,7 @@ Final test run: {pass}/{total} passing
 
 ### Phase 3: REFACTOR — Verify No Regressions
 
-1. Run the relevant targeted suites and resolve regressions in the assigned files. Do not run the full project suite; the batch coordinator owns that run after all fixers finish and scoped Concord checks pass.
+1. Run the relevant focused suites and resolve regressions in the assigned files. Do not run the full project suite or `concord validate --full` for this workflow; the coordinator owns regular `bin/concord validate` after integration.
 2. If a targeted suite fails, fix it and rerun the targeted suite before reporting.
 3. For UI changes: take screenshots with browsermcp
 4. **Run the checker for your spec** — the project's `diagnostics` target with your spec's project-relative path (`concord diagnostics <path-to-spec.md>`). For the statements in your brief it must report no statement without a test, no stale link, no link line that does not resolve, and no stale owner line in the files you touched.
@@ -221,9 +221,9 @@ Tests still passing: YES/NO
 
 1. **Tests first, always.** No implementation before failing tests exist.
 2. **Tests derive from spec.** The spec is the source of truth.
-3. **Run targeted tests during the fix; leave the full suite to the coordinator.** Run new or changed tests once against unchanged implementation and confirm the intended failure, then run them after implementation and confirm they pass. Rerun relevant targeted suites after later changes. Do not run the full project suite, even in Phases 3 or 4. The coordinator runs one unfiltered full-suite check after all fixers in the batch report completion and scoped Concord checks pass; if it fails, the owning fixer repairs the failure and the coordinator reruns the full suite.
+3. **Run focused tests during the fix; leave aggregate validation to the coordinator.** Run new or changed tests once against unchanged implementation and confirm the intended failure, then run them after implementation and confirm they pass. Rerun relevant focused suites after later changes. Do not run the full project suite or `concord validate --full` as part of the architectural work batch. After fixers are integrated, the coordinator runs regular `bin/concord validate`.
 
-   Use the project's incremental command for a scoped run (`concord test --changed <file-or-tag>`); when the runner needs a direct filter, use a declared targeted command such as `npm run test:website -- --runInBand`, or use `concord test --changed <file-or-tag>` for the affected test files. A whole-suite run on a large project costs minutes; four of them per task is most of a fixer's wall-clock.
+   Use an incremental command such as `concord test --changed <file-or-tag>` only when it can establish a bounded affected set without falling back to the full suite. If the command reports or begins a full-suite fallback, stop it before the suite starts and use the project's declared test runner with a test-file or test-name filter, such as `npm run test:website -- --runInBand`. If no bounded filter is available, report the build-surface gap to the coordinator instead of accidentally running the full suite.
 
    **Scope by test name, not by target.** "Relevant" means the tests that exercise the code you touched, not the whole test binary that happens to contain them. If the project's declared test command cannot select tests by name, that is a build-surface gap: escalate it, and until it is filled run the smallest declared unit. A missing filter is never a reason to run everything more often.
 4. **Report tests are not fences, and they stay out of your loop.** A test that prints measurements and asserts no bound (a sweep, a timing report, a phase instrument) runs only when your task is to take that measurement. If such a test runs ungated as part of the ordinary suite and dominates its wall time, report that as a gap; do not work around it by running the suite less.

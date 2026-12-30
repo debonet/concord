@@ -91,6 +91,25 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   assert.deepStrictEqual( vaIdRepeat, vaId );
 });
 
+// @proves s-hjbk70
+/* {#ut-t2ytcz} */ test( "remap does not require implementation identities for test implementation references", () => {
+  const sPath = path.join( sDirRoot, "test", "implementation.test.js" );
+  fs.writeFileSync( sPath,
+    `// @implements ${sStatementId}@${sStatementHash}\n`
+    + `// @proves ${sStatementId}@${sStatementHash}\n`
+    + '/* {#ut-111111} */ test( "test implementation", () => {} );\n' );
+  const aConfig = JSON.parse( fs.readFileSync(
+    path.join( sDirRoot, "concord.json" ), "utf8"
+  ));
+  aConfig.implementation_identity_version = 1;
+  fs.writeFileSync( path.join( sDirRoot, "concord.json" ),
+    JSON.stringify( aConfig, null, 2 ) + "\n" );
+
+  const aRun = fRunReamp();
+  assert.strictEqual( aRun.status, 0, aRun.stderr );
+  assert.strictEqual( fs.readFileSync( sPath, "utf8" ).includes( "#im-" ), false );
+});
+
 // @proves s-w9e7ta
 // @proves s-ovfhvf
 // @proves s-unp9g6
