@@ -36,6 +36,15 @@
 // @implements s-izfdav
 // @implements s-nouup0
 // @implements s-kgegmr
+// @implements s-84z9sn
+// @implements s-xx26e1
+// @implements s-z1eas9
+// @implements s-k1odke
+// @implements s-9dmi11
+// @implements s-6r8ui9
+// @implements s-6ypess
+// @implements s-mmmu70
+// @implements s-zeehq9
 // @tested-by #ut-r3q5n9
 // @tested-by #ut-q7d2m6
 // @tested-by #ut-88kj43
@@ -47,6 +56,9 @@
 // @tested-by #ut-v5d9k1
 // @tested-by #ut-pycfg1
 // @tested-by #ut-k2v5d8
+// @tested-by #ut-j1k85o
+// @tested-by #ut-q5t20i
+// @tested-by #ut-7nd4pk
 // @tested-by #ut-v5d9k1
 // @tested-by #ut-c7p4j8
 // @tested-by #ut-5ee9xs
@@ -71,7 +83,8 @@ const sIncrementalFile = path.join(
   "tmp", "spec-coverage", "incremental", "completed.json"
 );
 const fsDigest = ( x ) => crypto.createHash( "sha256" )
-  .update( typeof x === "string" ? x : JSON.stringify( x )).digest( "hex" );
+  .update( Buffer.isBuffer( x ) || x instanceof Uint8Array
+    ? x : typeof x === "string" ? x : JSON.stringify( x )).digest( "hex" );
 const fsConfigInput = ( sPath, sText ) => {
   const sName = path.basename( sPath );
   if( ![ "package.json", "package-lock.json", "npm-shrinkwrap.json" ]
@@ -328,6 +341,135 @@ const faTestSpecsFromModel = ( aModel ) => {
   )).sort(([ a ], [ b ]) => a.localeCompare( b )));
 };
 
+const faTestEvidenceFromModel = ( aModel ) => {
+  const maParsed = new Map();
+  const maMapping = new Map();
+  const vaCodeRef = aModel.vaCodeRef || [];
+  ( aModel.vaCallTest || []).forEach(( aCall ) => {
+    if( !aCall.sUnitId || !aCall.sTestKind ){ return; }
+    const sPath = fsPosix( aCall.sPath );
+    const sUnit = aCall.sUnitId.startsWith( "#" )
+      ? aCall.sUnitId : "#" + aCall.sUnitId;
+    const aParsed = maParsed.get( sPath ) || [];
+    aParsed.push({
+      sId: sUnit,
+      sKind: aCall.sTestKind,
+      sName: aCall.sName || "",
+      sBody: aCall.sBody || "",
+      nFirstLine: aCall.nFirstLine ?? aCall.nLine ?? null,
+      nLastLine: aCall.nLastLine ?? aCall.nLine ?? null
+    });
+    maParsed.set( sPath, aParsed );
+    const vaSpec = ( aCall.vaStmtLinked || aCall.vaStmt || [])
+      .map(( aStmt ) => aStmt.sId && ( aStmt.sId.startsWith( "#" )
+        ? aStmt.sId : "#" + aStmt.sId )).filter( Boolean ).sort();
+    const vaTestedBy = vaCodeRef.filter(( aRef ) => (
+      aRef.sKind === "tested-by" && aRef.sTarget === sUnit
+    )).map(( aRef ) => {
+      const vaImplementation = vaCodeRef.filter(( aImpl ) => (
+        aImpl.sKind === "implements" && aImpl.sPath === aRef.sPath
+        && aImpl.nSourceStartLine <= aRef.nSourceEndLine
+        && aRef.nSourceStartLine <= aImpl.nSourceEndLine
+      )).map(( aImpl ) => ({
+        sImplementationId: aImpl.sImplementationId || null,
+        sSpec: aImpl.sTarget || null
+      })).sort(( aA, aB ) => JSON.stringify( aA ).localeCompare(
+        JSON.stringify( aB )
+      ));
+      return {
+        sPath: aRef.sPath,
+        nStartLine: aRef.nSourceStartLine,
+        nEndLine: aRef.nSourceEndLine,
+        vaImplementation
+      };
+    }).sort(( aA, aB ) => JSON.stringify( aA ).localeCompare(
+      JSON.stringify( aB )
+    ));
+    const aMapping = maMapping.get( sPath ) || [];
+    aMapping.push({ sId: sUnit, vaSpec, vaTestedBy });
+    maMapping.set( sPath, aMapping );
+  });
+  const fSort = ( aA, aB ) => aA.sId.localeCompare( aB.sId );
+  return {
+    aTestParse: Object.fromEntries( Array.from( maParsed.entries()).map(([ sPath, va ]) => (
+      [ sPath, va.sort( fSort ) ]
+    )).sort(([ a ], [ b ]) => a.localeCompare( b ))),
+    aTestMapping: Object.fromEntries( Array.from( maMapping.entries()).map(([ sPath, va ]) => (
+      [ sPath, va.sort( fSort ) ]
+    )).sort(([ a ], [ b ]) => a.localeCompare( b )))
+  };
+};
+
+const faExecutableIdentity = ( sDirRoot, sCommand, sVersionMode = "none" ) => {
+  const vsPath = ( process.env.PATH || "" ).split( path.delimiter );
+  const vsCandidate = path.isAbsolute( sCommand ) || sCommand.includes( path.sep )
+    ? [ path.resolve( sDirRoot, sCommand ) ]
+    : vsPath.map(( sDir ) => path.join( sDir, sCommand ));
+  const sPath = vsCandidate.find(( sCandidate ) => {
+    try{ return fs.statSync( sCandidate ).isFile(); } catch{ return false; }
+  });
+  if( !sPath ){ return { sCommand, sProblem: "executable not resolved" }; }
+  try{
+    const sReal = fs.realpathSync( sPath );
+    const sHash = fsDigest( fs.readFileSync( sReal ));
+    const aVersion = sVersionMode === "none" ? null : spawnSync( sReal,
+      sVersionMode === "node" ? [ "--version" ] : [ "--version" ], {
+        cwd: sDirRoot, encoding: "utf8", timeout: 3000,
+        stdio: [ "ignore", "pipe", "pipe" ]
+      });
+    const sVersion = aVersion === null ? null
+      : [ aVersion.stdout, aVersion.stderr ].filter( Boolean ).join( " " )
+        .trim().split( /\r?\n/u )[ 0 ] || null;
+    return { sCommand, sPath: sReal, sHash, sVersion };
+  } catch( aError ){
+    return { sCommand, sProblem: aError.message };
+  }
+};
+
+const faSuiteInputs = ( sDirRoot, aCoverage ) => Object.fromEntries(
+  ( aCoverage.vaRun || []).map(( aRun ) => {
+    const sRunner = aRun.sRunner || "jest";
+    const sCommand = sRunner === "pytest"
+      ? process.env.PYTHON || "python3"
+      : sRunner === "bash" ? "bash" : process.execPath;
+    const aTool = faExecutableIdentity( sDirRoot, sCommand,
+      sRunner === "pytest" || sRunner === "bash" ? "version" : "none" );
+    if( sRunner === "jest" && !aTool.sProblem ){
+      aTool.sVersion = process.version;
+    }
+    let sJestPath = null;
+    if( sRunner === "jest" ){
+      try{
+        sJestPath = require.resolve( "jest/package.json", {
+          paths: [ path.resolve( sDirRoot, aRun.sDirRun || "." ) ]
+        });
+      } catch{}
+    }
+    const vaUnexamined = [];
+    if( aTool.sProblem ){ vaUnexamined.push( `${sCommand}: ${aTool.sProblem}` ); }
+    if( sRunner === "jest" && !sJestPath ){
+      vaUnexamined.push( "Jest package identity could not be resolved" );
+    }
+    const aJest = sJestPath ? {
+      sPath: sJestPath,
+      sHash: fsDigest( fs.readFileSync( sJestPath )),
+      sVersion: (() => {
+        try{ return JSON.parse( fs.readFileSync( sJestPath, "utf8" )).version; }
+        catch{ return null; }
+      })()
+    } : null;
+    return [ aRun.sName, {
+      sDirectory: fsPosix( aRun.sDirRun || "." ),
+      aEnvironment: faEnvironmentForTests( process.env,
+        aCoverage.vsEnvironment || [] ),
+      sRunner,
+      aTool,
+      aJest,
+      vaUnexamined
+    }];
+  })
+);
+
 const fsRelationsFingerprint = ( aModel ) => fsDigest({
   vaMarker: aModel.vaMarker.map(( a ) => [ a.sId, a.sPath, a.sText,
     a.vaRoot?.map(( b ) => b.sText ) || [] ]),
@@ -364,15 +506,20 @@ const faCurrentRunState = ( sDirRoot, aCoverage, aRunner = {}) => {
   );
   const aModule = faReadActiveModuleMap( sDirRoot );
   if( aModule.sProblem ){ return { sProblem: aModule.sProblem }; }
+  const aTestEvidence = faTestEvidenceFromModel( aModel );
+  const aEnvironment = faEnvironmentForTests(
+    process.env, aCoverage.vsEnvironment || []
+  );
+  const aSuiteInput = faSuiteInputs( sDirRoot, aCoverage );
   const aContract = {
     sConfig: fsDigest({ aCoverage, vsPathTest: reader.aConfig.vsPathTest || [],
       vsLanguage: reader.aConfig.vsLanguage || [] }),
     sParser: reader.aParseCache?.sFingerprint || null,
     sRelations: fsRelationsFingerprint( aModel ),
     sModuleMap: fsDigest( aModule.aMap ),
-    sEnvironment: fsDigest( faEnvironmentForTests(
-      process.env, aCoverage.vsEnvironment || []
-    )),
+    sEnvironment: fsDigest( aEnvironment ),
+    aEnvironment,
+    aSuiteInput,
     sRuntime: process.version,
     sRunner: aRunner.sFingerprint || null,
     aDependencies: Array.from( aDependency.maEdge.entries()).sort(([ a ], [ b ]) => (
@@ -423,6 +570,19 @@ const faCurrentRunState = ( sDirRoot, aCoverage, aRunner = {}) => {
     .forEach(( sNext ) => vsConfigDependencyPath.add( sNext )));
   const vaUnexaminedConfigPath = Array.from( aDependency.maUnexamined.keys())
     .filter(( sPath ) => vsConfigPath.has( sPath )).sort();
+  const maCodeText = new Map(( aModel.vaCode || []).map(( a ) => [
+    fsPosix( a.sPath ), a.sText || ""
+  ]));
+  const vaPathSensitiveTestPath = Array.from( new Set(
+    ( aModel.vaCallTest || []).filter(( aCall ) => {
+      const sPath = fsPosix( aCall.sPath );
+      const sTestText = [ aCall.sBody || "", ...( maReachable.get( sPath ) || [])
+        .map(( sReach ) => maCodeText.get( sReach ) || "") ].join( "\n" );
+      return /\b(?:child_process|spawn(?:Sync)?|exec(?:Sync)?|fork(?:Sync)?|subprocess|Popen|os\.system)\b/u.test( sTestText )
+        || /process\.env\s*\[\s*[^\]'"\s][^\]]*\]/u.test( sTestText )
+        || /\.(?:sh|bash)$/u.test( sPath );
+    }).map(( aCall ) => fsPosix( aCall.sPath ))
+  )).sort();
   return {
     sProblem: null,
     sRevision,
@@ -444,6 +604,10 @@ const faCurrentRunState = ( sDirRoot, aCoverage, aRunner = {}) => {
     vaUnexaminedConfigPath,
     aTestUnits: faTestUnitsFromModel( reader, aModel ),
     aTestSpecs: faTestSpecsFromModel( aModel ),
+    aTestParse: aTestEvidence.aTestParse,
+    aTestMapping: aTestEvidence.aTestMapping,
+    nTestEvidenceSchema: 2,
+    vaPathSensitiveTestPath,
     aReachable: Object.fromEntries( maReachable ),
     aTagPath: Object.fromEntries( Array.from( maTagPath.entries()).map(([ sTag, asPath ]) => (
       [ sTag, Array.from( asPath ).sort() ]
@@ -510,16 +674,25 @@ const faArgsResolved = ( vsArg, aState, aPrevious, sDirRoot ) => {
 };
 
 const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
-  const fFull = ( sReason ) => ({ bFull: true, sReason,
-    vsRunTestFile: null, vsInput: vsArg.slice(), cReusedTestFiles: 0 });
+  const fFull = ( sReason, vaInvalidation = []) => ({ bFull: true, sReason,
+    vsRunTestFile: null, vsInput: vsArg.slice(), cReusedTestFiles: 0,
+    vaInvalidation });
   if( !aBaseline || aBaseline.nSchema !== 1
     || !aBaseline.bComplete || !Array.isArray( aBaseline.vaRecord )
     || !aBaseline.aState
   ){ return fFull( "no complete reusable coverage baseline" ); }
+  if( !aBaseline.aState.aTestSpecs ){
+    return fFull( "baseline lacks per-test specification relationships" );
+  }
+  if( aBaseline.aState.nTestEvidenceSchema !== 2
+    || !aBaseline.aState.aTestParse || !aBaseline.aState.aTestMapping
+    || !aBaseline.aState.aContract?.aEnvironment
+    || !aBaseline.aState.aContract?.aSuiteInput
+  ){ return fFull( "baseline lacks per-test parser, mapping, specification, and execution-input evidence" ); }
   if( aCurrent.sProblem ){ return fFull( aCurrent.sProblem ); }
   const aBeforeContract = aBaseline.aState.aContract || {};
   const aNowContract = aCurrent.aContract || {};
-  const vsSharedContract = [ "sConfig", "sParser", "sEnvironment", "sRuntime",
+  const vsSharedContract = [ "sConfig", "sRuntime",
     "sRunner" ];
   if( vsSharedContract.some(( sKey ) => JSON.stringify( aBeforeContract[ sKey ] )
     !== JSON.stringify( aNowContract[ sKey ] ))){
@@ -542,6 +715,10 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
     .filter(([, a ]) => a.sKind === "spec").map(([ sPath ]) => sPath ));
   const vsRun = new Set();
   const vaInvalidation = [];
+  const asMappingChanged = new Set();
+  if( aBeforeContract.sParser !== aNowContract.sParser ){
+    vaInvalidation.push( "parser fingerprint changed; comparing parsed test and mapping evidence" );
+  }
   const vaCodeChanged = [];
   const vsSpecChanged = new Set();
   for( const sPath of vsChanged ){
@@ -559,6 +736,14 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
         }
       }));
       vaInvalidation.push( `specification input changed: ${sPath}` );
+      const asSpec = vsSpecChanged;
+      [ aBaseline.aState.aTestSpecs, aCurrent.aTestSpecs ].forEach(( aTestSpecs ) => {
+        Object.entries( aTestSpecs || {}).forEach(([ sTest, vsSpec ]) => {
+          if( vsSpec.some(( sSpec ) => asSpec.has( sSpec ))){
+            asMappingChanged.add( sTest );
+          }
+        });
+      });
       continue;
     }
     if( vsTestPath.has( sPath ) || aBefore?.sKind === "test" ){
@@ -576,16 +761,90 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
     }
     return fFull( `changed input cannot be classified safely: ${sPath}` );
   }
-  if( vsSpecChanged.size && !aBaseline.aState.aTestSpecs ){
-    return fFull( "baseline lacks per-test specification relationships for changed specs" );
+  const aBeforeParse = aBaseline.aState.aTestParse || {};
+  const aNowParse = aCurrent.aTestParse || {};
+  const aBeforeMapping = aBaseline.aState.aTestMapping || {};
+  const aNowMapping = aCurrent.aTestMapping || {};
+  for( const sPath of Object.keys( aCurrent.aTestUnits || {} )){
+    if( JSON.stringify( aBeforeParse[ sPath ])
+      !== JSON.stringify( aNowParse[ sPath ])){
+      vsRun.add( sPath );
+      vaInvalidation.push( `parser-derived test identity changed: ${sPath}` );
+    }
+    if( JSON.stringify( aBeforeMapping[ sPath ])
+      !== JSON.stringify( aNowMapping[ sPath ])){
+      asMappingChanged.add( sPath );
+    }
   }
-  if( vsSpecChanged.size ){
-    const asSpec = new Set( vsSpecChanged );
-    [ aBaseline.aState.aTestSpecs, aCurrent.aTestSpecs ].forEach(( aTestSpecs ) => {
-      Object.entries( aTestSpecs || {}).forEach(([ sTest, vsSpec ]) => {
-        if( vsSpec.some(( sSpec ) => asSpec.has( sSpec ))){ vsRun.add( sTest ); }
-      });
+  const aBeforeEnv = aBeforeContract.aEnvironment || {};
+  const aNowEnv = aNowContract.aEnvironment || {};
+  const vsEnvironmentChanged = Array.from( new Set([
+    ...Object.keys( aBeforeEnv ), ...Object.keys( aNowEnv )
+  ])).filter(( sName ) => aBeforeEnv[ sName ] !== aNowEnv[ sName ]).sort();
+  const aBeforeSuite = aBeforeContract.aSuiteInput || {};
+  const aNowSuite = aNowContract.aSuiteInput || {};
+  const vsSuiteName = Array.from( new Set([
+    ...Object.keys( aBeforeSuite ), ...Object.keys( aNowSuite )
+  ])).sort();
+  const fvsSuiteTests = ( sSuite, aSuite ) => {
+    const sDirectory = ( aSuite?.sDirectory || "." ).replace( /\/$/u, "" );
+    const asFile = new Set( aBaseline.vaRecord.filter(( aRecord ) => (
+      aRecord.sSuite === sSuite
+    )).map(( aRecord ) => aRecord.sPathTest ));
+    Object.keys( aCurrent.aTestUnits || {}).forEach(( sPath ) => {
+      if( sDirectory === "." || sDirectory === "" || sPath === sDirectory
+        || sPath.startsWith( sDirectory + "/" )){ asFile.add( sPath ); }
     });
+    return Array.from( asFile ).filter(( sPath ) => (
+      aCurrent.aTestUnits?.[ sPath ] !== undefined
+    )).sort();
+  };
+  const bPathChanged = vsEnvironmentChanged.includes( "PATH" );
+  const vsOtherEnvironmentChanged = vsEnvironmentChanged.filter(( sName ) => (
+    sName !== "PATH"
+  ));
+  const vaPathSensitive = Array.from( new Set([
+    ...( aBaseline.aState.vaPathSensitiveTestPath || []),
+    ...( aCurrent.vaPathSensitiveTestPath || [])
+  ]));
+  for( const sSuite of vsSuiteName ){
+    const aBeforeSuiteInput = aBeforeSuite[ sSuite ];
+    const aNowSuiteInput = aNowSuite[ sSuite ];
+    if( !aBeforeSuiteInput || !aNowSuiteInput ){
+      return fFull( `suite execution inputs are missing: ${sSuite}` );
+    }
+    const vsSuiteEnvChanged = vsOtherEnvironmentChanged.filter(( sName ) => (
+      aBeforeSuiteInput.aEnvironment?.[ sName ]
+        !== aNowSuiteInput.aEnvironment?.[ sName ]
+    ));
+    const bToolsChanged = JSON.stringify( aBeforeSuiteInput.aTool )
+      !== JSON.stringify( aNowSuiteInput.aTool )
+      || JSON.stringify( aBeforeSuiteInput.aJest )
+        !== JSON.stringify( aNowSuiteInput.aJest );
+    const vaTests = fvsSuiteTests( sSuite, aNowSuiteInput );
+    if( aNowSuiteInput.vaUnexamined?.length ){
+      if( vsSuiteEnvChanged.length || bPathChanged || bToolsChanged ){
+        vaTests.forEach(( sPath ) => vsRun.add( sPath ));
+        vaInvalidation.push( `unresolved suite execution input: ${sSuite}` );
+      }
+    } else if( vsSuiteEnvChanged.length ){
+      vaTests.forEach(( sPath ) => vsRun.add( sPath ));
+      vaInvalidation.push( `environment input changed for ${sSuite}: ${vsSuiteEnvChanged.join( ", " )}` );
+    } else if( bToolsChanged ){
+      vaTests.forEach(( sPath ) => vsRun.add( sPath ));
+      vaInvalidation.push( `runner executable changed for ${sSuite}` );
+    } else if( bPathChanged ){
+      vaPathSensitive.filter(( sPath ) => vaTests.includes( sPath ))
+        .forEach(( sPath ) => vsRun.add( sPath ));
+      if( vaPathSensitive.some(( sPath ) => vaTests.includes( sPath ))){
+        vaInvalidation.push( `PATH-dependent subprocess evidence changed for ${sSuite}` );
+      }
+    }
+  }
+  if( JSON.stringify( aBeforeSuite ) !== JSON.stringify( aNowSuite )
+    || vsEnvironmentChanged.length
+  ){
+    vaInvalidation.push( `shared execution fingerprints changed: ${vsEnvironmentChanged.join( ", " ) || "suite tool inputs"}` );
   }
   const maReachable = aCurrent.aReachable || {};
   const maPreviousRecord = new Map( aBaseline.vaRecord.map(( aRecord ) => [
@@ -628,6 +887,13 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
       vaInvalidation.push( `no recorded test dependency reaches ${sPath}` );
     }
   }
+  const aBeforeReachable = aBaseline.aState.aReachable || {};
+  Object.entries( aCurrent.aReachable || {}).forEach(([ sPath, vsReach ]) => {
+    if( JSON.stringify( aBeforeReachable[ sPath ]) !== JSON.stringify( vsReach ) ){
+      vsRun.add( sPath );
+      vaInvalidation.push( `transitive dependency map changed: ${sPath}` );
+    }
+  });
   const vsDeletedTest = Object.entries( aBaseline.aState.aFile || {})
     .filter(([ sPath, aFile ]) => (
       aFile.sKind === "test" && !Object.hasOwn( aCurrent.aFile || {}, sPath )
@@ -654,7 +920,10 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
     .reduce(( c, vaUnit ) => c + vaUnit.length, 0 );
   const cAffectedUnits = fcTestUnitsForFiles( aCurrent, vsRunArray );
   if( cTotalUnits > 0 && cAffectedUnits / cTotalUnits >= 0.6 ){
-    return fFull( `affected tests meet full-run threshold: ${cAffectedUnits}/${cTotalUnits} test units (60%)` );
+    return fFull(
+      `affected tests meet full-run threshold: ${cAffectedUnits}/${cTotalUnits} test units (60%)`,
+      vaInvalidation
+    );
   }
   const vsReusedTestFile = Array.from( vsTestPath ).filter(( sPath ) => (
     !vsRunArray.includes( sPath )
@@ -664,6 +933,7 @@ const faPlanIncremental = ({ sDirRoot, vsArg, aBaseline, aCurrent }) => {
     vsRunTestFile: vsRunArray,
     vsInput: vsArg.slice(),
     vaInvalidation,
+    vaMappingChanged: Array.from( asMappingChanged ).sort(),
     vaUnresolved: [],
     cReusedTestFiles: Math.max( 0, vsTestPath.size - vsRunArray.length ),
     cExecutedTestFiles: vsRunArray.length,
@@ -728,9 +998,14 @@ const fWriteIncrementalRunReport = ( aRun, aMeasurement, fWriteErr ) => {
     + `${aRun.cReusedSuites} suites reused\n` );
   fWriteErr( `concord test: ${aRun.cExecutedSourceFiles} source files executed, `
     + `${aRun.cReusedSourceFiles} source files reused\n` );
+  fWriteErr( `concord test: ${aRun.cMappingFilesRechecked || 0} test files had `
+    + `Concord relationship mappings rechecked without test execution\n` );
   fWriteErr( `concord test: elapsed ${aRun.nElapsedMs} ms\n` );
   ( aRun.vaInvalidation || []).forEach(( sReason ) => fWriteErr(
     `concord test: invalidated: ${sReason}\n`
+  ));
+  ( aRun.vaMappingChanged || []).forEach(( sPath ) => fWriteErr(
+    `concord test: mapping rechecked: ${sPath}\n`
   ));
   ( aRun.vaUnresolved || []).forEach(( sReason ) => fWriteErr(
     `concord test: unresolved dependency evidence: ${sReason}\n`
@@ -754,8 +1029,9 @@ const fWriteIncrementalState = ( sDirRoot, aState ) => {
 
 // @implements s-5c73df
 // @implements s-3f92e6
-// #im-cc123fac
+// @implements s-vo9wty
 // @tested-by #ut-v6q2m8
+// #im-cc123fac
 const faIncrementalStateRead = ( sDirRoot ) => {
   try{
     const aState = JSON.parse( fs.readFileSync( fsPathIncremental( sDirRoot ), "utf8" ));
@@ -773,6 +1049,8 @@ module.exports = {
   faEnvironmentForTests,
   fsPathIncremental,
   faCurrentRunState,
+  faExecutableIdentity,
+  faSuiteInputs,
   faPlanIncremental,
   faRecordsMerge,
   faSuiteSummaries,

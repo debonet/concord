@@ -36,3 +36,15 @@ Statement ids: complete
 * {#s-q7f4w2 <m-k8p3qv} Full and fallback incremental test runs execute each declared suite using its normal discovery behavior and collect per-file records from the completed run.
 
 * {#s-bnd060 <m-k8p3qv} Parser-cache invalidation rebuilds parsed-source records for changed files while retaining completed incremental test and coverage records.
+
+## Per-test evidence invalidation
+
+* {#s-84z9sn <m-cmxlc7,m-fna28a} A project-wide parser or environment fingerprint change is a signal to inspect affected records, not by itself proof that every test result and coverage record is stale.
+* {#s-xx26e1 <m-cmxlc7,m-fna28a} When parser inputs change, Concord refreshes parsed records for affected files and compares each test unit's stable identity, parsed declaration span, proof relationships, and relevant implementation mapping; it invalidates only test records whose parsed or mapped evidence changed.
+* {#s-z1eas9 <m-cmxlc7,m-fna28a} Concord stores runtime execution evidence separately from parsed relationship and validation evidence, so it can recheck current spec, implementation, proof, and module mappings without rerunning a test whose execution inputs and coverage attribution remain unchanged.
+* {#s-k1odke <m-cmxlc7,m-fna28a} Per-suite execution evidence records each configured environment variable value and the resolved identity and version of the test runner and declared command-line tools; a raw `PATH` change alone does not invalidate a test when every recorded executable still resolves to the same identity and version.
+* {#s-9dmi11 <m-cmxlc7,m-fna28a} A changed declared environment variable invalidates the test records in suites that consume it, while an unresolved executable or dynamic subprocess whose behavior may depend on a changed environment invalidates only the tests or suite whose dependency evidence is uncertain.
+* {#s-6r8ui9 <m-cmxlc7,m-fna28a} A changed shared input with no reliable per-test consumer map expands to its owning suite; it causes a project-wide fallback only when the expanded affected set meets the specified full-run threshold or the dependency boundary cannot be established.
+* {#s-6ypess <m-cmxlc7,m-fna28a} Each test record persists the content identities, parsed test-unit identity, parser-derived mapping identity, suite-specific environment, resolved tool identities, dependencies, and execution result needed to evaluate that record independently of unrelated project-wide fingerprints.
+* {#s-vo9wty <m-cmxlc7,m-fna28a} A saved record that lacks the per-test input fields required by the current evidence schema is not reused; Concord reports the missing evidence and performs the smallest safe baseline run, using the full suite only when no narrower safe baseline can be established.
+* {#s-mmmu70 <m-cmxlc7,m-fna28a} Incremental reports identify which parser, environment, executable, relationship, or dependency identity changed, which records were invalidated or reused, and why any affected suite or project-wide fallback was necessary.

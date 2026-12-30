@@ -18,7 +18,8 @@ const {
 const { fzMain: fzCoverageMain } = require( "../scripts/spec-coverage.js" );
 const { fsPathMeasurement } = require( "../scripts/spec-coverage-measure.js" );
 const {
-  faCurrentRunState, faTestUnitsFromModel, faTestSpecsFromModel
+  faCurrentRunState, faTestUnitsFromModel, faTestSpecsFromModel,
+  faExecutableIdentity, faSuiteInputs
 } = require( "../scripts/incremental-test-state.js" );
 const { faDispatchPlan, asCommands, fsBinaryForCommand } = require(
   "../scripts/concord-command-dispatch.js"
@@ -98,6 +99,26 @@ beforeEach(() => {
     "test/one.test.js": [ "#s-aaaaaa" ],
     "test/two.test.js": []
   };
+  const aTestParse = {
+    "test/one.test.js": [{ sId: "ut-aaaaaa", sKind: "unit",
+      sName: "one", sBody: "test one", nFirstLine: 1, nLastLine: 1 }],
+    "test/two.test.js": [{ sId: "it-bbbbbb", sKind: "integration",
+      sName: "two", sBody: "test two", nFirstLine: 1, nLastLine: 1 }]
+  };
+  const aTestMapping = {
+    "test/one.test.js": [{ sId: "ut-aaaaaa", vaSpec: [ "#s-aaaaaa" ],
+      vaImplementation: [ "#im-aaaaaa" ], sModule: "module-one" }],
+    "test/two.test.js": [{ sId: "it-bbbbbb", vaSpec: [],
+      vaImplementation: [], sModule: null }]
+  };
+  const aSuiteInput = { root: {
+    sDirectory: ".",
+    aEnvironment: { CI: "1", PATH: "/old/bin" },
+    sRunner: "jest",
+    aTool: { sCommand: "node", sPath: "/usr/bin/node", sHash: "node-a",
+      sVersion: "v22" }, aJest: { sPath: "/project/node_modules/jest/package.json",
+      sHash: "jest-a", sVersion: "30.0.0" }, vaUnexamined: []
+  }};
   const vaRecord = [
     { sSuite: "root", sPathTest: "test/one.test.js", vaUnmeasured: [],
       aFile: { "src/shared.js": { vnLine: [ 1 ]}} },
@@ -107,23 +128,159 @@ beforeEach(() => {
   aBaseline = { nSchema: 1, bComplete: true, vaRecord,
     aMeasurement: { nSchema: 1, vaUnit: [], vaRegion: [], aFile: {} },
     aState: { sRevision, aGitInput: {}, aFile: { ...aFile }, sContract: "contract-a",
-      aContract: { aUnexamined: [] }, aTestUnits, aReachable, aTagPath,
-      aTestSpecs }
+      aContract: { aUnexamined: [], sParser: "parser-a",
+        sEnvironment: "environment-a", aEnvironment: { CI: "1", PATH: "/old/bin" },
+        aSuiteInput }, aTestUnits, aReachable, aTagPath, aTestSpecs,
+      aTestParse, aTestMapping, nTestEvidenceSchema: 2 }
   };
   aCurrent = { sProblem: null, sRevision, aGitInput: {}, aFile: { ...aFile },
-    sContract: "contract-a", aContract: { aUnexamined: [] },
-    aTestUnits, aReachable, aTagPath, aTestSpecs,
+    sContract: "contract-a", aContract: { aUnexamined: [], sParser: "parser-a",
+      sEnvironment: "environment-a", aEnvironment: { CI: "1", PATH: "/old/bin" },
+      aSuiteInput },
+    aTestUnits, aReachable, aTagPath, aTestSpecs, aTestParse, aTestMapping,
+    nTestEvidenceSchema: 2, vaPathSensitiveTestPath: [],
     vaUnexaminedTestPath: [], vaUnexaminedSourcePath: [] };
+});
+
+// @proves s-84z9sn
+// @proves s-xx26e1
+// @proves s-z1eas9
+// @proves s-6ypess
+// @proves s-mmmu70
+// @proves s-zeehq9
+/* {#ut-j1k85o} */ test( "parser changes compare per-test execution and mapping evidence", () => {
+  const aParserChanged = structuredClone( aCurrent );
+  aParserChanged.aContract.sParser = "parser-b";
+  let aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aParserChanged });
+  assert.equal( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [] );
+  assert.ok( aPlan.vaInvalidation.some(( sReason ) => (
+    /parser fingerprint changed/u.test( sReason )
+  )));
+
+  aParserChanged.aTestParse[ "test/one.test.js" ][ 0 ].sBody = "parsed change";
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aParserChanged });
+  assert.equal( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [ "test/one.test.js" ] );
+
+  const aMappingChanged = structuredClone( aCurrent );
+  aMappingChanged.aContract.sParser = "parser-b";
+  aMappingChanged.aTestMapping[ "test/one.test.js" ][ 0 ].vaSpec = [ "#s-bbbbbb" ];
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aMappingChanged });
+  assert.equal( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [] );
+  assert.deepStrictEqual( aPlan.vaMappingChanged, [ "test/one.test.js" ] );
+});
+
+// @proves s-k1odke
+// @proves s-9dmi11
+// @proves s-6r8ui9
+/* {#ut-q5t20i} */ test( "PATH changes compare resolved tools and expand only uncertain tests", () => {
+  const aPathChanged = structuredClone( aCurrent );
+  aPathChanged.aContract.sEnvironment = "environment-b";
+  aPathChanged.aContract.aEnvironment.PATH = "/new/bin";
+  let aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aPathChanged });
+  assert.equal( aPlan.bFull, false );
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [] );
+
+  aPathChanged.vaPathSensitiveTestPath = [ "test/two.test.js" ];
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aPathChanged });
+  assert.deepStrictEqual( aPlan.vsRunTestFile, [ "test/two.test.js" ] );
+
+  aPathChanged.vaPathSensitiveTestPath = [];
+  aPathChanged.aContract.aSuiteInput.root.aTool.sHash = "node-b";
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aPathChanged });
+  assert.equal( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /affected tests meet full-run threshold/u );
+  assert.ok( aPlan.vaInvalidation.some(( sReason ) => (
+    /runner executable changed/u.test( sReason )
+  )));
+
+  const aDeclaredEnvironment = structuredClone( aCurrent );
+  aDeclaredEnvironment.aContract.aEnvironment.HOME = "/other/home";
+  aDeclaredEnvironment.aContract.aSuiteInput.root.aEnvironment.HOME = "/other/home";
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aDeclaredEnvironment });
+  assert.equal( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /affected tests meet full-run threshold/u );
+  assert.ok( aPlan.vaInvalidation.some(( sReason ) => (
+    /environment input changed/u.test( sReason )
+  )));
+
+  const aMissingSuite = structuredClone( aBaseline );
+  delete aMissingSuite.aState.aContract.aSuiteInput.root;
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [],
+    aBaseline: aMissingSuite, aCurrent });
+  assert.equal( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /suite execution inputs are missing/u );
+
+  const aUnresolvedSuite = structuredClone( aCurrent );
+  aUnresolvedSuite.aContract.aEnvironment.PATH = "/other/bin";
+  aUnresolvedSuite.aContract.aSuiteInput.root.aEnvironment.PATH = "/other/bin";
+  aUnresolvedSuite.aContract.aSuiteInput.root.vaUnexamined = [ "dynamic tool" ];
+  aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [], aBaseline,
+    aCurrent: aUnresolvedSuite });
+  assert.equal( aPlan.bFull, true );
+  assert.ok( aPlan.vaInvalidation.some(( sReason ) => (
+    /unresolved suite execution input/u.test( sReason )
+  )));
+});
+
+// @proves s-k1odke
+// @proves s-9dmi11
+/* {#ut-7nd4pk} */ test( "resolved tool version and failures are recorded without an unmeasured Node child", () => {
+  const aRealpath = jest.spyOn( fs, "realpathSync" )
+    .mockImplementation(() => { throw new Error( "identity unavailable" ); });
+  try{
+    const aIdentity = faExecutableIdentity( sRoot, process.execPath );
+    assert.match( aIdentity.sProblem, /identity unavailable/u );
+  } finally { aRealpath.mockRestore(); }
+
+  const aSuite = faSuiteInputs( process.cwd(), { vaRun: [
+    { sName: "root", sRunner: "jest", sDirRun: "." }
+  ]});
+  assert.strictEqual( aSuite.root.aTool.sVersion, process.version );
+  assert.strictEqual( aSuite.root.vaUnexamined.length, 0 );
+
+  const fReadFile = fs.readFileSync;
+  const aRead = jest.spyOn( fs, "readFileSync" ).mockImplementation(( ...vaArg ) => {
+    if( String( vaArg[ 0 ]).endsWith( "/jest/package.json" )
+      && vaArg[ 1 ] === "utf8" ){
+      throw new Error( "invalid package metadata" );
+    }
+    return fReadFile.apply( fs, vaArg );
+  });
+  try{
+    const aMalformedJest = faSuiteInputs( process.cwd(), { vaRun: [
+      { sName: "root", sRunner: "jest", sDirRun: "." }
+    ]});
+    assert.strictEqual( aMalformedJest.root.aJest.sVersion, null );
+  } finally { aRead.mockRestore(); }
 });
 
 // @proves s-5c73df
 // @proves s-3f92e6
+// @proves s-vo9wty
 /* {#ut-v6q2m8} */ test( "incremental state with an unversioned measurement is not reusable", () => {
   const aLegacy = { ...aBaseline, aMeasurement: {
     vaUnit: [], vaRegion: [], aFile: {}
   }};
   assert.strictEqual( fWriteIncrementalState( sRoot, aLegacy ), true );
   assert.strictEqual( faIncrementalStateRead( sRoot ), null );
+  const aLegacyEvidence = structuredClone( aBaseline );
+  delete aLegacyEvidence.aState.nTestEvidenceSchema;
+  delete aLegacyEvidence.aState.aTestParse;
+  delete aLegacyEvidence.aState.aTestMapping;
+  const aPlan = faPlanIncremental({ sDirRoot: sRoot, vsArg: [],
+    aBaseline: aLegacyEvidence, aCurrent });
+  assert.strictEqual( aPlan.bFull, true );
+  assert.match( aPlan.sReason, /baseline lacks per-test parser/u );
 });
 
 afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
@@ -256,6 +413,17 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     vsArg: [ "src/leaf.js" ], aBaseline, aCurrent: aDependencyEdit });
   assert.strictEqual( aDependencyPlan.bFull, false );
   assert.deepStrictEqual( aDependencyPlan.vsRunTestFile, [ "test/one.test.js" ] );
+
+  const aReachabilityEdit = structuredClone( aCurrent );
+  aReachabilityEdit.aReachable[ "test/one.test.js" ] = [
+    "src/other.js", "test/one.test.js"
+  ];
+  const aReachabilityPlan = faPlanIncremental({ sDirRoot: sRoot,
+    vsArg: [], aBaseline, aCurrent: aReachabilityEdit });
+  assert.deepStrictEqual( aReachabilityPlan.vsRunTestFile, [ "test/one.test.js" ] );
+  assert.ok( aReachabilityPlan.vaInvalidation.some(( sReason ) => (
+    /transitive dependency map changed/u.test( sReason )
+  )));
 
   const aConfigBaseline = structuredClone( aBaseline );
   const aConfigCurrent = structuredClone( aCurrent );
@@ -405,7 +573,8 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
   const aSpecPlan = faPlanIncremental({ sDirRoot: sRoot,
     vsArg: [ "specs/one.md" ], aBaseline, aCurrent: aSpecChanged });
   assert.strictEqual( aSpecPlan.bFull, false );
-  assert.deepStrictEqual( aSpecPlan.vsRunTestFile, [ "test/one.test.js" ] );
+  assert.deepStrictEqual( aSpecPlan.vsRunTestFile, [] );
+  assert.deepStrictEqual( aSpecPlan.vaMappingChanged, [ "test/one.test.js" ] );
   const aConfigDependency = { ...aCurrent,
     vaConfigDependencyPath: [ "src/shared.js" ] };
   assert.match( faPlanIncremental({ sDirRoot: sRoot,
@@ -951,6 +1120,7 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
 
 // @proves s-yl3g8j
 // @proves s-kgegmr
+// @proves s-mmmu70
 /* {#ut-k2v5d8} */ test( "incremental report identifies inputs, reuse, uncertainty, revision and duration", () => {
   let sReport = "";
   fWriteIncrementalRunReport({
@@ -960,12 +1130,15 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
     cExecutedSuites: 1, cReusedSuites: 1,
     cExecutedSourceFiles: 1, cReusedSourceFiles: 3,
     nElapsedMs: 42, vaInvalidation: [ "source changed" ],
+    vaMappingChanged: [ "test/one.test.js" ], cMappingFilesRechecked: 1,
     vaUnresolved: [ "dynamic import" ]
   }, { sRevision: "revision-a" }, ( s ) => { sReport += s; });
   assert.match( sReport, /inputs: #s-aaaaaa/ );
   assert.match( sReport, /1 test files executed, 2 reused/ );
   assert.match( sReport, /1 test units executed, 2 reused/ );
   assert.match( sReport, /unresolved dependency evidence: dynamic import/ );
+  assert.match( sReport, /1 test files had Concord relationship mappings rechecked/ );
+  assert.match( sReport, /mapping rechecked: test\/one.test.js/ );
   assert.match( sReport, /elapsed 42 ms/ );
   assert.match( sReport, /measurement revision revision-a/ );
 });

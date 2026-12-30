@@ -208,7 +208,8 @@ const fzMeasure = ({
   const bFallback = bIncremental && aPlan.bFull;
   if( bFallback ){
     aPlan.sFallback = aPlan.sReason;
-    aPlan.vaInvalidation = [ aPlan.sReason ];
+    aPlan.vaInvalidation = [ aPlan.sReason,
+      ...( aPlan.vaInvalidation || []) ];
   }
   const vsRunTestFile = bIncremental && !bFallback
     ? aPlan.vsRunTestFile : null;
@@ -326,6 +327,8 @@ const fzMeasure = ({
     sFallback: [ aPlan.sFallback, sStateProblem ].filter( Boolean ).join( "; " ) || null,
     vsInput: vsChanged.slice(),
     vaInvalidation: aPlan.vaInvalidation || [],
+    vaMappingChanged: aPlan.vaMappingChanged || [],
+    cMappingFilesRechecked: ( aPlan.vaMappingChanged || []).length,
     cExecutedTestFiles: bFallback
       ? vaRecordRun.length
       : vaRecordRun.length,
