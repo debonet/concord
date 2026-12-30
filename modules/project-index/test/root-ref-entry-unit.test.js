@@ -2,7 +2,7 @@
 
 const { faRoots } = require( "../scripts/specification-roots.js" );
 
-// @proves s-rq89wb
+// @proves s-19gelg
 /* {#ut-ek3241} */ test( "flattens root-list references with their owning marker and path", () => {
   const aRootA = {
     sId: "s-root01", sType: "s", sPath: "specs/a.md",

@@ -28,7 +28,7 @@ const fvaUnbackedForSpec = ( vaUnbacked, sPathSpec ) => (
   vaUnbacked.filter(( aEntry ) => aEntry.aStmt.sPath === sPathSpec )
 );
 
-// @implements s-337iwc
+// @implements s-vz06em
 // @implements s-d3148c
 // @implements s-5k8w2d
 // @tested-by #ut-r62qa1
@@ -46,7 +46,6 @@ const faStatements = ( aModel ) => {
     vaRoot: aRoots.vaRoot,
     vaArch: aRoots.vaArch,
     vaRederive: aRoots.vaRederive,
-    vaUnstamped: aRoots.vaUnstamped,
     vaMarkerBad: fvaMarkerBad( aModel ),
     vaUnproved: fvaUnprovedForModel(
       vaStmt, asIdProved, aRoots.asMarkerRoot
@@ -74,7 +73,6 @@ const faStatements = ( aModel ) => {
 // @implements s-5k8w2d
 // @implements s-9ab4xw
 // @implements s-k3m72a
-// @implements s-p6t1zy
 // @implements s-8fq5cn
 // @implements s-7x4m2q
 // @implements s-3n9b5v
@@ -96,7 +94,6 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
     vaRederive: aStmtList.vaRederive.filter(( aEntry ) => (
       fbSpec( aEntry ) || fbSpec( aEntry.aRef.aTarget )
     )),
-    vaUnstamped: aStmtList.vaUnstamped.filter( fbSpec ),
     vaMarkerBad: aStmtList.vaMarkerBad.filter(( aEntry ) => (
       fbSpec( aEntry ) || aScope.asIdStmt.has( aEntry.sId )
     )),
@@ -166,7 +163,7 @@ const faStatementsScoped = ( aStmtList, aScope, aModel ) => {
   };
 };
 
-// @implements s-337iwc
+// @implements s-vz06em
 // @tested-by #ut-10sm21
 // #im-3be2da6e
 const fvaUnbackedGuard = ( vaGuard ) => vaGuard.filter(( aGuard ) => (

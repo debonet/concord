@@ -3,8 +3,8 @@
 const { fsLineForRefEntry } = require( "../../../test/diagnostic-test-api.js" );
 
 // @spec specs/artifact-model.md
-// @proves s-88vyl6
-/* {#ut-ju1bvx} */ test( "formats an unstamped root reference with its source and target", () => {
+// @proves s-rnxbde
+/* {#ut-ju1bvx} */ test( "formats a root reference with its source and target", () => {
   expect( fsLineForRefEntry({
     aMarker: {
       sPath: "specs/answer.md", nLine: 42, sId: "s-answer", sText: "Answer."

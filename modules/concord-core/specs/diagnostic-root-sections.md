@@ -12,6 +12,8 @@ Render diagnostic sections for derivation roots and motive findings.
 
 ## Observable Behaviour
 
+* {#s-vuafgp <m-v3tpo3} The report does not list a resolving root reference merely because it lacks a content-hash stamp.
+* {#s-4yxcnx <m-bb0qm9} **Underived-motive remediation.** When the underived-motives section is nonempty, it tells the agent to classify each motive: mark a superseded motive with a valid `superseded-by=m-…` attribute; remove a useless motive with `concord remove`; derive a specification before implementing a motive that is not yet implemented; and, for an already implemented motive, create replacement specification statements rooted in the motive and retarget the evidence without editing existing statements.
 * {#s-cn2j53 <arch} **Malformed root lists (13).** Each malformed root list is
   reported with its spec, line, marker and what is wrong with it.
 * {#s-fm2sqk <arch} **Roots (14).** Each root is reported with its spec, line

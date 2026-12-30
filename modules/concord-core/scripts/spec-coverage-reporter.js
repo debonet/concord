@@ -26,12 +26,13 @@ class SpecCoverageReporter {
   // @tested-by #ut-8k1yyj
   onTestResult( aTest, aResult ){
     const sPathWindow = fsPathWindow( this.sDirRun, aResult.testFilePath );
+    const aWindow = fxJsonRead( sPathWindow );
     const aRecord = faRecordForResult({
       sDirRoot: this.sDirRoot,
       sSuite: this.sSuite,
       sPathTest: aResult.testFilePath,
       aCoverage: aResult.coverage || {},
-      aWindow: fxJsonRead( sPathWindow ),
+      aWindow,
       index: this.index
     });
     aRecord.aSummary = {
@@ -46,6 +47,9 @@ class SpecCoverageReporter {
     fs.rmSync( sPathWindow, { force: true });
   }
 
+  // @implements s-vc6f91
+  // @tested-by #ut-px9v2s
+  // #im-65e4b85f
   onRunComplete( setContext, aResults ){
     fs.writeFileSync(
       path.join( this.sDirRun, sFileSummary ),

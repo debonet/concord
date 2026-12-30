@@ -147,5 +147,5 @@ const sNodeIdHelper = sBrowserScript.slice( nNodeIdStart, nNodeIdEnd );
   expect( fLabel( "s-abcdef@123456" )).toBe( "s-abcdef@123456" );
   expect( fLabel( "s-abcdef@12345678" )).toBe( "s-abcdef@12345678" );
   expect( fLabel( "s-abcdef@123456A" )).toBe( "s-abcdef@123456A" );
-  expect( fLabel( "m-abcdef@1234567" )).toBe( "m-abcdef@1234567" );
+  expect( fLabel( "m-abcdef" )).toBe( "m-abcdef" );
 });

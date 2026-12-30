@@ -7,7 +7,7 @@ const { fbClean } = require( "../../../test/diagnostic-test-api.js" );
 // @proves s-dila0o
 // @proves s-mbcxy1
 // @proves s-b8vvpd
-// @proves s-n8uc4k
+// @proves s-r1ot6d
 // @proves s-fsp1a2
 // @proves s-tdw4gj
 // @proves s-w8oal2
@@ -23,7 +23,7 @@ const { fbClean } = require( "../../../test/diagnostic-test-api.js" );
     bComplete: false,
     ...Object.fromEntries( vsListKeys.map(( sKey ) => [ sKey, [] ])),
     vaRuling: [], vaUnbacked: [], vaUncited: [], vaRederive: [],
-    vaArch: [], vaUnstamped: [],
+    vaArch: [],
     ...aOverrides
   });
 
@@ -33,7 +33,7 @@ const { fbClean } = require( "../../../test/diagnostic-test-api.js" );
   // are reported but do not make a scoped report fail.
   expect( fbClean( faMap({
     vaRuling: [{}], vaUnbacked: [{}], vaUncited: [{}],
-    vaRederive: [{}], vaArch: [{}], vaUnstamped: [{}]
+    vaRederive: [{}], vaArch: [{}]
   }))).toBe( true );
 
   // A bad guidance reference, dangling root list, or status conflict refuses.

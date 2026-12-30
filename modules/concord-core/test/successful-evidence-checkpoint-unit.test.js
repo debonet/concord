@@ -82,7 +82,19 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true } ));
 });
 
 // @proves s-tn5m8r
+// @proves s-u8d2zf
 /* {#ut-a3q9v6} */ test( "treats unchanged metadata as the fast candidate check and catches deleted inputs", () => {
+  fWrite( sRoot, "src/retired.js", "exports.retired = true;\n" );
+  fGit( sRoot, "add", "src/retired.js" );
+  fGit( sRoot, "commit", "-qm", "add source that is absent before checkpoint" );
+  fs.rmSync( path.join( sRoot, "src/retired.js" ));
+  fzWriteCheckpoint( sRoot, "coverage", {
+    sPolicy: "coverage-v1", vaRoot: [ "src" ],
+    vaInput: [{ sPath: "src/a.js", sText: "exports.value = 1;\n" }]
+  });
+  expect( faCheckFreshness( sRoot, "coverage", "coverage-v1" ).bReusable )
+    .toBe( true );
+
   const sOriginal = "exports.value = 1;\n";
   fWrite( sRoot, "src/a.js", "exports.value = 2;\n" );
   fzWriteCheckpoint( sRoot, "test", {

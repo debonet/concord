@@ -8,6 +8,7 @@
 // @implements s-r8azd8
 // @implements s-j5wqsw
 // @implements s-t9nvvu
+// @implements s-u8d2zf
 // @implements s-2co0nv
 // @implements s-jeesk8
 // @implements s-tn5m8r
@@ -161,6 +162,7 @@ const faCheckFreshness = ( sRoot, sCheck, sPolicy, aOptions = {} ) => {
   for( const sPath of vaCandidate ){
     const aOld = maInput.get( sPath );
     if( !aOld ){
+      if( !fs.existsSync( path.join( sRoot, sPath ))){ continue; }
       vaChangedPath.push( sPath );
       continue;
     }

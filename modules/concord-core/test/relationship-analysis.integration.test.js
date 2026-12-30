@@ -68,7 +68,7 @@ const faAnalysisFor = ( aOverrides = {}) => faCreateAnalysis({
 
 // @proves s-6jnd02
 // @proves s-bidtiq
-// @proves s-337iwc
+// @proves s-vz06em
 // @proves s-d3148c
 /* {#it-3d9k4p} */ test( "analysis derives ownership and statement findings as data", () => {
   const faOwnership = jest.fn(() => [ "owned" ]);

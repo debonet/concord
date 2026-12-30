@@ -62,7 +62,13 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     vaUnmeasured: []
   });
   expect( fs.existsSync( fsPathWindow( sDirRun, sPathTest ))).toBe( false );
+});
 
+// @proves s-vc6f91
+/* {#ut-px9v2s} */ test( "reporter preserves failed test names and messages in suite summary", () => {
+  const reporter = new SpecCoverageReporter( {}, {
+    sDirRun, sDirRoot, sSuite: "root"
+  });
   reporter.onRunComplete( new Set(), {
     numPassedTests: 2,
     numFailedTests: 1,
@@ -72,7 +78,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     wasInterrupted: false,
     testResults: [{
       testFilePath: sPathTest,
-      testResults: [{ status: "failed", fullName: "failed assertion" }]
+      testResults: [{
+        status: "failed", fullName: "failed assertion",
+        failureMessages: [ "expected true, received false" ]
+      }]
     }]
   });
   expect( JSON.parse(fs.readFileSync(
@@ -85,6 +94,11 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     bInterrupted: false,
     vsPathSuiteError: [],
     vsSuiteError: [],
-    vsTestFailed: [ "failed assertion" ]
+    vsTestFailed: [ "failed assertion" ],
+    vaTestFailure: [{
+      sPathTest,
+      sName: "failed assertion",
+      vsMessage: [ "expected true, received false" ]
+    }]
   });
 });

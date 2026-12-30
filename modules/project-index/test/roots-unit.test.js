@@ -9,11 +9,12 @@ const { faRoots } = require( "../scripts/specification-roots.js" );
 // @proves s-dl2tj8
 // @proves s-cp0cte
 // @proves s-gymqyq
-// @proves s-jie6z5
+// @proves s-bba6qk
 // @proves s-jvsu3w
-// @proves s-lqyq1i
+// @proves s-566mqi
 // @proves s-irfhbh
-// @proves s-rq89wb
+// @proves s-19gelg
+// @proves s-cmhq75
 // @proves s-4qzv8p
 /* {#ut-1cv493} */ test( "assembles root conclusions, satisfaction, arch entries, and re-derive lists", () => {
   const fMarker = ( sId, sType, sPath = "specs/a.md" ) => ({
@@ -96,11 +97,7 @@ const { faRoots } = require( "../scripts/specification-roots.js" );
     sPath: "specs/a.md", aMarker: aUnproved,
     aRef: fReference( aRoot, "s-root01", "old" )
   }]);
-  expect( aRoots.vaUnstamped ).toEqual([{
-    sPath: "specs/a.md", aMarker: aUnstamped,
-    aRef: fReference( aRoot, "s-root01", null )
-  }]);
   expect( aRoots.vaRederive ).not.toContain( aRoots.vaInclusion[ 0 ]);
-  expect( aRoots.vaUnstamped ).not.toContain( aRoots.vaInclusion[ 0 ]);
+  expect( aRoots.vaUnstamped ).toBeUndefined();
   expect( aRoots.alistForMarker.get( aMalformed )).toBeUndefined();
 });

@@ -15,7 +15,7 @@ const {
 
   const vaList = [
     "vaStmt", "vaRootBad", "vaRoot", "vaArch", "vaRederive",
-    "vaUnstamped", "vaMarkerBad", "vaSupersessionBad", "vaObsoleteSpec",
+    "vaMarkerBad", "vaSupersessionBad", "vaObsoleteSpec",
     "vaUnproved", "vaLinkBad", "vaStale", "vaUnbacked", "vaIncomplete",
     "vaPlaceholder", "vaFenceUnclosed", "vaDangling", "vaUnused",
     "vaUnderived", "vaRuling", "vaFollowsBad", "vaUncited", "vaNoCode",

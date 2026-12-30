@@ -669,7 +669,7 @@ const fsHashUnused = () => {
 
 
 
-// @proves s-pycol3
+// @proves s-k4mz2p
 /* {#it-rf4z9k} */ test( "a normal test event opens and closes without an async stack", () => {
   const { TestWindows: TestWindowsInstrumented } =
     faSetupForInstrumentedTest();
@@ -688,8 +688,9 @@ const fsHashUnused = () => {
   });
 });
 
-// @proves s-pycol3
-/* {#it-p6wg87} */ test( "ordinary test windows exclude hooks but reject untracked body source", () => {
+// @proves s-h6r2q8
+// @proves s-j7p4xk
+/* {#it-p6wg87} */ test( "ordinary test windows leave unscoped body coverage file-level", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
   const sPathCoverage = path.join( sDir, "src", "window.js" );
@@ -727,7 +728,7 @@ const fsHashUnused = () => {
       vnLineFrame: [ 451 ],
       nSourceLine: 451,
       nSourceColumn: 3,
-      bAttributionIncomplete: true,
+      bAttributionIncomplete: false,
       avzRaised: {}
     }]);
     windows.fWrite();
@@ -750,7 +751,7 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-pycol3
+// @proves s-h6r2q8
 /* {#it-xkao5b} */ test( "a hook-only source delta sits outside the ordinary test window", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
@@ -766,7 +767,9 @@ const fsHashUnused = () => {
   try {
     windows.sDirRun = sDir;
     globalThis.__coverage__ = { [ sPathCoverage ]: { s: { 0: 0 }} };
-    globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+    globalThis[ sKeyHits ] = {
+      faHitsForCallsite: () => ({})
+    };
     const aTest = {
       name: "body with no source",
       asyncError: { stack: `Error\n at body (${sPathTest}:452:3)` }
@@ -796,7 +799,7 @@ const fsHashUnused = () => {
   }
 });
 
-// @proves s-pycol3
+// @proves s-h6r2q8
 /* {#it-j3y9kh} */ test( "a test window without Circus state writes an empty frame list", () => {
   const windows = new TestWindows();
   const sPathTest = expect.getState().testPath;
@@ -877,7 +880,6 @@ const fsHashUnused = () => {
   });
   try {
     globalThis[ sKeyHits ] = {
-      faSnapshot: () => new Map(),
       faHitsForCallsite: () => ({})
     };
     globalThis.__coverage__ = { "src/concurrent.js": { s: { 0: 9 }} };
@@ -1082,7 +1084,7 @@ const fsHashUnused = () => {
 });
 
 
-// @proves s-pycol3
+// @proves s-ybkabd
 /* {#it-n3h5lm} */ test( "cache keys cover absent, plain and default-exported transformers", async () => {
   const aOptions = {
     instrument: false,
@@ -1215,7 +1217,7 @@ describe( "spec-coverage-attributes-lines-to-statements", () => {
   // @proves s-e31j3s
   // @proves s-2ievqg
   // @proves s-4ppmq1
-  // @proves s-pycol3
+  // @proves s-9prjr2
   /* {#it-pzc0ap} */ test( "unattributed source execution fails and preserves the last measurement", () => {
     expect( faMeasure().z ).toBe( 1 );
     const sBefore = fsRead( "tmp/spec-coverage/measurement.json" );

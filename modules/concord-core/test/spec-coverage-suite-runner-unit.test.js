@@ -142,3 +142,46 @@ jest.setTimeout( 120000 );
   );
   expect( aSelected.aSummary ).toMatchObject({ cPassed: 1, cFailed: 0 });
 });
+
+// @proves s-9prjr2
+// @proves s-vc6f91
+/* {#ut-vcsj47} */ test( "a failed Jest run reports both stdout and stderr details", () => {
+  fs.writeFileSync( path.join( sDirRun, "summary.json" ), JSON.stringify({
+    cSuiteRuntimeError: 0,
+    vaTestFailure: [{
+      sPathTest: "suite/test/failing.test.js",
+      sName: "fails with details",
+      vsMessage: [ "expected true, received false" ]
+    }]
+  }));
+  const fSpawnSync = jest.fn(() => ({
+    status: 1,
+    stdout: "Jest assertion failure detail",
+    stderr: "Jest runner warning"
+  }));
+  const vsError = [];
+  let aResult;
+  jest.isolateModules(() => {
+    jest.doMock( "child_process", () => ({ spawnSync: fSpawnSync }));
+    const { faRunJestSuite } = require(
+      "../scripts/spec-coverage-jest-runner.js"
+    );
+    aResult = faRunJestSuite({
+      aSuite: { sSuite: "probe", sDirRel: "suite" },
+      sDirRoot, sDirRun,
+      fWriteErr: ( s ) => vsError.push( s ),
+      faConfigRead: () => ({ testEnvironment: "node" }),
+      sPathSetup: "setup.js",
+      sPathReporter: "reporter.js",
+      sPathTransform: "transform.js",
+      sPathEnvironment: "environment.js"
+    });
+    jest.dontMock( "child_process" );
+  });
+
+  expect( aResult.xStatus ).toBe( 1 );
+  expect( vsError.join( "" )).toContain( "Jest assertion failure detail" );
+  expect( vsError.join( "" )).toContain( "Jest runner warning" );
+  expect( vsError.join( "" )).toContain( "fails with details" );
+  expect( vsError.join( "" )).toContain( "expected true, received false" );
+});

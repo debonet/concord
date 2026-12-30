@@ -36,7 +36,7 @@ const faAnalysisFor = ( aOverrides = {}) => faCreateAnalysis({
     "vaNoTestUnit", "vaLegacyTestedBy", "vaLegacyTestUnit",
     "vaTestIdentityBad", "vaImplementationIdentityBad", "vaCodeRefBad",
     "vaSideBad", "vaImplements", "vaProblem", "fbSatisfied", "vaStmt",
-    "vaRootBad", "vaRoot", "vaArch", "vaRederive", "vaUnstamped",
+    "vaRootBad", "vaRoot", "vaArch", "vaRederive",
     "vaMarkerBad", "vaUnproved", "vaLinkBad", "vaStale", "vaUnbacked",
     "vaStaleSibling", "vaIncomplete", "vaPlaceholder", "vaFenceUnclosed",
     "vaUnitTestStructureBad"

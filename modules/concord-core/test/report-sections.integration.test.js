@@ -113,7 +113,12 @@ const { fvsSectionLines } = require( "../../../test/diagnostic-test-api.js" );
       "unused definitions (1):\n  specs/a.md:8  d-unused  UnusedTerm"
     ),
     expect.stringContaining(
-      "underived motives (1):\n  intent/a.md:4  m-underived"
+      "underived motives (1):\n"
+        + "  Classify each: mark superseded with superseded-by=m-…; remove a "
+        + "useless motive; derive a specification before implementing an "
+        + "unimplemented motive; for an already implemented motive, create "
+        + "replacement statements rooted in it and retarget evidence without "
+        + "editing existing statements.\n  intent/a.md:4  m-underived"
     ),
     expect.stringContaining(
       "rulings outside motives (1):\n  intent/a.md:9  RULING (architect) lacks arch"

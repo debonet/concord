@@ -506,12 +506,13 @@ const faRootForMarker = ( aMarker, avaConclusionForRoot, fbSatisfied ) => {
   };
 };
 
-// @implements s-rq89wb
+// @implements s-19gelg
+// @implements s-cmhq75
 // @implements s-irfhbh
 // @implements s-8haq5h
 // @implements s-cp0cte
-// @implements s-jie6z5
-// @implements s-lqyq1i
+// @implements s-bba6qk
+// @implements s-566mqi
 // @implements s-4qzv8p
 // @implements s-jvsu3w
 // @implements s-dl2tj8
@@ -563,7 +564,6 @@ const faRoots = ( aModel, asIdProved ) => {
         || fbLegacySpecificationLinkHashes())
       && aEntry.aRef.sStamp !== aEntry.aRef.aTarget.sHash
     )),
-    vaUnstamped: vaRefEntry.filter(( aEntry ) => aEntry.aRef.sStamp === null )
   };
 };
 

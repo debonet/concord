@@ -42,7 +42,7 @@ const faInputForProcessed = ( xProcessed, sBefore, sPath ) => {
   return { code: aInput.code, map: sCode };
 };
 
-const fvxPluginForRoot = ( sDirRoot, xMapInput, sPath ) => [
+const fvxPluginForRoot = ( sDirRoot, xMapInput, sPath, sSource ) => [
   [ pluginIstanbul, {
     compact: false,
     cwd: sDirRoot,
@@ -51,7 +51,7 @@ const fvxPluginForRoot = ( sDirRoot, xMapInput, sPath ) => [
     inputSourceMap: xMapInput,
     useInlineSourceMaps: false
   }],
-  [ fpluginCounterGuard, { sPath }]
+  [ fpluginCounterGuard, { sPath, sSource }]
 ];
 
 const fxMapOwn = ( sSource, sPath, sDirRoot ) => (
@@ -77,7 +77,8 @@ const fsSourceInstrumented = ( sSource, sPath, aOptions ) => {
       plugins: fvxPluginForRoot(
         aOptions.config.rootDir,
         fxMapOwn( sSource, sPath, aOptions.config.rootDir ),
-        sPath
+        sPath,
+        sSource
       ),
       sourceMaps: false
     }).code;
@@ -111,7 +112,9 @@ const faInstrumented = ({ aInput, bMapAlways, sPath, aOptions }) => {
     },
     configFile: false,
     filename: sPath,
-    plugins: fvxPluginForRoot( aOptions.config.rootDir, aInput.map, sPath ),
+    plugins: fvxPluginForRoot(
+      aOptions.config.rootDir, aInput.map, sPath, aInput.code
+    ),
     sourceMaps: bMapAlways || aInput.map !== null ? "both" : false
   });
   return faOutputForResult( aResult, aInput );

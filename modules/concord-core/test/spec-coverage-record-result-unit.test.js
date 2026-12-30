@@ -48,6 +48,15 @@ const sPathSource = path.join( sDirRoot,
           bAttributionIncomplete: false,
           vnLineFrame: [],
           avzRaised: { [ sPathSource ]: [ 1, 1, 2, 1 ] }
+        },
+        {
+          sName: "first callsite repeated",
+          nKey: null,
+          nSourceLine: 10,
+          nSourceColumn: 1,
+          bAttributionIncomplete: false,
+          vnLineFrame: [],
+          avzRaised: { [ sPathSource ]: [ 2, 1 ] }
         }
       ]
     }
@@ -58,14 +67,15 @@ const sPathSource = path.join( sDirRoot,
     avnUnitForLine: {
       3: [ 0 ],
       4: [ -1 ],
-      5: [ 1 ],
+      5: [ -1 ],
       6: [ -1 ]
     }
   });
   expect( aRecord.bWindow ).toBe( true );
   expect( aRecord.vaTest.map(( aTest ) => aTest.sName )).toEqual([
-    "first test run", "second run"
+    "first callsite repeated", "second run"
   ]);
+  expect( aRecord.vaTest ).toHaveLength( 2 );
 
   const aFileRecord = faRecordForResult({
     sDirRoot,
@@ -84,4 +94,34 @@ const sPathSource = path.join( sDirRoot,
     vnLine: [ 3 ],
     avnUnitForLine: { 3: [ -1 ] }
   });
+});
+
+// @proves s-wnf4e0
+/* {#ut-0agtx6} */ test( "repeated test callsites merge their invocation hits", () => {
+  const aRecord = faRecordForResult({
+    sDirRoot,
+    sSuite: "root",
+    sPathTest: path.join( sDirRoot, "test", "coverage-sample.test.js" ),
+    aCoverage: {
+      [ sPathSource ]: {
+        statementMap: { 0: { start: { line: 3, column: 0 }}},
+        s: { 0: 2 }
+      }
+    },
+    aWindow: { vaTest: [
+      {
+        sName: "row one", nKey: null, nSourceLine: 10, nSourceColumn: 1,
+        bAttributionIncomplete: false, vnLineFrame: [],
+        avzRaised: { [ sPathSource ]: [ 0, 1 ] }
+      },
+      {
+        sName: "row two", nKey: null, nSourceLine: 10, nSourceColumn: 1,
+        bAttributionIncomplete: false, vnLineFrame: [],
+        avzRaised: { [ sPathSource ]: [ 0, 1 ] }
+      }
+    ]}
+  });
+  expect( aRecord.vaTest ).toHaveLength( 1 );
+  expect( aRecord.aFile[ "modules/concord-core/scripts/coverage-sample.js" ]
+    .avnUnitForLine[ 3 ]).toEqual([ 0 ]);
 });

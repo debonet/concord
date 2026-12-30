@@ -6,7 +6,7 @@ Statement ids: complete
 {#s-5i1owy <m-2bla2f} A root is never reported as an
   unproved statement, covered or not; its unsatisfied conclusions are.
 * {#s-m9rz74 <arch} `faRootRefs(aModel)` returns the model's root-reference and statement-inclusion relationships as `{vaList, vaInclusion}`.
-* {#s-rq89wb <arch} `faRoots(aModel, asIdProved)` returns `{fbSatisfied, alistForMarker, vaInclusion, asMarkerRoot, vaRootBad, vaRoot, vaArch, vaRederive, vaUnstamped}`.
+* {#s-19gelg <arch} `faRoots(aModel, asIdProved)` returns `{fbSatisfied, alistForMarker, vaInclusion, asMarkerRoot, vaRootBad, vaRoot, vaArch, vaRederive}`.
 * {#s-mr4w8q <arch} `fasIdProved(aModel)` returns a `Set` of specification IDs attached to the statements of `aModel.vaCallTest`.
 * {#s-8kf2td <arch} When one spec contains duplicate root labels, `faRoots` reports each duplicated placeholder as malformed and resolves no reference to that label.
 * {#s-9ydh4c <arch} `fvaRootBad(aRootRefs, vaMarker)` returns malformed root-list and inclusion records with their source path, line, written text, reason, and id-absence flag, including duplicate root labels, sorted by path and line.
@@ -31,8 +31,7 @@ Statement ids: complete
   references may name `s` and `m` lines only; a root list on a pointer,
   and a reference naming a `p`, `d`, `i` or `g` line, make the root list
   malformed, reported in (13).
-* {#s-lqyq1i <arch} **No stamp, no re-derive.** An inclusion is never stamped and
-  is never named in (16) or (17). 
+* {#s-566mqi <arch} A specification inclusion carries no content-hash stamp and is never named in the stale-root-reference finding (16).
 * {#s-bbaxpr <arch} **Malformed inclusions.** An inclusion is malformed when it is
   not in the form above; when it names a line of a type other than `s`
   and `m`, an id no marker holds or one held at more than one place, or a
@@ -56,11 +55,11 @@ Statement ids: complete
   resolves to either. 
 * {#s-lkfk0g <arch} No reference in a malformed root list
   resolves, and a malformed root list does not make its marker malformed.
-* {#s-jie6z5 <arch} **Re-derive.** A stamped reference is stale when its stamp
+* {#s-bba6qk <arch} **Re-derive.** A stamped reference is stale when its stamp
   differs from its root's current hash: the root's text has changed since
   the conclusion was derived from it, and the conclusion must be derived
   again and its stamp replaced with the hash `--hash` prints for the root.
-  A resolving reference with no stamp is unstamped. Neither is malformed.
+* {#s-cmhq75 <m-v3tpo3} A resolving root reference without a content-hash stamp is valid, is not malformed, and does not produce a separate diagnostic finding.
 * {#s-13qcjo <m-5err3p} **The parent is a root.** An inclusion is a root reference:
   the line it names is a root of the statement holding it, its parent,
   and that statement is one of the parent's conclusions, so the parent is

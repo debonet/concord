@@ -447,6 +447,7 @@ describe( "a real jest run under the coverage setup", () => {
   });
 
   // @proves s-446dq0
+  // @proves s-wnf4e0
   /* {#it-xq4lle} */ test( "each line is attributed to the test that ran it", () => {
     expect( aMeasurement.vaUnit.filter(( aUnit ) => (
       aUnit.sPathTest === "test/calc.test.js" && aUnit.nSourceLine === 21

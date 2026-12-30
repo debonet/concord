@@ -175,7 +175,7 @@
     },
     {
       "path": "modules/concord-core/scripts/spec-coverage-transform.js",
-      "line": 267,
+      "line": 270,
       "specifier": null,
       "kind": null,
       "reason": "require uses a computed or non-string path",

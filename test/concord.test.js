@@ -571,9 +571,11 @@ describe( "concord-motive-derived-satisfied — a motive", () => {
       ])
     });
     const aRunIdle = faRun([ "diagnostics", "specs/c.md" ]);
-    expect( fvsLineInSection( aRunIdle.sOut, sTitleUnderived )).toEqual([
-      expect.stringMatching( /^specs\/c\.md:7 .*m-mot005/ )
-    ]);
+    expect( fvsLineInSection( aRunIdle.sOut, sTitleUnderived )).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching( /^specs\/c\.md:7 .*m-mot005/ )
+      ])
+    );
     expect( fvsLineInSection( aRunIdle.sOut, sTitleComplete )).toEqual([
       expect.stringMatching( /idle motive/ )
     ]);
@@ -1082,14 +1084,18 @@ describe( "artifact model — line type edge rules", () => {
     const aRun = faRun([ "diagnostics" ]);
     expect( aRun.cExit ).toBe( 0 );
     const vsUnderived = fvsLineInSection( aRun.sOut, sTitleUnderived );
-    expect( vsUnderived[ 0 ]).toContain( "An idle motive." );
-    expect( vsUnderived ).toEqual([
+    expect( vsUnderived[ 0 ]).toContain(
+      "Classify each: mark superseded with superseded-by=m-…"
+    );
+    expect( vsUnderived ).toEqual( expect.arrayContaining([
       expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ ),
       expect.stringMatching( /^specs\/b\.md:5 .*m-und006/ )
-    ]);
+    ]));
     expect( fvsLineInSection(
       faRun([ "diagnostics", "specs/a.md" ]).sOut, sTitleUnderived
-    )).toEqual([ expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ ) ]);
+    )).toEqual( expect.arrayContaining([
+      expect.stringMatching( /^specs\/a\.md:5 .*m-und001/ )
+    ]));
     const vsRoot = fvsLineInSection( aRun.sOut, sTitleRootBad );
     expect( vsRoot.filter(( s ) => s.includes( "s-und004" ))).toHaveLength( 1 );
     expect( vsRoot.filter(( s ) => s.includes( "s-und005" ))).toHaveLength( 1 );

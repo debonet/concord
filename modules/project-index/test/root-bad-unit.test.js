@@ -2,7 +2,7 @@
 
 const { faRoots } = require( "../scripts/specification-roots.js" );
 
-// @proves s-rq89wb
+// @proves s-19gelg
 // @proves s-9ydh4c
 // @proves s-je03s2
 /* {#ut-p92khq} */ test( "reports malformed roots and inclusions with source location and reason", () => {

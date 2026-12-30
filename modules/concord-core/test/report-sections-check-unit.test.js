@@ -8,6 +8,7 @@ const { fvsSectionLines } = require( "../../../test/diagnostic-test-api.js" );
 // @proves s-bmkxya
 // @proves s-e6klm5
 // @proves s-erendz
+// @proves s-4yxcnx
 // @proves s-es3q0i
 // @proves s-lo1pbt
 // @proves s-i6rjuw
@@ -71,6 +72,11 @@ const { fvsSectionLines } = require( "../../../test/diagnostic-test-api.js" );
       + "current statement, or remove the unsupported relationship",
     "unused definitions (1):\n  specs/a.md:8  d-unused  UnusedTerm",
     "underived motives (1):\n"
+      + "  Classify each: mark superseded with superseded-by=m-…; remove a "
+      + "useless motive; derive a specification before implementing an "
+      + "unimplemented motive; for an already implemented motive, create "
+      + "replacement statements rooted in it and retarget evidence without "
+      + "editing existing statements.\n"
       + "  intent/a.md:4  m-underived  An underived motive.",
     "rulings outside motives (1):\n  intent/a.md:9  RULING (architect) lacks arch",
     "guidance references that do not resolve or are stale (1):\n"

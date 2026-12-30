@@ -40,6 +40,9 @@ Statement ids: complete
 * {#s-9prjr2 <arch} When a suite fails to start, is interrupted, or cannot
   produce complete execution records, the command names the suite and reason
   on stderr, keeps the previous completed measurement and exits non-zero.
+* {#s-vc6f91 <arch} When a Jest suite has failed assertions, its failure report
+  includes each failed test's name and failure messages, even when the suite
+  also emits other diagnostics.
 * {#s-pycov2 <m-pycov1} When an incomplete coverage run has current-run test or source-execution data, the command prints a clearly labeled partial-coverage summary with the available suite counts, source-file and executed-line counts, and attribution gaps; it identifies the data as incomplete and not saved as a completed measurement. If no current-run coverage data was produced, the command says so. In both cases it keeps the previous completed measurement and exits nonzero.
 * {#s-a15jla <arch} For a root it does the same over the tests
   proving any statement beneath it through any number of conclusions.
@@ -284,15 +287,23 @@ Statement ids: complete
   project root as its working directory, and succeeds only when its process
   exits with status 0.
 
-* {#s-pycol3 <m-py6cv1} Execution solely in the coverage recorder or in files
-  outside the configured source scope, including test files, does not make an
-  identified invocation incomplete. Recorder-only lines contribute to
-  aggregate test-file coverage. Source execution within configured source
-  scope during an identified test invocation without per-test hits makes the
-  measurement incomplete.
-
-## Incremental measurement
-
+* {#s-h6r2q8 <arch} Coverage from the recorder and files outside the configured
+  source scope does not establish test-unit evidence. In-scope source
+  execution without invocation-scoped hits remains file-level evidence; it
+  does not establish that a particular test unit executed the source.
+* {#s-j7p4xk <arch} A start-to-completion coverage delta may include unrelated
+  asynchronous work and therefore cannot establish test-unit evidence. Only
+  invocation-scoped hits may assign source execution to a test unit, for both
+  serial and concurrent invocations.
+* {#s-gclnw5 <m-46145b} For an identified recorder module, the coverage transform
+  leaves Istanbul counter updates unchanged as well as omitting recorder-hook
+  calls, so the recorder's counter function cannot call itself recursively.
+* {#s-dzi65l <m-46145b} When a transform input path does not identify the recorder,
+  exact source-content equality identifies the recorder before any coverage
+  counter rewrite is applied.
+* {#s-wtgc88 <m-46145b} If a transform has already changed the recorder source,
+  Concord identifies it by both its recorder-hook key and asynchronous-local
+  storage marker before rewriting coverage counters.
 * {#s-tg8b3e <m-k8p3qv} Incremental coverage reuses a prior per-test record only when the test identity, relevant source content, specification and relationship inputs, module ownership, dependency edges, runner and environment fingerprints, and execution evidence are current.
 * {#s-uh9c4f <m-k8p3qv} Incremental coverage includes tests affected through transitive static dependencies and recorded runtime execution, and preserves the distinction between unit and integration tests.
 * {#s-vi0d5g <m-k8p3qv} A changed or added source region is included in an incremental coverage result only after the affected tests have measured it; a deleted file or test removes its obsolete records from the newly completed measurement.

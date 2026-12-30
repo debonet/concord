@@ -9,7 +9,6 @@ const { faStatementsScoped } = require(
 // @proves s-c3fd10
 // @proves s-9ab4xw
 // @proves s-k3m72a
-// @proves s-p6t1zy
 // @proves s-8fq5cn
 // @proves s-7x4m2q
 // @proves s-3n9b5v
@@ -47,7 +46,6 @@ const { faStatementsScoped } = require(
     vaRederive: [ aSelectedStaleRef, aReDeriveByTarget, {
       sPath: sOther, aRef: { aTarget: aOtherMarker }
     }],
-    vaUnstamped: [ aSelected, aOther ],
     vaMarkerBad: [ aSelectedMarker, aOtherMarker ],
     vaSupersessionBad: [ aSelectedMarker ],
     vaObsoleteSpec: [ aSelected, aOther ],
@@ -133,7 +131,7 @@ const { faStatementsScoped } = require(
   ]);
   expect( aScoped.vaArch ).toEqual([{ sPath }]);
   for( const sKey of [
-    "vaRootBad", "vaArch", "vaUnstamped", "vaObsoleteSpec", "vaUnproved",
+    "vaRootBad", "vaArch", "vaObsoleteSpec", "vaUnproved",
     "vaPlaceholder", "vaFenceUnclosed", "vaDangling", "vaUnused",
     "vaUnderived", "vaRuling", "vaUncited", "vaNoCode",
     "vaNoImplementation", "vaProblem"

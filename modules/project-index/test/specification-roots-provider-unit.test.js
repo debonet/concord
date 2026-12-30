@@ -146,7 +146,7 @@ const faModel = ( vaMarker ) => ({
   ]);
 });
 
-// @proves s-rq89wb
+// @proves s-19gelg
 /* {#ut-q7d3lp} */ test( "root analysis returns the derived-root relationships", () => {
   const aMotive = faMotive( "m-proof1" );
   const aStatement = faStatement( "s-proof1", aMotive.sId );

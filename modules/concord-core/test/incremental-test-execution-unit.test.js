@@ -941,6 +941,18 @@ afterEach(() => fs.rmSync( sRoot, { recursive: true, force: true }));
       ],
       vaLinkAny: [{ sPath: "src/implemented.js", nLine: 1,
         sText: "@implements s-aaaaaa" }],
+      vaCodeRef: [
+        { sKind: "implements", sPath: "src/implemented.js",
+          nSourceStartLine: 1, nSourceEndLine: 3,
+          sImplementationId: "12345678", sTarget: "#s-aaaaaa" },
+        { sKind: "implements", sPath: "src/implemented.js",
+          nSourceStartLine: 1, nSourceEndLine: 3,
+          sImplementationId: "87654321", sTarget: "#s-aaaaaa" },
+        { sKind: "tested-by", sPath: "src/implemented.js",
+          nSourceStartLine: 1, nSourceEndLine: 2, sTarget: "#ut-aaaaaa" },
+        { sKind: "tested-by", sPath: "src/implemented.js",
+          nSourceStartLine: 2, nSourceEndLine: 3, sTarget: "#ut-aaaaaa" }
+      ],
       vaCallTest: [{ sPath: "test/one.test.js", sUnitId: "ut-aaaaaa",
         sTestKind: "unit", vaStmtLinked: [{ sId: "s-aaaaaa" }] }],
       vaSideBad: [],

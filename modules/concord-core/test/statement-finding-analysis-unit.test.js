@@ -6,7 +6,7 @@ const { faStatements } = require(
 
 // @spec modules/concord-core/specs/statement-finding-analysis.md
 // @proves s-5k8w2d
-// @proves s-337iwc
+// @proves s-vz06em
 // @proves s-d3148c
 /* {#ut-r62qa1} */ test( "statement analysis returns its complete findings and marker errors", () => {
   const aStatement = {
@@ -56,7 +56,7 @@ const { faStatements } = require(
     "vaRederive", "vaRoot", "vaRootBad", "vaRuling", "vaSideBad", "vaStale",
     "vaStaleSibling", "vaStatusConflict", "vaStmt", "vaSupersessionBad",
     "vaTestIdentityBad", "vaUnderived", "vaUnbacked", "vaUncited", "vaUnproved",
-    "vaUnstamped", "vaUnused", "vaUnitTestStructureBad"
+    "vaUnused", "vaUnitTestStructureBad"
   ].sort());
   expect( aOut.vaStmt ).toEqual([ aStatement ]);
   expect( aOut.vaNoImplementation ).toEqual([ aNoImplementation ]);

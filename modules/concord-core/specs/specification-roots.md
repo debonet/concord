@@ -11,8 +11,8 @@ Resolve specification and motive roots and expose their derivation relationships
 * {#p-jf5kwz >modules/artifact-model/specs/specification-roots.md,modules/artifact-model/specs/specification-roots.md} `artifact-model.md` defines root references, derivation, and statement inclusion.
 * {#p-sc7zms >specs/artifact-markers.md#line-types} `artifact-markers.md` defines the marker types that may participate in root relationships.
 
-{#s-n8uc4k <arch} It exits non-zero when (13) holds an
-  entry for that spec, a malformed root list or a malformed inclusion in it; (14), (15), (16) and (17) never
+{#s-r1ot6d <arch} It exits non-zero when (13) holds an
+  entry for that spec, a malformed root list or a malformed inclusion in it; (14), (15), and (16) never
   change the exit code.
 {#s-8wn2ou <m-ert2k3} `--root arch`
   prints list (15) over the whole tree and exits 0.

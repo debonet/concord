@@ -5,7 +5,7 @@ const { fvaUnbackedGuard } = require(
 );
 
 // @spec modules/concord-core/specs/statement-finding-analysis.md
-// @proves s-337iwc
+// @proves s-vz06em
 /* {#ut-10sm21} */ test( "selects resolving unbacked guard regions only", () => {
   const aUnbacked = { sId: "s-unbacked", sReason: null, bBacked: false };
   const aBacked = { sId: "s-backed", sReason: null, bBacked: true };

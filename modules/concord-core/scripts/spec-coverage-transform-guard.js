@@ -1,9 +1,29 @@
 "use strict";
 
 const path = require( "path" );
+const fs = require( "fs" );
+const { fileURLToPath } = require( "url" );
 
 const sPrefixCounter = "cov_";
 const sTextSelf = require( "fs" ).readFileSync( __filename, "utf8" );
+const sPathContext = path.join( __dirname, "spec-coverage-context.js" );
+const sPathContextReal = fs.realpathSync( sPathContext );
+const sTextContext = fs.readFileSync( sPathContext, "utf8" );
+
+// @implements s-dzi65l
+// #im-6a36f89b
+// @tested-by #ut-l1pc1a
+const fbContextPath = ( sPath ) => {
+  let sPathFile = sPath;
+  try{
+    if( sPathFile.startsWith( "file:" )){
+      sPathFile = fileURLToPath( sPathFile );
+    }
+  }
+  catch( xErr ){ return false;}
+  try{ return fs.realpathSync( sPathFile ) === sPathContextReal;}
+  catch( xErr ){ return path.resolve( sPathFile ) === sPathContext;}
+};
 
 const faNodeRootForMember = ( aNode ) => (
   aNode.type === "MemberExpression"
@@ -18,13 +38,19 @@ const fbCounterCall = ( aNode ) => (
   && aNode.callee.name.startsWith( sPrefixCounter )
 );
 
-// @implements s-pycol3
+// @implements s-gclnw5
+// @implements s-dzi65l
+// @implements s-wtgc88
 // @tested-by #ut-m6nct0
 // #im-eeea2d0c
 const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {
-  const bContextModule = path.resolve( aPluginOptions.sPath || "" )
-    === path.join( __dirname, "spec-coverage-context.js" );
+  const sSource = aPluginOptions.sSource || "";
+  const bContextModule = fbContextPath( aPluginOptions.sPath || "" )
+    || sSource === sTextContext
+    || ( sSource.includes( "__concordCoverageRecord" )
+      && sSource.includes( "AsyncLocalStorage" ));
   const fGuard = ( pathUpdate ) => {
+    if( bContextModule ){ return;}
     const aArg = pathUpdate.node.argument;
     if( aArg.type !== "MemberExpression" ){ return;}
     const aCounter = aArg.object;
@@ -33,7 +59,6 @@ const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {
       && aCounter.property.name === "s"
       && aArg.computed
       && aArg.property.type === "NumericLiteral"
-      && !bContextModule
     ){
       const aOriginal = pathUpdate.node;
       aArg.object = t.conditionalExpression(
@@ -91,4 +116,4 @@ const fpluginCounterGuard = ({ types: t }, aPluginOptions = {}) => {
   };
 };
 
-module.exports = { fpluginCounterGuard, sTextSelf };
+module.exports = { fbContextPath, fpluginCounterGuard, sTextSelf };

@@ -174,6 +174,28 @@ const faHitForRaised = ( vz ) => {
   return azHit;
 };
 
+// @implements s-wnf4e0
+// #im-78bf7e12
+// @tested-by #ut-0agtx6
+// @tested-by #it-xq4lle
+const favzMergeRaised = (...avz) => {
+  const aaCount = new Map();
+  avz.forEach(( az ) => Object.entries( az || {}).forEach(([ sPath, vz ]) => {
+    const aCount = aaCount.get( sPath ) || new Map();
+    for( let n = 0; n < vz.length; n += 2 ){
+      const nStatement = vz[ n ];
+      aCount.set( nStatement, ( aCount.get( nStatement ) || 0 )
+        + vz[ n + 1 ]);
+    }
+    aaCount.set( sPath, aCount );
+  }));
+  return Object.fromEntries( Array.from( aaCount.entries())
+    .map(([ sPath, aCount ]) => [ sPath, Array.from( aCount.entries())
+      .sort(([ nA ], [ nB ]) => nA - nB).flat() ])
+    .filter(([, vz]) => vz.length > 0 )
+  );
+};
+
 // @implements s-446dq0
 // @implements s-tinzvo
 // @implements s-hs8u5y
@@ -199,25 +221,33 @@ const faRecordForResult = ({
   sDirRoot, sSuite, sPathTest, aCoverage, aWindow, index
 }) => {
   const bWindow = aWindow !== null;
-  const anLastTestForCallsite = new Map();
+  const vaTest = [];
+  const asnCallsiteUnit = new Map();
   if( bWindow ){
-    aWindow.vaTest.forEach(( aTest, nTest ) => {
-      if( Number.isInteger( aTest.nSourceLine )
-        && Number.isInteger( aTest.nSourceColumn ) ){
-        anLastTestForCallsite.set(
-          aTest.nSourceLine + ":" + aTest.nSourceColumn, nTest
-        );
+    aWindow.vaTest.forEach(( aTest ) => {
+      const sCallsite = Number.isInteger( aTest.nSourceLine )
+        && Number.isInteger( aTest.nSourceColumn )
+        ? aTest.nSourceLine + ":" + aTest.nSourceColumn
+        : null;
+      const nUnit = sCallsite === null
+        ? undefined : asnCallsiteUnit.get( sCallsite );
+      if( nUnit === undefined ){
+        if( sCallsite !== null ){
+          asnCallsiteUnit.set( sCallsite, vaTest.length );
+        }
+        vaTest.push( aTest );
+      }
+      else{
+        const aPrior = vaTest[ nUnit ];
+        vaTest[ nUnit ] = {
+          ...aTest,
+          avzRaised: favzMergeRaised( aPrior.avzRaised, aTest.avzRaised ),
+          bAttributionIncomplete: aPrior.bAttributionIncomplete === true
+            || aTest.bAttributionIncomplete === true
+        };
       }
     });
   }
-  const vaTest = bWindow ? aWindow.vaTest.filter(( aTest, nTest ) => {
-    const sCallsite = Number.isInteger( aTest.nSourceLine )
-      && Number.isInteger( aTest.nSourceColumn )
-      ? aTest.nSourceLine + ":" + aTest.nSourceColumn
-      : null;
-    return sCallsite === null
-      || anLastTestForCallsite.get( sCallsite ) === nTest;
-  }) : [];
   const units = new LineUnits();
   Object.entries( aCoverage || {}).forEach(([ sPathAbs, aFileCov ]) => {
     const vazTest = vaTest.map(( aTest ) => (
@@ -266,7 +296,20 @@ const fvsTestFailed = ( aResults ) => ( aResults.testResults || [])
   )
   .sort();
 
+const fvaTestFailure = ( aResults ) => ( aResults.testResults || [])
+  .flatMap(( aResult ) => ( aResult.testResults || [])
+    .filter(( aAssertion ) => aAssertion.status === "failed" )
+    .map(( aAssertion ) => ({
+      sPathTest: aResult.testFilePath,
+      sName: aAssertion.fullName || aAssertion.title || "unnamed test",
+      vsMessage: Array.isArray( aAssertion.failureMessages )
+        ? aAssertion.failureMessages
+        : []
+    }))
+  );
+
 // @implements s-9prjr2
+// @implements s-vc6f91
 // @tested-by #ut-8p2w6k
 // #im-9f21c7ab
 const fsSuiteErrorText = ( xError ) => {
@@ -293,7 +336,8 @@ const faSummaryForResults = ( aResults ) => ({
       aResult.testExecError !== undefined && aResult.testExecError !== null
     ))
     .map(( aResult ) => fsSuiteErrorText( aResult.testExecError )),
-  vsTestFailed: fvsTestFailed( aResults )
+  vsTestFailed: fvsTestFailed( aResults ),
+  vaTestFailure: fvaTestFailure( aResults )
 });
 
 module.exports = {

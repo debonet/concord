@@ -54,9 +54,11 @@ const faTransformGuarded = ( aTransform, sDirSuite, sPathTransform ) => ({
 // @implements s-qpkoc3
 // @implements s-xoq4ak
 // @implements s-bi8reu
+// @implements s-vc6f91
 // #im-20009f7d
 // @tested-by #ut-j7oxc1
 // @tested-by #ut-o8ppot
+// @tested-by #ut-vcsj47
 const faConfigForSuite = ({
   aConfig,
   sDirSuite,
@@ -144,7 +146,17 @@ const faRunJestSuite = ({
     path.join( sDirRun, sFileSummary )
   );
   if( aResult.status !== 0 || aSummary?.cSuiteRuntimeError > 0 ){
-    fWriteErr( String( aResult.stderr || aResult.stdout || "" ));
+    const sFailure = ( aSummary?.vaTestFailure || []).map(( aFailure ) => (
+      `${aFailure.sPathTest || "<suite>"}: ${aFailure.sName}\n`
+        + `${( aFailure.vsMessage || []).join( "\n" )}`
+    )).join( "\n" );
+    const sOutput = [ aResult.stdout, aResult.stderr ]
+      .map(( s ) => String( s || "" ).trim())
+      .filter(( s ) => s !== "")
+      .concat( sFailure )
+      .filter(( s ) => s !== "")
+      .join( "\n" );
+    if( sOutput !== "" ){ fWriteErr( sOutput + "\n" );}
   }
   return { xStatus: aResult.status, aSummary };
 };

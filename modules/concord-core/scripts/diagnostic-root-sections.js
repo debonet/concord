@@ -59,9 +59,8 @@ const faRootSections = ({
     "statements rooted in arch", fvsLineForArch( vaArch ), vaArch.length
   );
 
-  // @implements s-88vyl6
+  // @implements s-rnxbde
   // #im-62947bfe
-  // @tested-by #it-6gw50b
   // @tested-by #ut-ju1bvx
   const fsLineForRefEntry = ( aEntry ) => (
     fsPlace( aEntry.aMarker ) + "  " + fsIdShown( aEntry.aMarker ) + "  root "
@@ -87,7 +86,7 @@ const faRootSections = ({
   // @implements s-cn2j53
   // @implements s-8zgyjt
   // @implements s-rnxbde
-  // @implements s-88vyl6
+  // @implements s-vuafgp
   // @implements s-fm2sqk
   // @implements s-qmf2lg
   // @implements s-odp4bm
@@ -97,7 +96,6 @@ const faRootSections = ({
   // @tested-by #it-drbjys
   // @tested-by #it-nsyabp
   // @tested-by #it-4xsrvz
-  // @tested-by #it-6gw50b
   // @tested-by #ut-v1p4op
   // @tested-by #ut-v1p4op
   const fvsSectionRoot = ( aMap ) => [
@@ -108,9 +106,6 @@ const faRootSections = ({
     fsSectionArch( aMap.vaArch ),
     fsSection(
       "re-derive: stale root references", aMap.vaRederive.map( fsLineForRederive )
-    ),
-    fsSection(
-      "unstamped root references", aMap.vaUnstamped.map( fsLineForRefEntry )
     )
   ];
 

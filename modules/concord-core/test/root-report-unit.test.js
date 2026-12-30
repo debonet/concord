@@ -20,7 +20,7 @@ const { fvsSectionRoot, fvsSectionUnderived, fsLineForRederive } = faRootSection
 // @proves s-cn2j53
 // @proves s-8zgyjt
 // @proves s-rnxbde
-// @proves s-88vyl6
+// @proves s-vuafgp
 // @proves s-fm2sqk
 // @proves s-qmf2lg
 // @proves s-odp4bm
@@ -75,10 +75,6 @@ const { fvsSectionRoot, fvsSectionUnderived, fsLineForRederive } = faRootSection
       aMarker: faMarker( "specs/b.md", 10, "s-derived" ),
       aRef: { sId: "m-parent", sStamp: "oldhash",
         aTarget: { sHash: "newhash" } }
-    }],
-    vaUnstamped: [{
-      aMarker: faMarker( "specs/c.md", 6, "s-unstamped" ),
-      aRef: { sId: "m-parent" }
     }]
   };
 
@@ -99,9 +95,7 @@ const { fvsSectionRoot, fvsSectionUnderived, fsLineForRederive } = faRootSection
       + "  specs/b.md\n"
       + "    9  s-arch3  Another decision.",
     "re-derive: stale root references (1):\n"
-      + "  specs/b.md:10  s-derived  root m-parent  recorded oldhash  current newhash",
-    "unstamped root references (1):\n"
-      + "  specs/c.md:6  s-unstamped  root m-parent"
+      + "  specs/b.md:10  s-derived  root m-parent  recorded oldhash  current newhash"
   ]);
 });
 
@@ -123,6 +117,7 @@ const { fvsSectionRoot, fvsSectionUnderived, fsLineForRederive } = faRootSection
 });
 
 // @proves s-erendz
+// @proves s-4yxcnx
 /* {#ut-buduc5} */ test( "reports motives that have no derived statements", () => {
   expect( fvsSectionUnderived({ vaUnderived: [
     {
@@ -135,6 +130,11 @@ const { fvsSectionRoot, fvsSectionUnderived, fsLineForRederive } = faRootSection
     }
   ]})).toEqual([
     "underived motives (2):\n"
+      + "  Classify each: mark superseded with superseded-by=m-…; remove a "
+      + "useless motive; derive a specification before implementing an "
+      + "unimplemented motive; for an already implemented motive, create "
+      + "replacement statements rooted in it and retarget evidence without "
+      + "editing existing statements.\n"
       + "  intent/a.md:3  m-unused  First unused motive\n"
       + "  intent/b.md:6  m-other  Second unused motive"
   ]);

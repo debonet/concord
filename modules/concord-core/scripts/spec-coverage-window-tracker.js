@@ -11,7 +11,8 @@ const {
 } = require( "./spec-coverage-window.js" );
 const {
   sKeyHits,
-  faSourcePositionForCallback
+  faSourcePositionForCallback,
+  fWrappedCallback
 } = require( "./spec-coverage-context.js" );
 
 const fxStateCircus = () => {
@@ -21,14 +22,13 @@ const fxStateCircus = () => {
   return xSymbol === undefined ? null : globalThis[ xSymbol ];
 };
 
-const { fbHasUnattributedSourceDelta } = require(
-  "./spec-coverage-unattributed-source.js"
-);
-
 // @implements s-446dq0
 // @implements s-nv4vru
+// @implements s-h6r2q8
+// @implements s-j7p4xk
 // @tested-by #ut-kt7ahk
 // @tested-by #ut-cyaawn
+// @tested-by #ut-r75pvl
 // #im-ac960ff0
 class TestWindows {
   sDirRun;
@@ -78,22 +78,14 @@ class TestWindows {
     const avzWindowRaised = favzRaised(
       this.avzBefore, favzSnapshot( globalThis.__coverage__ )
     );
-    const avzHits = globalThis[ sKeyHits ] && aPosition !== null
+    const avzHits = globalThis[ sKeyHits ]
+      && aPosition !== null
+      && typeof globalThis[ sKeyHits ].faHitsForCallsite === "function"
       ? globalThis[ sKeyHits ].faHitsForCallsite( aPosition )
-      : null;
+      : {};
     const avzDynamicWindow = Object.fromEntries(
       Object.entries( avzWindowRaised ).filter(([ sPath ]) => (
         this.asDynamicSource.has( path.resolve( sPath ))
-      ))
-    );
-    const asAttributed = new Set([
-      ...Object.keys( avzDynamicWindow ),
-      ...Object.keys( avzHits || {})
-    ]);
-    const avzUnattributedSource = Object.fromEntries(
-      Object.entries( avzWindowRaised ).filter(([ sPath ]) => (
-        fbHasUnattributedSourceDelta({ [ sPath ]: [] })
-          && !asAttributed.has( sPath )
       ))
     );
     this.vaTest.push( this.faTestRecord({
@@ -102,12 +94,8 @@ class TestWindows {
       vnLineFrame: vaSourcePositionFrame.map(( aFrame ) => aFrame.nLine ),
       nSourceLine,
       nSourceColumn,
-      bAttributionIncomplete: aPosition !== null
-        && Object.keys( avzUnattributedSource ).length > 0,
-      avzRaised: aPosition === null ? avzWindowRaised : {
-        ...avzDynamicWindow,
-        ...( avzHits || {})
-      }
+      bAttributionIncomplete: false,
+      avzRaised: { ...avzDynamicWindow, ...avzHits }
     }));
   }
 
@@ -118,20 +106,28 @@ class TestWindows {
   fEvent( aEvent ){
     this.bEventDriven = true;
     if( !aEvent.test ){ return;}
-    if( aEvent.test.concurrent ){
-      if( aEvent.name === "test_start" ){
+    if( aEvent.name === "test_start"
+      && typeof aEvent.test.fn === "function" ){
+      const aPosition = faSourcePositionForCallback( aEvent.test.fn )
+        ?? fvaSourcePositionFrameForStack(
+          aEvent.test.asyncError?.stack,
+          expect.getState().testPath
+        )[ 0 ];
+      if( aPosition !== undefined
+        && faSourcePositionForCallback( aEvent.test.fn ) === null ){
+        aEvent.test.fn = fWrappedCallback( aEvent.test.fn, aPosition );
+      }
+      if( aEvent.test.concurrent ){
         this.sPathTest = expect.getState().testPath;
-        this.aConcurrent.set( aEvent.test, {
-          avzBefore: favzSnapshot( globalThis.__coverage__ ),
-          aHitsBefore: globalThis[ sKeyHits ]?.faSnapshot() || new Map()
-        });
+        this.aConcurrent.set( aEvent.test, true );
         return;
       }
+    }
+    if( aEvent.test.concurrent ){
       if( aEvent.name !== "test_done"
         || !this.aConcurrent.has( aEvent.test ) ){
         return;
       }
-      const aBefore = this.aConcurrent.get( aEvent.test );
       this.aConcurrent.delete( aEvent.test );
       const vaSourcePositionFrame = aEvent.test.asyncError
         ? fvaSourcePositionFrameForStack(
@@ -143,28 +139,31 @@ class TestWindows {
         ?? null;
       const nSourceLine = aPosition?.nLine ?? null;
       const nSourceColumn = aPosition?.nColumn ?? null;
-      const avzWindowRaised = favzRaised(
-        aBefore.avzBefore, favzSnapshot( globalThis.__coverage__ )
-      );
-      const avzHits = globalThis[ sKeyHits ] && aPosition !== null
+      const avzHits = globalThis[ sKeyHits ]
+        && aPosition !== null
+        && typeof globalThis[ sKeyHits ].faHitsForCallsite === "function"
         ? globalThis[ sKeyHits ].faHitsForCallsite( aPosition )
-        : null;
+        : {};
       this.vaTest.push({
         sName: aEvent.test.name || "",
         nKey: null,
         vnLineFrame: vaSourcePositionFrame.map(( aFrame ) => aFrame.nLine ),
         nSourceLine,
         nSourceColumn,
-        bAttributionIncomplete: aPosition !== null
-          && Object.keys( avzHits || {}).length === 0
-          && fbHasUnattributedSourceDelta( avzWindowRaised ),
-        avzRaised: aPosition !== null
-          ? avzHits || {}
-          : avzWindowRaised
+        bAttributionIncomplete: false,
+        avzRaised: avzHits
       });
       return;
     }
     if( aEvent.name === "test_fn_start" ){
+      const aPosition = faSourcePositionForCallback( aEvent.test.fn )
+        ?? fvaSourcePositionFrameForStack(
+          aEvent.test.asyncError?.stack, expect.getState().testPath
+        )[ 0 ];
+      if( aPosition !== undefined
+        && faSourcePositionForCallback( aEvent.test.fn ) === null ){
+        aEvent.test.fn = fWrappedCallback( aEvent.test.fn, aPosition );
+      }
       this.fOpen();
     }
     else if( aEvent.name === "test_fn_success"

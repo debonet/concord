@@ -30,13 +30,17 @@ const { fInstallWindowHooks } = require(
 );
 const { ConfigReader } = require( "../../project-index/scripts/concord-config.js" );
 const {
-  fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite
+  fWrappedCallback, sKeyHits, fRecord, faSnapshot, faRaisedForCallsite,
+  faSourcePositionForCallback
 } = require(
   "../scripts/spec-coverage-context.js"
 );
 const {
   createTransformer, faOutputForResult
 } = require( "../scripts/spec-coverage-transform.js" );
+const { fbContextPath } = require(
+  "../scripts/spec-coverage-transform-guard.js"
+);
 const {
   faConfigForSuite, fsHashForRegion, SuiteRunner, faMeasurementForRecords,
   fsEnvironmentResolved, fsPathModuleResolved, fvsUntracedBashCommand
@@ -681,14 +685,15 @@ const fsHashUnused = () => {
 
 
 // @proves s-mrpnyc
-// @proves s-pycol3
+// @proves s-h6r2q8
+// @proves s-j7p4xk
 /* {#ut-r75pvl} */ test.each([
-  [ "recorder plus test-tree", false, false, false ],
-  [ "recorder and identified source", false, true, true ],
-  [ "recorder and unidentified source", true, true, false ]
+  [ "recorder plus test-tree", false, false ],
+  [ "recorder and identified source", true, true ],
+  [ "recorder and non-registered source", true, false ]
 ])(
-  "a test window attributes %s deltas to its exact test when source is identified",
-  ( sKind, bExpected, bHasSource, bRegisterSource ) => {
+  "a test window only attributes invocation-scoped hits to its exact test",
+  ( sKind, bHasSource, bRegisterSource ) => {
     const windows = new TestWindows();
     const sPathTest = expect.getState().testPath;
     const sPathContext = path.join(
@@ -724,7 +729,9 @@ const fsHashUnused = () => {
         aCoverage[ sPathSource ] = { s: { 0: 0 }};
       }
       globalThis.__coverage__ = aCoverage;
-      globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+      globalThis[ sKeyHits ] = {
+        faHitsForCallsite: () => ({})
+      };
       globalThis[ Symbol.for( sKeyTest )] = 31;
       globalThis[ sCircusKey ] = {
         currentlyRunningTest: {
@@ -743,10 +750,11 @@ const fsHashUnused = () => {
         aCoverage[ sPathSource ].s[ 0 ] = 1;
       }
       windows.fClose();
-      expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( bExpected );
-      expect( windows.vaTest[ 0 ].avzRaised ).toEqual( bRegisterSource
-        ? { [ sPathSource ]: [ 0, 1 ] }
-        : {});
+      expect( windows.vaTest[ 0 ].bAttributionIncomplete ).toBe( false );
+      expect( windows.vaTest[ 0 ].avzRaised[ sPathSource ] || [])
+        .toEqual( bRegisterSource ? [ 0, 1 ] : []);
+      expect( Object.keys( windows.vaTest[ 0 ].avzRaised ))
+        .not.toContain( sPathContext );
     }
     finally{
       if( aCoverageBefore === undefined ){ delete globalThis.__coverage__; }
@@ -780,7 +788,9 @@ const fsHashUnused = () => {
   try{
     const aCoverage = { [ sPathSource ]: { s: { 0: 0 }} };
     globalThis.__coverage__ = aCoverage;
-    globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+    globalThis[ sKeyHits ] = {
+      faHitsForCallsite: () => ({})
+    };
     if( aTestState ){
       aTestState.currentlyRunningTest = {
         asyncError: { stack: `Error\n at body (${sPathTest}:780:3)` }
@@ -851,7 +861,9 @@ const fsHashUnused = () => {
   try{
     const aCoverage = { [ sPathSource ]: { s: { 0: 0 }} };
     globalThis.__coverage__ = aCoverage;
-    globalThis[ sKeyHits ] = { faHitsForCallsite: () => ({}) };
+    globalThis[ sKeyHits ] = {
+      faHitsForCallsite: () => ({})
+    };
     if( aTestState ){
       aTestState.currentlyRunningTest = {
         asyncError: { stack: `Error\n at body (${sPathTest}:820:3)` }
@@ -890,11 +902,14 @@ const fsHashUnused = () => {
 
 
 // @proves s-446dq0
+// @proves s-j7p4xk
 /* {#ut-kt7ahk} */ test( "overlapping concurrent tests receive only their own source hits", () => {
   const windows = new TestWindows();
   const aHitsBefore = globalThis[ sKeyHits ];
   const aCoverageBefore = globalThis.__coverage__;
   const aHits = new Map();
+  const vaRaisedSnapshotKeys = [];
+  const vaLegacyCallsiteKeys = [];
   const fCallbackA = fWrappedCallback(() => {}, {
     nLine: 453,
     nColumn: 2
@@ -903,10 +918,41 @@ const fsHashUnused = () => {
     nLine: 454,
     nColumn: 2
   });
+  const fCallbackC = () => {};
+  const fCallbackD = fWrappedCallback(() => {}, {
+    nLine: 456,
+    nColumn: 2
+  });
+  const fCallbackE = fWrappedCallback(() => {}, {
+    nLine: 457,
+    nColumn: 2
+  });
   try {
     globalThis[ sKeyHits ] = {
       faSnapshot: () => new Map( aHits ),
-      faHitsForCallsite: ( aPosition ) => aHits.get( aPosition.nLine ) || {}
+      faHitsForCallsite: ( aPosition ) => {
+        vaLegacyCallsiteKeys.push( aPosition );
+        return aHits.get( aPosition.nLine ) || {};
+      },
+      faRaisedForCallsite: ( aBefore, aPosition ) => {
+        vaRaisedSnapshotKeys.push( aBefore );
+        const avzNow = aHits.get( aPosition.nLine ) || {};
+        const avzBefore = aBefore.get( aPosition.nLine ) || {};
+        return Object.fromEntries( Object.entries( avzNow ).map(([
+          sPath, vnNow
+        ]) => {
+          const vnBefore = avzBefore[ sPath ] || [];
+          const vnRaised = [];
+          for( let n = 0; n < vnNow.length; n += 2 ){
+            const nStatement = vnNow[ n ];
+            const nRaised = vnNow[ n + 1 ] - (
+              vnBefore[ n + 1 ] || 0
+            );
+            if( nRaised > 0 ){ vnRaised.push( nStatement, nRaised );}
+          }
+          return [ sPath, vnRaised ];
+        }).filter(([, vnRaised]) => vnRaised.length > 0 ));
+      }
     };
     globalThis.__coverage__ = { "src/concurrent.js": { s: { 0: 0, 1: 0 }} };
     const aTestA = {
@@ -926,8 +972,30 @@ const fsHashUnused = () => {
     globalThis.__coverage__[ "src/concurrent.js" ].s[ 1 ] = 1;
     aHits.set( 454, { "src/concurrent.js": [ 1, 1 ] });
     windows.fEvent({ name: "test_done", test: aTestB });
+    const aTestC = {
+      name: "concurrent C missing hits", concurrent: true, fn: fCallbackC,
+      asyncError: { stack: "Error\n    at " + expect.getState().testPath
+        + ":455:2" }
+    };
+    windows.fEvent({ name: "test_start", test: aTestC });
+    expect( faSourcePositionForCallback( aTestC.fn )).toEqual({
+      nLine: 455, nColumn: 2
+    });
+    const aSerialTest = { name: "serial while concurrent runs", fn: fCallbackD };
+    windows.fEvent({ name: "test_fn_start", test: aSerialTest });
+    globalThis.__coverage__[ "src/concurrent.js" ].s[ 1 ]++;
+    aHits.set( 456, { "src/concurrent.js": [ 1, 1 ] });
+    windows.fEvent({ name: "test_fn_success", test: aSerialTest });
+    windows.fEvent({ name: "test_done", test: aTestC });
+    const aSerialAfterConcurrent = {
+      name: "serial after concurrent runs", fn: fCallbackE
+    };
+    windows.fEvent({ name: "test_fn_start", test: aSerialAfterConcurrent });
+    globalThis.__coverage__[ "src/concurrent.js" ].s[ 0 ]++;
+    aHits.set( 457, { "src/concurrent.js": [ 0, 1 ] });
+    windows.fEvent({ name: "test_fn_success", test: aSerialAfterConcurrent });
 
-    expect( windows.vaTest ).toEqual([
+    expect( windows.vaTest.slice( 0, 2 )).toEqual([
       expect.objectContaining({
         sName: "concurrent A", nSourceLine: 453,
         avzRaised: { "src/concurrent.js": [ 0, 1 ] }
@@ -937,7 +1005,24 @@ const fsHashUnused = () => {
         avzRaised: { "src/concurrent.js": [ 1, 1 ] }
       })
     ]);
+    expect( windows.vaTest[ 2 ] ).toMatchObject({
+      sName: "overlapping concurrent tests receive only their own source hits",
+      bAttributionIncomplete: false,
+      avzRaised: { "src/concurrent.js": [ 1, 1 ] }
+    });
+    expect( windows.vaTest[ 3 ] ).toMatchObject({
+      sName: "concurrent C missing hits",
+      bAttributionIncomplete: false,
+      avzRaised: {}
+    });
+    expect( windows.vaTest[ 4 ] ).toMatchObject({
+      sName: "overlapping concurrent tests receive only their own source hits",
+      bAttributionIncomplete: false,
+      avzRaised: { "src/concurrent.js": [ 0, 1 ] }
+    });
     expect( windows.aConcurrent.size ).toBe( 0 );
+    expect( vaRaisedSnapshotKeys ).toHaveLength( 0 );
+    expect( vaLegacyCallsiteKeys ).toHaveLength( 5 );
   }
   finally {
     if( aHitsBefore === undefined ){ delete globalThis[ sKeyHits ]; }
@@ -985,14 +1070,19 @@ const fsHashUnused = () => {
 
 
 
-// @proves s-pycol3
+// @proves s-gclnw5
+// @proves s-dzi65l
+// @proves s-wtgc88
 /* {#ut-m6nct0} */ test( "the coverage recorder module does not recursively record itself", async () => {
   const transformer = await createTransformer({
     sPathInner: null, xConfigInner: {}
   });
-  const aResult = transformer.process( "const n = 1;", path.join(
+  const sPathRecorder = path.join(
     __dirname, "../scripts/spec-coverage-context.js"
-  ), {
+  );
+  const sSourceRecorder = fs.readFileSync( sPathRecorder, "utf8" );
+  const aResult = transformer.process( sSourceRecorder,
+    path.join( sDir, "virtual-recorder-source.js" ), {
     instrument: true,
     config: { rootDir: sDirRepo },
     configString: "fixture",
@@ -1002,7 +1092,16 @@ const fsHashUnused = () => {
     supportsTopLevelAwait: true
   });
   expect( aResult.code ).not.toContain( "globalThis.__concordCoverageRecord(" );
-  expect( aResult.code ).toContain( "typeof cov_" );
+  expect( aResult.code ).not.toContain( "typeof cov_" );
+});
+
+// @proves s-dzi65l
+/* {#ut-l1pc1a} */ test( "the transform guard resolves and rejects file URLs", () => {
+  const sPathRecorder = path.join(
+    __dirname, "../scripts/spec-coverage-context.js"
+  );
+  expect( fbContextPath( pathToFileURL( sPathRecorder ).href )).toBe( true );
+  expect( fbContextPath( "file://[invalid" )).toBe( false );
 });
 
 
@@ -1737,15 +1836,25 @@ describe( "a measurement runs both suites, the web build first, with "
 });
 
 // @proves s-9prjr2
+// @proves s-vc6f91
 /* {#ut-8p2w6k} */ test( "suite error formatting survives circular runner errors", () => {
   const aError = { name: "RunnerError" };
   aError.error = aError;
   const aSummary = faSummaryForResults({
     numPassedTests: 0, numFailedTests: 0, numPendingTests: 0,
     numRuntimeErrorTestSuites: 1, testResults: [{
-      testFilePath: "test/runner.test.js", testExecError: aError
+      testFilePath: "test/runner.test.js", testExecError: aError,
+      testResults: [{
+        status: "failed", fullName: "test assertion",
+        failureMessages: [ "expected value, received other value" ]
+      }]
     }]
   });
   expect( aSummary.vsPathSuiteError ).toEqual([ "test/runner.test.js" ]);
   expect( aSummary.vsSuiteError ).toEqual([ "RunnerError" ]);
+  expect( aSummary.vaTestFailure ).toEqual([{
+    sPathTest: "test/runner.test.js",
+    sName: "test assertion",
+    vsMessage: [ "expected value, received other value" ]
+  }]);
 });

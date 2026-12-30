@@ -2293,9 +2293,8 @@ const sTitleRootBad = "malformed root lists";
 const sTitleRoot = "roots";
 const sTitleArch = "statements rooted in arch";
 const sTitleRederive = "re-derive: stale root references";
-const sTitleUnstamped = "unstamped root references";
 const vsTitleRoot = [
-  sTitleRootBad, sTitleRoot, sTitleArch, sTitleRederive, sTitleUnstamped
+  sTitleRootBad, sTitleRoot, sTitleArch, sTitleRederive
 ];
 
 const fWriteSpecs = ( avsBodyForPath, asExtra ) => fWriteTree({
@@ -2369,7 +2368,7 @@ describe( "concord-root-list-forms — a marker's root list", () => {
 // @proves s-6or7az
 // @proves s-gq9hu3
 // @proves s-lkfk0g
-// @proves s-n8uc4k
+// @proves s-r1ot6d
 // @proves s-sfuntg
 describe( "concord-root-malformed-fails — a malformed root list", () => {
   const fvsSpecA = ( bFixed ) => [
@@ -2563,9 +2562,11 @@ describe( "concord-ruling-quote-unproved — a quote and an arch statement",
       expect( fvsIdInSection( aRun.sOut, sTitleUnproved )).toEqual(
         [ "s-qar002" ]
       );
-      expect( fvsLineInSection( aRun.sOut, "underived motives" )).toEqual([
-        expect.stringMatching( /^specs\/q\.md:\d+ .*m-qut001/ )
-      ]);
+      expect( fvsLineInSection( aRun.sOut, "underived motives" )).toEqual(
+        expect.arrayContaining([
+          expect.stringMatching( /^specs\/q\.md:\d+ .*m-qut001/ )
+        ])
+      );
       expect( aRun.cExit ).not.toBe( 0 );
       fWrite(
         [
@@ -2626,8 +2627,8 @@ describe( "concord-root-arch-listed — the arch list", () => {
   });
 });
 
-// @proves s-jie6z5
-// @proves s-n8uc4k
+// @proves s-bba6qk
+// @proves s-r1ot6d
 describe( "concord-root-rederive-listed — specification immutability", () => {
   // @proves s-rnxbde
   // @proves s-7x4m2q
@@ -2669,13 +2670,12 @@ describe( "concord-root-rederive-listed — specification immutability", () => {
   });
 });
 
-// @proves s-p6t1zy
-// @proves s-n8uc4k
+// @proves s-vuafgp
+// @proves s-r1ot6d
 // @proves s-sfuntg
-describe( "concord-root-unstamped-listed — an unstamped reference", () => {
-  // @proves s-88vyl6
-  /* {#it-6gw50b} */ test( "is named by the full run, and the path run exits as without the "
-    + "root list", () => {
+describe( "concord-root-without-stamp — a resolving root", () => {
+  // @proves s-vuafgp
+  /* {#it-6gw50b} */ test( "does not produce a separate missing-stamp finding", () => {
     const fWrite = ( sList ) => fWriteSpecs({
       [ sPathSpecA ]: [ "* {#s-ust001} The root." ],
       [ sPathSpecB ]: [ "* {#s-ust002" + sList + "} The conclusion." ]
@@ -2684,14 +2684,10 @@ describe( "concord-root-unstamped-listed — an unstamped reference", () => {
     const cExitBare = faRun( [ "diagnostics", sPathSpecB ]).cExit;
     fWrite( " <s-ust001" );
     const aRun = faRun( ["diagnostics"] );
-    const vsUnstamped = fvsLineInSection( aRun.sOut, sTitleUnstamped );
-    expect( vsUnstamped ).toHaveLength( 1 );
-    expect( vsUnstamped[ 0 ]).toMatch(
-      /^specs\/b\.md:5 +s-ust002 .*s-ust001/
-    );
+    expect( aRun.sOut ).not.toMatch( /unstamped root references/i );
     expect( aRun.cExit ).toBe( 0 );
     const aRunScoped = faRun( [ "diagnostics", sPathSpecB ]);
-    expect( fvsLineInSection( aRunScoped.sOut, sTitleUnstamped )).toHaveLength( 1 );
+    expect( aRunScoped.sOut ).not.toMatch( /unstamped root references/i );
     expect( aRunScoped.cExit ).toBe( cExitBare );
   });
 });
@@ -3320,7 +3316,7 @@ describe( "an inclusion", () => {
       + vsBad[ 3 ].replace( /^.*\{s-zzzzzz\} {2}/, "" ) ]);
   });
 
-  // @proves s-n8uc4k
+  // @proves s-r1ot6d
   // @proves s-9ab4xw
   /* {#it-dzjykg} */ test( "malformed, is named in (13) by its own spec's path run, which "
     + "exits non-zero, PAIRED with another spec's path run, which neither "
@@ -3388,7 +3384,7 @@ describe( "an inclusion", () => {
       + "stale code references" )).toEqual( [] );
   });
 
-  // @proves s-lqyq1i
+  // @proves s-566mqi
   // @proves s-53ztk4
   // @proves s-dglucu
   /* {#it-6yum7p} */ test( "is never stamped or listed for re-derive, and --assign replaces "
@@ -3402,11 +3398,6 @@ describe( "an inclusion", () => {
     ];
     fWriteSpecs({ [ sPathSpecA ]: vsBody });
     const sHashDerived = fsHashDerived( "Base rule.", "cli" );
-    expect( fvsIdInSection(
-      faRun( ["diagnostics"], null, { bSkipIntegrityBootstrap: true }).sOut, sTitleUnstamped
-    )).toEqual(
-      [ "specs/a.md:7" ]
-    );
     expect( faRun( [ "remap" ]).cExit ).toBe( 0 );
     const sSpec = fs.readFileSync(
       path.join( sDirFixture, sPathSpecA ), "utf8"
