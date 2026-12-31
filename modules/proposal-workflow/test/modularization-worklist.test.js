@@ -19,6 +19,7 @@ const sModuleC = "module-4444444444444444";
 
 const faModule = ( id, name, dependencies = []) => ({
   id, name, purpose: name + " purpose",
+  parent_directory: "modules",
   specification_ids: [ "s-78f9e4" ],
   implementation_ids: [ "#im-00465398" ],
   implementation_files: [ "scripts/" + name.toLowerCase() + ".js" ],
@@ -182,7 +183,7 @@ const fzRun = ( aOptions, sRoot ) => {
     aLines: { vaImplements: [] }, vaCallTest: [], vaCode: [], vaTestParsed: [] };
   const aModules = [ faModule( sModuleA, "Artifact Parser" ),
     faModule( sModuleB, "Source Reader" ) ];
-  const aProposal = { schema_version: 2, project_fingerprint: "pending",
+  const aProposal = { schema_version: 3, project_fingerprint: "pending",
     scope: null, modules: aModules, integration_test_ids: [], unclassified_test_ids: [],
     unexamined_dependencies: [], remediation_tasks: [], cycle_resolution_plans: [] };
   const aCandidate = { id: sId, kind: "model-proposal", evidence_fingerprint: "e".repeat( 64 ),

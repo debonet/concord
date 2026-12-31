@@ -26,6 +26,7 @@ const aDispatchDependencies = { asCommands, fsBinaryForCommand };
 // @proves s-r4h8n2
 // @proves s-gl6mlh
 // @proves s-huhbqr
+// @proves s-e1v6q4
 /* {#ut-yhce70} */ test( "plans canonical utility and migration dispatch paths", () => {
   const sDirBin = "/package/bin";
   const aCases = [
@@ -70,6 +71,9 @@ const aDispatchDependencies = { asCommands, fsBinaryForCommand };
       path: "/package/bin/propose-modules", forward: [ "--prompt" ] },
     { args: [ "validate-modules" ],
       path: "/package/bin/validate-modules", forward: [] },
+    { args: [ "modules", "rename", "module-aaaaaaaaaaaaaaaa", "New Name" ],
+      path: "/package/bin/modules",
+      forward: [ "rename", "module-aaaaaaaaaaaaaaaa", "New Name" ] },
     { args: [ "spec-coverage" ], path: "/package/bin/spec-coverage", forward: [] },
     { args: [ "remap", "--check" ], path: "/package/bin/remap",
       forward: [ "--check" ] },

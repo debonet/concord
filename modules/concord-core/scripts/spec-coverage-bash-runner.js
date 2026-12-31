@@ -3,6 +3,7 @@
 const fs = require( "fs" );
 const path = require( "path" );
 const { spawnSync } = require( "child_process" );
+const { performance } = require( "node:perf_hooks" );
 const {
   sFileSummary, fsPathRecord, fsPosix, fbPathInScope
 } = require( "./spec-coverage-collect.js" );
@@ -13,6 +14,7 @@ const { fvsUntracedBashCommand } = require( "./spec-coverage-bash-untraced.js" )
 // @implements s-tn2pd8
 // @implements s-1cabsl
 // @implements s-ghfwp5
+// @implements s-vt8d3r
 // #im-1cbccd2c
 // @tested-by #it-l4pi5d
 // @tested-by #it-7ne5ex
@@ -54,6 +56,7 @@ const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync,
       SHELLOPTS: sShellOpts
     };
     delete aEnv.BASH_XTRACEFD;
+    const nStarted = performance.now();
     const aResult = fxSpawnSync( "bash", [ "-x", sPathTest ], {
       cwd: sDirSuite,
       stdio: [ "ignore", "pipe", "pipe" ],
@@ -86,6 +89,7 @@ const faRunBashSuite = ({ aSuite, sDirRoot, sDirRun, fxSpawnSync,
         cFailed: aResult.status === 0 ? 0 : 1,
         cSkipped: 0
       },
+      nElapsedMs: Math.max( 0, performance.now() - nStarted ),
       aFile,
       vaUnmeasured: fvsUntracedBashCommand( sTrace ).map(( sCommand ) => ({
         sKind: "bash",

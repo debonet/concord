@@ -163,7 +163,9 @@ const fzApply = ({ aOptions, vaRecommendation, aState, aContext,
     });
   const aRootPreflight = faModuleDirectoryAssignments(
     aCandidate.proposal.modules, aPreviousMap, sDirRoot,
-    { fAllowExistingRoot: fAllowFirstMapRoot }
+    { fAllowExistingRoot: fAllowFirstMapRoot,
+      vaParentDirectory: aContext.aModel.aFiles?.aConfig?.dirs_module_parent
+        || [ "modules" ] }
   );
   if( aRootPreflight.vaIssue.length ){
     fWriteErr( "propose-modules: module-root preflight refused; no moves were applied\n"
@@ -206,6 +208,9 @@ const fzApply = ({ aOptions, vaRecommendation, aState, aContext,
       throw new Error( "moves completed but re-indexing failed: " + aFresh.sProblem );
     }
     const aProposal = structuredClone( aCandidate.proposal );
+    aProposal.modules.forEach(( aModule ) => {
+      aModule.directory = aRootPreflight.maDirectory.get( aModule.id );
+    });
     const aProposalContext = faProposalContext(
       aFresh.aModel, { aModuleMap: aPreviousMap }
     );

@@ -229,6 +229,21 @@ const fsProblemPathSpecs = ( x ) => {
   }) ? "contains an invalid project-relative directory pattern" : null;
 };
 
+const fsProblemModuleParentDirectories = ( x ) => {
+  if( !Array.isArray( x ) || x.length === 0 ){
+    return "is not a non-empty array of project-relative directory paths";
+  }
+  const sInvalid = x.find(( sPath ) => (
+    fsProblemProjectRelativePath( sPath ) !== null
+      || sPath.includes( "*" )
+  ));
+  if( sInvalid !== undefined ){
+    return "contains an unsafe project-relative directory path";
+  }
+  return new Set( x ).size === x.length
+    ? null : "contains a duplicate directory path";
+};
+
 // @implements s-wenl9f
 // @implements s-v8p2yk
 // #im-0a591faf
@@ -396,6 +411,13 @@ const aSchemaConfig = {
   // @implements s-heb3sm
   // #im-62390271
   dirs_guidance: { bRequired: false, fsProblem: fsProblemPathSpecs },
+  // @implements s-parcfg
+  // @implements s-parsaf
+  // @tested-by #ut-mpar01
+  // #im-8d9c613a
+  dirs_module_parent: {
+    bRequired: false, fsProblem: fsProblemModuleParentDirectories
+  },
   // @tested-by #it-0j4dkp
   // @tested-by #it-a3wc9a
   // @tested-by #ut-g1at12
@@ -507,6 +529,9 @@ const faNormalizeConfig = ( aInput ) => {
     return { aConfig: null, vaWarning, aProblem: aRoot.aProblem };
   }
   const aConfig = aRoot.aValue;
+  if( aConfig.dirs_module_parent === undefined ){
+    aConfig.dirs_module_parent = [ "modules" ];
+  }
   const sSuitesPathInput = Object.hasOwn( aInput, "vaSuite" )
     ? "vaSuite" : "suites";
   if( Array.isArray( aConfig.vaSuite )){

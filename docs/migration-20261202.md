@@ -2,8 +2,8 @@
 
 `concord validate` now refuses every specification statement whose derivation
 ancestry reaches a motive marked `superseded-by`. The ancestry follows both
-statement roots and inclusions transitively. `concord find-conflicts` excludes
-those obsolete statements while they are awaiting removal.
+statement roots and inclusions transitively. The checker omits those obsolete
+statements while they are awaiting removal.
 
 Run `concord validate` and resolve each list (44) entry:
 

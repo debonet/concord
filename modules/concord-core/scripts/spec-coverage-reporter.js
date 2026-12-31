@@ -22,6 +22,7 @@ class SpecCoverageReporter {
 
   // @implements s-mrpnyc
   // @implements s-awzsyv
+  // @implements s-vt8d3r
   // #im-92e6f9d4
   // @tested-by #ut-8k1yyj
   onTestResult( aTest, aResult ){
@@ -40,6 +41,9 @@ class SpecCoverageReporter {
       cFailed: aResult.numFailingTests || 0,
       cSkipped: aResult.numPendingTests || 0
     };
+    if( Number.isFinite( aResult.perfStats?.runtime )
+      && aResult.perfStats.runtime >= 0
+    ){ aRecord.nElapsedMs = aResult.perfStats.runtime; }
     fs.writeFileSync(
       fsPathRecord( this.sDirRun, aResult.testFilePath ),
       JSON.stringify( aRecord )

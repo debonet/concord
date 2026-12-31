@@ -82,9 +82,10 @@ describe( "accepted directory-root module validation", () => {
     path.join( process.cwd(), sDir ), { recursive: true, force: true }
   )));
   // @proves s-y6p2c4
-  // @proves s-r8m5v1
+  // @proves s-0842a8
   // @proves s-t4n8w2
   // @proves s-55ace7
+  // @proves s-fa5b45
   /* {#ut-mvld01} */ test( "assigns module artifacts from their file paths and reports unassigned artifacts", () => {
     const aModel = fModel({ bIntegration: true });
     aModel.vaMarker.push({ sType: "s", sId: "s-orphan", sPath: "other/spec.md",
@@ -178,17 +179,60 @@ describe( "accepted directory-root module validation", () => {
     finally { fClean(); }
   });
 
-  // @proves s-t8y5pj
-  /* {#ut-mvld02} */ test( "rejects overlapping module directories", () => {
+  // @proves s-b77f27
+  // @proves s-9d8f93
+  // @proves s-6647e7
+  // @proves s-eed545
+  // @proves s-d94f7c
+  /* {#ut-mvld02} */ test( "accepts a valid private child root and assigns its files only to the child", () => {
     const { sRoot, fClean } = faRootProject();
     try {
       const aMap = fMap();
+      const sChildRoot = `${sDirA}/modules/private-child`;
+      aMap.modules[ 1 ].directory = sChildRoot;
+      aMap.modules[ 1 ].parent_module_id = sModuleA;
+      fs.mkdirSync( path.join( sRoot, sChildRoot ), { recursive: true });
+      const aModel = fModel();
+      [ aModel.vaMarker[ 1 ], aModel.aLines.vaImplements[ 1 ],
+        aModel.vaCode[ 1 ], aModel.vaCallTest[ 1 ] ].forEach(( aEntry ) => {
+        aEntry.sPath = aEntry.sPath.replace( sDirB, sChildRoot );
+      });
+      const aNested = faValidateModuleMap( aModel, aMap, { sRoot });
+      assert.strictEqual( aNested.bValid, true,
+        JSON.stringify( aNested.vaIssue, null, 2 ));
+      assert.deepStrictEqual( aNested.vaUnassigned, {
+        specification_ids: [], implementation_ids: [], unit_test_ids: [],
+        integration_test_ids: []
+      });
+
       aMap.modules[ 1 ].directory = `${sDirA}/nested`;
-      const aResult = faValidateModuleMap( fModel(), aMap, { sRoot });
-      assert.ok( aResult.vaIssue.some(( aIssue ) => (
-        aIssue.code === "overlapping-module-directories"
+      const aWrongRoot = faValidateModuleMap( aModel, aMap, { sRoot });
+      assert.ok( aWrongRoot.vaIssue.some(( aIssue ) => (
+        aIssue.code === "invalid-module-nesting"
       )));
 
+      aMap.modules[ 1 ].directory = sChildRoot;
+      aMap.modules[ 1 ].parent_module_id = "module-9999999999999999";
+      const aMissingParent = faValidateModuleMap( aModel, aMap, { sRoot });
+      assert.ok( aMissingParent.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-parent-missing"
+      )));
+
+      aMap.modules[ 1 ].parent_module_id = 17;
+      const aMalformedParent = faValidateModuleMap( aModel, aMap, { sRoot });
+      assert.ok( aMalformedParent.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-parent-reference"
+      )));
+
+      aMap.modules[ 0 ].parent_module_id = aMap.modules[ 1 ].id;
+      aMap.modules[ 1 ].parent_module_id = aMap.modules[ 0 ].id;
+      const aCycle = faValidateModuleMap( aModel, aMap, { sRoot });
+      assert.ok( aCycle.vaIssue.some(( aIssue ) => (
+        aIssue.code === "module-parent-cycle"
+      )));
+
+      aMap.modules[ 0 ].parent_module_id = undefined;
+      aMap.modules[ 1 ].parent_module_id = sModuleA;
       aMap.modules[ 1 ].directory = "../outside";
       const aEscapingRoot = faValidateModuleMap( fModel(), aMap, { sRoot });
       assert.ok( aEscapingRoot.vaIssue.some(( aIssue ) => (
@@ -204,6 +248,36 @@ describe( "accepted directory-root module validation", () => {
       )));
     }
     finally { fClean(); }
+  });
+
+  // @proves s-f658c1
+  /* {#ut-mvld18} */ test( "rejects access to a private child from an unrelated module", () => {
+    const sParent = "modules/parent", sChild = sParent + "/modules/child";
+    const sPeer = "modules/peer";
+    const aModel = fModel({ vaName: [] });
+    aModel.vaCode = [
+      { sPath: sParent + "/src/parent.js", sText: "export const parent = true;\n" },
+      { sPath: sChild + "/src/child.js", sText: "export const child = true;\n" },
+      { sPath: sPeer + "/src/peer.js", sText: "import { child } from '../../parent/modules/child/src/child.js';\n" }
+    ];
+    aModel.aLines.vaImplements = aModel.vaCode.map(( aFile, n ) => ({
+      sPath: aFile.sPath, sId: "s-dep" + n, sReason: null,
+      sImplementationId: String( n ).padStart( 8, "0" ),
+      nSourceStartLine: 1, nSourceEndLine: 2
+    }));
+    aModel.aFiles.fvsPathFile = () => aModel.vaCode.map(( aFile ) => aFile.sPath );
+    const aMap = { schema_version: 2, modules: [
+      { ...fModule( sModuleA, sParent ), dependencies: [] },
+      { ...fModule( sModuleB, sPeer ), dependencies: [] },
+      { ...fModule( "module-cccccccccccccccc", sChild ),
+        parent_module_id: sModuleA, dependencies: [] }
+    ], reviewed_external_dependencies: [] };
+    const aResult = faValidateModuleMap( aModel, aMap, { sRoot: process.cwd() });
+    assert.ok( aResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "private-module-visibility"
+        && aIssue.module_ids.includes( sModuleB )
+        && aIssue.module_ids.includes( "module-cccccccccccccccc" )
+    )), JSON.stringify( aResult.vaIssue, null, 2 ));
   });
 
   // @proves s-y6c4p8

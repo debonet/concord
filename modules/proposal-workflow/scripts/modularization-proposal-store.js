@@ -4,7 +4,6 @@ const fs = require( "fs" );
 const path = require( "path" );
 const { faProposalValidation } = require( "./modularization-proposal-validation.js" );
 const { fss } = require( "../../concord-core/scripts/modularization-common.js" );
-const { fsModuleSlug } = require( "./module-directory-paths.js" );
 
 const fsPosix = ( sPath ) => typeof sPath === "string"
   ? sPath.replace( /\\/g, "/" ) : "";
@@ -113,10 +112,12 @@ const faReadProposals = ( sRoot, aModel, aOptions = {}) => {
 // @implements s-c5b8qd
 // @implements s-y3c7mn
 // @implements s-w4p9k2
+// @implements s-509e43
 // @tested-by #ut-fxy4ba
 // @tested-by #ut-w4p9k2
 // @tested-by #ut-mpr004
 // @tested-by #ut-rtr001
+// @tested-by #ut-mpr005
 // #im-74b045de
 const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,
   aPending = {}) => {
@@ -130,8 +131,7 @@ const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,
       }))
   ];
   const vaModule = ( aProposal.modules || []).map(( aModule ) => {
-    const sSlug = fsModuleSlug( aModule.name );
-    const sDirectory = aModule.directory || ( sSlug ? "modules/" + sSlug : null );
+    const sDirectory = aModule.directory;
     if( !sDirectory ){ throw new Error( "module " + aModule.id + " has no safe directory root" ); }
     return { ...aModule, directory: sDirectory };
   });
@@ -140,6 +140,8 @@ const fzWriteModuleMap = ( sRoot, aProposal, aContext, aPrevious = null,
     modules: vaModule.map(( aModule ) => ({
       id: aModule.id, name: aModule.name, purpose: aModule.purpose,
       directory: fsPosix( aModule.directory ),
+      ...( aModule.parent_module_id
+        ? { parent_module_id: aModule.parent_module_id } : {}),
       source_files: fss( Array.isArray( aModule.source_files )
         ? aModule.source_files : [] ),
       dependencies: aModule.dependencies || []
@@ -179,6 +181,10 @@ const faReadModuleMap = ( sRoot, aModel, aOptions = {}) => {
         || typeof aModule.name !== "string" || !aModule.name.trim()
         || typeof aModule.purpose !== "string"
         || !Array.isArray( aModule.dependencies )
+        || aModule.parent_module_id !== undefined
+          && ( typeof aModule.parent_module_id !== "string"
+            || !/^module-[a-f0-9]{16}$/u.test( aModule.parent_module_id )
+            || aModule.parent_module_id === aModule.id )
         || aModule.source_files !== undefined
           && (!Array.isArray( aModule.source_files )
             || aModule.source_files.some(( sSource ) => typeof sSource !== "string"))
@@ -193,6 +199,19 @@ const faReadModuleMap = ( sRoot, aModel, aOptions = {}) => {
       }
       vsId.add( aModule.id );
       vsDirectory.add( sDirectory );
+    }
+    const maModule = new Map( aMap.modules.map(( aModule ) => [ aModule.id, aModule ]));
+    for( const aModule of aMap.modules ){
+      if( !aModule.parent_module_id ){ continue; }
+      const aParent = maModule.get( aModule.parent_module_id );
+      const sPrefix = aParent ? fsPosix( aParent.directory ).replace( /\/$/u, "" ) + "/modules/" : "";
+      const sRemainder = aParent && fsPosix( aModule.directory ).startsWith( sPrefix )
+        ? fsPosix( aModule.directory ).slice( sPrefix.length ) : "";
+      if( !aParent || !sRemainder || sRemainder.includes( "/" )){
+        return { aMap: null,
+          sProblem: sPath + ": nested module has a missing parent or invalid private root",
+          bStale: false };
+      }
     }
     return { aMap, sProblem: null, bStale: false };
   }

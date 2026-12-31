@@ -56,3 +56,23 @@ fs.mkdirSync( sTmp, { recursive: true });
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
+
+// @proves s-509e43
+/* {#ut-mpr005} */ test( "module-map writes preserve a nested module's durable parent and root", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-module-map-nested-" ));
+  try {
+    const aChild = {
+      id: "module-2222222222222222", name: "Private Child",
+      purpose: "Own child behavior.", directory: "modules/parent/modules/private-child",
+      parent_module_id: "module-1111111111111111", source_files: [], dependencies: []
+    };
+    const aMap = fzWriteModuleMap( sRoot, { modules: [ {
+      id: "module-1111111111111111", name: "Parent", purpose: "Own parent behavior.",
+      directory: "modules/parent", source_files: [], dependencies: []
+    }, aChild ] }, {}, null );
+    assert.strictEqual( aMap.modules[ 1 ].id, aChild.id );
+    assert.strictEqual( aMap.modules[ 1 ].directory, aChild.directory );
+    assert.strictEqual( aMap.modules[ 1 ].parent_module_id, aChild.parent_module_id );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});

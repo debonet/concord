@@ -16,7 +16,7 @@ At the time this guide became relevant, test units received explicit, stable `#t
 
 Concord's canonical checker and gate is now `concord validate`. By default it requires all links to be present and current, rejects file-wide code relationships, and requires every implemented code region to link to a specific test unit. `--allow-file-wide` and `--allow-uncovered-code` temporarily relax those respective checks. Validation errors identify repair queues: use `concord migrate link-refine --next` for file-wide relationships and `concord migrate test-refine --next` for implementation regions without specific tests.
 
-At the time this guide was written, `concord spec-map --gate` was a temporary compatibility form for `concord validate`, and the shim had a planned removal date. The compatibility command has since been removed; use `concord validate` for the gate. Conflict detection is now named `concord find-conflicts`; the old `concord spec-conflicts` command has been removed. Use canonical command names in build targets, hooks and agent instructions.
+At the time this guide was written, `concord spec-map --gate` was a temporary compatibility form for `concord validate`, and the shim had a planned removal date. The compatibility command has since been removed; use `concord validate` for the gate.
 
 ### Use `diagnostics` for the project report
 
@@ -30,12 +30,10 @@ Use `concord migrate --split-parts` for legacy part-list conversion. The link an
 concord validate
 concord remap
 concord clean
-concord find-conflicts
 ```
 
 Update the project's pre-commit hook and build target to run `concord validate`. Review and refine broad links with `concord migrate link-refine`; work through uncovered implementation regions with `concord migrate test-refine`. If the project needs a temporary transition, the hook may call `concord validate --allow-file-wide --allow-uncovered-code`, but remove those flags after both refinement queues are empty. The two flags are independent.
 
-Conflict detection now includes specification, motive and guidance claims. Use `concord find-conflicts` and its existing review workflow; the prior command name continues to work.
 
 ## Test identity migration status
 

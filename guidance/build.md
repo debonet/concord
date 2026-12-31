@@ -7,7 +7,7 @@
 
 * {#g-pief9h <arch for=main,architect,fixer via=prompt} Keep `node_modules/` and `tmp/` gitignored.
 
-* {#g-hmmu3p <arch for=main,architect,fixer via=prompt} Declare Concord's own name, suite, language readings, read and ignored directories, record file, observations file (`observations.md`), rules files (`AGENTS.md`, `orchestration.md`, `roles/architect.md`, `roles/fixer.md`, `roles/conflict-reviewer.md`), coverage run and review file in `concord.json`; keep those values aligned with this spec.
+* {#g-hmmu3p <arch for=main,architect,fixer via=prompt} Declare Concord's own name, suite, language readings, read and ignored directories, record file, observations file (`observations.md`), rules files (`AGENTS.md`, `orchestration.md`, `roles/architect.md`, `roles/fixer.md`), coverage run and review file in `concord.json`; keep those values aligned with this spec.
 
 * {#g-cvkypm <arch,m-f9xsif for=main,architect,fixer via=prompt} Publish the package as `@debonet/concord` so it can be installed with `npm install --global @debonet/concord`.
 

@@ -5,7 +5,7 @@ const path = require( "path" );
 const asCommands = new Set([
   "agents-sync", "clean", "concord-hook", "context", "find-conflicts",
   "review-content", "get", "find",
-  "propose-modules", "validate-modules",
+  "modules", "propose-modules", "validate-modules",
   "diagnostics", "dirty", "migrate", "move", "remove", "query", "remap", "set",
   "spec-coverage", "test", "test-refine", "tree", "validate"
 ]);
@@ -30,6 +30,7 @@ const fsBinaryForCommand = ( sCommand ) => (
 // @implements s-6o60ol
 // @implements s-9r4b2q
 // @implements s-wcdjwh
+// @implements s-e1v6q4
 // @implements s-jsdtad
 // @implements s-v3qk8m
 // @implements s-r4h8n2

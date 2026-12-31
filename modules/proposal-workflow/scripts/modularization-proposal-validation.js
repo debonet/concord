@@ -46,7 +46,7 @@ const fbGenericSpecDestination = ( sPath ) => {
 };
 
 // @implements s-640095
-// @implements s-4ee679
+// @implements s-8b01e5
 // @implements s-1j1f2g
 // @implements s-6ccnwp
 // @implements s-c2x27z
@@ -62,7 +62,12 @@ const fbGenericSpecDestination = ( sPath ) => {
 // @implements s-b8e94b
 // @implements s-720784
 // @implements s-8dd373
+// @implements s-453d53
+// @implements s-316756
+// @implements s-bfe849
+// @implements s-85ba05
 // @implements s-pz8x64
+// @tested-by #ut-pmod01
 // @implements s-4d13b9
 // @implements s-qj4s12
 // @implements s-7j7fsr
@@ -129,6 +134,7 @@ const fbGenericSpecDestination = ( sPath ) => {
 // @tested-by #ut-rdyn1a
 // @tested-by #ut-v5r6c2
 // @tested-by #ut-5p2z1a
+// @tested-by #ut-pmod01
 // @tested-by #ut-mp0100
 // @tested-by #ut-gpr012
 // #im-036ec9d1
@@ -146,8 +152,8 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
     return { bValid: false, bComplete: false, vaIssue: [{ code: "proposal-shape",
       message: "proposal must be a JSON object" }], aContext };
   }
-  if( aProposal.schema_version !== 2 ){
-    fIssue( "schema-version", "schema_version must be 2" );
+  if( aProposal.schema_version !== 3 ){
+    fIssue( "schema-version", "schema_version must be 3" );
   }
   if( aProposal.project_fingerprint !== sProjectFingerprint ){
     fIssue( "stale-fingerprint", "proposal project_fingerprint does not match the current index",
@@ -321,6 +327,22 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
     if( typeof purpose !== "string" || !purpose.trim()){
       fIssue( "module-purpose", "module " + ( id || nModule ) + " needs a purpose" );
     }
+    const bHasParentDirectory = Object.hasOwn( aModule, "parent_directory" );
+    const bHasParentModule = Object.hasOwn( aModule, "parent_module_id" );
+    if( aOldModule
+      ? bHasParentDirectory || bHasParentModule !== Boolean( aOldModule.parent_module_id )
+        || bHasParentModule && aModule.parent_module_id !== aOldModule.parent_module_id
+      : bHasParentDirectory === bHasParentModule
+      || bHasParentDirectory && ( typeof aModule.parent_directory !== "string"
+        || !aModule.parent_directory.trim())
+      || bHasParentModule && ( typeof aModule.parent_module_id !== "string"
+        || !/^module-[a-f0-9]{16}$/u.test( aModule.parent_module_id )
+        || aModule.parent_module_id === id )
+    ){
+      fIssue( "module-parent-shape",
+        "module " + ( id || nModule ) + " must name exactly one configured parent_directory or parent_module_id",
+      { module_id: id || null });
+    }
     vsModuleField.forEach(( sKey ) => {
       if( !faStrings( aModule[ sKey ])
         || new Set( aModule[ sKey ]).size !== aModule[ sKey ].length ){
@@ -451,7 +473,8 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
     });
   const aDirectories = faModuleDirectoryAssignments(
     aProposal.modules, aModuleMap, aOptions.sRoot || process.cwd(),
-    { fAllowExistingRoot: fAllowFirstMapRoot }
+    { fAllowExistingRoot: fAllowFirstMapRoot,
+      vaParentDirectory: aModel.aFiles?.aConfig?.dirs_module_parent || [ "modules" ] }
   );
   aDirectories.vaIssue.forEach(( aIssue ) => fIssue(
     aIssue.code, aIssue.message, aIssue
@@ -468,7 +491,9 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
     "field-shape", "scope-shape", "scope-mismatch", "unknown-scope", "unknown-artifact", "module-shape",
     "module-id", "duplicate-module-id", "module-name", "module-purpose", "module-field",
     "module-name-change", "module-directory-changed", "module-directory-proposed",
-    "module-slug", "module-parent", "module-root-unsafe", "retired-module-id", "unclassified-test",
+    "module-slug", "module-parent", "module-parent-shape", "module-parent-missing",
+    "module-parent-cycle", "module-parent-changed", "module-root-unsafe",
+    "private-module-visibility", "retired-module-id", "unclassified-test",
     "unclassified-test-evidence", "integration-test-evidence", "integration-assigned",
     "unexamined-dependency-evidence", "artifact-path" ].includes( aIssue.code ));
   if( vaFatal.length ){ return fInvalid(); }
@@ -550,41 +575,66 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
   ].filter(( aGroup ) => Array.isArray( aGroup?.artifact_ids )
     && aGroup.artifact_ids.some(( sId ) => maSpec.has( fsSplitId( sId ))));
   const sRoot = aOptions.sRoot || null;
-  const faCheckSpecCoverage = ( sSource, vaGroup, sLabel ) => {
-    const sSourcePath = fsPosix( sSource );
-    const vsExpected = Array.from( maSpec.keys()).filter(( sId ) => (
-      maArtifactPath.get( sId ) === sSourcePath
-    )).sort();
-    const vsReceived = vaGroup.flatMap(( aGroup ) => (
-      aGroup.artifact_ids || []
-    )).map( fsSplitId ).filter(( sId ) => maSpec.has( sId )).sort();
+  const vaFileSplitPlan = Array.isArray( aProposal.file_split_plan )
+    ? aProposal.file_split_plan : [];
+  for( const aPlan of vaFileSplitPlan ){
+    if( !aPlan || typeof aPlan.source_path !== "string"
+      || !Array.isArray( aPlan.artifact_groups ) ){
+      fIssue( "file-split-plan-entry-shape",
+        "each file_split_plan entry must name a source_path and artifact_groups array",
+        { source_path: aPlan?.source_path || null });
+      continue;
+    }
+    const sSourcePath = fsPosix( aPlan.source_path );
+    const vsExpected = [];
+    for( const sId of maSpec.keys() ){
+      if( maArtifactPath.get( sId ) === sSourcePath ){ vsExpected.push( sId ); }
+    }
+    vsExpected.sort();
+    const vsReceived = [];
+    for( const aGroup of aPlan.artifact_groups ){
+      for( const sId of aGroup.artifact_ids || [] ){
+        const sSplit = fsSplitId( sId );
+        if( maSpec.has( sSplit )){ vsReceived.push( sSplit ); }
+      }
+    }
+    vsReceived.sort();
     if( JSON.stringify( vsExpected ) !== JSON.stringify( vsReceived )
       || new Set( vsReceived ).size !== vsReceived.length ){
       fIssue( "file-split-statement-destinations",
-        sLabel + " must give every source specification statement exactly one explicit destination",
+        "file_split_plan entry must give every source specification statement exactly one explicit destination",
         { source_path: sSourcePath, expected: vsExpected, received: vsReceived });
     }
-  };
-  ( Array.isArray( aProposal.file_split_plan ) ? aProposal.file_split_plan : [])
-    .forEach(( aPlan ) => {
-      if( aPlan && typeof aPlan.source_path === "string"
-        && Array.isArray( aPlan.artifact_groups ) ){
-        faCheckSpecCoverage( aPlan.source_path, aPlan.artifact_groups,
-          "file_split_plan entry" );
+  }
+  for( const aTask of vaTasks ){
+    if( aTask?.kind !== "file-split" || typeof aTask.source_path !== "string"
+      || !Array.isArray( aTask.artifact_groups ) ){ continue; }
+    const sSourcePath = fsPosix( aTask.source_path );
+    const vsExpected = [];
+    for( const sId of maSpec.keys() ){
+      if( maArtifactPath.get( sId ) === sSourcePath ){ vsExpected.push( sId ); }
+    }
+    vsExpected.sort();
+    const vsReceived = [];
+    for( const aGroup of aTask.artifact_groups ){
+      for( const sId of aGroup.artifact_ids || [] ){
+        const sSplit = fsSplitId( sId );
+        if( maSpec.has( sSplit )){ vsReceived.push( sSplit ); }
       }
-    });
-  vaTasks.filter(( aTask ) => aTask?.kind === "file-split")
-    .forEach(( aTask ) => {
-      if( typeof aTask.source_path === "string" && Array.isArray( aTask.artifact_groups ) ){
-        faCheckSpecCoverage( aTask.source_path, aTask.artifact_groups,
-          "file-split task" );
-      }
-    });
-  vaSpecSplitGroup.forEach(( aGroup, nGroup ) => {
+    }
+    vsReceived.sort();
+    if( JSON.stringify( vsExpected ) !== JSON.stringify( vsReceived )
+      || new Set( vsReceived ).size !== vsReceived.length ){
+      fIssue( "file-split-statement-destinations",
+        "file-split task must give every source specification statement exactly one explicit destination",
+        { source_path: sSourcePath, expected: vsExpected, received: vsReceived });
+    }
+  }
+  for( const [ nGroup, aGroup ] of vaSpecSplitGroup.entries()){
     const sTarget = fsPosix( aGroup.target_path );
     const sModuleId = aGroup.module_id || null;
-    ( aGroup.artifact_ids || []).map( fsSplitId ).filter(( sId ) => maSpec.has( sId ))
-      .forEach(( sId ) => {
+    for( const sId of ( aGroup.artifact_ids || []).map( fsSplitId )
+      .filter(( sId ) => maSpec.has( sId )) ){
         const sOwner = maOwners.get( sId )?.[ 0 ]?.module_id || null;
         if( sOwner !== sModuleId ){
           fIssue( "file-split-owner", sId
@@ -592,7 +642,7 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
           { group: nGroup, id: sId, expected_module_id: sOwner,
             received_module_id: sModuleId });
         }
-      });
+    }
     if( typeof aGroup.destination_reason !== "string" || !aGroup.destination_reason.trim() ){
       fIssue( "file-split-destination-reason",
         "specification split group needs a brief semantic destination_reason",
@@ -603,7 +653,7 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
       fIssue( "file-split-destination-path",
         "specification split destination must be a normalized project-relative file path",
         { group: nGroup, module_id: sModuleId, target_path: aGroup.target_path || null });
-      return;
+      continue;
     }
     if( path.posix.extname( sTarget ).toLowerCase() !== ".md" ){
       fIssue( "file-split-destination-kind",
@@ -649,7 +699,7 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
         "cannot verify the pre-split destination file without the project root",
         { group: nGroup, module_id: sModuleId, target_path: sTarget });
     }
-  });
+  }
 
   const maModuleByArtifact = new Map();
   maOwners.forEach(( vaOwner, sId ) => {
@@ -756,6 +806,14 @@ const faProposalValidation = ( aModel, aProposal, aOptions = {}) => {
       if( !maModule.has( sDep )){
         fIssue( "unknown-dependency-module", sId + " depends on unknown module " + sDep,
           { module_id: sId, dependency_id: sDep });
+      } else if( maModule.get( sDep )?.parent_module_id
+        && maModule.get( sDep ).parent_module_id !== sId
+      ){
+        fIssue( "private-module-visibility",
+          sId + " cannot depend on private module " + sDep
+            + "; only its direct parent " + maModule.get( sDep ).parent_module_id + " may depend on it",
+        { module_id: sId, dependency_id: sDep,
+          parent_module_id: maModule.get( sDep ).parent_module_id });
       }
     });
     maEdges.set( sId, new Set( vsDeps.filter(( sDep ) => maModule.has( sDep ))));

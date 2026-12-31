@@ -58,6 +58,7 @@ Statement ids: complete
 
 
 * {#s-rm0008 <m-q7f9kd} `remove` is a canonical Concord command dispatched by the master `concord` program to a focused removal handler and reuses the project index, relationship records, source-span parser, integrity checks, and transactional file replacement used by Concord's other artifact commands.
+* {#s-e1v6q4 <m-7n4k2p} The canonical `modules` command owns module-map administration; `concord modules rename <module-id> <new-name>` is dispatched to its focused handler and updates display names without changing stored roots or artifact ownership.
 
 ## Relationships and safety
 
@@ -68,3 +69,8 @@ Statement ids: complete
 
 
 * {#s-f4i8dl <m-b4h874} `--hash`, `--sid`, `--candidates`, `--root`, `--supersession`, `--hashes`, `--cross-suite`, `--probes`, and `--guidance [--for <label>]` belong to `query` with the same arguments.
+
+* {#s-a4x8c2 <m-7n4k2p} `concord modules rename <module-id> <new-name>` changes only the display name of the named module in the accepted `.concord/module-map.json`; it preserves the module id, directory root, parent, dependencies, ownership, and all artifact files and identities.
+* {#s-b7v1p9 <m-7n4k2p} Module rename requires a readable schema-version-2 accepted map and exactly one module whose id matches the well-formed requested `module-<16 lowercase hex>` id; a missing, malformed, or unknown id reports an error and changes nothing.
+* {#s-c2r5n8 <m-7n4k2p} A module display name must be a nonempty string of at most 120 characters, with no leading or trailing whitespace and no control characters; a name already used by another accepted module is rejected to keep tree labels unambiguous.
+* {#s-d9k3m1 <m-7n4k2p} A successful module rename writes the accepted map by temporary-sibling replacement; any preflight or write failure reports the reason and leaves the prior map and project files unchanged.

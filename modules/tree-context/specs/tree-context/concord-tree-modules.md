@@ -62,6 +62,9 @@ Statement ids: complete
 {#s-wxvbg6 <m-cef4cf} The Suggested changes tab displays current model-assisted module proposals and their remediation.
 {#s-ykfg0k <m-cef4cf} Every module name displayed in the tree comes from the module's stable name in the accepted module map.
 
+* {#s-b3b298 <m-21003a} The Modules tab displays a nested module beneath its containing module and labels it as private; each module row and detail view lists only files and artifacts owned by that module, excluding all nested child roots.
+* {#s-f4p7w2 <m-7n4k2p} After a successful `concord modules rename`, the tree's module tabs, hierarchy labels, and module detail headings display the new accepted name while continuing to identify the module by its unchanged durable id.
+
 
 
 

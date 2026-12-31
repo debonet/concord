@@ -57,10 +57,11 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
     fs.writeFileSync( aOptions.env.CONCORD_PYTEST_COVERAGE_ITEMS, JSON.stringify({
       items: {
         "test/test_sample.py::test_answer[a|b]": {
-          path: sPathTest, line: 1
+          path: sPathTest, line: 2
         }
       },
       status: { "test/test_sample.py::test_answer[a|b]": bFail ? "failed" : "passed" },
+      durations: { [ sPathTest ]: 250.5 },
       exitstatus: bFail ? 1 : 0
     }));
     return { status: bFail ? 1 : 0, stdout: "", stderr: "" };
@@ -82,6 +83,7 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
 // @proves s-qx8v2t
 // @proves s-qx8v2u
 // @proves s-qx8v2v
+// @proves s-vt8d3r
 /* {#ut-py7cov} */ test( "pytest coverage maps item contexts and keeps its data under the run directory", () => {
   const aRun = faRunPytestSuite({
     aSuite, sDirRoot, sDirRun, fxSpawnSync: fSpawnFor(), vsDirSource: [ "src" ]
@@ -93,6 +95,7 @@ const fSpawnFor = ({ vsContext = [ "test/test_sample.py::test_answer[a|b]|run" ]
   const aRecord = JSON.parse( fs.readFileSync( fsPathRecord(
     sDirRun, path.join( sDirRoot, "test", "test_sample.py" )
   ), "utf8" ));
+  expect( aRecord.nElapsedMs ).toBe( 250.5 );
   expect( aRecord.vaTest[ 0 ]).toMatchObject({
     sName: "test/test_sample.py::test_answer[a|b]", nSourceLine: 2
   });

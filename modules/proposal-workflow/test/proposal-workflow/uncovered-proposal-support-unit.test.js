@@ -56,6 +56,8 @@ fs.mkdirSync( sTmp, { recursive: true });
 });
 
 // @proves s-v2k9fj
+// @proves s-8cbad8
+// @proves s-316756
 /* {#ut-pcx8r2} */ test( "scoped proposal context identifies the selected module and preserves the rest of the proposal", () => {
   const sModuleId = "module-1111111111111111";
   const aModel = {

@@ -11,6 +11,10 @@ const { faIncrementalStateRead, fvsGitChanged, fsDigest } = require(
 const { faMapForRoot } = require( "./spec-coverage-query-map.js" );
 const { ReviewReader, faReview } = require( "./spec-coverage-map.js" );
 const { fbHasFindings } = require( "./spec-coverage-query-report.js" );
+const { faPlanIncremental, fcTestUnitsForFiles } = require(
+  "./incremental-test-state.js"
+);
+const { fsDuration } = require( "./command-timing.js" );
 
 const faRuntimeInputFiles = ( aState ) => Object.fromEntries(
   Object.entries( aState?.aFile || {}).filter(([, aFile ]) => (
@@ -24,6 +28,55 @@ const fsRuntimeContract = ( aState ) => JSON.stringify({
   sRelations: undefined,
   sModuleMap: undefined
 });
+
+// @implements s-vt8d2q
+// @implements s-vt8d4s
+// @implements s-vt8d5t
+// @tested-by #ut-vcgat5
+// #im-73308d4a
+const faRefreshReport = ( sDirRoot, aSaved, aCurrent,
+  faPlan = faPlanIncremental ) => {
+  const aPlan = faPlan({
+    sDirRoot, vsArg: [], aBaseline: aSaved, aCurrent
+  });
+  const vsAll = Object.keys( aCurrent.aTestUnits || {}).sort();
+  if( !vsAll.length ){ return null; }
+  const vsAffected = aPlan.bFull || !Array.isArray( aPlan.vsRunTestFile )
+    ? vsAll : aPlan.vsRunTestFile.filter(( sPath ) => vsAll.includes( sPath ));
+  const cTotalUnits = Object.values( aCurrent.aTestUnits || {})
+    .reduce(( c, vaUnit ) => c + vaUnit.length, 0 );
+  const cAffectedUnits = fcTestUnitsForFiles( aCurrent, vsAffected );
+  const nPercent = Math.round( vsAffected.length / vsAll.length * 100 );
+  const maDuration = new Map();
+  for( const aRecord of aSaved.vaRecord || []){
+    const aDuration = maDuration.get( aRecord.sPathTest ) || {
+      nElapsedMs: 0, bUnknown: false
+    };
+    if( Number.isFinite( aRecord.nElapsedMs ) && aRecord.nElapsedMs >= 0 ){
+      aDuration.nElapsedMs += aRecord.nElapsedMs;
+    } else{ aDuration.bUnknown = true; }
+    maDuration.set( aRecord.sPathTest, aDuration );
+  }
+  let nKnownElapsedMs = 0;
+  let cUnknownDuration = 0;
+  for( const sPath of vsAffected ){
+    const aDuration = maDuration.get( sPath );
+    if( aDuration && !aDuration.bUnknown ){
+      nKnownElapsedMs += aDuration.nElapsedMs;
+    } else{ cUnknownDuration++; }
+  }
+  const sDuration = cUnknownDuration === 0
+    ? `Estimated time required: ${fsDuration( nKnownElapsedMs )}`
+      + " (sum of prior completed test-file runs)."
+    : `Known prior-duration subtotal: ${fsDuration( nKnownElapsedMs )}; `
+      + `duration unavailable for ${cUnknownDuration} affected test file(s), `
+      + "so the complete estimate is unavailable.";
+  return "runtime coverage measurement is stale for current source, tests, "
+    + "dependencies, configuration, environment, or runner; refresh required "
+    + `for ${nPercent}% (${vsAffected.length}/${vsAll.length}) of test files; `
+    + `affected test units ${cAffectedUnits}/${cTotalUnits}. ${sDuration} `
+    + "Run concord spec-coverage";
+};
 
 // @implements s-9704c3
 // @implements s-b8df05
@@ -123,6 +176,7 @@ const fvaRuntimeCoverageFinding = ( sRoot, reader, aDeps = {}) => {
     );
   });
   const fbFindings = aDeps.fbFindings || fbHasFindings;
+  const faPlan = aDeps.faPlan || faPlanIncremental;
   const aConfig = reader?.aConfig || {};
   const aCoverage = aConfig.aCoverage || aConfig.coverage;
   if( !aCoverage ){
@@ -150,7 +204,8 @@ const fvaRuntimeCoverageFinding = ( sRoot, reader, aDeps = {}) => {
     ? aCurrent.sContract !== aSaved.aState?.sContract
     : fsRuntimeContract( aCurrent ) !== fsRuntimeContract( aSaved.aState )
   ){
-    return [ "runtime coverage measurement is stale for current source, tests, "
+    const sRefresh = faRefreshReport( sRoot, aSaved, aCurrent, faPlan );
+    return [ sRefresh || "runtime coverage measurement is stale for current source, tests, "
       + "dependencies, configuration, environment, or runner; run concord spec-coverage" ];
   }
   const aCtx = {
@@ -194,4 +249,4 @@ const fvaRuntimeCoverageFinding = ( sRoot, reader, aDeps = {}) => {
 };
 
 module.exports = { fvaRuntimeCoverageFinding, fsRuntimeContract,
-  fbExecutableInputsChanged, fbSavedInputsCurrent };
+  fbExecutableInputsChanged, fbSavedInputsCurrent, faRefreshReport };

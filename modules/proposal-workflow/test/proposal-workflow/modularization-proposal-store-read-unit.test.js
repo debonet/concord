@@ -40,10 +40,11 @@ const fModel = () => {
   try {
     const aModel = fModel();
     const aProposal = {
-      schema_version: 2,
+      schema_version: 3,
       project_fingerprint: faProposalContext( aModel ).aContext.project_fingerprint,
       scope: null,
       modules: [{ id: "module-1111111111111111", name: "One Module",
+        parent_directory: "modules",
         purpose: "Owns one obligation.", specification_ids: [ "s-one" ],
         implementation_ids: [ "#im-00000001" ], implementation_files: [ "src/one.js" ],
         unit_test_ids: [ "#ut-000001" ], unit_test_files: [ "test/one.test.js" ],
@@ -83,6 +84,7 @@ const fModel = () => {
     assert.deepStrictEqual( aAbsentRead, {
       vaCurrent: [], vaStale: [], sProblem: null
     });
+
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });

@@ -6,6 +6,7 @@ const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
 // @spec specs/concord-tree-modules.md
 // @proves s-k78wur
 // @proves s-f1d799
+// @proves s-f4p7w2
 /* {#ut-c8xdj0} */ test( "module tab displays a saved module name", () => {
   const { aDom, fClose } = fRunBrowserScript({
     vaNode: [],
@@ -46,6 +47,40 @@ const { fRunBrowserScript } = require( "./tree-browser-runner.js" );
   } finally{
     fClose();
   }
+});
+
+// @proves s-b3b298
+// @spec specs/concord-tree-modules.md
+/* {#ut-c8xdj1} */ test( "module tab displays private children inside their parent", () => {
+  const { aDom, fClose } = fRunBrowserScript({
+    vaNode: [], vaEdge: [], vaModule: [{
+      id: "module-parent", name: "Parent", color: "#345678",
+      specification_ids: [], files: [], implementation_groups: []
+    }, {
+      id: "module-child", name: "Child", parent_module_id: "module-parent",
+      color: "#567890", specification_ids: [], files: [], implementation_groups: []
+    }, {
+      id: "module-child-alpha", name: "Alpha Child", parent_module_id: "module-parent",
+      color: "#789012", specification_ids: [], files: [], implementation_groups: []
+    }],
+    vsUnassignedSpec: [], vaModuleProposal: [],
+    bHasModuleReport: true, sModuleReportStatus: "", vaSource: []
+  });
+  try{
+    const aDoc = aDom.window.document;
+    aDoc.querySelector( '#file-tabs [data-kind="modules"]' ).click();
+    const eParent = aDoc.querySelector( '.module-entry[data-module-id="module-parent"]' );
+    const eChild = aDoc.querySelector( '.module-entry[data-module-id="module-child"]' );
+    assert.ok( eChild );
+    assert.ok( eParent.querySelector( ".module-private-children" )?.contains( eChild ));
+    assert.ok( eChild.querySelector( ".module-visibility" )?.textContent.includes( "Private child" ));
+    assert.deepStrictEqual(
+      [ ...eParent.querySelectorAll( ".module-private-children .module-entry" ) ]
+        .map(( eEntry ) => eEntry.dataset.moduleId ),
+      [ "module-child-alpha", "module-child" ]
+    );
+  }
+  finally{ fClose(); }
 });
 
 // @proves s-qz7m34

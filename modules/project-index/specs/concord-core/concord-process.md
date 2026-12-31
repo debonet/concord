@@ -57,6 +57,8 @@ Statement ids: complete
   project root, as in `"rules_files": [ "AGENTS.md", "CLAUDE.md" ]`.
 * {#s-ci3l4w <m-oxym3o} **Intent directories.** `intent_directories` is optional.
 * {#s-d4cr5r <m-oxym3o} An `intent_directories` pattern follows the path syntax constraints for a `spec_directories` pattern.
+* {#s-parcfg <m-modpar} `module_parent_directories` is an optional non-empty array of project-relative directory paths; when absent, its value is `["modules"]`.
+* {#s-parsaf <m-modpar} Every `module_parent_directories` entry is a unique, non-empty project-relative directory path beneath the project root and contains neither an absolute path nor a `.` or `..` segment; any existing path component must be a directory that resolves within the project root, and an unsafe or duplicate entry makes `concord.json` invalid and identifies that entry.
   * {#s-dy2oqn <arch,m-u4pusr} Every Concord command reads the adopting project's root `concord.json`.
 * {#s-dyli1g <s-jhtp93,m-fi6q34} `review_file` is the path of the review file relative to the project root.
 * {#s-ewt3rr <m-5cyvk4,m-b2shvm} A guidance reference whose recorded statement hash differs from the current text hash refuses the commit.
@@ -178,4 +180,3 @@ Statement ids: complete
   * {#s-nst7o0 <m-oxym3o} In an `intent_directories` pattern, `*` matches one directory name.
   * {#s-sj3jyi <m-kq3ywd} When `guidance_directories` is absent, no additional guidance directory is read.
   * {#s-zstgty <s-jhtp93} **One JSON object.** `concord.json` holds exactly one JSON object.
-  

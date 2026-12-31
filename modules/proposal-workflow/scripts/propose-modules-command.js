@@ -33,7 +33,7 @@ const fzWriteProposalPrompt = ( aCommandContext, fWrite ) => {
   fWrite( JSON.stringify({
     prompt: aContext.sPrompt,
     accepted_module_map_stale: aMapRead.bStale,
-    proposal_schema_version: 2,
+    proposal_schema_version: 3,
     context: faPromptContext( aContext.aContext )
   }, null, 2 ) + "\n" );
   return 0;

@@ -18,6 +18,7 @@ fs.mkdirSync( sTmp, { recursive: true });
     ownership_fingerprint: "ownership",
     scope: { kind: "module", module_id: "module-1111111111111111" },
     counts: { specifications: 1 },
+    module_parent_directories: [ "modules", "plugins" ],
     current_modules: [{ id: "module-1111111111111111", name: "One Module" }],
     specifications: [{ id: "s-extra" }],
     dependencies: [{ path: "src/a.js" }],
@@ -26,7 +27,7 @@ fs.mkdirSync( sTmp, { recursive: true });
   const aPromptContext = faPromptContext( aContext );
   assert.deepStrictEqual( Object.keys( aPromptContext ), [
     "schema_version", "project_fingerprint", "ownership_fingerprint",
-    "scope", "counts", "current_modules"
+    "scope", "counts", "current_modules", "module_parent_directories"
   ]);
   assert.deepStrictEqual( aPromptContext.current_modules, aContext.current_modules );
   assert.deepStrictEqual( aPromptContext.scope, aContext.scope );
@@ -40,12 +41,15 @@ fs.mkdirSync( sTmp, { recursive: true });
 // @proves s-v96rar
 // @proves s-b33d9c
 // @proves s-g3k6wp
+// @proves s-8b01e5
+// @proves s-8cbad8
 /* {#ut-u6ekul} */ test( "propose-modules prompt uses its own semantic proposal command without activating a map", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-propose-command-" ));
   const aModel = {
     aRootRefs: { vaList: [] },
     aLines: { vaImplements: [], vaTestedBy: [] },
-    vaMarker: [], vaCallTest: [], vaCode: [], vaSpecParsed: [], vaTestParsed: []
+    vaMarker: [], vaCallTest: [], vaCode: [], vaSpecParsed: [], vaTestParsed: [],
+    aFiles: { aConfig: { dirs_module_parent: [ "packages", "plugins" ] } }
   };
   let sOut = "", sErr = "";
   try {
@@ -55,7 +59,7 @@ fs.mkdirSync( sTmp, { recursive: true });
       });
     assert.strictEqual( nExit, 0, sErr );
     const aOutput = JSON.parse( sOut );
-    assert.strictEqual( aOutput.proposal_schema_version, 2 );
+    assert.strictEqual( aOutput.proposal_schema_version, 3 );
     assert.match( aOutput.prompt, /Propose a semantic module map/ );
     assert.match( aOutput.prompt, /concord get <tag>/ );
     assert.match( aOutput.prompt, /concord find/ );
@@ -65,8 +69,12 @@ fs.mkdirSync( sTmp, { recursive: true });
     ]);
     assert.deepStrictEqual( Object.keys( aOutput.context ), [
       "schema_version", "project_fingerprint", "ownership_fingerprint",
-      "scope", "counts", "current_modules"
+      "scope", "counts", "current_modules", "module_parent_directories"
     ]);
+    assert.deepStrictEqual( aOutput.context.module_parent_directories,
+      [ "packages", "plugins" ] );
+    assert.match( aOutput.prompt, /Configured module parents: \["packages","plugins"\]/u );
+    assert.match( aOutput.prompt, /choose exactly one `parent_directory`/u );
     assert.deepStrictEqual( aOutput.context.counts, {
       specifications: 0, implementation_groups: 0, unit_tests: 0,
       integration_tests: 0, unclassified_tests: 0,
@@ -104,7 +112,8 @@ fs.mkdirSync( sTmp, { recursive: true });
       });
     assert.strictEqual( nExit, 0, sErr );
     const aOutput = JSON.parse( sOut );
-    assert.deepStrictEqual( Object.keys( aOutput.context ).at( -1 ), "current_modules" );
+    assert.deepStrictEqual( Object.keys( aOutput.context ).at( -1 ),
+      "module_parent_directories" );
     assert.deepStrictEqual( aOutput.context.current_modules, [] );
     for( const sKey of [ "open_remediation", "scoped_module",
       "scoped_module_dependents", "specifications", "implementation_groups",

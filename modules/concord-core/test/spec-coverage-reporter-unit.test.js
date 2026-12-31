@@ -34,13 +34,15 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 
 // @proves s-mrpnyc
 // @proves s-awzsyv
+// @proves s-vt8d3r
 /* {#ut-8k1yyj} */ test( "reporter persists per-test records and suite counts", () => {
   const reporter = new SpecCoverageReporter( {}, {
     sDirRun, sDirRoot, sSuite: "root"
   });
   reporter.onTestResult( {}, {
     testFilePath: sPathTest,
-    coverage: {}
+    coverage: {},
+    perfStats: { runtime: 123.5 }
   });
 
   const aRecord = JSON.parse(fs.readFileSync(
@@ -49,6 +51,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
   expect( aRecord ).toMatchObject({
     sSuite: "root",
     sPathTest: "test/sample.test.js",
+    nElapsedMs: 123.5,
     bWindow: true,
     vaTest: [{
       sName: "records this call",

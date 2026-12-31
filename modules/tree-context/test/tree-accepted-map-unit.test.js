@@ -134,6 +134,30 @@ const faGraph = ( sHtml ) => JSON.parse(
     [ "#im-12345678" ] );
 });
 
+// @proves s-b3b298
+/* {#ut-amap03} */ test( "nested module ownership excludes child files from the parent and preserves hierarchy", () => {
+  const aModel = fModel();
+  const sChildPath = "modules/alpha/modules/private-child/spec/child.md";
+  const aChildMarker = { sType: "s", sId: "s-child1", sPath: sChildPath,
+    bMalformed: false, bPlaceholder: false };
+  aModel.vaMarker.push( aChildMarker );
+  aModel.vaSpecParsed.push({ sPath: sChildPath, sText: "{#s-child1} Child.\n",
+    vaMarker: [ aChildMarker ] });
+  const aMap = fMap();
+  aMap.modules.push({ id: "module-bbbbbbbbbbbbbbbb", name: "Private Child",
+    purpose: "Child-owned work.", directory: "modules/alpha/modules/private-child",
+    parent_module_id: "module-aaaaaaaaaaaaaaaa", dependencies: [] });
+  const { modules } = faModulesFromAcceptedMap( aModel, aMap );
+  const aParent = modules.find(( aModule ) => aModule.id === "module-aaaaaaaaaaaaaaaa" );
+  const aChild = modules.find(( aModule ) => aModule.id === "module-bbbbbbbbbbbbbbbb" );
+  assert.strictEqual( aChild.parent_module_id, aParent.id );
+  assert.ok( aParent.specification_ids.includes( "s-aaaaaa" ));
+  assert.ok( !aParent.specification_ids.includes( "s-child1" ));
+  assert.deepStrictEqual( aChild.specification_ids, [ "s-child1" ]);
+  assert.ok( !aParent.files.includes( sChildPath ));
+  assert.ok( aChild.files.includes( sChildPath ));
+});
+
 // @proves s-hy74j6
 // @proves s-h2k6mv
 // @proves s-r7k2mc

@@ -16,7 +16,7 @@ const sUsage = (
   "usage: concord <utility> [arguments]\n"
   + "       concord --version\n"
   + "utilities: agents-sync, clean, concord-hook, context, diagnostics, dirty, "
-  + "find, find-conflicts, get, init, migrate, move, remove, propose-modules, "
+  + "find, find-conflicts, get, init, migrate, modules, move, remove, propose-modules, "
   + "query, remap, review-content, set, spec-coverage, test, tree, validate, validate-modules\n"
 );
 

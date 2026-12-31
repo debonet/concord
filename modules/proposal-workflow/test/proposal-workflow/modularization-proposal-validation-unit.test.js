@@ -176,23 +176,25 @@ const fModel = ( aOptions = {}) => {
   const aOutput = JSON.parse( sOut );
   assert.deepStrictEqual( Object.keys( aOutput.context ), [
     "schema_version", "project_fingerprint", "ownership_fingerprint",
-    "scope", "counts", "current_modules"
+    "scope", "counts", "current_modules", "module_parent_directories"
   ]);
   assert.deepStrictEqual( aOutput.context.scope, { kind: "project" });
   assert.strictEqual( Object.keys( aOutput ).at( -1 ), "context" );
   assert.strictEqual( aOutput.context.current_modules.length, 0 );
   assert.match( aOutput.prompt, /concord get and concord find/u );
-  assert.strictEqual( aOutput.proposal_schema_version, 2 );
+  assert.deepStrictEqual( aOutput.context.module_parent_directories, [ "modules" ]);
+  assert.strictEqual( aOutput.proposal_schema_version, 3 );
 });
 const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   const aContext = faProposalContext( aModel ).aContext;
   const vaImplementation = aModel.aLines.vaImplements;
   return {
-    schema_version: 2,
+    schema_version: 3,
     project_fingerprint: aContext.project_fingerprint,
     scope: null,
     modules: [{
       id: sModuleId, name: "Sample Module", purpose: "Owns one contract.",
+      parent_directory: "modules",
       specification_ids: aModel.vaMarker.map(( aMarker ) => aMarker.sId),
       implementation_ids: vaImplementation.map(( aRef ) => (
         "#im-" + aRef.sImplementationId
@@ -290,6 +292,14 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     ] };
     const fValidate = ( aCandidate = aProposal, aCurrent = aModel, aMap = aModuleMap ) => {
       const aCurrentProposal = structuredClone( aCandidate );
+      if( aMap ){
+        aCurrentProposal.modules.forEach(( aModule ) => {
+          if(( aMap.modules || []).some(( aOld ) => aOld.id === aModule.id )){
+            delete aModule.parent_directory;
+            delete aModule.parent_module_id;
+          }
+        });
+      }
       aCurrentProposal.project_fingerprint = faProposalContext( aCurrent, {
         aModuleMap: aMap || undefined
       }).sProjectFingerprint;
@@ -372,6 +382,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       "first-map splits use roots derived from proposal names when indexed destinations exist there"
         + JSON.stringify( aNoMapResult.vaIssue ));
     const aNoRootProposal = structuredClone( aProposal );
+    aNoRootProposal.modules.forEach(( aModule ) => { delete aModule.parent_directory; });
     aNoRootProposal.project_fingerprint = faProposalContext( aModel, {
       aModuleMap
     }).sProjectFingerprint;
@@ -498,8 +509,9 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       assert.ok( aOut.prompt.includes( "Return only JSON" ));
       assert.deepStrictEqual( Object.keys( aOut.context ), [
         "schema_version", "project_fingerprint", "ownership_fingerprint",
-        "scope", "counts", "current_modules"
+        "scope", "counts", "current_modules", "module_parent_directories"
       ]);
+      assert.deepStrictEqual( aOut.context.module_parent_directories, [ "modules" ]);
       assert.deepStrictEqual( aOut.context.current_modules, [] );
       for( const sKey of [ "specifications", "implementation_groups", "tests",
         "dependencies", "unexamined_dependencies", "open_remediation" ] ){
@@ -510,6 +522,50 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     }
     finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
   });
+
+// @proves s-453d53
+// @proves s-bfe849
+// @proves s-85ba05
+// @proves s-316756
+/* {#ut-pmod01} */ test( "proposal validation accepts nested private modules and rejects unrelated access", () => {
+  const aModel = fModel();
+  const aProposal = fProposal( aModel );
+  const sParentId = aProposal.modules[ 0 ].id;
+  const sChildId = "module-bbbbbbbbbbbbbbbb";
+  const sPeerId = "module-cccccccccccccccc";
+  aProposal.modules.push({ id: sChildId, name: "Private Child",
+    purpose: "Owns a private implementation.", parent_module_id: sParentId,
+    specification_ids: [], implementation_ids: [], implementation_files: [],
+    unit_test_ids: [], unit_test_files: [], dependencies: [] }, {
+    id: sPeerId, name: "Independent Peer", purpose: "Owns peer behavior.",
+    parent_directory: "modules", specification_ids: [], implementation_ids: [],
+    implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: []
+  });
+  aProposal.repository_boundary_recommendations.push({ module_id: sChildId,
+    kind: "directory", reason: "Private child of the sample module.",
+    affected_dependencies: [] }, { module_id: sPeerId, kind: "directory",
+    reason: "Independent module.", affected_dependencies: [] });
+  const aValid = faProposalValidation( aModel, aProposal );
+  assert.strictEqual( aValid.bValid, true, JSON.stringify( aValid.vaIssue, null, 2 ));
+  assert.strictEqual( aValid.aRecommendation.proposal.modules.find(( aModule ) => (
+    aModule.id === sChildId
+  )).parent_module_id, sParentId );
+
+  const aPrivateAccess = structuredClone( aProposal );
+  aPrivateAccess.modules.find(( aModule ) => aModule.id === sPeerId )
+    .dependencies = [ sChildId ];
+  const aInvalid = faProposalValidation( aModel, aPrivateAccess );
+  assert.ok( aInvalid.vaIssue.some(( aIssue ) => (
+    aIssue.code === "private-module-visibility"
+  )), JSON.stringify( aInvalid.vaIssue, null, 2 ));
+
+  const aNoParent = structuredClone( aProposal );
+  delete aNoParent.modules[ 1 ].parent_module_id;
+  const aNoParentResult = faProposalValidation( aModel, aNoParent );
+  assert.ok( aNoParentResult.vaIssue.some(( aIssue ) => (
+    aIssue.code === "module-parent-shape"
+  )), JSON.stringify( aNoParentResult.vaIssue, null, 2 ));
+});
 
 // @proves s-6g7x57
 // @proves s-6g7x58
@@ -562,6 +618,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
     name: "Sample Module", purpose: "Owns one contract.", directory: sChildPath,
     source_files: [], dependencies: [] }], retired_modules: [] };
   const aProposal = fProposal( aModel, sModuleId );
+  delete aProposal.modules[ 0 ].parent_directory;
   aProposal.repository_boundary_recommendations = [{ module_id: sModuleId,
     kind: "git-subproject", reason: "Already registered child project.",
     affected_dependencies: [], project_id: sProjectId, path: sChildPath }];
@@ -1074,7 +1131,13 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
         { ...aMap, modules: [ aMap.modules[ 0 ], aMap.modules[ 0 ]] },
         { ...aMap, modules: [{ ...aMap.modules[ 0 ], directory: "../escape" }] },
         { ...aMap, modules: [{ ...aMap.modules[ 0 ], name: " " }] },
-        { ...aMap, modules: [{ ...aMap.modules[ 0 ], source_files: [ 42 ] }] }
+        { ...aMap, modules: [{ ...aMap.modules[ 0 ], source_files: [ 42 ] }] },
+        { ...aMap, modules: [ aMap.modules[ 0 ], {
+          id: "module-2222222222222222", name: "Child",
+          purpose: "Own child behavior.",
+          directory: "modules/not-a-child", parent_module_id: aMap.modules[ 0 ].id,
+          dependencies: []
+        } ] }
       ];
       for( const aInvalid of aInvalidMaps ){
         fs.writeFileSync( path.join( sRoot, ".concord/module-map.json" ),
@@ -1215,6 +1278,52 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       assert.ok( aInvalid.vaIssue.some(( aIssue ) => aIssue.code === sCode ),
         sCode + ": " + JSON.stringify( aInvalid.vaIssue ));
     });
+
+    const aMalformedPlan = structuredClone( aProposal );
+    aMalformedPlan.file_split_plan = [ null ];
+    const aMalformedPlanResult = faProposalValidation( aModel, aMalformedPlan );
+    assert.ok( aMalformedPlanResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "file-split-plan-entry-shape"
+    )), JSON.stringify( aMalformedPlanResult.vaIssue ));
+
+    const aDuplicatePlan = structuredClone( aProposal );
+    aDuplicatePlan.file_split_plan = [{ source_path: "spec/a.md", artifact_groups: [
+      { module_id: "module-1111111111111111", artifact_ids: [ "s-a" ],
+        target_path: "spec/a.md", destination_reason: "Existing module spec.",
+        application: "manual" },
+      { module_id: "module-1111111111111111", artifact_ids: [ "s-a" ],
+        target_path: "spec/a.md", destination_reason: "Existing module spec.",
+        application: "manual" }
+    ] }];
+    const aDuplicatePlanResult = faProposalValidation( aModel, aDuplicatePlan );
+    assert.ok( aDuplicatePlanResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "file-split-statement-destinations"
+    )), JSON.stringify( aDuplicatePlanResult.vaIssue ));
+
+    const aWrongTaskOwner = structuredClone( aProposal );
+    aWrongTaskOwner.remediation_tasks = [{ id: "wrong-owner", kind: "file-split",
+      source_path: "spec/a.md", artifact_ids: [ "s-a" ],
+      description: "Move the statement.", intended_result: "Keep ownership exclusive.",
+      artifact_groups: [{ module_id: "module-9999999999999999",
+        artifact_ids: [ "s-a" ], target_path: "spec/a.md", application: "manual" }]
+    }];
+    const aWrongTaskOwnerResult = faProposalValidation( aModel, aWrongTaskOwner );
+    assert.ok( aWrongTaskOwnerResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "file-split-owner"
+    )), JSON.stringify( aWrongTaskOwnerResult.vaIssue ));
+
+    const aMissingTaskDestination = structuredClone( aProposal );
+    aMissingTaskDestination.remediation_tasks = [{ id: "missing-destination",
+      kind: "file-split", source_path: "spec/a.md", artifact_ids: [ "s-a" ],
+      description: "Move the statement.", intended_result: "Keep ownership exclusive.",
+      artifact_groups: [{ module_id: "module-1111111111111111",
+        artifact_ids: [], target_path: "spec/a.md", application: "manual" }]
+    }];
+    const aMissingTaskDestinationResult = faProposalValidation( aModel,
+      aMissingTaskDestination );
+    assert.ok( aMissingTaskDestinationResult.vaIssue.some(( aIssue ) => (
+      aIssue.code === "file-split-statement-destinations"
+    )), JSON.stringify( aMissingTaskDestinationResult.vaIssue ));
   });
 
   // @proves s-p8bdvu
@@ -1803,7 +1912,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       sModule: aScoped.id, aNames, aModuleMap: aMap
     }).aContext;
     const aProposal = {
-      schema_version: 2,
+      schema_version: 3,
       project_fingerprint: aContext.project_fingerprint,
       scope: aContext.scope,
       modules: aContext.current_modules.map(( aModule ) => ({
@@ -1864,7 +1973,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   });
 
   // @proves s-640095
-  // @proves s-4ee679
+  // @proves s-8b01e5
   // @proves s-a2d141
   // @proves s-b6c50a
   // @proves s-c2x27z
@@ -1938,13 +2047,13 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
       "project_fingerprint", "remediation_tasks", "schema_version", "scope",
       "unclassified_test_ids", "unexamined_dependencies"
     ].sort());
-    assert.strictEqual( aNormalized.schema_version, 2 );
+    assert.strictEqual( aNormalized.schema_version, 3 );
     assert.strictEqual( aNormalized.project_fingerprint, aProposal.project_fingerprint );
     const aModule = aValidation.aRecommendation.proposal.modules[ 0 ];
     assert.strictEqual( JSON.stringify( Object.keys( aModule ).sort() ),
       JSON.stringify([ "dependencies", "directory", "id", "implementation_files",
         "implementation_ids", "name", "purpose", "specification_ids",
-        "unit_test_files", "unit_test_ids" ].sort()));
+        "parent_directory", "unit_test_files", "unit_test_ids" ].sort()));
     [ "id", "name", "purpose", "specification_ids", "implementation_ids",
       "implementation_files", "unit_test_ids", "unit_test_files", "dependencies" ]
       .forEach(( sField ) => assert.strictEqual( JSON.stringify( aModule[ sField ]),
@@ -2025,6 +2134,7 @@ const fProposal = ( aModel, sModuleId = "module-1111111111111111" ) => {
   /* {#ut-m3c8qv} */ test( "module identity and saved name survive a changed ownership composition", () => {
     const aModel = fModel({ vaId: [ "A", "B" ] });
     const aProposal = fProposal( aModel );
+    delete aProposal.modules[ 0 ].parent_directory;
     const sModuleId = aProposal.modules[ 0 ].id;
     const aPriorMap = { modules: [{
       id: sModuleId, name: "Sample Module",

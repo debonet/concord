@@ -64,6 +64,8 @@ nav { height:100%; }
 .module-color-pair { display:inline-flex; width:1.4rem; height:.8rem; flex:none; overflow:hidden; border-radius:999px; border:1px solid var(--line); }
 .module-color-pair span { flex:1; background:var(--module-color); }
 .module-members { padding:0 .7rem .6rem 1.9rem; margin:0; list-style:none; }
+.module-private-children { margin:.25rem 0 0 1.15rem; padding-left:.7rem; border-left:2px solid var(--line); list-style:none; }
+.module-visibility { margin-left:auto; color:var(--muted); font-size:.75em; font-weight:500; }
 .module-members button,.module-members span { display:inline-block; max-width:100%; border:0; border-radius:.35rem; padding:.08rem .25rem; background:none; color:var(--accent); text-align:left; font:inherit; cursor:pointer; }
 .module-members span[aria-current="page"] { font-weight:700; box-shadow:0 0 0 2px var(--accent); }
 .module-artifact-category { margin:.35rem 0; }

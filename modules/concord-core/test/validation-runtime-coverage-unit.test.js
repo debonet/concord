@@ -3,9 +3,9 @@
 const fs = require( "fs" );
 const os = require( "os" );
 const path = require( "path" );
-const { fsDigest } = require( "../scripts/incremental-test-state.js" );
+const { fsDigest, faRecordsMerge } = require( "../scripts/incremental-test-state.js" );
 const { fvaRuntimeCoverageFinding, fbSavedInputsCurrent,
-  fbExecutableInputsChanged, fsRuntimeContract } = require(
+  fbExecutableInputsChanged, fsRuntimeContract, faRefreshReport } = require(
   "../scripts/validation-runtime-coverage.js"
 );
 
@@ -34,16 +34,27 @@ const faReader = ( aCoverage ) => ({ aConfig: { aCoverage }});
 });
 
 // @proves s-9704c3
-/* {#ut-vcgat2} */ test( "runtime coverage requires the measurement contract to match", () => {
+// @proves s-vt8d2q
+// @proves s-vt8d5t
+/* {#ut-vcgat2} */ test( "runtime coverage reports the affected refresh scope when its contract changes", () => {
   const aSaved = { bComplete: true, aMeasurement: {},
-    aState: { sContract: "old" }};
+    aState: { sContract: "old" }, vaRecord: [
+      { sPathTest: "test/a.js", nElapsedMs: 1250 }
+    ]};
+  const aCurrent = { sContract: "current", aTestUnits: {
+    "test/a.js": [ {} ], "test/b.js": [ {} ],
+    "test/c.js": [ {} ], "test/d.js": [ {} ]
+  }};
   const aFinding = fvaRuntimeCoverageFinding( sRoot, faReader({}), {
     faSavedState: () => aSaved,
-    faInput: () => ({ sContract: "current" })
+    faInput: () => aCurrent,
+    faPlan: () => ({ bFull: false, vsRunTestFile: [ "test/a.js" ] })
   });
-  expect( aFinding ).toEqual([
-    expect.stringContaining( "measurement is stale" )
-  ]);
+  expect( aFinding ).toEqual(expect.arrayContaining([
+    expect.stringContaining( "refresh required for 25% (1/4) of test files" ),
+    expect.stringContaining( "affected test units 1/4" ),
+    expect.stringContaining( "Estimated time required: 1.250s (1250 ms)" )
+  ]));
   expect( fvaRuntimeCoverageFinding( sRoot, faReader({}), {
     faSavedState: () => aSaved,
     faInput: () => ({ sProblem: "parse index is stale" })
@@ -300,4 +311,49 @@ const faReader = ( aCoverage ) => ({ aConfig: { aCoverage }});
     fbFindings: () => false
   });
   expect( vaFinding ).toEqual([]);
+});
+
+// @proves s-vt8d2q
+// @proves s-vt8d3r
+// @proves s-vt8d4s
+// @proves s-vt8d5t
+/* {#ut-vcgat5} */ test( "stale coverage reports affected files, units, and a summed prior duration", () => {
+  const aCurrent = { aTestUnits: {
+    "test/a.test.js": [ {}, {} ],
+    "test/b.test.js": [ {}, {}, {} ],
+    "test/c.test.js": [ {}, {} ],
+    "test/d.test.js": [ {} ]
+  }};
+  const aSaved = { vaRecord: [
+    { sPathTest: "test/a.test.js", nElapsedMs: 1200 },
+    { sPathTest: "test/b.test.js", nElapsedMs: 3400 },
+    { sPathTest: "test/c.test.js", nElapsedMs: 2100 },
+    { sPathTest: "test/unknown.test.js", nElapsedMs: Number.NaN },
+    { sPathTest: "test/d.test.js", nElapsedMs: 900 }
+  ]};
+  const sReport = faRefreshReport( sRoot, aSaved, aCurrent, () => ({
+    bFull: false, vsRunTestFile: [ "test/a.test.js" ]
+  }));
+  expect( sReport ).toContain( "25% (1/4) of test files" );
+  expect( sReport ).toContain( "affected test units 2/8" );
+  expect( sReport ).toContain( "Estimated time required: 1.200s (1200 ms)" );
+
+  const sIncomplete = faRefreshReport( sRoot, { vaRecord: [
+    { sPathTest: "test/a.test.js", nElapsedMs: 1200 }
+  ]}, aCurrent, () => ({ bFull: false,
+    vsRunTestFile: [ "test/a.test.js", "test/b.test.js" ] }) );
+  expect( sIncomplete ).toContain( "Known prior-duration subtotal: 1.200s (1200 ms)" );
+  expect( sIncomplete ).toContain( "duration unavailable for 1 affected test file" );
+  expect( sIncomplete ).toContain( "complete estimate is unavailable" );
+
+  const aCurrentRecords = faRecordsMerge({ vaRecord: [
+    { sSuite: "root", sPathTest: "test/a.test.js", nElapsedMs: 1200 },
+    { sSuite: "root", sPathTest: "test/b.test.js", nElapsedMs: 3400 }
+  ]}, [{ sSuite: "root", sPathTest: "test/a.test.js", nElapsedMs: 1800 }], {
+    bFull: false, vsRunTestFile: [ "test/a.test.js" ], vaCodeChanged: []
+  }, { aTestUnits: { "test/a.test.js": [ {} ], "test/b.test.js": [ {} ] }});
+  expect( aCurrentRecords ).toEqual([
+    { sSuite: "root", sPathTest: "test/a.test.js", nElapsedMs: 1800 },
+    { sSuite: "root", sPathTest: "test/b.test.js", nElapsedMs: 3400, aFile: {} }
+  ]);
 });

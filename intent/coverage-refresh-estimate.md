@@ -1,0 +1,1 @@
+> {#m-estime} USER 2026-12-31: "Ok, let's first fix that reporting: say something like \"runtime coverage requires refresh of 25% (378/1470) stale tests. Estimated time required <time>\"\n\nWe can build the time estimate by just recording how long each test took the last time it ran and just summing those values for the ones that need to be rerun."

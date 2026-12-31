@@ -1000,9 +1000,12 @@ const fRenderFileTree = ( aMotion = null ) => {
 // @implements s-lejmom
 // @implements s-7vczkx
 // @implements s-0adtt0
+// @implements s-b3b298
+// @implements s-f4p7w2
 // #im-e4478d74
 // @tested-by #it-uwklao
 // @tested-by #ut-c8xdj0
+// @tested-by #ut-c8xdj1
 // @tested-by #ut-8rniax
 // @tested-by #it-abcze2
 // @tested-by #ut-nj6etv
@@ -1082,7 +1085,7 @@ const fRenderFileTree = ( aMotion = null ) => {
       });
       return { vaUnheaded, vaHeading };
     };
-    ( aGraph.vaModule || []).forEach(( aModule ) => {
+    const fRenderModule = ( aModule, eTarget ) => {
       const eItem = fe( "li", null, "module-entry" );
       eItem.dataset.moduleId = aModule.id;
       const eButton = fe( "button", null, "module-button" );
@@ -1095,6 +1098,9 @@ const fRenderFileTree = ( aMotion = null ) => {
       eButton.appendChild( eCaret );
       eButton.appendChild( fColorDot( aModule.color, "Module color" ));
       eButton.appendChild( fe( "span", fModuleName( aModule )));
+      if( aModule.parent_module_id ){
+        eButton.appendChild( fe( "span", "Private child", "module-visibility" ));
+      }
       eButton.addEventListener( "click", ( e ) => fToggleModule( aModule,
         e.currentTarget ));
       eItem.appendChild( eButton );
@@ -1240,7 +1246,30 @@ const fRenderFileTree = ( aMotion = null ) => {
       ){
         eItem.appendChild( aMotion.eClosingTags );
       }
-      eFileTree.appendChild( eItem );
+      eTarget.appendChild( eItem );
+      const vaPrivateChildren = ( aGraph.vaModule || []).filter(( aChild ) => (
+        aChild.parent_module_id === aModule.id
+      ));
+      if( vaPrivateChildren.length ){
+        const ePrivate = fe( "ul", null, "module-private-children" );
+        ePrivate.setAttribute( "aria-label", "Private child modules" );
+        eItem.appendChild( ePrivate );
+        vaPrivateChildren.slice().sort(( aA, aB ) => (
+          fModuleName( aA ).localeCompare( fModuleName( aB ))
+        )).forEach(( aChild ) => fRenderModule( aChild, ePrivate ));
+      }
+    };
+    const vsRenderedModule = new Set();
+    const fRenderRoot = ( aModule, eParent ) => {
+      if( vsRenderedModule.has( aModule.id )){ return; }
+      vsRenderedModule.add( aModule.id );
+      fRenderModule( aModule, eParent );
+    };
+    ( aGraph.vaModule || []).filter(( aModule ) => !aModule.parent_module_id
+      || !( aGraph.vaModule || []).some(( aEntry ) => aEntry.id === aModule.parent_module_id ))
+      .forEach(( aModule ) => fRenderRoot( aModule, eFileTree ));
+    ( aGraph.vaModule || []).forEach(( aModule ) => {
+      if( !vsRenderedModule.has( aModule.id )){ fRenderRoot( aModule, eFileTree ); }
     });
     if( ( aGraph.vsUnassignedSpec || []).length ){
       const eItem = fe( "li", null, "module-entry" );

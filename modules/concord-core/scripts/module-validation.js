@@ -230,9 +230,9 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-x6q3va
 // @implements s-f4w8n2
 // @implements s-y6p2c4
-// @implements s-r8m5v1
+// @implements s-0842a8
 // @implements s-t4n8w2
-// @implements s-t8y5pj
+// @implements s-b77f27
 // @implements s-r6w2qy
 // @implements s-a7n4kz
 // @implements s-q8c4m6
@@ -267,6 +267,12 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @implements s-6g7x4u
 // @implements s-6g7x5m
 // @implements s-4z8c1t
+// @implements s-9d8f93
+// @implements s-6647e7
+// @implements s-eed545
+// @implements s-d94f7c
+// @implements s-f658c1
+// @implements s-fa5b45
 // @tested-by #ut-mvld01
 // @tested-by #ut-mvld02
 // @tested-by #ut-mvld16
@@ -283,6 +289,7 @@ const faReadActiveModuleMap = ( sRoot ) => {
 // @tested-by #ut-b7xbyw
 // @tested-by #ut-yhtdmc
 // @tested-by #ut-mvld17
+// @tested-by #ut-mvld18
 // @tested-by #ut-gitp10
 // @implements s-xpvyrx
 // @implements s-gexzl9
@@ -375,6 +382,15 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       return;
     }
     const sDirectory = fsPosix( directory ).replace( /\/$/u, "" );
+    if( aModule.parent_module_id !== undefined
+      && ( typeof aModule.parent_module_id !== "string"
+        || !/^module-[a-f0-9]{16}$/u.test( aModule.parent_module_id )
+        || aModule.parent_module_id === id )
+    ){
+      fIssue( "module-parent-reference", `${id}.parent_module_id must name a different stable module id`, {
+        module_ids: [ id ], path: sDirectory
+      });
+    }
     const aDelegatedChild = ( aFiles?.vaChildProjectStatus || []).find(( aChild ) => (
       fsPosix( aChild.path ) === sDirectory && aChild.module_id === id
     ));
@@ -466,14 +482,8 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
         `${id} is backed by child project ${aDelegatedChild.project_id} and cannot list parent-owned source_files`,
         { module_ids: [ id ], path: sDirectory, project_id: aDelegatedChild.project_id });
     }
-    const vaPrior = vaDirectory.filter(( aEntry ) => (
-      fbInside( sDirectory, aEntry.directory ) || fbInside( aEntry.directory, sDirectory )
-    ));
-    vaPrior.forEach(( aEntry ) => fIssue( "overlapping-module-directories",
-      `${sDirectory} overlaps module directory ${aEntry.directory}`,
-      { module_ids: [ id, aEntry.id ], path: sDirectory }
-    ));
-    vaDirectory.push({ id, directory: sDirectory });
+    vaDirectory.push({ id, directory: sDirectory,
+      parent_module_id: aModule.parent_module_id || null });
     maDirectoryOwner.set( id, sDirectory );
     const sAbsoluteDirectory = path.join( sRoot, sDirectory );
     if( !bImplicitWholeProject && ( !fs.existsSync( sAbsoluteDirectory )
@@ -491,6 +501,63 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
       });
     }
   });
+  const maHierarchyState = new Map();
+  const fCheckHierarchy = ( sId, vaStack = []) => {
+    if( maHierarchyState.get( sId ) === 2 ){ return; }
+    if( maHierarchyState.get( sId ) === 1 ){
+      const vaCycle = vaStack.slice( vaStack.indexOf( sId )).concat( sId );
+      fIssue( "module-parent-cycle", `module parent cycle: ${vaCycle.join( " -> " )}`, {
+        module_ids: Array.from( new Set( vaCycle.slice( 0, -1 )))
+      });
+      return;
+    }
+    const aModule = maModule.get( sId );
+    if( !aModule ){ return; }
+    maHierarchyState.set( sId, 1 );
+    const sParentId = aModule.parent_module_id || null;
+    if( sParentId ){
+      const aParent = maModule.get( sParentId );
+      if( !aParent ){
+        fIssue( "module-parent-missing", `${sId} names missing parent module ${sParentId}`, {
+          module_ids: [ sId, sParentId ], path: aModule.directory
+        });
+      } else {
+        fCheckHierarchy( sParentId, vaStack.concat( sId ));
+        const sExpectedPrefix = aParent.directory.replace( /\/$/u, "" ) + "/modules/";
+        const sRemainder = aModule.directory.startsWith( sExpectedPrefix )
+          ? aModule.directory.slice( sExpectedPrefix.length ) : "";
+        if( !sRemainder || sRemainder.includes( "/" )){
+          fIssue( "invalid-module-nesting",
+            `${sId} must be a direct private child under ${sParentId}/modules/<slug>`, {
+              module_ids: [ sId, sParentId ], path: aModule.directory
+            });
+        }
+      }
+    }
+    maHierarchyState.set( sId, 2 );
+  };
+  maModule.forEach(( aModule, sId ) => fCheckHierarchy( sId ));
+  for( let nLeft = 0; nLeft < vaDirectory.length; nLeft++ ){
+    for( let nRight = nLeft + 1; nRight < vaDirectory.length; nRight++ ){
+      const aLeft = vaDirectory[ nLeft ], aRight = vaDirectory[ nRight ];
+      const aNested = fbInside( aRight.directory, aLeft.directory )
+        ? aRight : fbInside( aLeft.directory, aRight.directory ) ? aLeft : null;
+      if( !aNested ){ continue; }
+      const aNearest = aNested === aRight ? aLeft : aRight;
+      let sAncestor = aNested.parent_module_id;
+      const vsSeen = new Set();
+      while( sAncestor && sAncestor !== aNearest.id && !vsSeen.has( sAncestor )){
+        vsSeen.add( sAncestor );
+        sAncestor = maModule.get( sAncestor )?.parent_module_id || null;
+      }
+      if( sAncestor !== aNearest.id ){
+        fIssue( "overlapping-module-directories",
+          `${aNested.directory} overlaps ${aNearest.directory} without naming it as its direct parent`, {
+            module_ids: [ aNested.id, aNearest.id ], path: aNested.directory
+          });
+      }
+    }
+  }
   for( const aChild of aFiles?.vaChildProjectStatus || [] ){
     if( !aChild.module_id || bImplicitWholeProject ){ continue; }
     const aParentModule = maModule.get( aChild.module_id );
@@ -527,16 +594,16 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
   });
   const faModuleForPath = ( sRawPath ) => {
     const sPath = fsPosix( sRawPath );
-    const vsOwner = new Set( vaDirectory.filter(( aEntry ) => (
+    const vaOwner = vaDirectory.filter(( aEntry ) => (
       bImplicitWholeProject && aEntry.directory === "."
         ? !( aFiles?.vaChildProjectStatus || []).some(( aChild ) => (
           fbInside( sPath, fsPosix( aChild.path ))
         ))
         : fbInside( sPath, aEntry.directory )
-    )).map(( aEntry ) => aEntry.id ));
+    )).sort(( aA, aB ) => aA.directory.length - aB.directory.length );
     const sSourceOwner = maSourceOwner.get( sPath );
-    if( sSourceOwner ){ vsOwner.add( sSourceOwner ); }
-    return vsOwner.size === 1 ? Array.from( vsOwner )[ 0 ] : null;
+    if( sSourceOwner ){ return sSourceOwner; }
+    return vaOwner.length ? vaOwner[ vaOwner.length - 1 ].id : null;
   };
   ( aModel.vaGeneratedOutput || []).forEach(( aGenerated ) => {
     const sOutput = fsPosix( aGenerated.path );
@@ -672,6 +739,15 @@ const faValidateModuleMap = ( aModel, aModuleMap, aOptions = {}) => {
     const sFrom = faModuleForPath( sSourcePath );
     const sTo = faModuleForPath( sTargetPath );
     if( sFrom && sTo && sFrom !== sTo ){
+      const aTargetModule = maModule.get( sTo );
+      if( aTargetModule?.parent_module_id && aTargetModule.parent_module_id !== sFrom ){
+        fIssue( "private-module-visibility",
+          `${sFrom} cannot access private module ${sTo}; only its direct parent ${aTargetModule.parent_module_id} may depend on it`, {
+            module_ids: [ sFrom, sTo, aTargetModule.parent_module_id ].sort(),
+            path: sSourcePath, line: aDependency.line || null,
+            target_path: sTargetPath
+          });
+      }
       maEdges.get( sFrom )?.add( sTo );
       vaDependency.push({ from: sFrom, to: sTo, path: sSourcePath,
         target_path: sTargetPath, line: aDependency.line || null,

@@ -200,7 +200,6 @@ Run commands from the adopting project root:
 | `concord spec-coverage --full` | Deliberately runs all declared suites and rebuilds the complete coverage measurement. |
 | `concord test --changed <tag-or-file>...` | Adds explicit change roots to the automatic affected-test calculation. |
 | `concord spec-coverage --changed <tag-or-file>...` | Adds explicit change roots to coverage invalidation and updates the complete coverage view. |
-| `concord find-conflicts` | Refreshes ranked conflict candidates among specs, motives and guidance, then prints only the eligible review count. |
 | `concord review-content` | Counts statement-granularity and motive self-containment reviews waiting for an agent. |
 | `concord review-content --nextreview` | Hands one statement or motive to a content-reviewer agent with review criteria and loop instructions. |
 | `concord review-content --mark <id> <verdict> --note "..."` | Records the reviewer's finding; reviewers do not edit source files or review records. |
@@ -255,7 +254,7 @@ aggregates from the complete set of current per-file records, which also drops
 records for files that have been deleted. The project-wide checks query that
 current model rather than opening unchanged source files themselves.
 
-`diagnostics`, `validate`, `query`, `tree`, `find-conflicts`, `review-content`,
+`diagnostics`, `validate`, `query`, `tree`, `review-content`,
 `migrate link-refine`, `migrate test-refine`, `validate-modules`, and
 `migrate link-propose` build or refresh this model and then query its indexed
 records. `get` and `find` use a separate persistent tag-location index; they
@@ -411,11 +410,28 @@ Concord keeps semantic module proposals separate from module validation.
 `concord propose-modules --prompt` prepares compact context for a model to
 propose semantic module names, ownership, dependencies, and concrete
 remediation tasks. Concord derives each new directory root from its semantic
-name; the model does not invent a path. Existing module roots establish the
-common parent, and a first module map uses `modules/`. Slug collisions receive
-stable, readable numeric suffixes. Module ids, display names, and directory
-roots are separate: after acceptance, a display-name change does not rename
-the root, and a root move requires an explicit migration.
+name; the model does not invent a path. A new module chooses one parent from
+`module_parent_directories` in `concord.json`, defaulting to `modules/` when
+the setting is absent. Different modules can use different configured parents;
+existing accepted roots stay authoritative when the setting changes. Slug
+collisions receive stable, readable numeric suffixes. For example, a project
+can configure `"module_parent_directories": ["packages", "modules", "themes", "plugins"]`;
+each entry must be a safe project-relative path to an existing directory.
+Module ids, display names, and directory roots are separate: after acceptance,
+a display-name change does not rename the root, and a root move requires an
+explicit migration.
+
+A module may also contain a private child module at
+`<parent-root>/modules/<child-slug>`. The proposal records the child’s
+`parent_module_id`; only that direct parent may depend on the private child.
+Sibling, unrelated, and higher-level modules cannot access it. Module ownership
+follows the deepest root, so the parent’s file set excludes every nested child.
+The Modules tab shows children indented beneath their parent.
+
+Rename a module's display name with `concord modules rename <module-id> <new-name>`.
+The command keeps the durable id, directory root, hierarchy, dependencies, and
+artifacts unchanged; changing a directory root still requires an explicit
+migration.
 
 Review the structured proposal with `--preview`, store it
 with `--submit`, and discuss it with the human using `--next`. Record the
@@ -427,7 +443,7 @@ For a specification split, every statement group must name an existing,
 indexed Markdown specification file beneath its receiving module root and
 include a short reason that the file fits the statements. Use the stored root
 for an existing module; for a first module map, use the root Concord derives
-from the proposal's semantic name. An existing indexed destination beneath
+from the proposal's selected parent and semantic name. An existing indexed destination beneath
 that derived root authorizes the root and does not cause Concord to add a
 collision suffix.
 The destination must already exist in the index before the split starts;
@@ -583,7 +599,7 @@ Motive text stays verbatim. Put the relationship in the older motive's visible m
 
 The attribute is optional; existing motives without it remain unchanged. Its target must resolve to one motive. An older motive may have only one replacement, multiple older motives may share a replacement, and chains are allowed. For example, `m-aaaaaa → m-bbbbbb → m-cccccc` makes `m-cccccc` the current motive while retaining both earlier motives and their text. Self-links, missing or ambiguous IDs, multiple replacements for one motive, malformed attributes, and cycles fail `concord validate`.
 
-Use `concord query --supersession <m-id>` to follow the direct chain and see its current terminal motive. `concord query --sid <m-id>` and `--root <m-id>` include direct supersession relationships. In `concord tree`, the edge reads “superseded by” from the older motive and “supersedes” from the replacement. `concord find-conflicts` excludes superseded motives as current motive claims. Specification statements are immutable: changed requirements receive new statement IDs rather than rewriting the old statement. Specs whose derivation ancestry reaches a superseded motive must be removed; `concord validate` reports them in list (44). Replace a still-current requirement with a new statement and a new id rooted in current motives/specs. Links from tests and code to a removed spec become unresolved and block validation until the code/test is retargeted to its replacement or removed. This preserves motive history without keeping obsolete specs active.
+Use `concord query --supersession <m-id>` to follow the direct chain and see its current terminal motive. `concord query --sid <m-id>` and `--root <m-id>` include direct supersession relationships. In `concord tree`, the edge reads “superseded by” from the older motive and “supersedes” from the replacement. Specification statements are immutable: changed requirements receive new statement IDs rather than rewriting the old statement. Specs whose derivation ancestry reaches a superseded motive must be removed; `concord validate` reports them in list (44). Replace a still-current requirement with a new statement and a new id rooted in current motives/specs. Links from tests and code to a removed spec become unresolved and block validation until the code/test is retargeted to its replacement or removed. This preserves motive history without keeping obsolete specs active.
 
 ### Reviewing implementation regions without specific tests
 
@@ -620,12 +636,6 @@ Concord has no model access and cannot infer that different wording describes th
 For Bash projects, `concord init` configures source-line measurement when it can identify Bash tests and implementation files. Bash runs can also be declared in `concord.json` with `"runner": "bash"` on a coverage run; each recognized Bash test script runs as one test unit. The coverage report maps traced Bash source lines to those scripts and lists executable command lines no test reached as uncovered. See [Bash coverage setup](docs/migration-20261117.md).
 
 Python projects can enable the `python` reader for `.py` files and declare Python test suites with the `pytest` coverage runner. The reader recognizes pytest-style test functions and methods and requires stable `#ut-` or `#it-` identities. The runner requires Python 3.9+, pytest 7.0+, coverage.py 7.0+, and pytest-cov 4.1+.
-
-### Reviewing possible spec conflicts
-
-Run `concord find-conflicts` first. While `concord find-conflicts --count` is greater than zero, launch conflict-reviewer agents in parallel up to the harness limit. Each reviewer claims its own item with `concord find-conflicts --nextreview`; the coordinator records returned verdicts with `concord find-conflicts --mark <id> <status>`.
-
-**Never inspect or edit `spec-conflicts.json` manually.** `find-conflicts` owns the queue and ledger. Reviewers examine candidates; they do not modify the ledger. See the [conflict-reviewer role](roles/conflict-reviewer.md) and [conflict procedure](specs/conflict-detection/spec-conflicts.md).
 
 ### Reviewing statement granularity and motive context
 
@@ -720,7 +730,6 @@ when a utility returns an error or exits early.
 - [Validation policy](specs/validation-policy.md) · [gate footer](specs/gate-footer-rendering.md) · [remapping](specs/artifact-remapping.md) · [identity remapping](specs/implementation-identity-remapping.md) · [test identity remapping](specs/test-identity-remapping.md) · [reference remapping](specs/artifact-reference-remapping.md) · [observation remapping](specs/observation-remapping.md) · [specification integrity](specs/specification-integrity.md) · [cache](specs/parse-cache.md) · [artifact migrations](specs/artifact-migrations.md)
 - [Tag retrieval](specs/tag-retrieval.md)
 - [Test coverage](specs/spec-coverage.md)
-- [Conflict detection](specs/conflict-detection/spec-conflicts.md)
 - [Migration guides](docs/)
 - [Migration guide for projects before 2026-11-23](docs/migration-20261123.md)
 - [Migration guide for separate intent and guidance files](docs/migration-20261125.md)

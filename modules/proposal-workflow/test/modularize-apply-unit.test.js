@@ -11,7 +11,8 @@ const { faProposalContext } = require( "../scripts/modularization-proposal-conte
   let sErr = "", bMoveCalled = false, bWriteMapCalled = false;
   const aCandidate = { id: "mod-proposal", kind: "model-proposal",
     evidence_fingerprint: "fingerprint", proposal: { modules: [
-      { id: "module-aaaaaaaaaaaaaaaa", name: "../escape", directory: "modules/escape" }
+      { id: "module-aaaaaaaaaaaaaaaa", name: "../escape", parent_directory: "modules",
+        directory: "modules/escape" }
     ], remediation_tasks: [] } };
   const nExit = fzApply({
     aOptions: { sMode: "apply", sId: aCandidate.id },
@@ -144,6 +145,7 @@ const fModelWithTwoSpecs = ( sRoot ) => {
 
 // @proves s-yvyzbz
 // @proves s-a252ec
+// @proves s-453d53
 /* {#ut-k8r3mw} */ test( "modularize apply requires a recorded human decision and stores a pure map", () => {
   const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-mod-apply-" ));
   try {
@@ -151,13 +153,24 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     const aCandidate = { id: aOptions.sId, kind: "model-proposal",
       evidence_fingerprint: "f".repeat( 64 ), proposal: {
         schema_version: 2, project_fingerprint: "unused", scope: null,
-        modules: [], integration_test_ids: [], unclassified_test_ids: [],
+        modules: [{ id: "module-aaaaaaaaaaaaaaaa", name: "Plugin Alpha",
+          purpose: "Own plugin behavior", parent_directory: "plugins",
+          directory: "plugins/plugin-alpha", specification_ids: [],
+          implementation_ids: [], implementation_files: [], unit_test_ids: [],
+          unit_test_files: [], dependencies: [] }, {
+          id: "module-bbbbbbbbbbbbbbbb", name: "Private Child",
+          purpose: "Own child behavior", parent_module_id: "module-aaaaaaaaaaaaaaaa",
+          specification_ids: [], implementation_ids: [], implementation_files: [],
+          unit_test_ids: [], unit_test_files: [], dependencies: [] }],
+        integration_test_ids: [], unclassified_test_ids: [],
         unexamined_dependencies: [], remediation_tasks: [], cycle_resolution_plans: []
       }};
     let sOut = "", sErr = "";
     const fRun = ( aState, fzReport = () => {} ) => fzApply({
       aOptions, vaRecommendation: [ aCandidate ], aState,
-      aContext: { aModel: {} }, sDirRoot: sRoot, fWrite: ( s ) => { sOut += s; },
+      aContext: { aModel: { aFiles: { aConfig: {
+        dirs_module_parent: [ "modules", "plugins" ]
+      }}}}, sDirRoot: sRoot, fWrite: ( s ) => { sOut += s; },
       fWriteErr: ( s ) => { sErr += s; }, fzReport,
       aDeps: { faContextModel: () => ({ sProblem: null, aModel: {} }) }
     });
@@ -190,9 +203,11 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     ));
     assert.strictEqual( aStored.schema_version, 2 );
     assert.ok( Array.isArray( aStored.modules ));
-    aStored.modules.forEach(( aModule ) => assert.strictEqual(
-      aModule.directory, "modules/" + aModule.id
-    ));
+    assert.strictEqual( aStored.modules[ 0 ].directory, "plugins/plugin-alpha" );
+    assert.strictEqual( aStored.modules[ 1 ].directory,
+      "plugins/plugin-alpha/modules/private-child" );
+    assert.strictEqual( aStored.modules[ 1 ].parent_module_id,
+      "module-aaaaaaaaaaaaaaaa" );
     assert.deepStrictEqual( JSON.parse( JSON.stringify( aReportedMap.modules )),
       JSON.parse( JSON.stringify( aStored.modules )));
     assert.match( sOut, /"applied": true/ );
@@ -217,12 +232,14 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     const aModel = fModelWithTwoSpecs( sRoot );
     const aOptions = { sMode: "apply", sId: "mod-1234567890abcdef" };
     const aProposal = {
-      schema_version: 2, project_fingerprint: "old", scope: null,
+      schema_version: 3, project_fingerprint: "old", scope: null,
       modules: [
         { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha Module", purpose: "Alpha work.",
+          parent_directory: "modules",
           specification_ids: [ "s-aaaaaa" ], implementation_ids: [],
           implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] },
         { id: "module-bbbbbbbbbbbbbbbb", name: "Beta Module", purpose: "Beta work.",
+          parent_directory: "modules",
           specification_ids: [ "s-bbbbbb" ], implementation_ids: [],
           implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] }
       ],
@@ -241,9 +258,11 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     };
     aProposal.modules = [
       { id: "module-aaaaaaaaaaaaaaaa", name: "Alpha Module", purpose: "Alpha contracts.",
+        parent_directory: "modules",
         specification_ids: [ "s-aaaaaa" ], implementation_ids: [],
         implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] },
       { id: "module-bbbbbbbbbbbbbbbb", name: "Beta Module", purpose: "Beta contracts.",
+        parent_directory: "modules",
         specification_ids: [ "s-bbbbbb" ], implementation_ids: [],
         implementation_files: [], unit_test_ids: [], unit_test_files: [], dependencies: [] }
     ];
@@ -342,7 +361,7 @@ const fModelWithTwoSpecs = ( sRoot ) => {
     const aOptions = { sMode: "apply", sId: "mod-3456789012345678" };
     const aCandidate = { id: aOptions.sId, kind: "model-proposal",
       evidence_fingerprint: "b".repeat( 64 ), proposal: {
-        schema_version: 2, project_fingerprint: "old", scope: null,
+        schema_version: 3, project_fingerprint: "old", scope: null,
         modules: [], integration_test_ids: [], unclassified_test_ids: [],
         unexamined_dependencies: [], remediation_tasks: [],
         cycle_resolution_plans: [],
@@ -436,8 +455,9 @@ const fModelWithTwoSpecs = ( sRoot ) => {
   try {
     const aCandidate = { id: "mod-0123456789abcdef", kind: "model-proposal",
       evidence_fingerprint: "f".repeat( 64 ), proposal: {
-        schema_version: 2, project_fingerprint: "old", scope: null,
+        schema_version: 3, project_fingerprint: "old", scope: null,
         modules: [{ id: "module-0123456789abcdef", name: "Mixed Module",
+          parent_directory: "modules",
           purpose: "Pending split.", specification_ids: [ "s-aaaaaa" ],
           implementation_ids: [], implementation_files: [], unit_test_ids: [],
           unit_test_files: [], dependencies: [] }],

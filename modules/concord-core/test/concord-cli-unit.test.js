@@ -35,6 +35,7 @@ const sDirRepo = path.join( __dirname, "../../.." );
   assert.match( sOut, /remove/ );
   assert.doesNotMatch( sOut, /spec-map/ );
   assert.match( sOut, /migrate/ );
+  assert.match( sOut, /modules/ );
   assert.doesNotMatch( sOut, /spec-conflicts/ );
   assert.match( sOut, /remap/ );
   assert.doesNotMatch( sOut, /reamp/ );

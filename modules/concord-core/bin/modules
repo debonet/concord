@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+"use strict";
+
+const { fzModulesCommand } = require( "../scripts/modules-command.js" );
+
+// @implements s-e1v6q4
+// @tested-by #ut-mren02
+// #im-0b8e7c31
+
+let sOut = "", sErr = "";
+const nExit = fzModulesCommand( process.argv.slice( 2 ), process.cwd(),
+  ( s ) => { sOut += s; }, ( s ) => { sErr += s; } );
+process.stdout.write( sOut );
+process.stderr.write( sErr );
+process.exitCode = nExit;

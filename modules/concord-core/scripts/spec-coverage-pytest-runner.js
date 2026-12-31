@@ -21,6 +21,7 @@ class ConcordCoveragePlugin:
         self.output = output
         self.items = {}
         self.status = {}
+        self.durations = {}
 
     def pytest_collection_finish(self, session):
         for item in session.items:
@@ -31,12 +32,16 @@ class ConcordCoveragePlugin:
                 self.items[item.nodeid] = {"path": None, "line": None}
 
     def pytest_runtest_logreport(self, report):
+        item = self.items.get(report.nodeid)
+        if item and isinstance(report.duration, (int, float)) and report.duration >= 0:
+            self.durations[item["path"]] = self.durations.get(item["path"], 0.0) + report.duration * 1000
         if report.when == "call" or (report.when == "setup" and report.outcome in ("failed", "skipped")) or (report.when == "teardown" and report.failed):
             self.status[report.nodeid] = report.outcome
 
     def pytest_sessionfinish(self, session, exitstatus):
         with open(self.output, "w", encoding="utf-8") as stream:
             json.dump({"items": self.items, "status": self.status,
+                       "durations": self.durations,
                        "exitstatus": int(exitstatus)}, stream)
 
 def pytest_configure(config):
@@ -111,6 +116,7 @@ const faIncomplete = ( sDirRun, sSuite, sReason, aPartial = null ) => {
 // @implements s-qx8v2v
 // @implements s-pycol1
 // @implements s-pycol2
+// @implements s-vt8d3r
 // @implements s-qx8v2x
 // #im-94af128c
 // @tested-by #ut-py7cov
@@ -150,9 +156,16 @@ const fnDeclarationLineForItem = ( sDirRoot, aItem, aCallsForPath ) => {
   const vaCall = faTestSourceCalls( sDirRoot, aItem.sPath, aCallsForPath );
   if( vaCall === null || !Number.isInteger( aItem.nLine )){ return null;}
   const vaMatch = vaCall.filter(( aCall ) => (
-    aCall.nStartLine === aItem.nLine || aCall.nLine + 1 === aItem.nLine
+    aCall.nStartLine === aItem.nLine
+      || Number.isInteger( aCall.nFirstLine ) && aCall.nFirstLine === aItem.nLine
+      || Number.isInteger( aCall.nLine ) && aCall.nLine + 1 === aItem.nLine
   ));
-  return vaMatch.length === 1 ? vaMatch[ 0 ].nLine + 1 : null;
+  if( vaMatch.length !== 1 ){ return null; }
+  const aCall = vaMatch[ 0 ];
+  return Number.isInteger( aCall.nInlineIdentityLine ) ? aCall.nInlineIdentityLine
+    : Number.isInteger( aCall.nDeclLine ) ? aCall.nDeclLine
+      : Number.isInteger( aCall.nFirstLine ) ? aCall.nFirstLine
+        : Number.isInteger( aCall.nStartLine ) ? aCall.nStartLine : aCall.nLine + 1;
 };
 
 const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
@@ -232,7 +245,10 @@ const faRecords = ({ sDirRoot, aSuite, aCollected, aCoverage, vsDirSource,
     const cPassed = Math.max( 0, vaTest.length - cFailed - cSkipped );
     vaRecord.push({
       sSuite: aSuite.sSuite, sPathTest, bWindow: true, vaTest,
-      aSummary: { cPassed, cFailed, cSkipped }, aFile, vaUnmeasured: []
+      aSummary: { cPassed, cFailed, cSkipped }, aFile, vaUnmeasured: [],
+      ...( Number.isFinite( aCollected.durations?.[ sPathTest ])
+        && aCollected.durations[ sPathTest ] >= 0
+        ? { nElapsedMs: aCollected.durations[ sPathTest ] } : {})
     });
   }
   const cPassed = vaRecord.reduce(( c, a ) => c + a.aSummary.cPassed, 0 );

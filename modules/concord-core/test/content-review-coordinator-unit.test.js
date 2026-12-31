@@ -10,7 +10,7 @@ const sAgents = fs.readFileSync(
 
 // @proves s-7hxhcm
 /* {#ut-ay5mmb} */ test( "coordinator records reviewer verdicts and dispatches while work remains", () => {
-  const nStart = sAgents.indexOf( "16. **Review statement granularity and motive context.**" );
+  const nStart = sAgents.indexOf( "10. **Review statement granularity and motive context.**" );
   assert.notStrictEqual( nStart, -1 );
   const sInstruction = sAgents.slice( nStart );
   assert.match( sInstruction, /launch parallel generated `content-reviewer` agents/ );

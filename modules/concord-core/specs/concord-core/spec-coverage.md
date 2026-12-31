@@ -4,6 +4,8 @@ Statement ids: complete
 
   {#s-1lktaq <arch} A test environment name that resolves neither as `jest-environment-<name>` nor as `<name>` is passed to Jest unchanged.
 * {#s-2bk6kc <arch} The measurement records a content hash for every test file run.
+* {#s-vt8d3r <m-estime} Each completed test-file record stores that file's elapsed execution time in milliseconds from its most recent completed run; incremental reuse preserves the saved duration and an executed test file replaces its duration with the new run's value.
+* {#s-vt8d4s <m-estime} A refresh estimate sums the saved elapsed durations for the test files selected for execution, labels the result as an estimate, and does not include test files that will be reused.
 * {#s-2c5too <arch} When a test executes a built bundle that has no source map,
   none of the bundle's execution is attributed to any source file, and the
   bundle is listed under Unmeasured execution with the test that executed

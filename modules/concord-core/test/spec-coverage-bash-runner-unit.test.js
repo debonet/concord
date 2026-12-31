@@ -16,6 +16,7 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
 // @proves s-tn2pd8
 // @proves s-1cabsl
 // @proves s-ghfwp5
+// @proves s-vt8d3r
 /* {#ut-zro9zn} */ test( "faRunBash records traced scripts, continues after failures, and rejects empty suites", () => {
   fs.mkdirSync( path.join( sDirRoot, "src" ), { recursive: true });
   fs.mkdirSync( path.join( sDirRoot, "test" ), { recursive: true });
@@ -44,8 +45,10 @@ afterAll(() => fs.rmSync( sDirRoot, { recursive: true, force: true }));
     sSuite: "bash", sDirRel: "test", sRunner: "bash"
   }, sDirRun );
   expect( aPass.aSummary ).toMatchObject({ cPassed: 1, cFailed: 0 });
-  expect( fvaRecordForRun( sDirRun, sDirRoot )[ 0 ].aFile[ "src/main.sh" ]
-    .vnLine ).toContain( 1 );
+  const aPassRecord = fvaRecordForRun( sDirRun, sDirRoot )[ 0 ];
+  expect( aPassRecord.aFile[ "src/main.sh" ].vnLine ).toContain( 1 );
+  expect( aPassRecord.nElapsedMs ).toEqual( expect.any( Number ));
+  expect( aPassRecord.nElapsedMs ).toBeGreaterThanOrEqual( 0 );
 
   fs.writeFileSync( path.join( sDirRoot, "test", "two.test.sh" ), "exit 4\n" );
   const aMixed = runner.faRunBash({

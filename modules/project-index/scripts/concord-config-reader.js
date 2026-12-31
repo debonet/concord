@@ -55,6 +55,8 @@ class ConfigReader {
       });
     // @tested-by #ut-i1ln6x
     // @implements s-6qvfw8
+    // @implements s-parsaf
+    // @tested-by #ut-7kstxo
     // #im-f1abc67d
       if( aRead.sProblem !== null ){ return aRead;}
       const aConfig = aRead.aConfig;
@@ -66,6 +68,12 @@ class ConfigReader {
           aConfig: null,
           sProblem: sProblemTestLocations
         };
+      }
+      const sProblemModuleParents = this.fsProblemModuleParentLocations(
+        this.sDirRoot, aConfig.dirs_module_parent
+      );
+      if( sProblemModuleParents !== null ){
+        return { aConfig: null, sProblem: sProblemModuleParents };
       }
     // @tested-by #ut-9yfbhx
     // @tested-by #ut-9vmnar
@@ -257,6 +265,50 @@ class ConfigReader {
       .filter(( aEntry ) => aEntry.isDirectory())
       .filter(( aEntry ) => !vsDirIgnored.includes( aEntry.name ))
       .map(( aEntry ) => path.join( sDir, aEntry.name ));
+  }
+
+  // @implements s-parsaf
+  // @tested-by #ut-ebnt1a
+  // #im-1259bf0f
+  fsProblemModuleParentLocations( sDirRoot, vsParent ){
+    let sRootReal;
+    let bRootResolved = true;
+    try { sRootReal = fs.realpathSync( sDirRoot ); }
+    catch { bRootResolved = false; }
+    if( !bRootResolved ){ return sFileConfig + ": project root cannot be resolved"; }
+    for( const sParent of vsParent ){
+      let sCurrent = sRootReal;
+      let bMissing = false;
+      for( const sSegment of sParent.split( "/" )){
+        sCurrent = path.join( sCurrent, sSegment );
+        if( bMissing || !fs.existsSync( sCurrent )){
+          bMissing = true;
+          continue;
+        }
+        let sResolved;
+        let bEntryResolved = true;
+        try { sResolved = fs.realpathSync( sCurrent ); }
+        catch { bEntryResolved = false; }
+        if( !bEntryResolved ){
+          return sFileConfig + ": module_parent_directories entry is not "
+            + "resolvable: " + sParent;
+        }
+        if( sResolved !== sRootReal
+          && !sResolved.startsWith( sRootReal + path.sep )
+        ){
+          return sFileConfig + ": module_parent_directories entry resolves "
+            + "outside the project root: " + sParent;
+        }
+        let bDirectory = false;
+        try { bDirectory = fs.statSync( sCurrent ).isDirectory(); }
+        catch { bDirectory = false; }
+        if( !bDirectory ){
+          return sFileConfig + ": module_parent_directories component is "
+            + "not a directory: " + sParent;
+        }
+      }
+    }
+    return null;
   }
 }
 
