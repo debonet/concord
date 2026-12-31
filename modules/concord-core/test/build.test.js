@@ -57,6 +57,7 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
 });
 
 // @proves s-s6e3j6
+// @proves s-6c212e
 // @proves s-4h3884
 /* {#ut-mdctbw} */ test( "the npm package contains its runtime resources and excludes the website", () => {
   const vaRequired = [
@@ -80,7 +81,8 @@ const sPathConcord = path.join( sRoot, "bin", "concord" );
   const vaPacked = JSON.parse( aPack.stdout )[ 0 ].files.map(( aFile ) => aFile.path );
   for( const sPath of [
     "AGENTS.md", "README.md", "observations.md", "orchestration.md",
-    "bin/concord", "docs/migration-20261208.md", "roles/architect.md",
+    "bin/concord", "bin/modules", "modules/concord-core/bin/modules",
+    "docs/migration-20261208.md", "roles/architect.md",
     "skills/concord/SKILL.md", "modules/concord-core/specs/concord-core/build.md",
     "modules/concord-core/scripts/concord.js"
   ]){

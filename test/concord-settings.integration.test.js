@@ -1832,7 +1832,7 @@ const sDirBin = path.join( sDirRepo, "bin" );
   expect( vsName ).toEqual([
     "agents-sync", "clean", "concord", "concord-dirty", "concord-hook", "concord-init",
     "concord-migrate", "concord-move", "concord-remove", "concord-set", "context", "diagnostics", "find-conflicts",
-    "link-propose", "link-refine", "propose-modules", "query",
+    "link-propose", "link-refine", "modules", "propose-modules", "query",
     "remap", "review-content",
     "spec-coverage",
     "test", "test-refine", "tree", "validate", "validate-modules"

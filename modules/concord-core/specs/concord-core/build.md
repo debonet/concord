@@ -41,6 +41,7 @@ Statement ids: complete
   `observations.md`, `orchestration.md`, `docs/`, `roles/`, `skills/`, `specs/`,
   `bin/` and `scripts/` so installed commands can print setup guidance and
   agents can read the shared process resources.
+* {#s-6c212e <m-ea7328} The packaged `bin/modules` entry point delegates `concord modules` to `modules/concord-core/bin/modules`; both paths are present in the npm package.
 
 
 

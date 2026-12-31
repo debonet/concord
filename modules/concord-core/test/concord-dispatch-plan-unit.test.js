@@ -27,6 +27,7 @@ const aDispatchDependencies = { asCommands, fsBinaryForCommand };
 // @proves s-gl6mlh
 // @proves s-huhbqr
 // @proves s-e1v6q4
+// @proves s-6c212e
 /* {#ut-yhce70} */ test( "plans canonical utility and migration dispatch paths", () => {
   const sDirBin = "/package/bin";
   const aCases = [

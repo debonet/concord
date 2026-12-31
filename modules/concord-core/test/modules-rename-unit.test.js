@@ -123,3 +123,26 @@ fs.mkdirSync( sTmp, { recursive: true });
   }
   finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
 });
+
+// @proves s-e1v6q4
+// @proves s-6c212e
+/* {#it-mren03} */ test( "concord dispatches modules rename through the packaged entry point", () => {
+  const sRoot = fs.mkdtempSync( path.join( sTmp, "concord-modules-dispatch-" ));
+  const sMapPath = path.join( sRoot, ".concord/module-map.json" );
+  fs.mkdirSync( path.dirname( sMapPath ), { recursive: true });
+  fs.writeFileSync( sMapPath, JSON.stringify({ schema_version: 2,
+    modules: [{ id: "module-aaaaaaaaaaaaaaaa", name: "Old",
+      purpose: "Project behavior.", directory: "modules/old", dependencies: [] }],
+    retired_modules: [] }) );
+  try {
+    const aRun = childProcess.spawnSync( process.execPath, [
+      path.join( __dirname, "../../../bin/concord" ), "modules", "rename",
+      "module-aaaaaaaaaaaaaaaa", "New"
+    ], { cwd: sRoot, encoding: "utf8" });
+    assert.strictEqual( aRun.status, 0, aRun.stderr );
+    assert.match( aRun.stdout, /is now named "New"/ );
+    assert.strictEqual( JSON.parse( fs.readFileSync( sMapPath, "utf8" ))
+      .modules[ 0 ].name, "New" );
+  }
+  finally { fs.rmSync( sRoot, { recursive: true, force: true }); }
+});
